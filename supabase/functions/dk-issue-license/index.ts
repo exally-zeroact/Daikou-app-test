@@ -103,6 +103,11 @@ Deno.serve(async (req: Request) => {
       .eq('company_id', co.company_id)
       .eq('device_id', device_id)
       .maybeSingle();
+    // ★止めた会社(off)には新しい端末を入れない・署名しない★ 2026-11-29（v16-2）
+    //   新しく登録しただけの会社は off＝端末が1台も入らない→会社の札が端末に残らず、雲(dk-sync-jobs)も通らない。
+    //   既に入っている端末には今まで通り off の券を返す（止めた事を端末に届ける＝古い on の券を期限まで生かさない）。
+    //   読めなかった時(dev 無し)も off なら断る＝開く側に倒さない。
+    if (!dev && co.status !== 'on') return json({ ok: false, reason: 'off' });
     if (!dev) {
       const { count } = await sb
         .from('dk_company_devices')
@@ -120,7 +125,8 @@ Deno.serve(async (req: Request) => {
         { onConflict: 'company_id,device_id' }
       );
   } catch {
-    // 台数テーブル未整備でも署名は出す(疎通を殺さない)。
+    // 台数テーブル未整備でも署名は出す(疎通を殺さない)。★ただし off の会社は断る★（2026-11-29）
+    if (co.status !== 'on') return json({ ok: false, reason: 'off' });
   }
 
   const payload = {

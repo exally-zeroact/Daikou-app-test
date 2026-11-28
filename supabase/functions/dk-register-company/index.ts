@@ -50,6 +50,13 @@ Deno.serve(async (req: Request) => {
     error: uerr,
   } = await anon.auth.getUser();
   if (uerr || !user) return json({ ok: false, reason: 'unauthorized' }, 401);
+  // ★匿名ログイン(khaw は有効)では会社を作らない★ 2026-11-29（v16-2）
+  if (
+    user.is_anonymous === true ||
+    (user.app_metadata && user.app_metadata.provider === 'anonymous') ||
+    !user.email
+  )
+    return json({ ok: false, reason: 'anonymous' }, 403);
   const owner_id = user.id;
 
   let input: { company_name?: string; contact?: string; seat_limit?: number | string };
@@ -90,12 +97,16 @@ Deno.serve(async (req: Request) => {
   }
 
   // 新規作成。url_token の衝突は極めて稀だが unique に当たったら1回だけ再試行。
+  // ★新しく作る会社は必ず off★ 2026-11-29（v16-2・司さん 11-20「Stripe ができるまでは off で作る・off には署名しない」）
+  //   登録しただけの人(autoconfirm)が on の会社を作れると、dk-issue-license がただで使える券を出していた。
+  //   on にするのは管理画面(daikome-admin・is_dk_admin)か、後で Stripe だけ。入力では変えられない。
+  const NEW_STATUS = 'off';
   let row = null;
   for (let attempt = 0; attempt < 2 && !row; attempt++) {
     const url_token = randToken();
     const { data, error } = await svc
       .from('dk_companies')
-      .insert({ url_token, name, contact, seat_limit: seat, status: 'on', owner_id })
+      .insert({ url_token, name, contact, seat_limit: seat, status: NEW_STATUS, owner_id })
       .select('company_id, url_token')
       .single();
     if (!error && data) row = data;
