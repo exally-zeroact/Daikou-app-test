@@ -108,7 +108,7 @@ function mae0(o) {
         extra: { dk_source: 'daikome', dk_ref: 'd1:' + Date.parse(S1) + ':1', ...(o.extra || {}) },
       },
     ],
-    dk_companies: [{ company_id: CO, owner_id: K.UID }],
+    dk_companies: [{ company_id: CO, owner_id: K.UID, status: 'on' }],
     dk_company_devices: [{ company_id: CO, device_id: 'd1' }],
     dk_shifts: [
       {
