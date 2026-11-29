@@ -14,7 +14,7 @@
 --   ★誰の 頼みか で 見る★（DEFINER の 関数の 中でも request.jwt.claims は 呼んだ 人の まま）
 --     止める：role authenticated（RPC 経由も）／service_role で 頭 x-dk-dare が 'jimusho:'（dk-fix-fare＝持ち主の 頼みの 代行）
 --     通す　：is_dk_admin()／service_role の device:・kansu（dk-sync-jobs・dk-fare-config 等）／anon（従業員の 給与の 窓）／postgres（claims 無し）
---     ★dk-fix-fare の 頭の 字（'jimusho:' + uid）は tests/unit/naoshi-rireki-dare-atama.test.js が 固定＝その 試験が 割れたら ここも 見直す★
+--     ★dk-fix-fare は 頭の 字に 頼らず 自分でも status を 見て 409 off で 断る（本番の dk-fix-fare は 頭が まだ 無い）★
 --
 --   ★読み（SELECT）は 止めない★（止めた 会社も 自分の データを 見る・出す）
 --   ★外す 表★ dk_companies（dk_set_home_city の 住む市＝設定だけ）・dk_company_devices（持ち主の DELETE＝端末を 外すだけ）

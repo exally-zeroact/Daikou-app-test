@@ -99,11 +99,14 @@ Deno.serve(async (req: Request) => {
   // ★その端末が その人の 会社の 物か★（よその会社の 数字を 動かさない）
   const { data: co, error: cErr } = await sb
     .from('dk_companies')
-    .select('company_id')
+    .select('company_id, status')
     .eq('owner_id', uid)
     .maybeSingle();
   if (cErr) return json({ ok: false, reason: 'read_failed', at: 'company' }, 500);
   if (!co) return json({ ok: false, reason: 'no_company' }, 403);
+  // ★止めた 会社（on で ない）は 直さない★ 2026-11-29（T1）＝倉庫の trigger dk_kaisha_on_dake は
+  //   頭 x-dk-dare の jimusho: で 持ち主の 頼みを 見分ける＝頭の 字に 頼らず ここでも 断る（409＝ログイン切れと 取り違えない）
+  if (co.status !== 'on') return json({ ok: false, reason: 'off' }, 409);
   const { data: dev, error: dErr } = await sb
     .from('dk_company_devices')
     .select('device_id')

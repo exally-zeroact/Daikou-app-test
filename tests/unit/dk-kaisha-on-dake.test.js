@@ -90,8 +90,12 @@ describe('T1 止めた会社の 事務所の 書きを 断る trigger', () => {
     expect(code).toMatch(/if daikome\.is_dk_admin\(\) then/);
   });
 
-  it("dk-fix-fare は 持ち主の 頼みを 'jimusho:' + uid の 頭で 送る（変えたら trigger が 黙って 開く）", () => {
-    expect(FIX).toMatch(/'x-dk-dare': 'jimusho:' \+ uid/);
+  it('dk-fix-fare は 頭の 字に 頼らず 自分でも 止めた 会社を 断る（本番は 頭 x-dk-dare が まだ 無い）', () => {
+    const fixCode = FIX.split('\n')
+      .filter((l) => !/^\s*\/\//.test(l))
+      .join('\n');
+    expect(fixCode).toMatch(/\.select\('company_id, status'\)/);
+    expect(fixCode).toMatch(/if \(co\.status !== 'on'\) return json\(\{ ok: false, reason: 'off' \}, 409\);/);
   });
 
   it('関数は definer・search_path 固定・誰にも 直に 呼ばせない', () => {

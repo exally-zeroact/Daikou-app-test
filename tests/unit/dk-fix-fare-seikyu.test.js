@@ -120,7 +120,7 @@ function db0(o) {
         extra: { dk_source: 'daikome', dk_ref: 'd1:' + S1 + ':2' },
       },
     ],
-    dk_companies: [{ company_id: 'c1', owner_id: 'u1' }],
+    dk_companies: [{ company_id: 'c1', owner_id: 'u1', status: o.status || 'on' }],
     dk_company_devices: [
       { company_id: 'c1', device_id: 'd1' },
       { company_id: 'c1', device_id: 'd2' },
@@ -225,6 +225,15 @@ describe('件⑧ dk-fix-fare が 入力の 請求書の 手打ちを 外す（�
     expect(r.j.seikyu_hazushita).toBe(0);
     expect(seikyu(db).a).toBe(5900);
     expect(seikyu(db).b).toBe(0);
+  });
+
+  it('止めた 会社（off）＝何も 直さない・409 off（T1 2026-11-29）', async () => {
+    const db = db0({ status: 'off' });
+    const before = JSON.stringify(db);
+    const r = await yobu(SRC, db);
+    expect(r.status).toBe(409);
+    expect(r.j.reason).toBe('off');
+    expect(JSON.stringify(db)).toBe(before);
   });
 
   it('代行が 見つからない（no_trip）＝何も 直っていない＝手打ちも 残す（止め3）', async () => {
