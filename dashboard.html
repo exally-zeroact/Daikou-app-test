@@ -1196,6 +1196,41 @@
         }
 
         // ★取れなかった回数を覚える箱（使用台数を 0 と書かないため）★
+        // ★消した 車の 印★ 2026-12-04 K3+K5（読めない 時は 印の 字を 出さないだけ）
+        var KESU_IDS = {};
+        var DEV_KESU_JI = '';
+        function devKesuJi(t) {
+          DEV_KESU_JI = t || '';
+          var list = $('devList');
+          if (!list || !list.parentNode) return;
+          var el = document.getElementById('devKesuJi');
+          if (!el) {
+            el = document.createElement('div');
+            el.id = 'devKesuJi';
+            el.className = 'sub';
+            el.setAttribute('role', 'status');
+            list.parentNode.insertBefore(el, list);
+          }
+          el.textContent = DEV_KESU_JI;
+        }
+        function loadKesu() {
+          return api(
+            '/dk_kuruma_kesu_mado?select=device_id&company_id=eq.' +
+              encodeURIComponent(COMPANY.company_id)
+          )
+            .then(function (r) {
+              return r && r.ok ? r.json() : [];
+            })
+            .catch(function () {
+              return [];
+            })
+            .then(function (rows) {
+              KESU_IDS = {};
+              (Array.isArray(rows) ? rows : []).forEach(function (k) {
+                if (k && k.device_id) KESU_IDS[k.device_id] = true;
+              });
+            });
+        }
         var DEVLOAD = DKSession.newLoadState();
         function loadDevices() {
           DEVLOAD.failed = 0;
@@ -1367,8 +1402,8 @@
             $('toggleQr').style.display = '';
           }
 
-          loadDevices().then(function (devs) {
-            devs = Array.isArray(devs) ? devs : [];
+          Promise.all([loadDevices(), loadKesu()]).then(function (got) {
+            var devs = Array.isArray(got[0]) ? got[0] : [];
             var used = devs.length;
             var max = COMPANY.seat_limit || 0;
             // ★取れていない時は 0 ではなく「—」を出す（本当に0台と区別する）★
@@ -1382,6 +1417,7 @@
 
             var list = $('devList');
             list.innerHTML = '';
+            devKesuJi(DEV_KESU_JI);
             if (!devs.length) {
               list.innerHTML = '<div class="empty">まだ端末はありません</div>';
               return;
@@ -1421,6 +1457,13 @@
                   fmtDate(d.last_seen) +
                   '</div>';
                 left.querySelector('.id').textContent = carName;
+                // ★消した 印の 在る 車（QR を 読み直して 席を 取り直した 車）★ 2026-12-04 K3+K5 定め4
+                if (KESU_IDS[d.device_id]) {
+                  var kn = document.createElement('div');
+                  kn.className = 'sub';
+                  kn.textContent = '消した車（車タブの［消した車］から戻せます）';
+                  left.appendChild(kn);
+                }
                 // ★2026-08-09: 名前を ここで直せるようにする★
                 var nameBox = document.createElement('input');
                 nameBox.type = 'text';
@@ -1437,30 +1480,36 @@
                 var btn = document.createElement('button');
                 btn.className = 'rm';
                 btn.textContent = '外す';
+                // ★外す＝車を 消す（倉庫の 関数 dk_kuruma_kesu）★ 2026-12-04 K3+K5
+                //   前は 席の 行を 直に DELETE＝車タブに 残り、そこで 消せなかった（K3）。
+                //   今は 席を 空け、消した 印を 付ける＝車タブからも 消える・消した 月の 終わりまで 給料の 列には 出る（K5）
+                //   ★返りの ok を 見る★（CarName.kesuYobu＝HTTP の 成功だけで 成功に しない・生の 英語を 出さない）
                 btn.onclick = function () {
-                  if (!confirm(carName + ' を外しますか？（席が1つ空きます）')) return;
+                  if (
+                    !confirm(
+                      carName +
+                        ' を外します。この車のスマホは事務所へ送れなくなります（記録は消えません）'
+                    )
+                  )
+                    return;
                   btn.disabled = true;
                   btn.textContent = '外し中…';
-                  api(
-                    '/dk_company_devices?company_id=eq.' +
-                      encodeURIComponent(COMPANY.company_id) +
-                      '&device_id=eq.' +
-                      encodeURIComponent(d.device_id),
-                    { method: 'DELETE', headers: { Prefer: 'return=minimal' } }
-                  )
-                    .then(function (r) {
-                      if (r.ok) renderDashboard();
-                      else {
-                        btn.disabled = false;
-                        btn.textContent = '外す';
-                        alert('外せませんでした');
-                      }
-                    })
-                    .catch(function () {
+                  var cid = COMPANY.company_id;
+                  window.CarName.kesuYobu(
+                    function (path, body) {
+                      return api('/' + path, { method: 'POST', body: body });
+                    },
+                    'kesu',
+                    cid,
+                    d.device_id
+                  ).then(function (x) {
+                    devKesuJi(x.ji);
+                    if (x.ok) renderDashboard();
+                    else {
                       btn.disabled = false;
                       btn.textContent = '外す';
-                      alert('ネットに繋がる所で、もう一度お試しください。');
-                    });
+                    }
+                  });
                 };
                 var tools = document.createElement('div');
                 tools.style.cssText = 'display:flex;gap:6px;align-items:center';

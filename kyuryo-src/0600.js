@@ -104,6 +104,8 @@
         SET = (r.settings || [])[0] || null;
         RAW.employees = r.emp ? [r.emp] : []; // ★自分 1人だけ★
         RAW.labels = r.labels || [];
+        // ★消した 車の 印★ 2026-12-04 K3+K5（無い＝古い 倉庫の 関数＝印0＝消した 車も 出るだけ・お金は 変わらない）
+        RAW.kesu = Array.isArray(r.kesu) ? r.kesu : [];
         RAW.payrollSettings = SET;
         // ★会社の「売上から 何を 引くか」（r.salesSettings）と その 記録（r.uriageRireki）は 使わない★ 2026-10-24 件J
         //   ＝入れた 実費は 全部 引く（事務所と 同じ）。倉庫の 関数は 変えない（返って きても 見ない）

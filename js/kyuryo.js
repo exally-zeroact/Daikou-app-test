@@ -663,6 +663,8 @@
         SET = (r.settings || [])[0] || null;
         RAW.employees = r.emp ? [r.emp] : []; // ★自分 1人だけ★
         RAW.labels = r.labels || [];
+        // ★消した 車の 印★ 2026-12-04 K3+K5（無い＝古い 倉庫の 関数＝印0＝消した 車も 出るだけ・お金は 変わらない）
+        RAW.kesu = Array.isArray(r.kesu) ? r.kesu : [];
         RAW.payrollSettings = SET;
         // ★会社の「売上から 何を 引くか」（r.salesSettings）と その 記録（r.uriageRireki）は 使わない★ 2026-10-24 件J
         //   ＝入れた 実費は 全部 引く（事務所と 同じ）。倉庫の 関数は 変えない（返って きても 見ない）
@@ -2637,6 +2639,23 @@
   var RIREKI_YOMI = { tried: 0, failed: 0 };
   var YAKU_RIREKI_YOMI = { tried: 0, failed: 0 };
   var SHIME_RIREKI_YOMI = { tried: 0, failed: 0 }; // ★締めの 記録★ 2026-10-19
+  var KESU_YOMI = { tried: 0, failed: 0 }; // ★消した 車の 印★ 2026-12-04 K3+K5（門には 入れない）
+  // ★消した 車が 読めない 帯★ 2026-12-04 K3+K5（印0 で 並べる＝列が 多く 出るだけ・お金は 変わらない）
+  function kesuObi(on) {
+    var el = document.getElementById('kesuObi');
+    if (!el && on) {
+      var msg = $('msg');
+      if (!msg || !msg.parentNode) return;
+      el = document.createElement('div');
+      el.id = 'kesuObi';
+      el.className = msg.className;
+      el.setAttribute('role', 'status');
+      msg.parentNode.insertBefore(el, msg.nextSibling);
+    }
+    if (!el) return;
+    el.textContent = on ? '消した車が読めません（消した車も出ています）' : '';
+    el.style.display = on ? 'block' : 'none';
+  }
   function loadMasters() {
     // ★読み直す 間も 前の「読めなかった」数を LOAD に 残す★ 2026-11-06（作った後 対立役 注1）
     //   前は 頭で LOAD を 0 に した＝「もう一度読む」の 返り待ちの 間、読めなかった 時に 組んだ REP の まま
@@ -2680,6 +2699,10 @@
         kaishaDake('dk_shime_rireki?select=*&order=from_date.asc&limit=100000'),
         SHIME_RIREKI_YOMI
       )),
+      // ★消した 車の 印★ 2026-12-04 K3+K5＝res[8]（★末に 足す＝上の 番号を ずらさない★）
+      //   ★MS（明細と PDF の 門）に 入れない★：読めなければ 帯を 出し 印0 で 並べる（消した 車も 出るだけ・お金は 変わらない）
+      ((KESU_YOMI = { tried: 0, failed: 0 }),
+      DKSession.softList(SESS, kaishaDake('dk_kuruma_kesu_mado?select=device_id,deleted_on&limit=5000'), KESU_YOMI)),
     ]).then(function (res) {
       LOAD.tried = MS.tried;
       LOAD.failed = MS.failed;
@@ -2694,6 +2717,9 @@
       LOAD.failed += YAKU_RIREKI_YOMI.failed;
       RAW.yakuRireki = YAKU_RIREKI_YOMI.failed > 0 ? null : res[5] || [];
       RAW.labels = res[1] || [];
+      RAW.kesuDame = KESU_YOMI.failed > 0;
+      RAW.kesu = RAW.kesuDame ? [] : res[8] || [];
+      kesuObi(RAW.kesuDame);
       SET = (res[2] && res[2][0]) || null;
       LOAD.tried += SET_YOMI.tried; // ★取れなかった 帯にも 出す★
       LOAD.failed += SET_YOMI.failed;
@@ -5890,8 +5916,28 @@
       return c.device_id !== own;
     });
   }
+  // ★隠した 車★ 2026-12-04 K3+K5＝消して 月が 過ぎた 車（絞る 前の 並び REP.carsZen に 在り、REP.cars に 無い）
+  function _empKakushiCars() {
+    var own = ownerDev();
+    var mieru = {};
+    ((REP && REP.cars) || []).forEach(function (c) {
+      mieru[c.device_id] = true;
+    });
+    return ((REP && REP.carsZen) || [])
+      .filter(function (c) {
+        return c.device_id !== own && !mieru[c.device_id];
+      })
+      .map(function (c) {
+        return c.device_id;
+      });
+  }
+  // 会社の 組＝★絞る 前の 並び★で 作る（隠した 車も 含める＝隠した 車を 外していた 人が null に 化けない・K3+K5 定め12）
   function _empKaishaKumi() {
-    return _empHutsuuCars()
+    var own = ownerDev();
+    return ((REP && (REP.carsZen || REP.cars)) || [])
+      .filter(function (c) {
+        return c.device_id !== own;
+      })
       .filter(function (c) {
         return carShowsInSlip(c.device_id);
       })
@@ -5944,6 +5990,13 @@
       }
     );
     if (!out.length) return EMP_ZENBU_HAZUSHI;
+    // ★隠した 車は 前の 決めを 残す★ 2026-12-04 K3+K5（箱に 出ない 車を 黙って 外さない）
+    //   前が 組＝その 組に 入っていた 隠した 車／前が null（会社の 決まりどおり）＝隠した 車のうち 会社の 組に 入る 物
+    var mae = empSlipCars(empId);
+    _empKakushiCars().forEach(function (d) {
+      if (out.indexOf(d) >= 0) return;
+      if (mae ? mae.indexOf(d) >= 0 : carShowsInSlip(d)) out.push(d);
+    });
     var kumi = _empKaishaKumi();
     var onaji =
       kumi.length === out.length &&
@@ -7000,6 +7053,14 @@
     renderShimeRireki(); // ★締めの 何日から★ 2026-10-19
 
     var devs = ((CTX && CTX.devices) || []).slice();
+    // ★消した 車は 出さない（消した 月の 終わりまで・記録の 在る 期は 出す）★ 2026-12-04 K3+K5（CarName.ikiteru の 1か所）
+    var ds = (PERIOD && PERIOD.dates) || [];
+    if (window.CarName && window.CarName.ikiteru && CTX && CTX.kesu && ds.length) {
+      var aru = PayrollDaily.kirokuAru(CTX, ds);
+      devs = devs.filter(function (d) {
+        return window.CarName.ikiteru(d, CTX.kesu, ds[0], !!aru[d]);
+      });
+    }
     // ★今の 自分の 車が 名簿に 無くても 選び肢に 残す★ 2026-10-16 対立役
     //   （名前が 無く この 期に 走っていない 車だと「決めていない」に なり、保存で 黙って 空に なった＝
     //     売上の 分け方「自分の車を 除いた 全部」の 取り分が 変わる）
@@ -7201,7 +7262,18 @@
       if (l && l.device_id) byId[l.device_id] = l;
     });
     var names = window.CarName ? window.CarName.nameMap(devs, rows) : {};
-    var sorted = window.CarName ? window.CarName.sortIds(devs, rows) : devs.slice();
+    var zen = window.CarName ? window.CarName.sortIds(devs, rows) : devs.slice();
+    // ★消した 車★ 2026-12-04 K3+K5：上の 表は 印の 無い 車だけ・印の 在る 車は 畳んだ「消した車」へ（番号は 全部で 振る）
+    var kmap = window.CarName && window.CarName.kesuMap ? window.CarName.kesuMap(RAW.kesu) : {};
+    var sorted = zen.filter(function (d) {
+      return !kmap[d];
+    });
+    var kesita = zen.filter(function (d) {
+      return !!kmap[d];
+    });
+    Object.keys(kmap).forEach(function (d) {
+      if (kesita.indexOf(d) < 0) kesita.push(d);
+    });
 
     var html = sorted
       .map(function (d) {
@@ -7232,14 +7304,18 @@
           // ★出す/出さないの判定は carShowsInSlip 1か所★
           //   ここで もう一度 決めると 設定の画面と 明細が 食い違う。
           (carShowsInSlip(d) ? ' checked' : '') +
-          '></td></tr>'
+          '></td>' +
+          '<td data-l=""><button class="btn ghost" type="button" data-kuruma-kesu="' +
+          esc(d) +
+          '">消す</button></td></tr>'
         );
       })
       .join('');
     if (!sorted.length) {
-      html = '<tr><td colspan="3" class="empty">まだ車がありません。</td></tr>';
+      html = '<tr><td colspan="5" class="empty">まだ車がありません。</td></tr>';
     }
     $('carBody').innerHTML = html;
+    kesitaKaku(kesita, names);
 
     // ★車タブの 中だけ 結ぶ★ K4（人の 箱も data-car を 持つ＝拾うと 車の 棚へ slip_cars を 送る）
     Array.prototype.forEach.call($('carBody').querySelectorAll('[data-car]'), function (i) {
@@ -7256,6 +7332,104 @@
         }
         saveCar(i.getAttribute('data-car'), f, v);
       };
+    });
+  }
+
+  // ★［消す］［戻す］★ 2026-12-04 K3+K5（倉庫の 関数 1本ずつ・返りの ok を 見る＝CarName.kesuYobu）
+  var KESU_MACHI = false;
+  function kyouJst() {
+    return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+  }
+  function kesitaKaku(kesita, names) {
+    var box = document.getElementById('carKesita');
+    if (!box) {
+      var saved = $('carSaved');
+      if (!saved || !saved.parentNode) return;
+      box = document.createElement('div');
+      box.id = 'carKesita';
+      saved.parentNode.insertBefore(box, saved.nextSibling);
+    }
+    var h = '<span class="saved" id="carKesuJi" role="status"></span>';
+    if (kesita.length) {
+      h +=
+        '<details class="car-kesita"><summary>消した車（' +
+        kesita.length +
+        '台）</summary>' +
+        kesita
+          .map(function (d) {
+            var l = null;
+            (RAW.labels || []).forEach(function (x) {
+              if (x && x.device_id === d) l = x;
+            });
+            return (
+              '<div class="car-kesita-gyou">' +
+              esc(names[d] || (l && l.label) || '車') +
+              ' <button class="btn ghost" type="button" data-kuruma-modosu="' +
+              esc(d) +
+              '">戻す</button></div>'
+            );
+          })
+          .join('') +
+        '</details>';
+    }
+    box.innerHTML = h;
+    Array.prototype.forEach.call(
+      document.querySelectorAll('[data-kuruma-kesu],[data-kuruma-modosu]'),
+      function (b) {
+        b.onclick = function () {
+          var kesu = b.hasAttribute('data-kuruma-kesu');
+          kurumaKesu(
+            kesu ? 'kesu' : 'modosu',
+            b.getAttribute(kesu ? 'data-kuruma-kesu' : 'data-kuruma-modosu')
+          );
+        };
+      }
+    );
+  }
+  function kurumaKesu(kind, deviceId) {
+    if (!COMPANY || !deviceId || KESU_MACHI || !window.CarName || !window.CarName.kesuYobu) return;
+    if (
+      kind === 'kesu' &&
+      !window.confirm('この車を消します。この車のスマホは事務所へ送れなくなります（記録は消えません）')
+    )
+      return;
+    KESU_MACHI = true;
+    var botan = document.querySelectorAll('[data-kuruma-kesu],[data-kuruma-modosu]');
+    Array.prototype.forEach.call(botan, function (b) {
+      b.disabled = true;
+    });
+    var cid = COMPANY.company_id;
+    window.CarName.kesuYobu(
+      function (path, body) {
+        return DKSession.rest(SESS, path, { method: 'POST', body: body });
+      },
+      kind,
+      cid,
+      deviceId
+    ).then(function (x) {
+      KESU_MACHI = false;
+      if (x.ok && COMPANY && COMPANY.company_id === cid) {
+        // ★ok:true の 時だけ 一覧を 変える★
+        RAW.kesu = (RAW.kesu || []).filter(function (k) {
+          return k && k.device_id !== deviceId;
+        });
+        if (kind === 'kesu') RAW.kesu.push({ device_id: deviceId, deleted_on: kyouJst() });
+        try {
+          recalc();
+          render();
+        } catch (e) {
+          // eslint-disable-next-line no-console -- 描き直しが 転んでも 字は 出す（倉庫は 変わった）
+          if (window.console) console.warn('[kurumaKesu] 描き直し', e);
+        }
+        renderCars();
+        empCarBoxesKaku();
+      } else {
+        Array.prototype.forEach.call(botan, function (b) {
+          b.disabled = false;
+        });
+      }
+      var el = document.getElementById('carKesuJi');
+      if (el) el.textContent = x.ji;
     });
   }
 

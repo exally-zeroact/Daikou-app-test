@@ -55,11 +55,14 @@ describe('★端末の 管理は 事務所 1か所★', () => {
     const s = jimusho();
     expect(s, '★事務所に 端末の 一覧が ありません★').toContain('dk_company_devices');
     expect(s, '★事務所に 名前を 付ける所が ありません★').toContain('dk_device_labels');
-    // ★外す＝DELETE を 実際に 投げている事★（札の 字だけ 在っても 意味が 無い）
+    // ★外す＝席を 実際に 空けている事★（札の 字だけ 在っても 意味が 無い）
+    //   2026-12-04 K3+K5：直の DELETE から 倉庫の 関数 dk_kuruma_kesu（席を 空け・消した 印を 付ける）に 変えた
+    //   ＝CarName.kesuYobu に 会社と 端末を 渡している事（関数の 中身は tests/db-tameshi/k3k5-kuruma-kesu.rollback.sql）
     expect(
-      /dk_company_devices\?company_id=eq\.[\s\S]{0,400}?method: 'DELETE'/.test(s),
+      /CarName\.kesuYobu\([\s\S]{0,600}?'kesu',\s*cid,\s*d\.device_id/.test(s),
       '★事務所に「外す」が ありません（メーターから 外しただけに なります）★'
     ).toBe(true);
+    expect(s, '★車の 名前の 部品を 読んでいない（外すが 動かない）★').toContain('js/car-name.js');
   });
 
   it('★③ 端末は QR／会社URL で 入る（作りの 前提）★', () => {

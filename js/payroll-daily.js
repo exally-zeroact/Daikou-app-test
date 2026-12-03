@@ -211,9 +211,16 @@
       // 役割の 決まりが 無くて 計算できない 人の 日 2026-10-17（yakuDameWoKazoeru）
       //   ★歩合0・保証0に 倒さない★。画面は これが 1件でも 在れば 明細・紙を 止めて 知らせる
       yakuDame: [],
+      // ★消した 車の 印★ 2026-12-04 K3+K5（端末ID → 消した日）。並べる 時に 絞るだけ・番号と お金には 使わない
+      //   kesuDame＝印が 読めなかった（印0 として 並べる＝消した 車も 出る・お金は 変わらない）
+      kesu: {},
+      kesuDame: false,
     };
     try {
       const r = raw && typeof raw === 'object' ? raw : {};
+      if (r.kesuDame === true) ctx.kesuDame = true;
+      else if (global && global.CarName && typeof global.CarName.kesuMap === 'function')
+        ctx.kesu = global.CarName.kesuMap(r.kesu);
 
       const seen = {};
       arr(r.labels).forEach(function (l) {
@@ -782,12 +789,38 @@
     return !!(hit && hit.owner_in_slip === true);
   }
 
+  // ★その 範囲に 記録が 在る 車★ 2026-12-04 K3+K5（給料と 同じ ctx＝byDate（excluded は 入っていない）・manualDays・hoursByDate）
+  function kirokuAru(ctx, dates) {
+    const out = {};
+    arr(dates).forEach(function (d) {
+      const day = ctx && ctx.byDate && ctx.byDate[d];
+      if (day) Object.keys(day).forEach(function (dev) { out[dev] = true; });
+      const hrs = ctx && ctx.hoursByDate && ctx.hoursByDate[d];
+      if (hrs)
+        Object.keys(hrs).forEach(function (e) {
+          const dev = hrs[e] && hrs[e].device_id;
+          if (dev) out[dev] = true;
+        });
+    });
+    return out;
+  }
+
   // 明細の「売上1・売上2・売上3…」の並び（つかさ車は 印が 在る 時だけ・K4）
-  function carsOf(ctx) {
+  //   dates を 渡すと ★消した 車を 絞る★（K3+K5・CarName.ikiteru）。渡さないと 絞らない（人ごとの 箱の 比べ元）
+  //   ★名前・番号（_carLabels）は 絞る 前の 全部で 振る＝消しても 番号は 変わらない★
+  function carsOf(ctx, dates) {
     try {
       const own = (ctx && ctx.settings && ctx.settings.ownerDeviceId) || '';
       const ownOk = ownerInSlip(own, ctx && ctx.labelRows);
       const names = _carLabels(ctx);
+      const ds = Array.isArray(dates) ? dates : null;
+      const CN = global && global.CarName;
+      const kmap = (ctx && ctx.kesu) || {};
+      const aru = ds && Object.keys(kmap).length ? kirokuAru(ctx, ds) : {};
+      const ikiru = function (d) {
+        if (!ds || !CN || typeof CN.ikiteru !== 'function') return true;
+        return CN.ikiteru(d, kmap, ds[0], !!aru[d]);
+      };
       // ★売上1・2・3 の並び (2026-08-05・司さん「並べ変えできたら楽」)★
       //   給料の設定で決めた順にする。決めていなければ★今までどおり名前の順★。
       const rows = arr(ctx && ctx.labelRows);
@@ -796,7 +829,7 @@
       if (global && global.CarName && typeof global.CarName.sortIds === 'function') {
         return global.CarName.sortIds(
           arr(ctx && ctx.devices).filter(function (d) {
-            return d !== own || ownOk;
+            return (d !== own || ownOk) && ikiru(d);
           }),
           rows
         ).map(function (d) {
@@ -807,7 +840,7 @@
       const hasOrder = Object.keys(ord).length > 0;
       return arr(ctx && ctx.devices)
         .filter(function (d) {
-          return d !== own || ownOk;
+          return (d !== own || ownOk) && ikiru(d);
         })
         .map(function (d) {
           return { device_id: d, label: names[d] || '車' }; // ★UUIDは出さない★
@@ -986,6 +1019,7 @@
     const out = {
       dates: [],
       cars: [],
+      carsZen: [],
       days: {},
       employees: [],
       poolSalesTotal: 0,
@@ -1006,7 +1040,9 @@
         return typeof d === 'string' && d;
       });
       out.dates = ds;
-      out.cars = carsOf(ctx);
+      out.cars = carsOf(ctx, ds);
+      // 絞る 前の 並び（人ごとの 車の 箱の「会社の 組」の 比べ元・K3+K5 定め12）
+      out.carsZen = carsOf(ctx);
 
       const byEmp = {};
       // ★★辞めた 人（今いる人を 外した 人）も 行を 作る★★ 2026-10-16（対立役・指示役）
@@ -1228,6 +1264,7 @@
     hajimatteIru: hajimatteIru,
     settingsOn: settingsOn,
     carsOf: carsOf,
+    kirokuAru: kirokuAru,
     ownerInSlip: ownerInSlip,
     dayInput: dayInput,
     computeDay: computeDay,

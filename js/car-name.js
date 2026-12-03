@@ -139,6 +139,90 @@
     return m[id] || '車';
   }
 
+  // ★消した 車を 出すか★ 2026-12-04 K3+K5（司さん「消した物は その月の 終わりまで 月の 画面に 出す・前の データは 消さない」）
+  //   ★決まりは ここ 1か所★（給料の 明細の 列・入力・自分の 車の 選び・車タブ が 呼ぶ）
+  //   出す ＝ 印が 無い ／ 見る 範囲の 初日 ≤ 消した 日の 暦の 月の 末日 ／ その 範囲に 記録が 在る（hasRecord）
+  //   例：12/10 に 消した 車 → 11/21〜12/20・12/21〜1/20 の 期に 出て 1/21〜 の 期から 出ない
+  //   ★並べる 時に 絞るだけ★＝番号（nameMap）は 絞る 前の 全部で 振る・お金は 変えない
+  function kesuMap(rows) {
+    const m = {};
+    _arr(rows).forEach(function (r) {
+      if (!r) return;
+      const id = _str(r.device_id);
+      const d = _str(r.deleted_on).slice(0, 10);
+      if (id && /^\d{4}-\d{2}-\d{2}$/.test(d)) m[id] = d;
+    });
+    return m;
+  }
+  function tsukiMatsu(ymd) {
+    const y = parseInt(ymd.slice(0, 4), 10);
+    const mo = parseInt(ymd.slice(5, 7), 10);
+    const last = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+    return ymd.slice(0, 8) + (last < 10 ? '0' : '') + last;
+  }
+  function ikiteru(deviceId, kmap, shonichi, hasRecord) {
+    const d = kmap && kmap[_str(deviceId)];
+    if (!d) return true;
+    if (hasRecord) return true;
+    const s = _str(shonichi).slice(0, 10);
+    if (!s) return true; // 範囲が 分からない 時は 出す（列が 多く 出るだけ）
+    return s <= tsukiMatsu(d);
+  }
+
+  // ★［消す］［戻す］の 返りを 字に する★ 2026-12-04 K3+K5 定め11（車タブ・会社タブ の 1か所）
+  //   ★HTTP の 成功だけで 成功に しない★＝返りの ok===true の 時だけ 一覧を 変える。生の 英語は 出さない
+  const KESU_JI = {
+    not_owner: 'この会社の持ち主でないため、できませんでした',
+    dk_company_off: 'この会社は今止まっています。戻せません（管理者に連絡してください）',
+    no_user: 'ログインが切れました。ログインし直してください（何も変わっていません）',
+  };
+  const KESU_DAME = 'うまくいきませんでした。もう一度押してください';
+  function kesuKekka(kind, status, j) {
+    const st = typeof status === 'number' ? status : 0;
+    if (st >= 200 && st < 300 && j && j.ok === true) {
+      if (kind === 'modosu')
+        return { ok: true, ji: '戻しました。スマホでQRを読み直すと、また送れます' };
+      const kesu = Number(j.kesu) || 0;
+      const seki = Number(j.seki) || 0;
+      return {
+        ok: true,
+        ji: kesu === 0 && seki === 0 ? 'もう消してあります' : '消しました（記録は消えません）',
+        kesu: kesu,
+        seki: seki,
+      };
+    }
+    if (st === 401) return { ok: false, ji: KESU_JI.no_user };
+    if (st >= 200 && st < 300 && j && j.ok === false && KESU_JI[j.reason])
+      return { ok: false, ji: KESU_JI[j.reason] };
+    return { ok: false, ji: KESU_DAME };
+  }
+  //   post(path, body) … fetch の 様に Response（の Promise）を 返す 関数（画面ごとの 呼び口）
+  function kesuYobu(post, kind, companyId, deviceId) {
+    const fn = kind === 'modosu' ? 'dk_kuruma_modosu' : 'dk_kuruma_kesu';
+    const dame = function () {
+      return kesuKekka(kind, 0, null);
+    };
+    let p;
+    try {
+      p = post('rpc/' + fn, JSON.stringify({ p_company_id: companyId, p_device_id: deviceId }));
+    } catch (_) {
+      return Promise.resolve(dame());
+    }
+    return Promise.resolve(p).then(function (r) {
+      const st = (r && r.status) || 0;
+      if (!r || typeof r.text !== 'function') return kesuKekka(kind, st, null);
+      return r.text().then(function (t) {
+        let j = null;
+        try {
+          j = JSON.parse(t);
+        } catch (_) {
+          j = null;
+        }
+        return kesuKekka(kind, st, j);
+      }, dame);
+    }, dame);
+  }
+
   // ★画面に出す文字にUUIDが混ざっていないか★（テストと自己点検で使う）
   function hasUuid(text) {
     return UUID_RE.test(String(text == null ? '' : text));
@@ -153,6 +237,11 @@
     nameMap: nameMap,
     nameOf: nameOf,
     hasUuid: hasUuid,
+    kesuMap: kesuMap,
+    tsukiMatsu: tsukiMatsu,
+    ikiteru: ikiteru,
+    kesuKekka: kesuKekka,
+    kesuYobu: kesuYobu,
   };
 
   if (global) global.CarName = api;

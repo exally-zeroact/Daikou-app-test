@@ -64,8 +64,10 @@ describe('★人ごとに 明細に出す車★', () => {
     //   動かして 見る（tests/unit/k4-meisai-kuruma.test.js「明細に 出す 車（slipCars）」）
     expect(block, '★車タブの 判定を 通していない★').toContain('carShowsInSlip(car.device_id)');
     // ★同じ順番を 2度 書かない★
+    //   2026-12-04 K3+K5：4か所目＝_collectEmpCars が 隠した 車（消して 月が 過ぎた 車）の 前の 決めを 読む 所
+    //   （順を 決める 所では ない・保存で 黙って 外さない ため）
     const n = (HTML.match(/empSlipCars\(/g) || []).length;
-    expect(n, `★その人の指定を ${n} か所で読んでいる（1本にする）★`).toBeLessThanOrEqual(3);
+    expect(n, `★その人の指定を ${n} か所で読んでいる（1本にする）★`).toBeLessThanOrEqual(4);
   });
 
   it('★人ごとに出し分ける★（明細は 1人ずつ 車を数え直す）', () => {

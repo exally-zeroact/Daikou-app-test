@@ -11,6 +11,23 @@
   var RIREKI_YOMI = { tried: 0, failed: 0 };
   var YAKU_RIREKI_YOMI = { tried: 0, failed: 0 };
   var SHIME_RIREKI_YOMI = { tried: 0, failed: 0 }; // ★締めの 記録★ 2026-10-19
+  var KESU_YOMI = { tried: 0, failed: 0 }; // ★消した 車の 印★ 2026-12-04 K3+K5（門には 入れない）
+  // ★消した 車が 読めない 帯★ 2026-12-04 K3+K5（印0 で 並べる＝列が 多く 出るだけ・お金は 変わらない）
+  function kesuObi(on) {
+    var el = document.getElementById('kesuObi');
+    if (!el && on) {
+      var msg = $('msg');
+      if (!msg || !msg.parentNode) return;
+      el = document.createElement('div');
+      el.id = 'kesuObi';
+      el.className = msg.className;
+      el.setAttribute('role', 'status');
+      msg.parentNode.insertBefore(el, msg.nextSibling);
+    }
+    if (!el) return;
+    el.textContent = on ? '消した車が読めません（消した車も出ています）' : '';
+    el.style.display = on ? 'block' : 'none';
+  }
   function loadMasters() {
     // ★読み直す 間も 前の「読めなかった」数を LOAD に 残す★ 2026-11-06（作った後 対立役 注1）
     //   前は 頭で LOAD を 0 に した＝「もう一度読む」の 返り待ちの 間、読めなかった 時に 組んだ REP の まま
@@ -54,6 +71,10 @@
         kaishaDake('dk_shime_rireki?select=*&order=from_date.asc&limit=100000'),
         SHIME_RIREKI_YOMI
       )),
+      // ★消した 車の 印★ 2026-12-04 K3+K5＝res[8]（★末に 足す＝上の 番号を ずらさない★）
+      //   ★MS（明細と PDF の 門）に 入れない★：読めなければ 帯を 出し 印0 で 並べる（消した 車も 出るだけ・お金は 変わらない）
+      ((KESU_YOMI = { tried: 0, failed: 0 }),
+      DKSession.softList(SESS, kaishaDake('dk_kuruma_kesu_mado?select=device_id,deleted_on&limit=5000'), KESU_YOMI)),
     ]).then(function (res) {
       LOAD.tried = MS.tried;
       LOAD.failed = MS.failed;
@@ -68,6 +89,9 @@
       LOAD.failed += YAKU_RIREKI_YOMI.failed;
       RAW.yakuRireki = YAKU_RIREKI_YOMI.failed > 0 ? null : res[5] || [];
       RAW.labels = res[1] || [];
+      RAW.kesuDame = KESU_YOMI.failed > 0;
+      RAW.kesu = RAW.kesuDame ? [] : res[8] || [];
+      kesuObi(RAW.kesuDame);
       SET = (res[2] && res[2][0]) || null;
       LOAD.tried += SET_YOMI.tried; // ★取れなかった 帯にも 出す★
       LOAD.failed += SET_YOMI.failed;

@@ -63,6 +63,14 @@ SELECT meisai_id,
    FROM daikome.dk_meisai_hazushi;
 alter view public.dk_meisai_hazushi set (security_invoker = true);
 
+-- K3+K5 2026-12-04（apply-k3k5-kuruma-kesu.sql・持ち主は select だけ）
+create or replace view public.dk_kuruma_kesu_mado as
+SELECT company_id,
+    device_id,
+    deleted_on
+   FROM daikome.dk_kuruma_kesu;
+alter view public.dk_kuruma_kesu_mado set (security_invoker = true);
+
 create or replace view public.dk_employees as
 SELECT employee_id,
     company_id,

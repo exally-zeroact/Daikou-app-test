@@ -123,6 +123,7 @@ const FN = kiridashi([
   'empSlipCars',
   'slipCars',
   '_empHutsuuCars',
+  '_empKakushiCars',
   '_empKaishaKumi',
   '_empCarBoxes',
   'EMP_ZENBU_HAZUSHI',

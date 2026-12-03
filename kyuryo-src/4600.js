@@ -255,8 +255,28 @@
       return c.device_id !== own;
     });
   }
+  // ★隠した 車★ 2026-12-04 K3+K5＝消して 月が 過ぎた 車（絞る 前の 並び REP.carsZen に 在り、REP.cars に 無い）
+  function _empKakushiCars() {
+    var own = ownerDev();
+    var mieru = {};
+    ((REP && REP.cars) || []).forEach(function (c) {
+      mieru[c.device_id] = true;
+    });
+    return ((REP && REP.carsZen) || [])
+      .filter(function (c) {
+        return c.device_id !== own && !mieru[c.device_id];
+      })
+      .map(function (c) {
+        return c.device_id;
+      });
+  }
+  // 会社の 組＝★絞る 前の 並び★で 作る（隠した 車も 含める＝隠した 車を 外していた 人が null に 化けない・K3+K5 定め12）
   function _empKaishaKumi() {
-    return _empHutsuuCars()
+    var own = ownerDev();
+    return ((REP && (REP.carsZen || REP.cars)) || [])
+      .filter(function (c) {
+        return c.device_id !== own;
+      })
       .filter(function (c) {
         return carShowsInSlip(c.device_id);
       })
@@ -309,6 +329,13 @@
       }
     );
     if (!out.length) return EMP_ZENBU_HAZUSHI;
+    // ★隠した 車は 前の 決めを 残す★ 2026-12-04 K3+K5（箱に 出ない 車を 黙って 外さない）
+    //   前が 組＝その 組に 入っていた 隠した 車／前が null（会社の 決まりどおり）＝隠した 車のうち 会社の 組に 入る 物
+    var mae = empSlipCars(empId);
+    _empKakushiCars().forEach(function (d) {
+      if (out.indexOf(d) >= 0) return;
+      if (mae ? mae.indexOf(d) >= 0 : carShowsInSlip(d)) out.push(d);
+    });
     var kumi = _empKaishaKumi();
     var onaji =
       kumi.length === out.length &&

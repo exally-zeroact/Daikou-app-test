@@ -865,6 +865,22 @@
           $('msg').textContent = m;
           $('msg').style.display = m ? 'block' : 'none';
         }
+        // ★消した 車が 読めない 帯★ 2026-12-04 K3+K5（印0 で 並べる＝消した 車も 出るだけ・お金は 変わらない）
+        function kesuObi(on) {
+          var el = document.getElementById('kesuObi');
+          if (!el && on) {
+            var msg = $('msg');
+            if (!msg || !msg.parentNode) return;
+            el = document.createElement('div');
+            el.id = 'kesuObi';
+            el.className = msg.className;
+            el.setAttribute('role', 'status');
+            msg.parentNode.insertBefore(el, msg.nextSibling);
+          }
+          if (!el) return;
+          el.textContent = on ? '消した車が読めません（消した車も出ています）' : '';
+          el.style.display = on ? 'block' : 'none';
+        }
         // ★断られた 時に「どの会社に 書こうとして 断られたか」まで 出す★
         function saveErrJi(msg, r) {
           try {
@@ -1040,6 +1056,7 @@
           var stW = DKSession.newLoadState();
           var stP = DKSession.newLoadState();
           var stG = DKSession.newLoadState(); // メーターの 請求書の 額（読めない 時は 欄に 訳を 出す）
+          var stKesu = DKSession.newLoadState(); // 消した 車の 印（門に 入れない）2026-12-04 K3+K5
           var co = encodeURIComponent(COMPANY.company_id);
           Promise.all([
             DKSession.rest(SESS, q).then(function (x) {
@@ -1127,6 +1144,12 @@
               .catch(function () {
                 return 'yomenai';
               }),
+            // ★消した 車の 印★ 2026-12-04 K3+K5＝res[14]（★末に 足す＝上の 番号を ずらさない★）
+            //   ★保存の 門（LOAD・nai）に 入れない★＝読めなければ 帯を 出し 印0 で 並べる（消した 車も 出るだけ）
+            soft(
+              'dk_kuruma_kesu_mado?select=device_id,deleted_on&company_id=eq.' + co + '&limit=5000',
+              stKesu
+            ),
           ])
             .then(function (res) {
               if (no !== LOADNO) return; // ★古い 読みの 返事は 捨てる★
@@ -1153,6 +1176,9 @@
                 }
               });
               RAW.labels = Array.isArray(res[2]) ? res[2] : [];
+              RAW.kesuDame = stKesu.failed > 0;
+              RAW.kesu = RAW.kesuDame || !Array.isArray(res[14]) ? [] : res[14];
+              kesuObi(RAW.kesuDame);
               // ★使う 印が 付いている 物だけ★／★取れなければ 今まで通りの 3つ★
               // ★★「消す」を 押した 物も 出さない★★ 2026-09-18（司さん）
               //   ★消す は active を 触りません★＝触ると 売上（uriage 740行）が
@@ -1339,7 +1365,26 @@
           // 会社設定の「並び」の 順に 並べる（js/car-name.js の 1か所）2026-10-14
           //   司さん「入力のとこの並びもめちゃくちゃやろがぼけ」＝前は 札を 読んだ 順の まま だった
           zenbu = CarName.sortIds(zenbu, RAW.labels);
+          // ★番号は 絞る 前の 全部で 振る★（消しても「車N」は 変わらない）
           NAMAE = CarName.nameMap(zenbu, RAW.labels);
+          // ★消した 車は 消した 月の 終わりまで 出す・記録の 在る 日は 出す★ 2026-12-04 K3+K5（CarName.ikiteru の 1か所）
+          //   記録＝この 日の 走った 回（外した 回 excluded は 数えない）・手で 入れた 日・時数
+          var kmap = CarName.kesuMap ? CarName.kesuMap(RAW.kesu) : {};
+          if (Object.keys(kmap).length) {
+            var kiroku = {};
+            RAW.shifts.forEach(function (sh) {
+              if (sh && sh.device_id) kiroku[sh.device_id] = true;
+            });
+            Object.keys(TEBIKI || {}).forEach(function (d) {
+              kiroku[d] = true;
+            });
+            WH.forEach(function (w) {
+              if (w && w.device_id) kiroku[w.device_id] = true;
+            });
+            zenbu = zenbu.filter(function (d) {
+              return CarName.ikiteru(d, kmap, HI, !!kiroku[d]);
+            });
+          }
           if (!zenbu.length && !kara) {
             $('shaList').innerHTML = '';
             $('newCarBox').style.display = ''; // 車が 0台でも 新しい 車は 足せる
@@ -3272,9 +3317,23 @@
           var name = String(window.prompt('車の名前を入れてください（例: 2号車）') || '').trim();
           if (!name) return;
           // 同じ 名前の 車が 在る 時は 作らない（2台に 割れる）
-          var aru = (RAW.labels || []).some(function (l) {
+          var onajiNa = (RAW.labels || []).filter(function (l) {
             return l && String(l.label || '').trim() === name;
           });
+          var aru = onajiNa.length > 0;
+          // ★消した 車の 名前★ 2026-12-04 K3+K5 定め6（2台に 割らない・戻す 道を 出す）
+          var kmapN = CarName.kesuMap ? CarName.kesuMap(RAW.kesu) : {};
+          if (
+            onajiNa.some(function (l) {
+              return !!kmapN[l.device_id];
+            })
+          ) {
+            hozonDekinai(
+              'n:katachi',
+              '「' + name + '」は 消した車にあります。会社設定＞車の［消した車］から戻してください。'
+            );
+            return;
+          }
           if (aru) {
             hozonDekinai(
               'n:katachi',
