@@ -4604,7 +4604,19 @@
   //   ・★空（まだ決めていない）＝出す★＝今までと同じ見た目
   //   ・決めるのは 社長・会社ごと（「車の名前と並び」の表で1台ずつ）
   //   ・判定は ★ここ1か所★（設定の画面と 明細で 食い違わない）
+  //   ★持ち主（つかさ）の 車は owner_in_slip（既定 false）で 決める★ 2026-12-03 K4＝判じは PayrollDaily.ownerInSlip 1か所
+  //     （無い 版が 混ざった 時は 出さない 側に 倒す）
+  function ownerDev() {
+    return (CTX && CTX.settings && CTX.settings.ownerDeviceId) || '';
+  }
   function carShowsInSlip(deviceId) {
+    if (deviceId && deviceId === ownerDev()) {
+      return !!(
+        window.PayrollDaily &&
+        typeof PayrollDaily.ownerInSlip === 'function' &&
+        PayrollDaily.ownerInSlip(deviceId, RAW.labels)
+      );
+    }
     var hit = null;
     (RAW.labels || []).forEach(function (l) {
       if (l && l.device_id === deviceId) hit = l;
@@ -4636,14 +4648,18 @@
   // ★明細に出す車だけを 並び順のまま 取り出す★
   //   元の並びの何番目か（i）も一緒に持つ＝売上の数字を取り違えない。
   //   出す物だけで「売上1・売上2…」と番号を振り直す（間が抜けない）。
-  //   ★決める順番は ここ1か所★
-  //     ①その人の指定が在れば その車だけ
-  //     ②無ければ 会社の「明細に出す」（車ごと）
+  //   ★決める順番は ここ1か所★ 2026-12-03 K4（司さん「車タブが 勝つ」）
+  //     ①会社の「明細に出す」（車タブ）で 外した 車は 誰にも 出さない
+  //     ②その人の指定が在れば その中だけ（指定は 狭める だけ）
+  //     ③持ち主（つかさ）の 車は 人の 指定を 見ない＝車タブの 印だけ（人の 箱にも 出さない）
   function slipCars(cars, employeeId) {
     var mine = empSlipCars(employeeId);
+    var own = ownerDev();
     var out = [];
     (cars || []).forEach(function (car, i) {
-      var ok = mine ? mine.indexOf(car.device_id) >= 0 : carShowsInSlip(car.device_id);
+      var ok =
+        carShowsInSlip(car.device_id) &&
+        (car.device_id === own || !mine || mine.indexOf(car.device_id) >= 0);
       if (ok) out.push({ car: car, i: i });
     });
     return out;
@@ -5517,7 +5533,9 @@
         (e.sort_order || 0) +
         '"></td>' +
         // ★その人だけの車 (2026-08-25)★ 何も付けなければ 会社の決まりどおり
-        '<td data-l="明細に出す車" class="empcars">' +
+        '<td data-l="明細に出す車" class="empcars" data-empcars="' +
+        esc(e.employee_id) +
+        '">' +
         _empCarBoxes(e) +
         '</td>' +
         // ★★退職★★ 2026-10-16（司さん「青丸の所に退職ボタンを作って 従業員のページから消せるように」）＝箱の 右下
@@ -5573,8 +5591,17 @@
       i.onchange = function () {
         var f = i.getAttribute('data-f');
         var v;
-        if (f === 'slip_cars') v = _collectEmpCars(i.getAttribute('data-emp'));
-        else if (f === 'active') v = i.checked;
+        if (f === 'slip_cars') {
+          v = _collectEmpCars(i.getAttribute('data-emp'));
+          if (v === EMP_ZENBU_HAZUSHI) {
+            // ★全部 外すは 送らない★ K4（null は「車タブ どおり＝全部 出る」になる）
+            showErr(
+              '1台も無いと 明細に 車の 売上が 出ません。会社の 全員で 出さない 時は［車ごとの売上を載せる］を 外してください。'
+            );
+            empCarBoxesKaku(i.getAttribute('data-emp'));
+            return;
+          }
+        } else if (f === 'active') v = i.checked;
         else if (f === 'sort_order') v = num(i.value);
         else if (f === 'pay_rate' || f === 'pay_floor') {
           // ★空欄なら null＝役割どおりに戻す★（0 は「0にしたい」なので通す）
@@ -5855,39 +5882,91 @@
   // ★その人だけの車のチェック (2026-08-25)★
   //   並びは「車の名前と並び」で決めた順（明細の売上1・売上2…と同じ順）。
   //   ★何も付けなければ 会社の決まりどおり★＝今までと同じ見た目。
-  function _empCarBoxes(e) {
-    var cars = (REP && REP.cars) || [];
-    if (!cars.length) return '<span class="th-sub">まだ車がありません</span>';
-    var mine = empSlipCars(e.employee_id);
-    return cars
-      .map(function (c) {
-        return (
-          '<label class="empcar"><input type="checkbox" style="width:16px;height:16px" data-emp="' +
-          esc(e.employee_id) +
-          '" data-f="slip_cars" data-car="' +
-          esc(c.device_id) +
-          '"' +
-          (mine && mine.indexOf(c.device_id) >= 0 ? ' checked' : '') +
-          '>' +
-          esc(c.label) +
-          '</label>'
-        );
+  //   2026-12-03 K4：並べるのは 普通の 車だけ（つかさの 車は 車タブで 全員 一緒に 決める）。
+  //   車タブで 外した 車は 押せない（印なし）。指定なしの 人は 車タブで 出す 車に 印を 付けて 見せる。
+  function _empHutsuuCars() {
+    var own = ownerDev();
+    return ((REP && REP.cars) || []).filter(function (c) {
+      return c.device_id !== own;
+    });
+  }
+  function _empKaishaKumi() {
+    return _empHutsuuCars()
+      .filter(function (c) {
+        return carShowsInSlip(c.device_id);
       })
-      .join('');
+      .map(function (c) {
+        return c.device_id;
+      });
+  }
+  function _empCarBoxes(e) {
+    var cars = _empHutsuuCars();
+    var chuu = ownerDev() ? '<span class="th-sub">持ち主の車は 車タブで 決めます</span>' : '';
+    if (!cars.length) return '<span class="th-sub">まだ車がありません</span>' + chuu;
+    var mine = empSlipCars(e.employee_id);
+    return (
+      cars
+        .map(function (c) {
+          var dasu = carShowsInSlip(c.device_id);
+          var on = dasu && (mine ? mine.indexOf(c.device_id) >= 0 : true);
+          return (
+            '<label class="empcar"><input type="checkbox" style="width:16px;height:16px" data-emp="' +
+            esc(e.employee_id) +
+            '" data-f="slip_cars" data-car="' +
+            esc(c.device_id) +
+            '"' +
+            (on ? ' checked' : '') +
+            (dasu ? '' : ' disabled') +
+            '>' +
+            esc(c.label) +
+            (dasu ? '' : '<span class="th-sub">（車タブで外しています）</span>') +
+            '</label>'
+          );
+        })
+        .join('') + chuu
+    );
   }
 
   // ★その人の今のチェックを 全部 集めて 1本の並びにする★
   //   1つずつ保存すると 途中の状態が倉庫に残る（片方だけ入る）ので まとめて送る。
-  //   ★1つも付いていなければ null＝会社の決まりどおりに戻す★
+  //   2026-12-03 K4 判じの順：
+  //     ①車タブで 外した（押せない）箱は 読まない
+  //     ②車タブで 出す 組と 同じ ⇒ null（会社の 決まりどおり＝上書きの 時だけ 残す）
+  //     ③1台も 付いて いない ⇒ 送らない（null＝全部 出る に 化けさせない）＝EMP_ZENBU_HAZUSHI を 返す
+  //     ④他 ⇒ その 組
+  var EMP_ZENBU_HAZUSHI = {};
   function _collectEmpCars(empId) {
     var out = [];
     Array.prototype.forEach.call(
       document.querySelectorAll('[data-emp="' + empId + '"][data-f="slip_cars"]'),
       function (cb) {
-        if (cb.checked) out.push(cb.getAttribute('data-car'));
+        if (cb.checked && !cb.disabled) out.push(cb.getAttribute('data-car'));
       }
     );
-    return out.length ? out : null;
+    if (!out.length) return EMP_ZENBU_HAZUSHI;
+    var kumi = _empKaishaKumi();
+    var onaji =
+      kumi.length === out.length &&
+      out.every(function (d) {
+        return kumi.indexOf(d) >= 0;
+      });
+    return onaji ? null : out;
+  }
+  // 人の 箱を 今の RAW で 描き直す（保存の 後・失敗の 後・車タブを 変えた 後）
+  function empCarBoxesKaku(empId) {
+    Array.prototype.forEach.call(
+      document.querySelectorAll('td.empcars[data-empcars]'),
+      function (td) {
+        var id = td.getAttribute('data-empcars');
+        if (empId && id !== empId) return;
+        var e = null;
+        (RAW.employees || []).forEach(function (x) {
+          if (x && x.employee_id === id) e = x;
+        });
+        if (e) td.innerHTML = _empCarBoxes(e);
+      }
+    );
+    empOshiguchi();
   }
 
   // ★決まりの無い役割を打つと 何が起きるか★ 2026-08-25
@@ -6011,12 +6090,7 @@
     var d = hiNoHito(e);
     if (field === 'slip_cars') {
       // 明細に出す車は 描く 所（_empCarBoxes）で その人の 箱を 描き直す＝決め方を 2か所に 書かない
-      var box = document.querySelector('[data-emp="' + id + '"][data-f="slip_cars"]');
-      var td = box && box.closest('.empcars');
-      if (td) {
-        td.innerHTML = _empCarBoxes(e);
-        empOshiguchi();
-      }
+      empCarBoxesKaku(id);
       return;
     }
     Array.prototype.forEach.call(
@@ -6207,7 +6281,9 @@
             // 返りを 待つ 間に 日付を 変えた 時も 欄を 今の 値に（打っている 欄は 触らない・指3）
             var ima = document.activeElement;
             var ran = document.querySelector('[data-emp="' + id + '"][data-f="' + field + '"]');
-            if (ran && ran !== ima && field !== 'slip_cars') empRanModosu(id, field);
+            if (field === 'slip_cars') empRanModosu(id, field);
+            // K4：明細に出す車は 保存の 後も 必ず 描き直す（null に 寄せた 時も 箱が 車タブの 通りに 見える）
+            else if (ran && ran !== ima) empRanModosu(id, field);
           }
           flash('empSaved', '保存しました');
         })
@@ -7149,7 +7225,10 @@
           // ★1台ずつ 明細に出す/出さない (2026-08-25)★ 決めていなければ出す（今までどおり）
           '<td data-l="明細に出す"><input type="checkbox" style="width:17px;height:17px" data-car="' +
           esc(d) +
-          '" data-f="show_in_slip"' +
+          // ★つかさの 車は owner_in_slip★（既定 false・K4）
+          '" data-f="' +
+          (d === ownerDev() ? 'owner_in_slip' : 'show_in_slip') +
+          '"' +
           // ★出す/出さないの判定は carShowsInSlip 1か所★
           //   ここで もう一度 決めると 設定の画面と 明細が 食い違う。
           (carShowsInSlip(d) ? ' checked' : '') +
@@ -7162,7 +7241,8 @@
     }
     $('carBody').innerHTML = html;
 
-    Array.prototype.forEach.call(document.querySelectorAll('[data-car]'), function (i) {
+    // ★車タブの 中だけ 結ぶ★ K4（人の 箱も data-car を 持つ＝拾うと 車の 棚へ slip_cars を 送る）
+    Array.prototype.forEach.call($('carBody').querySelectorAll('[data-car]'), function (i) {
       i.onchange = function () {
         var f = i.getAttribute('data-f');
         var v;
@@ -7214,6 +7294,8 @@
         try {
           recalc();
           renderCars();
+          // K4：明細に 出す 印を 変えたら 人の 箱も 車タブの 通りに 描き直す
+          if (field === 'show_in_slip' || field === 'owner_in_slip') empCarBoxesKaku();
           flash('carSaved', '保存しました');
         } catch (e) {
           // eslint-disable-next-line no-console -- 2026-11-07 html から 出した 前からの 行（中身は 変えない・件2 で 直す）

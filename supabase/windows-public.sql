@@ -50,7 +50,9 @@ SELECT company_id,
     device_id,
     label,
     updated_at,
-    sort_order
+    sort_order,
+    show_in_slip,
+    owner_in_slip
    FROM daikome.dk_device_labels;
 alter view public.dk_device_labels set (security_invoker = true);
 
@@ -72,7 +74,9 @@ SELECT employee_id,
     created_at,
     updated_at,
     pay_rate,
-    pay_floor
+    pay_floor,
+    slip_cars,
+    retired_on
    FROM daikome.dk_employees;
 alter view public.dk_employees set (security_invoker = true);
 
@@ -134,7 +138,10 @@ SELECT company_id,
     period_days,
     owner_device_id,
     roles,
-    updated_at
+    updated_at,
+    show_car_sales,
+    pay_extra,
+    period_shime
    FROM daikome.dk_payroll_settings;
 alter view public.dk_payroll_settings set (security_invoker = true);
 

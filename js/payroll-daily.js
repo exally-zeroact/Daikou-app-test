@@ -759,10 +759,23 @@
     return out;
   }
 
-  // 明細の「売上1・売上2・売上3…」の並び（つかさ車は外す）
+  // ★持ち主（つかさ）の 車を 給料明細に 出すか★ 2026-12-03 K4（司さん「つかさも 車タブの 印で 出せる」）
+  //   ★判じは ここ1か所★（給料の 画面の 出す/出さないの 判じも これを 呼ぶ）。持ち場は dk_device_labels.owner_in_slip（既定 false）。
+  //   普通の 車の 出す 印（既定 true）は 使わない＝名前だけ 打って 行が 出来ても・持ち主を 替えても 黙って 出ない
+  function ownerInSlip(ownerId, rows) {
+    if (!ownerId) return false;
+    let hit = null;
+    arr(rows).forEach(function (l) {
+      if (l && l.device_id === ownerId) hit = l;
+    });
+    return !!(hit && hit.owner_in_slip === true);
+  }
+
+  // 明細の「売上1・売上2・売上3…」の並び（つかさ車は 印が 在る 時だけ・K4）
   function carsOf(ctx) {
     try {
       const own = (ctx && ctx.settings && ctx.settings.ownerDeviceId) || '';
+      const ownOk = ownerInSlip(own, ctx && ctx.labelRows);
       const names = _carLabels(ctx);
       // ★売上1・2・3 の並び (2026-08-05・司さん「並べ変えできたら楽」)★
       //   給料の設定で決めた順にする。決めていなければ★今までどおり名前の順★。
@@ -772,7 +785,7 @@
       if (global && global.CarName && typeof global.CarName.sortIds === 'function') {
         return global.CarName.sortIds(
           arr(ctx && ctx.devices).filter(function (d) {
-            return d !== own;
+            return d !== own || ownOk;
           }),
           rows
         ).map(function (d) {
@@ -783,7 +796,7 @@
       const hasOrder = Object.keys(ord).length > 0;
       return arr(ctx && ctx.devices)
         .filter(function (d) {
-          return d !== own;
+          return d !== own || ownOk;
         })
         .map(function (d) {
           return { device_id: d, label: names[d] || '車' }; // ★UUIDは出さない★
@@ -1028,6 +1041,10 @@
         arr(day.cars).forEach(function (c) {
           salesByDev[c.device_id] = n(c.sales) - n(c.expense);
         });
+        // ★持ち主の 車★（列に 出す 時だけ 見える・額の 計算には 使わない＝carSales の 表示だけ）K4
+        const ownId = (ctx.settings && ctx.settings.ownerDeviceId) || '';
+        if (ownId && day.owner && (n(day.owner.sales) || n(day.owner.expense)))
+          salesByDev[ownId] = n(day.owner.sales) - n(day.owner.expense);
 
         const payByEmp = {};
         arr(day.staff).forEach(function (s) {
@@ -1200,6 +1217,7 @@
     hajimatteIru: hajimatteIru,
     settingsOn: settingsOn,
     carsOf: carsOf,
+    ownerInSlip: ownerInSlip,
     dayInput: dayInput,
     computeDay: computeDay,
     report: report,

@@ -300,7 +300,10 @@
           // ★1台ずつ 明細に出す/出さない (2026-08-25)★ 決めていなければ出す（今までどおり）
           '<td data-l="明細に出す"><input type="checkbox" style="width:17px;height:17px" data-car="' +
           esc(d) +
-          '" data-f="show_in_slip"' +
+          // ★つかさの 車は owner_in_slip★（既定 false・K4）
+          '" data-f="' +
+          (d === ownerDev() ? 'owner_in_slip' : 'show_in_slip') +
+          '"' +
           // ★出す/出さないの判定は carShowsInSlip 1か所★
           //   ここで もう一度 決めると 設定の画面と 明細が 食い違う。
           (carShowsInSlip(d) ? ' checked' : '') +
@@ -313,7 +316,8 @@
     }
     $('carBody').innerHTML = html;
 
-    Array.prototype.forEach.call(document.querySelectorAll('[data-car]'), function (i) {
+    // ★車タブの 中だけ 結ぶ★ K4（人の 箱も data-car を 持つ＝拾うと 車の 棚へ slip_cars を 送る）
+    Array.prototype.forEach.call($('carBody').querySelectorAll('[data-car]'), function (i) {
       i.onchange = function () {
         var f = i.getAttribute('data-f');
         var v;
@@ -365,6 +369,8 @@
         try {
           recalc();
           renderCars();
+          // K4：明細に 出す 印を 変えたら 人の 箱も 車タブの 通りに 描き直す
+          if (field === 'show_in_slip' || field === 'owner_in_slip') empCarBoxesKaku();
           flash('carSaved', '保存しました');
         } catch (e) {
           // eslint-disable-next-line no-console -- 2026-11-07 html から 出した 前からの 行（中身は 変えない・件2 で 直す）

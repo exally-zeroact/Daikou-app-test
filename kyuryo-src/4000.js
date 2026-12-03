@@ -536,7 +536,19 @@
   //   ・★空（まだ決めていない）＝出す★＝今までと同じ見た目
   //   ・決めるのは 社長・会社ごと（「車の名前と並び」の表で1台ずつ）
   //   ・判定は ★ここ1か所★（設定の画面と 明細で 食い違わない）
+  //   ★持ち主（つかさ）の 車は owner_in_slip（既定 false）で 決める★ 2026-12-03 K4＝判じは PayrollDaily.ownerInSlip 1か所
+  //     （無い 版が 混ざった 時は 出さない 側に 倒す）
+  function ownerDev() {
+    return (CTX && CTX.settings && CTX.settings.ownerDeviceId) || '';
+  }
   function carShowsInSlip(deviceId) {
+    if (deviceId && deviceId === ownerDev()) {
+      return !!(
+        window.PayrollDaily &&
+        typeof PayrollDaily.ownerInSlip === 'function' &&
+        PayrollDaily.ownerInSlip(deviceId, RAW.labels)
+      );
+    }
     var hit = null;
     (RAW.labels || []).forEach(function (l) {
       if (l && l.device_id === deviceId) hit = l;
@@ -568,14 +580,18 @@
   // ★明細に出す車だけを 並び順のまま 取り出す★
   //   元の並びの何番目か（i）も一緒に持つ＝売上の数字を取り違えない。
   //   出す物だけで「売上1・売上2…」と番号を振り直す（間が抜けない）。
-  //   ★決める順番は ここ1か所★
-  //     ①その人の指定が在れば その車だけ
-  //     ②無ければ 会社の「明細に出す」（車ごと）
+  //   ★決める順番は ここ1か所★ 2026-12-03 K4（司さん「車タブが 勝つ」）
+  //     ①会社の「明細に出す」（車タブ）で 外した 車は 誰にも 出さない
+  //     ②その人の指定が在れば その中だけ（指定は 狭める だけ）
+  //     ③持ち主（つかさ）の 車は 人の 指定を 見ない＝車タブの 印だけ（人の 箱にも 出さない）
   function slipCars(cars, employeeId) {
     var mine = empSlipCars(employeeId);
+    var own = ownerDev();
     var out = [];
     (cars || []).forEach(function (car, i) {
-      var ok = mine ? mine.indexOf(car.device_id) >= 0 : carShowsInSlip(car.device_id);
+      var ok =
+        carShowsInSlip(car.device_id) &&
+        (car.device_id === own || !mine || mine.indexOf(car.device_id) >= 0);
       if (ok) out.push({ car: car, i: i });
     });
     return out;

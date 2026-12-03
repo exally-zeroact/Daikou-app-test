@@ -60,9 +60,9 @@ describe('★人ごとに 明細に出す車★', () => {
     expect(i, '★決める所が無い★').toBeGreaterThan(-1);
     const block = HTML.slice(i, i + 700);
     expect(block, '★その人の指定を見ていない★').toContain('var mine = empSlipCars(employeeId)');
-    expect(block, '★その人 → 会社 の順になっていない★').toContain(
-      'mine ? mine.indexOf(car.device_id) >= 0 : carShowsInSlip(car.device_id)'
-    );
+    // 2026-12-03 K4：順は「車タブが 勝つ・人の 指定は 狭める だけ」に 変わった＝
+    //   動かして 見る（tests/unit/k4-meisai-kuruma.test.js「明細に 出す 車（slipCars）」）
+    expect(block, '★車タブの 判定を 通していない★').toContain('carShowsInSlip(car.device_id)');
     // ★同じ順番を 2度 書かない★
     const n = (HTML.match(/empSlipCars\(/g) || []).length;
     expect(n, `★その人の指定を ${n} か所で読んでいる（1本にする）★`).toBeLessThanOrEqual(3);
@@ -114,12 +114,12 @@ describe('★人ごとに 明細に出す車★', () => {
     expect(block, '★その人のチェックを 全部 集めていない★').toContain(
       '[data-emp="\' + empId + \'"][data-f="slip_cars"]'
     );
-    expect(block, '★1つも付いていない時に 空の並びを保存している★').toContain(
-      'return out.length ? out : null;'
-    );
+    // 2026-12-03 K4：1つも 付いていない 時は 保存しない（null＝全部 出る に 化けさせない）・
+    //   車タブと 同じ 組は null＝動かして 見る（tests/unit/k4-meisai-kuruma.test.js「人の 箱」）
     expect(HTML, '★保存の口が まとめる所を通っていない★').toContain(
-      "if (f === 'slip_cars') v = _collectEmpCars("
+      'v = _collectEmpCars(i.getAttribute('
     );
+    expect(HTML, '★全部 外した 時に 止めていない★').toContain('if (v === EMP_ZENBU_HAZUSHI)');
   });
 
   it('★給料明細だけの決まり★（売上表・月次集計は今までどおり）', () => {

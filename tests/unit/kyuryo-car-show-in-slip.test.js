@@ -47,7 +47,8 @@ describe('★車を1台ずつ 明細に出す/出さない★', () => {
   });
 
   it('決めるところが「車の名前と並び」の表に在る', () => {
-    expect(HTML, '★1台ずつのチェックが無い★').toContain('data-f="show_in_slip"');
+    // 2026-12-03 K4：持ち主の 車は owner_in_slip・他は show_in_slip（どちらを 書くかは 行ごとに 決める）
+    expect(HTML, '★1台ずつのチェックが無い★').toContain("'owner_in_slip' : 'show_in_slip'");
     expect(HTML, '★見出しが無い（何のチェックか分からない）★').toContain('<th>明細に出す');
     expect(HTML, '★狭い画面で 何のマスか分からない★').toContain('data-l="明細に出す"');
   });
@@ -65,15 +66,10 @@ describe('★車を1台ずつ 明細に出す/出さない★', () => {
     expect(block, '★checked を読んでいない★').toContain('v = i.checked;');
   });
 
-  it('★決めていなければ 出す★（今までと同じ見た目）', () => {
-    const i = HTML.indexOf('function carShowsInSlip(');
-    expect(i, '★判定が無い★').toBeGreaterThan(-1);
-    const block = HTML.slice(i, i + 400);
-    // false の時だけ 出さない ＝ 空・未設定・true は 出す
-    expect(block, '★既定が「出さない」側になっている★').toContain('show_in_slip === false');
-    expect(block, '★出さない側を返していない★').toContain(
-      'return !(hit && hit.show_in_slip === false)'
-    );
+  // ★決めていなければ 出す★（今までと同じ見た目）は 2026-12-03 K4 から 字ではなく 動かして 見る
+  //   ＝tests/unit/k4-meisai-kuruma.test.js「車タブの 行が 無い 車（未設定）は 出す」
+  it('★決めていなければ 出す★ の 判定が 在る', () => {
+    expect(HTML.indexOf('function carShowsInSlip('), '★判定が無い★').toBeGreaterThan(-1);
   });
 
   it('★判定は1か所★（設定の画面と 明細で 食い違わない）', () => {

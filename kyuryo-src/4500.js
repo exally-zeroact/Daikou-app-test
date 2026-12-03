@@ -409,7 +409,9 @@
         (e.sort_order || 0) +
         '"></td>' +
         // ★その人だけの車 (2026-08-25)★ 何も付けなければ 会社の決まりどおり
-        '<td data-l="明細に出す車" class="empcars">' +
+        '<td data-l="明細に出す車" class="empcars" data-empcars="' +
+        esc(e.employee_id) +
+        '">' +
         _empCarBoxes(e) +
         '</td>' +
         // ★★退職★★ 2026-10-16（司さん「青丸の所に退職ボタンを作って 従業員のページから消せるように」）＝箱の 右下
@@ -465,8 +467,17 @@
       i.onchange = function () {
         var f = i.getAttribute('data-f');
         var v;
-        if (f === 'slip_cars') v = _collectEmpCars(i.getAttribute('data-emp'));
-        else if (f === 'active') v = i.checked;
+        if (f === 'slip_cars') {
+          v = _collectEmpCars(i.getAttribute('data-emp'));
+          if (v === EMP_ZENBU_HAZUSHI) {
+            // ★全部 外すは 送らない★ K4（null は「車タブ どおり＝全部 出る」になる）
+            showErr(
+              '1台も無いと 明細に 車の 売上が 出ません。会社の 全員で 出さない 時は［車ごとの売上を載せる］を 外してください。'
+            );
+            empCarBoxesKaku(i.getAttribute('data-emp'));
+            return;
+          }
+        } else if (f === 'active') v = i.checked;
         else if (f === 'sort_order') v = num(i.value);
         else if (f === 'pay_rate' || f === 'pay_floor') {
           // ★空欄なら null＝役割どおりに戻す★（0 は「0にしたい」なので通す）
