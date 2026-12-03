@@ -281,9 +281,12 @@ describe('車の時数', () => {
     expect(D.carHoursOf(null, null)).toBe(0);
   });
 
-  it('0や負の手入力は「入力なし」扱いにせず そのまま0にする', () => {
-    expect(D.carHoursOf({ elapsed_sec: 8 * 3600 }, { hours: 0 })).toBe(8); // 0=未入力
+  it('★手の 0 は 0時間★（K1 2026-12-04 司さん「打った 0 は 0時間」）・負と空は メーター', () => {
+    expect(D.carHoursOf({ elapsed_sec: 8 * 3600 }, { hours: 0 })).toBe(0);
     expect(D.carHoursOf({ elapsed_sec: 8 * 3600 }, { hours: -3 })).toBe(8);
+    expect(D.carHoursOf({ elapsed_sec: 8 * 3600 }, { hours: null })).toBe(8);
+    expect(D.carHoursOf({ elapsed_sec: 8 * 3600 }, { hours: '' })).toBe(8);
+    expect(D.carHoursOf({ elapsed_sec: 8 * 3600 }, { hours: 'abc' })).toBe(8);
   });
 
   it('同じ車の勤務が1日に2回あったら足す', () => {

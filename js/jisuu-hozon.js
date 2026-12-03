@@ -64,6 +64,17 @@
     return isFinite(v) && v > 0 ? v : null;
   }
 
+  // ★メーターの 車の 時間の 字を 読む★ 2026-12-04 K1（司さん 12-03 の 決め「打った 0 は 0時間として 給料に 数える」）
+  //   空 ⇒ null（メーターの 記録から 自動）／0 以上の 数 ⇒ その 値（0 も そのまま）／負・読めない ⇒ undefined（止める）
+  //   ★人の 時数（yomuJikan）は 変えない★＝人の 0 は「乗った 車の 時間」の 意味の まま
+  function yomuCarJikan(value) {
+    const t = String(value === null || value === undefined ? '' : value).trim();
+    if (t === '') return null;
+    if (!/^\d+(\.\d+)?$/.test(t)) return undefined;
+    const v = parseFloat(t);
+    return isFinite(v) && v >= 0 ? v : undefined;
+  }
+
   function okuru(sess, path, body) {
     return global.DKSession.rest(sess, path, {
       method: 'POST',
@@ -78,12 +89,14 @@
   // ★メーターの 車の 時間★（業務ごと・dk_shift_edits.hours）
   //   ★時間の 列だけ 送る★（2026-10-14 対立役：開いた 時の 高速代 等も 送ると 別の 画面で 直した 額を
   //   古い 値で 上書きした＝merge-duplicates は 送った 列を 全部 書く）
-  //   空 ⇒ null＝メーターの 記録から 自動
+  //   空 ⇒ null＝メーターの 記録から 自動／0 ⇒ 0時間（K1 2026-12-04）／読めない 字は 送らない（呼ぶ 側が 先に 止める）
   function saveCarHours(sess, shiftId, companyId, value) {
+    const v = yomuCarJikan(value);
+    if (v === undefined) return Promise.reject({ ok: false, yomenai: true });
     return okuru(sess, 'dk_shift_edits?on_conflict=shift_id', {
       shift_id: shiftId,
       company_id: companyId,
-      hours: yomuJikan(value),
+      hours: v,
       updated_at: new Date().toISOString(),
     });
   }
@@ -122,6 +135,7 @@
   global.JisuuHozon = {
     noriNashi: noriNashi,
     yomuJikan: yomuJikan,
+    yomuCarJikan: yomuCarJikan,
     saveCarHours: saveCarHours,
     saveWorkHour: saveWorkHour,
     delWorkHour: delWorkHour,

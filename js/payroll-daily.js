@@ -79,10 +79,17 @@
 
   // ─── 車の時数 ───────────────────────────────────────
   //   ①手で入れた時数があればそれ ②無ければメーターが記録した実時間から（0.25刻み）
+  //   ★手の 0 は 0時間★ 2026-12-04 K1（司さん 12-03「打った 0 は 0時間として 給料に 数える」）
+  //     null・空・読めない ⇒ メーター（前と 同じ）
+  function teJikan(edit) {
+    if (!edit || edit.hours === null || edit.hours === undefined || edit.hours === '') return null;
+    const v = Number(edit.hours);
+    return isFinite(v) && v >= 0 ? v : null;
+  }
   function carHoursOf(shift, edit) {
     try {
-      const manual = edit ? n(edit.hours) : 0;
-      if (manual > 0) return manual;
+      const manual = teJikan(edit);
+      if (manual !== null) return manual;
       const el = shift ? n(shift.elapsed_sec) : 0;
       if (el > 0) return quarter(el / 3600);
       if (shift && shift.started_at && shift.ended_at) {
@@ -253,7 +260,11 @@
         const c = ctx.byDate[date][dev];
         // ★回数・距離★ 2026-10-06（回数歩合・距離歩合の 材料。給料の 式は 決めていなければ 使わない）
         // ★夜の 割増の 材料★ 2026-10-06：その 勤務の 分 と 夜の 時間帯に 重なった 分（JST）
-        const ym = yakanFun(s, ctx.settings && ctx.settings.extra && ctx.settings.extra.yakan);
+        //   ★手で 0時間に した 回は 夜の 割合の 材料に 入れない★ 2026-12-04 K1（同じ 車の 他の 回の 割合を 薄めない）
+        const ym =
+          teJikan(e) === 0
+            ? { span: 0, yakan: 0 }
+            : yakanFun(s, ctx.settings && ctx.settings.extra && ctx.settings.extra.yakan);
         c.span = n(c.span) + ym.span;
         c.yakan = n(c.yakan) + ym.yakan;
         //   回数・距離＝事務所が 直した 数 か メーター（UriageAgg.kazuOf の 1か所）2026-10-25

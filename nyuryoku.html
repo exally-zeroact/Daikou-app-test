@@ -1143,8 +1143,13 @@
               });
               // 使わない 印の 業務が 在る 車（字を「記録が 無い」と 書かない 為）2026-10-14
               RAW.tomeDevs = {};
+              // ★外した 回の 段★ 2026-12-04 K2（車の 箱が 消えても［戻す］の 置き場が 在る）
+              RAW.hazushi = [];
               (Array.isArray(res[0]) ? res[0] : []).forEach(function (x) {
-                if (x && x.excluded === true && x.device_id) RAW.tomeDevs[x.device_id] = true;
+                if (x && x.excluded === true && x.device_id) {
+                  RAW.tomeDevs[x.device_id] = true;
+                  if (x.shift_id) RAW.hazushi.push(x);
+                }
               });
               RAW.labels = Array.isArray(res[2]) ? res[2] : [];
               // ★使う 印が 付いている 物だけ★／★取れなければ 今まで通りの 3つ★
@@ -1338,6 +1343,7 @@
             $('shaList').innerHTML = '';
             $('newCarBox').style.display = ''; // 車が 0台でも 新しい 車は 足せる
             // 車が 0台なのに「下に 会社の 車を 出しています」と 出さない（対立役 直4）
+            if ((RAW.hazushi || []).length) $('shaList').innerHTML = hazushiDanHtml();
             if (!RAW.shifts.length)
               showMsg(
                 'この日は 走った 記録が ありません。会社の 車が 読めない か 登録が ない ので、打つ 欄を 出せません。'
@@ -1350,6 +1356,7 @@
             html += shaHitotsu(dev);
           });
           if (kara) html += shaHitotsu('');
+          html += hazushiDanHtml();
           $('shaList').innerHTML = html;
           $('newCarBox').style.display = '';
           bindYen();
@@ -1660,7 +1667,9 @@
             if (fuku) naka += kaiHtml(sh, hoka.length > 0);
             else
               naka +=
-                jisuuMeterHtml(sh.runs[0], '時数（車の 時間）') + kazuMeterHtml(sh.runs[0], '');
+                jisuuMeterHtml(sh.runs[0], '時数（車の 時間）') +
+                kazuMeterHtml(sh.runs[0], '') +
+                hazusuBtnHtml(sh.runs[0]); // K2 2026-12-04
           } else {
             var t = TEBIKI[dev] || {};
             naka +=
@@ -1748,6 +1757,7 @@
               h += jippiHtml(s.shift_id, 'data-sid', e, '', seikyuMi(sh, [s.shift_id], e));
             h += jisuuMeterHtml(s, '時数（' + kai + '）');
             h += kazuMeterHtml(s, '（' + kai + '）');
+            h += hazusuBtnHtml(s); // K2 2026-12-04
             h += '</div>';
           });
           return h;
@@ -1757,10 +1767,9 @@
         function jisuuMeterHtml(s, label) {
           var e = EDITS[s.shift_id] || {};
           var auto = PayrollDaily.carHoursOf(s, null);
-          var ima =
-            e.hours === null || e.hours === undefined || !(Number(e.hours) > 0)
-              ? ''
-              : String(e.hours);
+          // ★0 は「0」と 出す★ 2026-12-04 K1（読み直しても 0 の まま・空＝自動 と 見分ける）
+          var te = JisuuHozon.yomuCarJikan(e.hours);
+          var ima = te === null || te === undefined ? '' : String(te);
           return (
             '<div class="frow"><span class="flabel">' +
             esc(label) +
@@ -2427,7 +2436,151 @@
           };
           $('shaList').addEventListener('input', kiku);
           $('shaList').addEventListener('change', kiku);
+          // ［この回を外す］／［戻す］ 2026-12-04 K2（1か所で 聞く＝車が 0台の 描き方でも 効く）
+          $('shaList').addEventListener('click', function (ev) {
+            var b = ev.target && ev.target.closest && ev.target.closest('[data-hazusu-sid],[data-modosu-sid]');
+            if (!b || b.disabled) return;
+            if (b.hasAttribute('data-hazusu-sid')) kaiHazusu(b.getAttribute('data-hazusu-sid'), true);
+            else kaiHazusu(b.getAttribute('data-modosu-sid'), false);
+          });
         })();
+
+        // ★★［この回を外す］★★ 2026-12-04 K2（紙 memory/daikome_k1k2_sadame_2026-12-04.md v5）
+        //   司さん「間違って分けた 回を 入力から 消せない」＝dk_shifts.excluded（08-06 から 全画面が 読む 印）を 倉庫の 関数で 付ける。
+        //   ★外せる 回は 0円・0回・代行／明細なし・事務所の 額なし・終わった 回だけ★（関数が 最後に 決める・画面は 釦を 出すか だけ）
+        //   外した 回に 乗車・時間が 来たら 倉庫の 引き金が 自動で 戻す（運転手の［続ける］で 売上・時給を 黙って 落とさない）
+        function kaiHazuseru(s) {
+          if (!s || !s.shift_id || !s.ended_at) return false;
+          var e = EDITS[s.shift_id] || {};
+          var kz = UriageAgg.kazuOf(s, e);
+          if (!(Number(kz.trip_count) === 0) || !(Number(kz.actual_total_m) === 0)) return false;
+          if (s.fare_total_yen === null || s.fare_total_yen === undefined) return false;
+          if (Number(s.fare_total_yen) !== 0) return false;
+          var gaku = ['uriage_yen', 'seikyu_yen', 'denshi_yen'].some(function (k) {
+            return Number(e[k]) > 0;
+          });
+          if (gaku || Number(e.total_distance_m_naoshi) > 0) return false;
+          if (UriageAgg.deductOf(e) > 0) return false;
+          return true;
+        }
+        function hazusuBtnHtml(s) {
+          if (!kaiHazuseru(s)) return '';
+          return (
+            '<div class="frow"><button class="carkesu" type="button" data-hazusu-sid="' +
+            esc(s.shift_id) +
+            '">この 回を 外す</button><span class="hint">間違って 分けた 回（0円・0回）を 給料・売上から 外します。後で 戻せます。</span></div>'
+          );
+        }
+        function hazushiDanHtml() {
+          var xs = (RAW.hazushi || []).slice().sort(function (a, b) {
+            return Date.parse(a.started_at) - Date.parse(b.started_at);
+          });
+          if (!xs.length) return '';
+          var h =
+            '<div class="sha hazushi-dan" style="opacity:.7"><div class="kai-ttl">外した 回（給料・売上に 入れていません）</div>';
+          xs.forEach(function (s) {
+            var ji = hhmm(s.started_at);
+            var auto = PayrollDaily.carHoursOf(s, null);
+            h +=
+              '<div class="frow"><span class="flabel">' +
+              esc(NAMAE[s.device_id] || CarName.nameMap([s.device_id], RAW.labels)[s.device_id] || '車') +
+              (ji ? ' ' + esc(ji) + '〜' : '') +
+              (auto ? '・' + esc(hrs(auto)) + 'h' : '') +
+              '</span><button class="carkesu" type="button" data-modosu-sid="' +
+              esc(s.shift_id) +
+              '">戻す</button></div>';
+          });
+          return h + '</div>';
+        }
+        var HAZUSU_WAKE = {
+          has_trips:
+            'この 回には 代行・売上・回数（請求書の 明細）が 在るので 外せません（何も 変わっていません）。',
+          has_edits:
+            'この 回に 事務所で 入れた 額（売上の 直し・請求書・実費・回数や 距離の 直し）が 在ります。先に 空に してから 外してください（何も 変わっていません）。',
+          running: 'まだ 走っている 回は 外せません（何も 変わっていません）。',
+          no_shift: 'この 回が 見つかりません。読み直しました（何も 変わっていません）。',
+          no_company: '外せませんでした（何も 変わっていません）。',
+          no_user: 'ログインが 切れました。ログインし直してください（何も 変わっていません）。',
+        };
+        var HAZUSU_WAKARAN =
+          '届いたか 分かりません。読み直した 画面を 見てください（下の「外した 回」に 出ていれば 外れています）。';
+        function hazusuJi(r, j, hazusu) {
+          if (r && r.ok && j && j.ok === true)
+            return { ok: true };
+          if (r && r.ok && j && j.ok === false && HAZUSU_WAKE[j.reason])
+            return { ok: false, ji: HAZUSU_WAKE[j.reason] };
+          var st = r && r.status;
+          if (st === 401) return { ok: false, ji: HAZUSU_WAKE.no_user };
+          if (st === 404)
+            return { ok: false, ji: '倉庫に 回を 外す 仕組みが まだ ありません（何も 変わっていません）。' };
+          if (r && r.__body && /dk_company_off/.test(r.__body))
+            return {
+              ok: false,
+              ji: 'この 会社は 止まっています（何も 変わっていません）。',
+            };
+          if (st >= 400 && st < 500) return { ok: false, ji: HAZUSU_WAKE.no_company };
+          return { ok: false, ji: HAZUSU_WAKARAN };
+        }
+        var HAZUSU_MACHI = false;
+        function kaiHazusu(sid, hazusu) {
+          if (!COMPANY || !sid || HAZUSU_MACHI) return;
+          if (yomenaiNara()) return;
+          var s = null;
+          (hazusu ? RAW.shifts : RAW.hazushi || []).forEach(function (x) {
+            if (x && x.shift_id === sid) s = x;
+          });
+          if (!s) return;
+          if (hazusu) {
+            var auto = PayrollDaily.carHoursOf(s, EDITS[sid] || null);
+            var msg =
+              (NAMAE[s.device_id] || '車') +
+              ' の ' +
+              (hhmm(s.started_at) || '') +
+              '〜 の 回（売上 0円・0回・' +
+              hrs(auto) +
+              'h）を 給料・売上から 外します。よろしいですか？（下の「外した 回」から 戻せます）';
+            if (!window.confirm(msg)) return;
+          }
+          HAZUSU_MACHI = true;
+          var kagi = 'x:' + sid;
+          Array.prototype.forEach.call(
+            document.querySelectorAll('#shaList [data-hazusu-sid],#shaList [data-modosu-sid]'),
+            function (b) {
+              b.disabled = true;
+            }
+          );
+          return junban('s:' + sid, function () {
+            return DKSession.rest(SESS, 'rpc/dk_shift_hazusu', {
+              method: 'POST',
+              body: JSON.stringify({ p_shift_id: sid, p_hazusu: hazusu }),
+            }).then(function (r) {
+              return r
+                .text()
+                .catch(function () {
+                  return '';
+                })
+                .then(function (t) {
+                  var j = null;
+                  try {
+                    j = JSON.parse(t);
+                  } catch (_) {
+                    j = null;
+                  }
+                  if (r) r.__body = t;
+                  return hazusuJi(r, j, hazusu);
+                });
+            });
+          })
+            .catch(function () {
+              return { ok: false, ji: HAZUSU_WAKARAN };
+            })
+            .then(function (x) {
+              HAZUSU_MACHI = false;
+              if (x && x.ok) hozonDekita(kagi);
+              else hozonDekinai(kagi, (x && x.ji) || HAZUSU_WAKARAN, null, s.device_id);
+              load(); // 倉庫の 姿を 読み直す
+            });
+        }
 
         function bindYen() {
           Array.prototype.forEach.call(
@@ -2835,20 +2988,49 @@
 
         // ★★メーターの 車の 時数（業務ごと）★★ 2026-10-23（給料の 画面の「時数を入れる」から 移した）
         //   送るのは 時間の 列だけ（js/jisuu-hozon.js）。鍵は 実費・売上の 直しと 同じ 業務（同じ 行を 順に 送る）
+        // K1 定め5（2026-12-04）：この 回を 0 に すると 同じ 車・同じ 日の 時間の 和が 0 に なり、
+        //   その 車・日に 売上（読めないも）・回数・実車距離・総距離（事務所の 直し込み）が 在る ⇒ true（止める）
+        function kurumaZeroNaraTomeru(shiftId) {
+          var me = null;
+          RAW.shifts.forEach(function (x) {
+            if (x && x.shift_id === shiftId) me = x;
+          });
+          if (!me) return false;
+          var wa = 0;
+          var aru = false;
+          RAW.shifts.forEach(function (x) {
+            if (!x || x.device_id !== me.device_id) return;
+            var e = EDITS[x.shift_id] || null;
+            if (x.shift_id !== shiftId) wa += PayrollDaily.carHoursOf(x, e);
+            var u = UriageAgg.uriageOf(x, e);
+            var kz = UriageAgg.kazuOf(x, e || {});
+            if (u === null || u > 0) aru = true;
+            if (Number(kz.trip_count) > 0 || Number(kz.actual_total_m) > 0 || Number(kz.total_distance_m) > 0)
+              aru = true;
+          });
+          return wa === 0 && aru;
+        }
         function saveHours(inp, shiftId, value) {
           if (!COMPANY) return;
           if (yomenaiNara()) return;
           var kagi = 's:' + shiftId;
           // 字を 揃えて から 読む・「1-2」等の 崩れた 字を parseFloat で 1 に しない 2026-10-30
           var t = JippiHozon.seiri(value, true); // 小数の 欄＝「1,5」を 15 に しない
-          if (
-            t !== '' &&
-            (JippiHozon.yomuKm(t) === undefined ||
-              (JisuuHozon.yomuJikan(t) === null && parseFloat(t) !== 0))
-          ) {
+          // 2026-12-04 K1：0 は 0時間（司さん 12-03）。負・崩れた 字だけ 止める
+          if (t !== '' && (JippiHozon.yomuKm(t) === undefined || JisuuHozon.yomuCarJikan(t) === undefined)) {
             delete ERR_KAGI[kagi + ':hkatachi'];
             ERR_KAGI[kagi + ':hkatachi'] =
-              '時数は 0 より 大きい 数で 入れてください（空に すると メーターの 記録から 自動）。';
+              '時数は 0 以上の 数で 入れてください（0＝0時間・空に すると メーターの 記録から 自動）。';
+            akeru(kagiNoKuruma(kagi), true);
+            errNuru();
+            return;
+          }
+          // ★車の この 日の 時間が 全部 0 に なり 売上・回数・距離が 在る 時は 止める★（taiketsu 止め S1 の 考え直し）
+          //   0 に すると その 車に 乗った 人の 行が 作られず 歩合・日給まで 消える（payroll-daily の 人の 時間＝車の 時間）
+          if (t !== '' && JisuuHozon.yomuCarJikan(t) === 0 && kurumaZeroNaraTomeru(shiftId)) {
+            delete ERR_KAGI[kagi + ':hkatachi'];
+            ERR_KAGI[kagi + ':hkatachi'] =
+              'この 車の この 日の 時間が 全部 0 に なります（売上・回数・距離が 在ります）。働いた 時間を 入れてください。';
             akeru(kagiNoKuruma(kagi), true);
             errNuru();
             return;
