@@ -247,7 +247,8 @@
       }
 
       /* ★車ごとの かたまり★ */
-      .sha {
+      .sha,
+      .hazushi-dan {
         border: 1px solid var(--line);
         border-radius: 12px;
         padding: 10px;
@@ -2477,7 +2478,7 @@
           });
           if (!xs.length) return '';
           var h =
-            '<div class="sha hazushi-dan" style="opacity:.7"><div class="kai-ttl">外した 回（給料・売上に 入れていません）</div>';
+            '<div class="hazushi-dan" style="opacity:.7"><div class="kai-ttl">外した 回（給料・売上に 入れていません）</div>';
           xs.forEach(function (s) {
             var ji = hhmm(s.started_at);
             var auto = PayrollDaily.carHoursOf(s, null);
