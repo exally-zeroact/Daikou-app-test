@@ -1218,6 +1218,11 @@ const Business = (function () {
       start_address: state.current_trip.start_address,
       end_address: state.current_trip.end_address,
       waypoints: state.current_trip.waypoints.slice(),
+      // ★請求先も返す★ 2026-12-03 K6：返していなかったので 履歴（daikou_history_<日付>）の
+      //   請求先が いつも 空＝履歴から 直すと 宛名が 空で 開き、触らず 保存すると 請求書が 現金に 化けた
+      customer_id: state.current_trip.customer_id || null,
+      customer_name: state.current_trip.customer_name || null,
+      customer_note: state.current_trip.customer_note || null,
     };
   }
 

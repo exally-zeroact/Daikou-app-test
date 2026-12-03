@@ -107,13 +107,20 @@
   // ─────────────────────────────────────────
   // 帳面②: 事務所へ上げる代行の1件
   // ─────────────────────────────────────────
-  function applyToTrip(trip, ride) {
+  //   ★opt.customer === false＝請求先を 触って いない 保存★ 2026-12-03 K6
+  //     請求先（customer_id・名前・現金か 請求書か）には 触らない。誰が乗ったかだけ、請求書の 代行なら 写す。
+  //     （前は 行の customer_id:null を そのまま 運び、触って いないのに 請求書が 現金に 化けた）
+  function applyToTrip(trip, ride, opt) {
     if (!trip) return trip;
+    const sawatta = !(opt && opt.customer === false);
     // ★距離には触れない★（Object.assign が元の値をそのまま運ぶ）
     const out = Object.assign({}, trip, {
       fare_yen: _num(ride && ride.fare), // ★値引き反映済みの実請求額★
     });
-    if (ride && Object.prototype.hasOwnProperty.call(ride, 'customer_id')) {
+    if (!sawatta) {
+      if (out.customer_id && ride && Object.prototype.hasOwnProperty.call(ride, 'customer_note'))
+        out.customer_note = ride.customer_note || null;
+    } else if (ride && Object.prototype.hasOwnProperty.call(ride, 'customer_id')) {
       const id = ride.customer_id || null;
       out.customer_id = id;
       out.customer_name = id ? ride.customer_name || null : null;
@@ -171,6 +178,25 @@
       }
     });
     return best;
+  }
+
+  // ★送る側の 同じ 代行の 請求先★ 2026-12-03 K6（履歴の 行が 空でも 宛名を 出す・埋め戻す ため）
+  //   無い・現金・壊れた 入力は null（★throw しない★）
+  function customerOfTrip(tripKey, currentState, bizHistory) {
+    try {
+      const f = findShiftOf(tripKey, currentState, bizHistory);
+      if (!f) return null;
+      const trips = _arr(f.shift && f.shift.trips);
+      const t = trips[tripIndexOf(trips, tripKey)];
+      if (!t || !t.customer_id) return null;
+      return {
+        customer_id: t.customer_id,
+        customer_name: t.customer_name || null,
+        customer_note: t.customer_note || null,
+      };
+    } catch (_) {
+      return null;
+    }
   }
 
   // その代行がどの業務のものか（trip_key = 代行の開始時刻 で突き合わせる）
@@ -304,20 +330,30 @@
     const rides = _arr(readJson(rideKey, []));
     const ri = rides.findIndex((r) => _num(r && r.trip_key) === tripKey);
     if (ri < 0) return { ok: false, reason: 'ride_not_found' };
-    const newRide = applyToRide(rides[ri], o.edit);
-    rides[ri] = newRide;
 
-    // ② 事務所へ上げる分
+    // ② 事務所へ上げる分（★行を 直す 前に 探す★ 2026-12-03 K6）
     const bizState = readJson(o.stateKey || 'daikou_business_state', null);
     const bizHist = _arr(readJson(K_BIZ_HISTORY, []));
     const found = findShiftOf(tripKey, bizState, bizHist);
     let resend = false;
 
+    // ★順番が 大事★ 2026-12-03 K6（対立役 止3）
+    //   ① 行に 請求先が 無く、送る側の 同じ 代行に 在れば 先に 行へ 写す（古い 履歴は いつも 空だった）
+    //   ② その後で 直しを 当てる（誰が乗ったかの 直しが 写した 古い 値に 負けない）
+    let ride0 = rides[ri];
+    if (ride0 && !ride0.customer_id && found) {
+      const c = customerOfTrip(tripKey, null, [found.shift]);
+      if (c) ride0 = Object.assign({}, ride0, c);
+    }
+    const custOpt = { customer: !!(o.edit && o.edit.customer !== undefined) };
+    const newRide = applyToRide(ride0, o.edit);
+    rides[ri] = newRide;
+
     if (found) {
       const trips = _arr(found.shift.trips).slice();
       const ti = tripIndexOf(trips, tripKey);
       if (ti >= 0) {
-        trips[ti] = applyToTrip(trips[ti], newRide);
+        trips[ti] = applyToTrip(trips[ti], newRide, custOpt);
         const fixed = recountShift(Object.assign({}, found.shift, { trips: trips }));
         if (found.where === 'current') {
           store.setItem(o.stateKey || 'daikou_business_state', JSON.stringify(fixed));
@@ -348,7 +384,7 @@
               const hTrips = _arr(bizHist[hi].trips).slice();
               const hti = tripIndexOf(hTrips, tripKey);
               if (hti >= 0) {
-                hTrips[hti] = applyToTrip(hTrips[hti], newRide);
+                hTrips[hti] = applyToTrip(hTrips[hti], newRide, custOpt);
                 bizHist[hi] = recountShift(Object.assign({}, bizHist[hi], { trips: hTrips }));
                 store.setItem(K_BIZ_HISTORY, JSON.stringify(bizHist));
               }
@@ -394,6 +430,7 @@
     recountShift: recountShift,
     unmarkSynced: unmarkSynced,
     findShiftOf: findShiftOf,
+    customerOfTrip: customerOfTrip,
     tripIndexOf: tripIndexOf,
     eigyoubi: eigyoubi,
     naoseru: naoseru,

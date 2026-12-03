@@ -13582,17 +13582,37 @@
               window._showToast('この代行が見つかりません');
             return;
           }
+          // ★行に 請求先が 無ければ 送る側の 同じ 代行から 出す★ 2026-12-03 K6
+          //   （古い 履歴は 請求先が いつも 空だった＝宛名が 空で 開き、押していないと 思われた）
+          let c0 = ride.customer_id
+            ? {
+                customer_id: ride.customer_id,
+                customer_name: ride.customer_name || null,
+                customer_note: ride.customer_note || null,
+              }
+            : null;
+          if (!c0 && typeof TripEdit.customerOfTrip === 'function') {
+            let st = null;
+            try {
+              st =
+                typeof Business !== 'undefined' && Business.getState ? Business.getState() : null;
+            } catch (_) {
+              st = null;
+            }
+            c0 = TripEdit.customerOfTrip(tripKey, st, _readJson('daikou_business_history', []));
+          }
           _cur = {
             rideKey: rideKey,
             tripKey: tripKey,
             ride: ride,
+            customerTouched: false, // ★請求先を 触った 時だけ 保存で 渡す★（K6）
             before: Number(ride.fare) || 0,
             extras: Array.isArray(ride.extras) ? ride.extras.slice() : [],
             discounts: Array.isArray(ride.discounts) ? ride.discounts.slice() : [],
-            customer: ride.customer_id
-              ? { customer_id: ride.customer_id, customer_name: ride.customer_name || '' }
+            customer: c0
+              ? { customer_id: c0.customer_id, customer_name: c0.customer_name || '' }
               : null,
-            customerNote: ride.customer_note || null, // 誰が乗ったか
+            customerNote: (c0 && c0.customer_note) || null, // 誰が乗ったか
           };
           // 直せない所（見せるだけ）
           const km = ((ride.distance_m || 0) / 1000).toFixed(2);
@@ -13679,6 +13699,7 @@
           if (!_cur) return;
           if (kind === 'customer') {
             _cur.customer = null;
+            _cur.customerTouched = true;
             _cur.customerNote = null; // 現金に戻すなら誰が乗ったかも消す
           } else if (kind === 'discount') _cur.discounts.splice(i, 1);
           else _cur.extras.splice(i, 1);
@@ -13794,6 +13815,7 @@
             _cur.customerNote = x.name;
           } else if (_pickMode === 'customer') {
             _cur.customer = { customer_id: x.customer_id, customer_name: x.name };
+            _cur.customerTouched = true;
             _cur.customerNote = null; // 会社を変えたら誰が乗ったかは消す（前の客のが残ったら事故）
           } else if (_pickMode === 'discount') {
             // ★値引きは 必ず 下げる・追加料金は 下げない★（10-11）
@@ -13837,7 +13859,8 @@
               edit: {
                 extras: _cur.extras,
                 discounts: _cur.discounts,
-                customer: _cur.customer,
+                // ★触って いない 時は 渡さない＝請求先（現金か 請求書か）を 変えない★（K6）
+                customer: _cur.customerTouched ? _cur.customer : undefined,
                 customerNote: _cur.customerNote || null, // 誰が乗ったか
                 now: Date.now(),
               },
