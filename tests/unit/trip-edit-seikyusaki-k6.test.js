@@ -269,3 +269,61 @@ describe('K6 T1 ★getCurrentTrip が 請求先を 返す（履歴に 写る 元
     expect(typeof t.start_time).toBe('number'); // 今までの 欄も そのまま
   });
 });
+
+describe('K6 taiketsu 任意（12-03 設計前やり直し）の 守り', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(TRIP + 60000);
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('画面と 同じ 入力（開いた 時に 埋まった 会長を そのまま 渡す）→ 会長は 消えない・invoice', () => {
+    const s = setup({ histTrip: sentTrip() });
+    apply(s, {
+      discounts: [{ name: '値引き', amount: 500 }],
+      customerNote: '会長',
+      now: Date.now(),
+    });
+    for (const t of [ride0(s), stTrip0(s), hTrip0(s)]) expect(t.customer_note).toBe('会長');
+    for (const t of [stTrip0(s), hTrip0(s)]) {
+      expect(t.payment_type).toBe('invoice');
+      expect(t.fare_yen).toBe(2500);
+    }
+  });
+
+  it('行が 会社X・送る側が 会社Y → 触らない 保存で Y に X の「社長」を 付けない', () => {
+    const s = setup({
+      histTrip: sentTrip(),
+      ride: oldRide({ customer_id: 'co-2', customer_name: '別の会社', customer_note: '社長' }),
+    });
+    apply(s, {
+      discounts: [{ name: '値引き', amount: 500 }],
+      customerNote: '社長',
+      now: Date.now(),
+    });
+    for (const t of [stTrip0(s), hTrip0(s)]) {
+      expect(t.customer_id).toBe('co-1');
+      expect(t.customer_name).toBe('標様建設');
+      expect(t.customer_note).toBe('会長');
+      expect(t.payment_type).toBe('invoice');
+    }
+  });
+
+  it('★控えに 在り state で 現金★ の 形でも state を 請求書に 化けさせない（state 側の 引数が 効く 形）', () => {
+    const s = setup({
+      stateTrip: sentTrip({
+        customer_id: null,
+        customer_name: null,
+        customer_note: null,
+        payment_type: 'cash',
+      }),
+      histTrip: sentTrip(),
+    });
+    apply(s, { discounts: [{ name: '値引き', amount: 500 }], customerNote: null, now: Date.now() });
+    const t = stTrip0(s);
+    expect(t.payment_type).toBe('cash');
+    expect(t.customer_id).toBe(null);
+    expect(t.fare_yen).toBe(2500);
+    expect(hTrip0(s).payment_type).toBe('invoice');
+  });
+});

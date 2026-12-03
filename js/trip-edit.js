@@ -118,7 +118,13 @@
       fare_yen: _num(ride && ride.fare), // ★値引き反映済みの実請求額★
     });
     if (!sawatta) {
-      if (out.customer_id && ride && Object.prototype.hasOwnProperty.call(ride, 'customer_note'))
+      // 行と 送る側が 同じ 会社の 時だけ 写す（違う 会社の「社長」を 別の 会社の 請求書に 付けない・taiketsu 任意1）
+      if (
+        out.customer_id &&
+        ride &&
+        ride.customer_id === out.customer_id &&
+        Object.prototype.hasOwnProperty.call(ride, 'customer_note')
+      )
         out.customer_note = ride.customer_note || null;
     } else if (ride && Object.prototype.hasOwnProperty.call(ride, 'customer_id')) {
       const id = ride.customer_id || null;
