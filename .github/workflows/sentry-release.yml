@@ -48,7 +48,7 @@ jobs:
 
       - name: Install Sentry CLI
         if: steps.check.outputs.available == 'true'
-        run: npm install --no-save @sentry/cli@latest
+        run: npm install --no-save @sentry/cli@3.8.2
 
       - name: Create Sentry release
         if: steps.check.outputs.available == 'true'
