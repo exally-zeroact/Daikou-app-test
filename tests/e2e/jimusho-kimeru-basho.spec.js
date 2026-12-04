@@ -625,7 +625,7 @@ test('★★⑬ 退職が 書けない 時は 訳を 分けて 出し、ボタ�
   expect(a.err).not.toContain('通信');
   expect(a.nin, '★書けていないのに 従業員から 消えた★').toBe(nin);
   expect(a.kakuteiOseru, '★失敗の 後も ボタンが 押せない★').toBe(true);
-  // 倉庫が 断った（列が 無い）＝倉庫の 言い分を 出す
+  // 倉庫が 断った（列が 無い）＝★ERRSTR 12-04★ 倉庫の 英語と 状態番号は console だけ・画面は 日本語の 次の 手
   await page.evaluate(() => {
     window.__EMP_NG__ = '400';
   });
@@ -635,8 +635,10 @@ test('★★⑬ 退職が 書けない 時は 訳を 分けて 出し、ボタ�
     err: (document.getElementById('err') || {}).textContent || '',
     kakuteiOseru: !!document.querySelector('#empBody [data-kakutei]:not([disabled])'),
   }));
-  expect(b.err, '★倉庫の 言い分が 出ていない★').toContain('retired_on');
-  expect(b.err).toContain('[400]');
+  expect(b.err, '★断られた 事を 黙っている★').toContain('できませんでした');
+  expect(b.err, '★次の 手が 出ていない★').toContain('少し待ってもう一度押してください');
+  expect(b.err, '★倉庫の 英語を 画面に 出した（ERRSTR）★').not.toContain('retired_on');
+  expect(b.err, '★状態番号を 画面に 出した（ERRSTR）★').not.toContain('[400]');
   expect(b.kakuteiOseru, '★失敗の 後も ボタンが 押せない★').toBe(true);
 });
 test('★★⑬-2 先の 日は 辞めた日に できない（送らない）★★', async ({ page }) => {
