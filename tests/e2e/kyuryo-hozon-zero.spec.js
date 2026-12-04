@@ -147,7 +147,7 @@ for (const [na, k, ji] of [
       expect(r.okutta[0].h.Prefer, '★返りの 行を 頼んでいない★').toContain('return=representation');
       expect(r.saved, '★書けなかったのに「保存しました」と 出した★').not.toContain('保存しました');
       expect(r.err, '★書けなかった 事を 黙っている★').toContain(ji);
-      expect(r.err, '★状態番号を 画面に 出した（ERRSTR）★').not.toMatch(/[d{3}]/);
+      expect(r.err, '★状態番号を 画面に 出した（ERRSTR）★').not.toMatch(/\[\d{3}\]/);
       expect(r.moto, '★材料の 並びが 7 だった（試験が 空振り）★').not.toBe('7');
       expect(r.ran, '★書けなかったのに 欄に 打った 字が 残っている★').toBe(r.moto);
       expect(r.raw, '★書けなかったのに 画面の 値（RAW）が 変わった★').toBe(r.moto);
