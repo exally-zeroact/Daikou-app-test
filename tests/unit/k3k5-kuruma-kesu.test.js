@@ -88,7 +88,13 @@ describe('★［消す］［戻す］の 返りの 字（kesuKekka）★', () =>
     ['kesu', 200, { ok: true, kesu: 1, seki: 0 }, true, '消しました（記録は消えません）'],
     ['kesu', 200, { ok: true, kesu: 0, seki: 0 }, true, 'もう消してあります'],
     ['modosu', 200, { ok: true }, true, '戻しました。スマホでQRを読み直すと、また送れます'],
-    ['kesu', 200, { ok: false, reason: 'not_owner' }, false, 'この会社の持ち主でないため、できませんでした'],
+    [
+      'kesu',
+      200,
+      { ok: false, reason: 'not_owner' },
+      false,
+      'この会社の持ち主でないため、できませんでした',
+    ],
     [
       'modosu',
       200,
@@ -96,7 +102,13 @@ describe('★［消す］［戻す］の 返りの 字（kesuKekka）★', () =>
       false,
       'この会社は今止まっています。戻せません（管理者に連絡してください）',
     ],
-    ['kesu', 200, { ok: false, reason: 'whatever_new' }, false, 'うまくいきませんでした。もう一度押してください'],
+    [
+      'kesu',
+      200,
+      { ok: false, reason: 'whatever_new' },
+      false,
+      'うまくいきませんでした。もう一度押してください',
+    ],
     ['kesu', 200, { kesu: 1 }, false, 'うまくいきませんでした。もう一度押してください'], // ok が 無い
     ['kesu', 200, { ok: 'true' }, false, 'うまくいきませんでした。もう一度押してください'],
     ['kesu', 200, null, false, 'うまくいきませんでした。もう一度押してください'],
@@ -140,11 +152,17 @@ describe('★呼び口（kesuYobu）＝網が 切れても 知らない 返り�
     ]);
   });
   it.each([
-    ['post が 投げる', () => {
-      throw new Error('x');
-    }],
+    [
+      'post が 投げる',
+      () => {
+        throw new Error('x');
+      },
+    ],
     ['網が 切れる（reject）', () => Promise.reject(new TypeError('Failed to fetch'))],
-    ['本文が 読めない', () => Promise.resolve({ status: 200, text: () => Promise.reject(new Error('x')) })],
+    [
+      '本文が 読めない',
+      () => Promise.resolve({ status: 200, text: () => Promise.reject(new Error('x')) }),
+    ],
     ['JSON で ない', () => Promise.resolve(res(200, '<html>'))],
     ['返りが 空', () => Promise.resolve(null)],
     ['知らない reason', () => Promise.resolve(res(200, '{"ok":false,"reason":"zzz"}'))],
@@ -276,7 +294,9 @@ describe('★印が 読めない 時（kesuDame）★', () => {
   });
   it('★MS（明細と PDF の 門）に 入れない★＝印の 読みは KESU_YOMI だけで 数え LOAD に 足さない', () => {
     const SRC = fs.readFileSync(path.join(ROOT, 'js', 'kyuryo.js'), 'utf8');
-    expect(SRC).toMatch(/DKSession\.softList\(SESS, kaishaDake\('dk_kuruma_kesu_mado[^']*'\), KESU_YOMI\)/);
+    expect(SRC).toMatch(
+      /DKSession\.softList\(\s*SESS,\s*kaishaDake\('dk_kuruma_kesu_mado[^']*'\),\s*KESU_YOMI\s*\)/
+    );
     expect(SRC).not.toMatch(/LOAD\.(tried|failed) \+= KESU_YOMI/);
     expect(SRC).not.toMatch(/dk_kuruma_kesu_mado[^\n]*\bMS\b/);
   });

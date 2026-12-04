@@ -580,12 +580,20 @@
         ' には書き込めません。'
       );
     var wake = '';
+    var jj = null;
     try {
       var j = JSON.parse(t);
+      jj = j;
       wake = [j.message, j.details, j.hint].filter(Boolean).join(' / ');
     } catch (_) {
       wake = String(t || '').slice(0, 200);
     }
+    // ★ERRSTR 12-04★ 生の 字と 状態番号は console へ
+    if (window.dkErrJi)
+      return (
+        '保存できませんでした。' +
+        window.dkErrJi(jj || wake, '少し待ってもう一度押してください', st)
+      );
     return '保存できませんでした。' + (st ? ' [' + st + ']' : '') + (wake ? ' ' + wake : '');
   }
   function saveEmp(id, field, value) {

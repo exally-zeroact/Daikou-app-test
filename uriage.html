@@ -809,7 +809,14 @@
               kamiMsg(w !== null ? w : '出しました（' + r.mai + '枚）' + (miss ? '　' + miss : ''));
             })
             .catch(function (e) {
-              kamiMsg('出せませんでした：' + (e && e.message ? e.message : e));
+              kamiMsg(
+                '出せませんでした：' +
+                  (window.dkErrJi
+                    ? window.dkErrJi(e, 'もう一度押してください')
+                    : e && e.message
+                      ? e.message
+                      : e)
+              );
             });
         }
         // ★選んだ 紙を 画面に 出す★（押すと その場で 作り直して PDF）
@@ -1339,7 +1346,14 @@
           try {
             kamiMiseru();
           } catch (e) {
-            kamiMsg('紙を 出せません：' + (e && e.message ? e.message : e));
+            kamiMsg(
+              '紙を 出せません：' +
+                (window.dkErrJi
+                  ? window.dkErrJi(e, '開き直してください')
+                  : e && e.message
+                    ? e.message
+                    : e)
+            );
           }
           var rows = MODE === 'day' ? DAYS : ROWS;
           // ★実費が 読めない 月も 数字を 出さない★ 2026-10-21（対立役 U-1：表の 合計が 引く 前の ¥40,000 で 出た）

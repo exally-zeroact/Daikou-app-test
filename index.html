@@ -13171,7 +13171,7 @@
           const fbP =
             typeof FB !== 'undefined' && FB.deleteAllTrainingData && deviceId
               ? FB.deleteAllTrainingData(deviceId).catch(function (e) {
-                  return { error: e.message };
+                  return { error: window.dkErrJi ? e : e.message };
                 })
               : Promise.resolve({ deleted: 0, skipped: 'no_fb_or_device_id' });
           Promise.all([idbP, fbP])
@@ -13180,7 +13180,12 @@
               const fbR = results[1] || {};
               let msg = 'IndexedDB ' + idbN + ' 件削除';
               if (fbR.deleted != null) msg += '・Firebase ' + fbR.deleted + ' 件削除';
-              if (fbR.error) msg += ' (Firebase err: ' + fbR.error + ')';
+              if (fbR.error)
+                msg += window.dkErrJi
+                  ? '（クラウドの分は消せませんでした：' +
+                    window.dkErrJi(fbR.error, 'もう一度押してください') +
+                    '）'
+                  : ' (Firebase err: ' + fbR.error + ')';
               if (status) status.textContent = msg;
               if (btn) btn.disabled = false;
               _showToast('学習データを削除しました');
@@ -13189,7 +13194,12 @@
               } catch (_) {}
             })
             .catch(function (e) {
-              if (status) status.textContent = '削除エラー: ' + (e && e.message);
+              if (status)
+                status.textContent =
+                  '削除エラー: ' +
+                  (window.dkErrJi
+                    ? window.dkErrJi(e, '削除できませんでした。もう一度押してください')
+                    : e && e.message);
               if (btn) btn.disabled = false;
             });
         };
@@ -17031,7 +17041,11 @@
                     ')';
               } catch (e) {
                 if (vehSaveNoteEl)
-                  vehSaveNoteEl.textContent = '保存失敗: ' + ((e && e.message) || e);
+                  vehSaveNoteEl.textContent =
+                    '保存失敗: ' +
+                    (window.dkErrJi
+                      ? window.dkErrJi(e, '保存できませんでした。もう一度押してください')
+                      : (e && e.message) || e);
               }
             });
           }
@@ -17073,7 +17087,11 @@
                   vehSaveNoteEl.textContent = '✓ 削除しました(タスクキルしても復活しません)';
               } catch (e) {
                 if (vehSaveNoteEl)
-                  vehSaveNoteEl.textContent = '削除失敗: ' + ((e && e.message) || e);
+                  vehSaveNoteEl.textContent =
+                    '削除失敗: ' +
+                    (window.dkErrJi
+                      ? window.dkErrJi(e, '削除できませんでした。もう一度押してください')
+                      : (e && e.message) || e);
               }
             });
           }
@@ -17107,12 +17125,21 @@
                       ? '業務距離が短すぎ(1km未満)'
                       : r && r.reason === 'outlier_jump'
                         ? '1業務で5%超の急変=反映せず(誤入力/異常走行)'
-                        : '較正できず(' + ((r && r.reason) || '不明') + ')';
+                        : window.dkErrJi
+                          ? window.dkErrJi(
+                              { reason: r && r.reason },
+                              '較正できませんでした。もう一度業務を走ってから押してください'
+                            )
+                          : '較正できず(' + ((r && r.reason) || '不明') + ')';
                   if (vehCalibrateNoteEl) vehCalibrateNoteEl.textContent = '✗ ' + why;
                 }
               } catch (e) {
                 if (vehCalibrateNoteEl)
-                  vehCalibrateNoteEl.textContent = '較正失敗: ' + ((e && e.message) || e);
+                  vehCalibrateNoteEl.textContent =
+                    '較正失敗: ' +
+                    (window.dkErrJi
+                      ? window.dkErrJi(e, '較正できませんでした。もう一度押してください')
+                      : (e && e.message) || e);
               }
             });
           }

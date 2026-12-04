@@ -359,9 +359,7 @@
 
   // ★［消す］［戻す］★ 2026-12-04 K3+K5（倉庫の 関数 1本ずつ・返りの ok を 見る＝CarName.kesuYobu）
   var KESU_MACHI = false;
-  function kyouJst() {
-    return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
-  }
+  // kyouJst は 上（何日から の 覚え）の 1つを 使う（12-04 ERRSTR で 二重を 外した・中身は 同じ）
   function kesitaKaku(kesita, names) {
     var box = document.getElementById('carKesita');
     if (!box) {
@@ -412,7 +410,9 @@
     if (!COMPANY || !deviceId || KESU_MACHI || !window.CarName || !window.CarName.kesuYobu) return;
     if (
       kind === 'kesu' &&
-      !window.confirm('この車を消します。この車のスマホは事務所へ送れなくなります（記録は消えません）')
+      !window.confirm(
+        'この車を消します。この車のスマホは事務所へ送れなくなります（記録は消えません）'
+      )
     )
       return;
     KESU_MACHI = true;

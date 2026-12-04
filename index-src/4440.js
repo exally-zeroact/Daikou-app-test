@@ -27,7 +27,11 @@
                     ')';
               } catch (e) {
                 if (vehSaveNoteEl)
-                  vehSaveNoteEl.textContent = '保存失敗: ' + ((e && e.message) || e);
+                  vehSaveNoteEl.textContent =
+                    '保存失敗: ' +
+                    (window.dkErrJi
+                      ? window.dkErrJi(e, '保存できませんでした。もう一度押してください')
+                      : (e && e.message) || e);
               }
             });
           }
@@ -69,7 +73,11 @@
                   vehSaveNoteEl.textContent = '✓ 削除しました(タスクキルしても復活しません)';
               } catch (e) {
                 if (vehSaveNoteEl)
-                  vehSaveNoteEl.textContent = '削除失敗: ' + ((e && e.message) || e);
+                  vehSaveNoteEl.textContent =
+                    '削除失敗: ' +
+                    (window.dkErrJi
+                      ? window.dkErrJi(e, '削除できませんでした。もう一度押してください')
+                      : (e && e.message) || e);
               }
             });
           }
@@ -103,12 +111,21 @@
                       ? '業務距離が短すぎ(1km未満)'
                       : r && r.reason === 'outlier_jump'
                         ? '1業務で5%超の急変=反映せず(誤入力/異常走行)'
-                        : '較正できず(' + ((r && r.reason) || '不明') + ')';
+                        : window.dkErrJi
+                          ? window.dkErrJi(
+                              { reason: r && r.reason },
+                              '較正できませんでした。もう一度業務を走ってから押してください'
+                            )
+                          : '較正できず(' + ((r && r.reason) || '不明') + ')';
                   if (vehCalibrateNoteEl) vehCalibrateNoteEl.textContent = '✗ ' + why;
                 }
               } catch (e) {
                 if (vehCalibrateNoteEl)
-                  vehCalibrateNoteEl.textContent = '較正失敗: ' + ((e && e.message) || e);
+                  vehCalibrateNoteEl.textContent =
+                    '較正失敗: ' +
+                    (window.dkErrJi
+                      ? window.dkErrJi(e, '較正できませんでした。もう一度押してください')
+                      : (e && e.message) || e);
               }
             });
           }

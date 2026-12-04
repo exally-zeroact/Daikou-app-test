@@ -102,7 +102,12 @@
       if (r.error) {
         $('msg').textContent = /Invalid/.test(r.error.message)
           ? 'メールかパスワードが違います'
-          : r.error.message;
+          : window.dkErrJi
+            ? window.dkErrJi(
+                r.error,
+                'ログインできませんでした。メールとパスワードを確かめて、もう一度押してください'
+              )
+            : r.error.message;
       } else {
         $('msg').textContent = '';
         boot();
@@ -145,7 +150,9 @@
           ? 'このアドレスは登録済みです。パスワードを入れて「ログイン」を押してください。分からない時は下の「パスワードを忘れた」から。'
           : /weak|at least/i.test(m)
             ? 'パスワードは6文字以上にしてください'
-            : m;
+            : window.dkErrJi
+              ? window.dkErrJi(r.error, '登録できませんでした。少し待ってもう一度押してください')
+              : m;
         return;
       }
       // メール確認オフのときは、登録の直後にそのまま入れる

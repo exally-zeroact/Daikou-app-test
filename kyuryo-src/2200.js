@@ -31,7 +31,9 @@
           if (!damatte)
             haifuErr(
               '配れませんでした（' +
-                ((j && j.reason) || '理由不明') +
+                (window.dkErrJi
+                  ? window.dkErrJi({ reason: j && j.reason }, '理由不明')
+                  : (j && j.reason) || '理由不明') +
                 '）。もう一度 お試しください。'
             );
           return false;

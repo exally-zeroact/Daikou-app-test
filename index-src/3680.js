@@ -485,7 +485,7 @@
           const fbP =
             typeof FB !== 'undefined' && FB.deleteAllTrainingData && deviceId
               ? FB.deleteAllTrainingData(deviceId).catch(function (e) {
-                  return { error: e.message };
+                  return { error: window.dkErrJi ? e : e.message };
                 })
               : Promise.resolve({ deleted: 0, skipped: 'no_fb_or_device_id' });
           Promise.all([idbP, fbP])
@@ -494,7 +494,12 @@
               const fbR = results[1] || {};
               let msg = 'IndexedDB ' + idbN + ' 件削除';
               if (fbR.deleted != null) msg += '・Firebase ' + fbR.deleted + ' 件削除';
-              if (fbR.error) msg += ' (Firebase err: ' + fbR.error + ')';
+              if (fbR.error)
+                msg += window.dkErrJi
+                  ? '（クラウドの分は消せませんでした：' +
+                    window.dkErrJi(fbR.error, 'もう一度押してください') +
+                    '）'
+                  : ' (Firebase err: ' + fbR.error + ')';
               if (status) status.textContent = msg;
               if (btn) btn.disabled = false;
               _showToast('学習データを削除しました');
@@ -503,7 +508,12 @@
               } catch (_) {}
             })
             .catch(function (e) {
-              if (status) status.textContent = '削除エラー: ' + (e && e.message);
+              if (status)
+                status.textContent =
+                  '削除エラー: ' +
+                  (window.dkErrJi
+                    ? window.dkErrJi(e, '削除できませんでした。もう一度押してください')
+                    : e && e.message);
               if (btn) btn.disabled = false;
             });
         };

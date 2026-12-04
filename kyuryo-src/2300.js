@@ -22,7 +22,11 @@
           haifuErr(
             j && j.reason === 'not_yours'
               ? 'この 会社の 人では ないので 作り直せません。開き直してください。'
-              : '作り直せませんでした（' + ((j && j.reason) || '理由不明') + '）。'
+              : '作り直せませんでした（' +
+                  (window.dkErrJi
+                    ? window.dkErrJi({ reason: j && j.reason }, '理由不明')
+                    : (j && j.reason) || '理由不明') +
+                  '）。'
           );
           return false;
         }

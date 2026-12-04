@@ -129,11 +129,20 @@
         r.text()
           .then(function (t) {
             var wake = '';
+            var jj = null;
             try {
               var j = JSON.parse(t);
+              jj = j;
               wake = [j.message, j.details, j.hint].filter(Boolean).join(' / ');
             } catch (_) {
               wake = String(t || '').slice(0, 200);
+            }
+            // ★ERRSTR 12-04★ 生の 字（英語）と 状態番号は console へ・画面は 日本語だけ
+            if (window.dkErrJi) {
+              showErr(
+                msg + ' ' + window.dkErrJi(jj || wake, '少し待ってもう一度押してください', r.status)
+              );
+              return;
             }
             showErr(msg + (r.status ? ' [' + r.status + ']' : '') + (wake ? ' ' + wake : ''));
           })
@@ -1173,7 +1182,14 @@
         })
         .catch(function (e) {
           // ★見本 exportInvoicePDF の catch と 同じ 字★（黙って 終わらない・作った後の 対立役 注3）
-          hnPdfErr('PDF作成に失敗：' + (e && e.message ? e.message : e));
+          hnPdfErr(
+            'PDF作成に失敗：' +
+              (window.dkErrJi
+                ? window.dkErrJi(e, 'もう一度押してください')
+                : e && e.message
+                  ? e.message
+                  : e)
+          );
         });
       return;
     }
@@ -1207,7 +1223,14 @@
       );
     } catch (e) {
       // ★見本 exportInvoicePDF の catch と 同じ 字★（見本との違い③ 2026-11-01）
-      hnPdfErr('PDF作成に失敗：' + (e && e.message ? e.message : e));
+      hnPdfErr(
+        'PDF作成に失敗：' +
+          (window.dkErrJi
+            ? window.dkErrJi(e, 'もう一度押してください')
+            : e && e.message
+              ? e.message
+              : e)
+      );
     }
   }
   // スマホ・タブレット・ホーム画面の アプリ＝保存の 道（新しい 窓は 戻れなく なる 端末が 在る）
@@ -1319,7 +1342,7 @@
     if (m === 'PDF の 道具が 古い')
       return 'PDF の 道具が 古い（この 画面を 一度 閉じて 開き直してください）';
     if (!dougu) return 'PDF の 道具を 読めませんでした（通信）';
-    return m;
+    return window.dkErrJi ? window.dkErrJi(err, 'もう一度押してください') : m;
   }
   // ★保存（ダウンロード）★ 見本の InvoicePDF.save（invoice-pdf.js）と 同じ 形＝a の download で 名前つきで 落とす
   //   ★ホーム画面の アプリでも これ★（2026-10-30・見本と 同じ。前の 心配＝戻れなく なる 事故は サーバーの 生ファイルへの a で、
@@ -1475,7 +1498,14 @@
       .catch(function (e) {
         hnMiseHanasu(inner);
         if (e === HN_MISE_FURUI || furui()) return;
-        hnMiseKara('プレビュー作成に失敗：' + (e && e.message ? e.message : e));
+        hnMiseKara(
+          'プレビュー作成に失敗：' +
+            (window.dkErrJi
+              ? window.dkErrJi(e, 'もう一度押してください')
+              : e && e.message
+                ? e.message
+                : e)
+        );
       })
       .then(function () {
         if (pdf)
@@ -2126,7 +2156,9 @@
           if (!damatte)
             haifuErr(
               '配れませんでした（' +
-                ((j && j.reason) || '理由不明') +
+                (window.dkErrJi
+                  ? window.dkErrJi({ reason: j && j.reason }, '理由不明')
+                  : (j && j.reason) || '理由不明') +
                 '）。もう一度 お試しください。'
             );
           return false;
@@ -2223,7 +2255,11 @@
           haifuErr(
             j && j.reason === 'not_yours'
               ? 'この 会社の 人では ないので 作り直せません。開き直してください。'
-              : '作り直せませんでした（' + ((j && j.reason) || '理由不明') + '）。'
+              : '作り直せませんでした（' +
+                  (window.dkErrJi
+                    ? window.dkErrJi({ reason: j && j.reason }, '理由不明')
+                    : (j && j.reason) || '理由不明') +
+                  '）。'
           );
           return false;
         }
@@ -2702,7 +2738,11 @@
       // ★消した 車の 印★ 2026-12-04 K3+K5＝res[8]（★末に 足す＝上の 番号を ずらさない★）
       //   ★MS（明細と PDF の 門）に 入れない★：読めなければ 帯を 出し 印0 で 並べる（消した 車も 出るだけ・お金は 変わらない）
       ((KESU_YOMI = { tried: 0, failed: 0 }),
-      DKSession.softList(SESS, kaishaDake('dk_kuruma_kesu_mado?select=device_id,deleted_on&limit=5000'), KESU_YOMI)),
+      DKSession.softList(
+        SESS,
+        kaishaDake('dk_kuruma_kesu_mado?select=device_id,deleted_on&limit=5000'),
+        KESU_YOMI
+      )),
     ]).then(function (res) {
       LOAD.tried = MS.tried;
       LOAD.failed = MS.failed;
@@ -4041,7 +4081,7 @@
       showMsg('');
       showErr(
         '明細の 紙を 作れませんでした（' +
-          m +
+          (window.dkErrJi ? window.dkErrJi(err, '中で止まりました') : m) +
           '）。PDF は 出していません。もう一度 押してください。'
       );
       return;
@@ -4074,7 +4114,11 @@
       showMsg('');
       showErr(
         '明細の 紙を 組めませんでした（' +
-          (e && e.message ? e.message : e) +
+          (window.dkErrJi
+            ? window.dkErrJi(e, '中で止まりました')
+            : e && e.message
+              ? e.message
+              : e) +
           '）。明細の PDF は 作りません。もう一度 開いてください。'
       );
       return true;
@@ -6241,12 +6285,20 @@
         ' には書き込めません。'
       );
     var wake = '';
+    var jj = null;
     try {
       var j = JSON.parse(t);
+      jj = j;
       wake = [j.message, j.details, j.hint].filter(Boolean).join(' / ');
     } catch (_) {
       wake = String(t || '').slice(0, 200);
     }
+    // ★ERRSTR 12-04★ 生の 字と 状態番号は console へ
+    if (window.dkErrJi)
+      return (
+        '保存できませんでした。' +
+        window.dkErrJi(jj || wake, '少し待ってもう一度押してください', st)
+      );
     return '保存できませんでした。' + (st ? ' [' + st + ']' : '') + (wake ? ' ' + wake : '');
   }
   function saveEmp(id, field, value) {
@@ -7337,9 +7389,7 @@
 
   // ★［消す］［戻す］★ 2026-12-04 K3+K5（倉庫の 関数 1本ずつ・返りの ok を 見る＝CarName.kesuYobu）
   var KESU_MACHI = false;
-  function kyouJst() {
-    return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
-  }
+  // kyouJst は 上（何日から の 覚え）の 1つを 使う（12-04 ERRSTR で 二重を 外した・中身は 同じ）
   function kesitaKaku(kesita, names) {
     var box = document.getElementById('carKesita');
     if (!box) {
@@ -7390,7 +7440,9 @@
     if (!COMPANY || !deviceId || KESU_MACHI || !window.CarName || !window.CarName.kesuYobu) return;
     if (
       kind === 'kesu' &&
-      !window.confirm('この車を消します。この車のスマホは事務所へ送れなくなります（記録は消えません）')
+      !window.confirm(
+        'この車を消します。この車のスマホは事務所へ送れなくなります（記録は消えません）'
+      )
     )
       return;
     KESU_MACHI = true;
@@ -8217,7 +8269,12 @@
       .catch(function (e) {
         throw new Error(
           e && e.message && e.message !== 'yomenai'
-            ? e.message
+            ? window.dkErrJi
+              ? window.dkErrJi(
+                  e,
+                  '給料の 設定を 確かめられませんでした。保存していません。もう一度 押してください。'
+                )
+              : e.message
             : '給料の 設定を 確かめられませんでした（通信）。保存していません。もう一度 押してください。'
         );
       });
@@ -8292,7 +8349,13 @@
           return upsert('dk_payroll_settings', 'company_id', body);
         },
         function (e) {
-          showErr(e && e.message ? e.message : '役割の 名前を 直せませんでした。');
+          showErr(
+            e && e.message
+              ? window.dkErrJi
+                ? window.dkErrJi(e, '役割の 名前を 直せませんでした。')
+                : e.message
+              : '役割の 名前を 直せませんでした。'
+          );
           return null;
         }
       )

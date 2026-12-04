@@ -9,7 +9,7 @@
       showMsg('');
       showErr(
         '明細の 紙を 作れませんでした（' +
-          m +
+          (window.dkErrJi ? window.dkErrJi(err, '中で止まりました') : m) +
           '）。PDF は 出していません。もう一度 押してください。'
       );
       return;
@@ -42,7 +42,11 @@
       showMsg('');
       showErr(
         '明細の 紙を 組めませんでした（' +
-          (e && e.message ? e.message : e) +
+          (window.dkErrJi
+            ? window.dkErrJi(e, '中で止まりました')
+            : e && e.message
+              ? e.message
+              : e) +
           '）。明細の PDF は 作りません。もう一度 開いてください。'
       );
       return true;

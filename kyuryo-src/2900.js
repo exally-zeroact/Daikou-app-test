@@ -74,7 +74,11 @@
       // ★消した 車の 印★ 2026-12-04 K3+K5＝res[8]（★末に 足す＝上の 番号を ずらさない★）
       //   ★MS（明細と PDF の 門）に 入れない★：読めなければ 帯を 出し 印0 で 並べる（消した 車も 出るだけ・お金は 変わらない）
       ((KESU_YOMI = { tried: 0, failed: 0 }),
-      DKSession.softList(SESS, kaishaDake('dk_kuruma_kesu_mado?select=device_id,deleted_on&limit=5000'), KESU_YOMI)),
+      DKSession.softList(
+        SESS,
+        kaishaDake('dk_kuruma_kesu_mado?select=device_id,deleted_on&limit=5000'),
+        KESU_YOMI
+      )),
     ]).then(function (res) {
       LOAD.tried = MS.tried;
       LOAD.failed = MS.failed;

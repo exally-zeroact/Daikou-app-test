@@ -134,7 +134,14 @@
       .catch(function (e) {
         hnMiseHanasu(inner);
         if (e === HN_MISE_FURUI || furui()) return;
-        hnMiseKara('プレビュー作成に失敗：' + (e && e.message ? e.message : e));
+        hnMiseKara(
+          'プレビュー作成に失敗：' +
+            (window.dkErrJi
+              ? window.dkErrJi(e, 'もう一度押してください')
+              : e && e.message
+                ? e.message
+                : e)
+        );
       })
       .then(function () {
         if (pdf)

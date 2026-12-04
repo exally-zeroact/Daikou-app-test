@@ -442,7 +442,12 @@
       .catch(function (e) {
         throw new Error(
           e && e.message && e.message !== 'yomenai'
-            ? e.message
+            ? window.dkErrJi
+              ? window.dkErrJi(
+                  e,
+                  '給料の 設定を 確かめられませんでした。保存していません。もう一度 押してください。'
+                )
+              : e.message
             : '給料の 設定を 確かめられませんでした（通信）。保存していません。もう一度 押してください。'
         );
       });
@@ -517,7 +522,13 @@
           return upsert('dk_payroll_settings', 'company_id', body);
         },
         function (e) {
-          showErr(e && e.message ? e.message : '役割の 名前を 直せませんでした。');
+          showErr(
+            e && e.message
+              ? window.dkErrJi
+                ? window.dkErrJi(e, '役割の 名前を 直せませんでした。')
+                : e.message
+              : '役割の 名前を 直せませんでした。'
+          );
           return null;
         }
       )

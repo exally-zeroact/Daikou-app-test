@@ -1586,7 +1586,14 @@
               return yomikomu();
             })
             .catch(function (e) {
-              showErr('保存できませんでした。' + (e && e.message ? e.message : ''));
+              showErr(
+                '保存できませんでした。' +
+                  (window.dkErrJi
+                    ? window.dkErrJi(e, 'もう一度押してください')
+                    : e && e.message
+                      ? e.message
+                      : '')
+              );
               $('btnSave').disabled = false;
             });
         }
@@ -1607,7 +1614,14 @@
             })
             .catch(function (e) {
               $('btnUndo').disabled = false;
-              showErr('戻せませんでした。' + (e && e.message ? e.message : ''));
+              showErr(
+                '戻せませんでした。' +
+                  (window.dkErrJi
+                    ? window.dkErrJi(e, 'もう一度押してください')
+                    : e && e.message
+                      ? e.message
+                      : '')
+              );
             });
         }
 

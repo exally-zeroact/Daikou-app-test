@@ -1247,7 +1247,14 @@
               kamiMsg(w !== null ? w : '出しました（' + r.mai + '枚）' + (miss ? '　' + miss : ''));
             })
             .catch(function (e) {
-              kamiMsg('出せませんでした：' + (e && e.message ? e.message : e));
+              kamiMsg(
+                '出せませんでした：' +
+                  (window.dkErrJi
+                    ? window.dkErrJi(e, 'もう一度押してください')
+                    : e && e.message
+                      ? e.message
+                      : e)
+              );
             });
         }
         function kamiTsukiSel() {

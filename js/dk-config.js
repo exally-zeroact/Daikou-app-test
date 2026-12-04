@@ -105,3 +105,63 @@
   }
   /* eslint-enable no-undef */
 })(typeof window !== 'undefined' ? window : globalThis);
+
+// ★★ERRSTR 2026-12-04★★ 客の 画面に 英語の 誤り文（e.message・倉庫の j.message）を そのまま 出さない
+//   定め＝memory daikome_errstr_sadame_2026-12-04.md v4。値の 行（上の IIFE）とは 別の 塊（repo ごとに 違う 行に 触らない）
+//   dkErrJi(e, kotoba[, ban])：①知っている 符号→その 字 ②日本語の 部品（英語の 語が 2つ 続かない）→その まま
+//   ③通信→電波の 字 ④それ以外→kotoba（その場の 次の手）。③④の 生の 字は console.warn だけ
+(function (g) {
+  if (!g) return;
+  const KITEI = 'うまくいきませんでした。少し待ってもう一度押してください';
+  const DENPA = 'つながりませんでした。電波を確かめて、もう一度押してください';
+  const DKERR_JI = {
+    dk_company_off: 'この会社は今止まっています。保存できません（管理者に連絡してください）',
+    not_owner: 'この会社の持ち主でないため、できませんでした',
+    no_company: 'この会社が見つかりませんでした。ログインし直してください',
+  };
+  const W = /(?:^|\s)[A-Za-z][A-Za-z0-9._-]*[A-Za-z0-9]?\s+[A-Za-z][A-Za-z0-9._-]*/;
+  const JP = /[\u3040-\u30ff\u3400-\u9fff]/;
+  const NET = /Failed to fetch|NetworkError|fetch failed|Load failed|timeout|ERR_INTERNET/i;
+  function buhin(e) {
+    const out = [];
+    function add(v) {
+      if (typeof v !== 'string' || !v) return;
+      const kata = v.split(' / ');
+      for (let i = 0; i < kata.length; i++) if (kata[i]) out.push(kata[i]);
+    }
+    if (typeof e === 'string') add(e);
+    else if (e && typeof e === 'object') {
+      add(e.message);
+      add(e.details);
+      add(e.hint);
+      add(e.code);
+      add(e.reason);
+    }
+    return out;
+  }
+  function dkErrJi(e, kotoba, ban) {
+    const k = typeof kotoba === 'string' && kotoba ? kotoba : KITEI;
+    let b;
+    try {
+      b = buhin(e);
+    } catch (_) {
+      b = [];
+    }
+    let i;
+    for (i = 0; i < b.length; i++)
+      if (Object.prototype.hasOwnProperty.call(DKERR_JI, b[i])) return DKERR_JI[b[i]];
+    for (i = 0; i < b.length; i++) if (JP.test(b[i]) && !W.test(b[i])) return b[i];
+    let ami = false;
+    for (i = 0; i < b.length; i++) if (NET.test(b[i])) ami = true;
+    try {
+      // eslint-disable-next-line no-console -- 生の 字は console だけ（定め §2）
+      if (typeof console !== 'undefined' && console.warn)
+        // eslint-disable-next-line no-console -- 同上
+        console.warn('[dk]', ban != null ? ban : (e && e.status) || '', b.join(' / ') || e);
+    } catch (_) {
+      /* 出せなくても 字は 返す */
+    }
+    return ami ? DENPA : k;
+  }
+  g.dkErrJi = dkErrJi;
+})(typeof window !== 'undefined' ? window : typeof globalThis !== 'undefined' ? globalThis : null);

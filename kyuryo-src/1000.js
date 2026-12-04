@@ -272,7 +272,14 @@
         })
         .catch(function (e) {
           // ★見本 exportInvoicePDF の catch と 同じ 字★（黙って 終わらない・作った後の 対立役 注3）
-          hnPdfErr('PDF作成に失敗：' + (e && e.message ? e.message : e));
+          hnPdfErr(
+            'PDF作成に失敗：' +
+              (window.dkErrJi
+                ? window.dkErrJi(e, 'もう一度押してください')
+                : e && e.message
+                  ? e.message
+                  : e)
+          );
         });
       return;
     }
@@ -306,7 +313,14 @@
       );
     } catch (e) {
       // ★見本 exportInvoicePDF の catch と 同じ 字★（見本との違い③ 2026-11-01）
-      hnPdfErr('PDF作成に失敗：' + (e && e.message ? e.message : e));
+      hnPdfErr(
+        'PDF作成に失敗：' +
+          (window.dkErrJi
+            ? window.dkErrJi(e, 'もう一度押してください')
+            : e && e.message
+              ? e.message
+              : e)
+      );
     }
   }
   // スマホ・タブレット・ホーム画面の アプリ＝保存の 道（新しい 窓は 戻れなく なる 端末が 在る）
@@ -418,7 +432,7 @@
     if (m === 'PDF の 道具が 古い')
       return 'PDF の 道具が 古い（この 画面を 一度 閉じて 開き直してください）';
     if (!dougu) return 'PDF の 道具を 読めませんでした（通信）';
-    return m;
+    return window.dkErrJi ? window.dkErrJi(err, 'もう一度押してください') : m;
   }
   // ★保存（ダウンロード）★ 見本の InvoicePDF.save（invoice-pdf.js）と 同じ 形＝a の download で 名前つきで 落とす
   //   ★ホーム画面の アプリでも これ★（2026-10-30・見本と 同じ。前の 心配＝戻れなく なる 事故は サーバーの 生ファイルへの a で、
