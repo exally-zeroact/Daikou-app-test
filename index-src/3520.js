@@ -72,6 +72,25 @@
       }
       function openInvoiceModal() {
         if (blockIfSensorNotGranted()) return;
+        _renderInvoiceModal();
+        document.getElementById('invoiceModalOverlay').classList.add('show');
+        // ★開く たびに 読み直す★ 2026-12-04 K7（司さん「最後に 押した 順・リアルタイムで」）
+        //   他の 端末で 押した 会社も 上へ 来る。読めたら、窓が 開いた ままなら 並べ直して 描き直す。
+        //   オフライン・失敗は 手元の 控えの まま（控えは 消さない＝customer-master の 決まり）。
+        try {
+          if (window.CustomerMaster && typeof window.CustomerMaster.sync === 'function') {
+            Promise.resolve(window.CustomerMaster.sync())
+              .then(function (r) {
+                const ov = document.getElementById('invoiceModalOverlay');
+                if (r && r.ok && ov && ov.classList.contains('show')) _renderInvoiceModal();
+              })
+              .catch(function () {});
+          }
+        } catch (_) {
+          /* 業務は止めない */
+        }
+      }
+      function _renderInvoiceModal() {
         const list = _invoiceCustomers();
         const cur =
           (window.Business && Business.getTripCustomer && Business.getTripCustomer()) || null;
@@ -83,10 +102,11 @@
             '請求書の会社が登録されていません<br>（会社の管理画面から登録してください）' +
             '</div>';
         } else {
+          // ★番号で なく 会社の id で 選ぶ★（K7：読み直しで 並びが 動いても 取り違えない）
           html = list
             .map(
-              (c, i) =>
-                `<div class="modal-item" onclick="pickInvoiceCustomer(${i})">
+              (c) =>
+                `<div class="modal-item" onclick="pickInvoiceCustomer(${JSON.stringify(String(c.customer_id)).replace(/"/g, '&quot;')})">
       <span class="modal-item-name">${c.name}</span>
       <span class="modal-item-price">${cur && cur.customer_id === c.customer_id ? '選択中' : ''}</span>
     </div>`
@@ -101,17 +121,25 @@
             '<span class="modal-item-price"></span></div>';
         }
         el.innerHTML = html;
-        document.getElementById('invoiceModalOverlay').classList.add('show');
       }
       function closeInvoiceModal() {
         document.getElementById('invoiceModalOverlay').classList.remove('show');
       }
-      function pickInvoiceCustomer(i) {
+      function pickInvoiceCustomer(id) {
         let picked = null;
         try {
-          const c = _invoiceCustomers()[i];
+          const c = _invoiceCustomers().filter(function (x) {
+            return x.customer_id === String(id);
+          })[0];
           if (c && window.Business && Business.setTripCustomer) {
             Business.setTripCustomer(c.customer_id, c.name);
+            // ★押したら 手元で すぐ 先頭★（K7・次に 開いた 時）
+            try {
+              if (window.CustomerMaster && window.CustomerMaster.touch)
+                window.CustomerMaster.touch(c.customer_id);
+            } catch (_) {
+              /* 並びだけ＝止めない */
+            }
             if (typeof showToast === 'function') showToast('請求書: ' + c.name);
             picked = c;
           }
@@ -247,5 +275,3 @@
           /* ignore */
         }
       }
-      window._updateInvoiceBtn = _updateInvoiceBtn;
-

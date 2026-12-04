@@ -1,3 +1,5 @@
+      window._updateInvoiceBtn = _updateInvoiceBtn;
+
       // ─── 代行キャンセル (取消: 距離も料金も加算しない・2026-07-25 司さん要望) ───
       //   代行中に押すと、現在のtripを記録せず破棄して空車へ戻る (Business.onTripEnd を呼ばない)。
       function onCancelTrip() {

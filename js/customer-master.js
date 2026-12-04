@@ -79,6 +79,9 @@
         const name = typeof r.name === 'string' ? r.name.trim() : '';
         if (!id || !name) continue;
         const row = { customer_id: id, name: name, active: true };
+        // ★最後に 使った 時（ms）★ 2026-12-04 K7：サーバーが 代行の 記録から 出す（端末を またぐ）
+        const lu = Number(r.last_used);
+        if (isFinite(lu) && lu > 0) row.last_used = lu;
         // ★誰が乗ったかを選ばせる会社 (2026-08-05)★
         //   標様建設のように請求書を「会長／社長／専務」で分けて小計を出す会社は、
         //   請求先を選んだ後に★名前も選ばせないと、その行だけ仕分けから外れる★。
@@ -99,14 +102,71 @@
     }
   }
 
+  // ★並べる★ 2026-12-04 K7（司さん「請求先は 最後に 押した 順・リアルタイムで」）
+  //   最後に 使った 時が 新しい 順。一度も 使っていない 会社は 後ろに 名前順（今までの 並び）。
+  function order(list) {
+    try {
+      const a = Array.isArray(list) ? list.slice() : [];
+      return a
+        .map(function (c, i) {
+          return { c: c, i: i };
+        })
+        .sort(function (x, y) {
+          const lx = (x.c && Number(x.c.last_used)) || 0;
+          const ly = (y.c && Number(y.c.last_used)) || 0;
+          if (lx !== ly) return ly - lx;
+          return x.i - y.i; // 同じ（どちらも 未使用）なら 元の 並び（サーバーの 名前順）
+        })
+        .map(function (x) {
+          return x.c;
+        });
+    } catch (_) {
+      return Array.isArray(list) ? list : [];
+    }
+  }
+
   // 新しい一覧をキャッシュに反映する。★空なら今のキャッシュを守る★。
+  //   K7：手元で 押した 時（last_used）が サーバーより 新しければ 手元を 残す
+  //   （押して すぐ 読み直しても、代行が まだ 送られて いない 間に 先頭から 落ちない）。
   function mergeCache(current, next) {
     try {
       const cur = Array.isArray(current) ? current : [];
       if (!Array.isArray(next) || next.length === 0) return cur;
-      return next;
+      const mine = {};
+      cur.forEach(function (c) {
+        if (c && c.customer_id && Number(c.last_used) > 0) mine[c.customer_id] = Number(c.last_used);
+      });
+      const merged = next.map(function (n) {
+        const m = n && mine[n.customer_id];
+        if (m && m > (Number(n.last_used) || 0)) return Object.assign({}, n, { last_used: m });
+        return n;
+      });
+      return order(merged);
     } catch (_) {
-      return [];
+      return Array.isArray(current) ? current : [];
+    }
+  }
+
+  // ★押したら 手元で すぐ 先頭★（K7）。throw しない・控えが 無ければ 何もしない。
+  function touch(customerId, now) {
+    try {
+      const id = customerId === 0 || customerId ? String(customerId) : '';
+      if (!id) return false;
+      const cur = list();
+      let hit = false;
+      const t = Number(now) > 0 ? Number(now) : Date.now();
+      const next = cur.map(function (c) {
+        if (c && c.customer_id === id) {
+          hit = true;
+          return Object.assign({}, c, { last_used: t });
+        }
+        return c;
+      });
+      if (!hit) return false;
+      _set(K_CACHE, JSON.stringify(order(next)));
+      return true;
+    } catch (_) {
+      return false;
     }
   }
 
@@ -179,6 +239,8 @@
   const api = {
     normalize: normalize,
     mergeCache: mergeCache,
+    order: order,
+    touch: touch,
     list: list,
     sync: sync,
     init: init,

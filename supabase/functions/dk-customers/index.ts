@@ -104,14 +104,41 @@ Deno.serve(async (req: Request) => {
     }
   };
 
+  // ★最後に 使った 時★ 2026-12-04 K7（司さん「請求先は 最後に 押した 順・リアルタイムで」）
+  //   その 会社の 代行（dk_trips）で 請求先が 付いた 物の 始めた 時の 最大＝端末を またいで 同じ 並び。
+  //   新しい 順に 読み、会社ごとに 最初の 1件＝最大。読めなくても 業務を 止めない（名前順の まま）。
+  const lastUsed: Record<string, number> = {};
+  try {
+    const since = new Date(Date.now() - 400 * 86400000).toISOString();
+    const { data: used } = await sb
+      .from('dk_trips')
+      .select('customer_id, started_at')
+      .eq('company_id', co.company_id)
+      .not('customer_id', 'is', null)
+      .gte('started_at', since)
+      .order('started_at', { ascending: false })
+      .limit(5000);
+    for (const u of used || []) {
+      const id = u && u.customer_id ? String(u.customer_id) : '';
+      const t = u && u.started_at ? Date.parse(String(u.started_at)) : NaN;
+      if (id && isFinite(t) && !(id in lastUsed)) lastUsed[id] = t;
+    }
+  } catch {
+    /* 並びだけの 話＝読めなくても 名前順で 返す */
+  }
+
   const customers = (rows || [])
     .filter((r) => r && r.name)
-    .map((r) => {
+    .map((r, i) => {
       const groups = groupsOf(r.config);
       const c: Record<string, unknown> = { id: String(r.id), name: String(r.name) };
       if (groups.length) c.note_groups = groups; // 使わない会社には付けない(端末を軽く保つ)
-      return c;
-    });
+      const lu = lastUsed[String(r.id)];
+      if (lu) c.last_used = lu;
+      return { c, i, lu: lu || 0 };
+    })
+    .sort((x, y) => (y.lu - x.lu) || (x.i - y.i)) // 新しく 使った 順・未使用は 名前順の まま
+    .map((x) => x.c);
 
   return json({ ok: true, customers });
 });
