@@ -84,6 +84,24 @@ describe('K7 読み直し（mergeCache）', () => {
   });
 });
 
+describe('K7 窓が 開いて いる 間は 描き直さない（本番前 taiketsu 止2）', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const html = fs.readFileSync(path.join(__dirname, '../../index.html'), 'utf8');
+  const a = html.indexOf('function openInvoiceModal()');
+  const b = html.indexOf('function _renderInvoiceModal()');
+  const body = html.slice(a, b);
+  it('openInvoiceModal の 中で 描くのは 開く 前の 1回だけ', () => {
+    expect(a).toBeGreaterThan(0);
+    expect(b).toBeGreaterThan(a);
+    expect(body.split('_renderInvoiceModal(').length - 1).toBe(1);
+    expect(body.indexOf('_renderInvoiceModal()')).toBeLessThan(body.indexOf('CustomerMaster.sync'));
+  });
+  it('窓の 行は 番号で なく id で 選ぶ', () => {
+    expect(html).toMatch(/onclick="pickInvoiceCustomer\(\$\{JSON\.stringify\(String\(c\.customer_id\)\)/);
+  });
+});
+
 describe('K7 押したら 先頭（touch）', () => {
   it('押した 会社が 先頭・時刻が 付く', () => {
     const m = lsMock({

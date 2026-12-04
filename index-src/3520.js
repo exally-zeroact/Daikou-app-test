@@ -75,16 +75,12 @@
         _renderInvoiceModal();
         document.getElementById('invoiceModalOverlay').classList.add('show');
         // ★開く たびに 読み直す★ 2026-12-04 K7（司さん「最後に 押した 順・リアルタイムで」）
-        //   他の 端末で 押した 会社も 上へ 来る。読めたら、窓が 開いた ままなら 並べ直して 描き直す。
+        //   読み直した 並びは ★次に 開いた 時から★ 効かせる。★開いて いる 間は 描き直さない★
+        //   （本番前 taiketsu 止2：押す 指の 下で 行が 入れ替わり 別の 会社へ 請求する のを 防ぐ）。
         //   オフライン・失敗は 手元の 控えの まま（控えは 消さない＝customer-master の 決まり）。
         try {
           if (window.CustomerMaster && typeof window.CustomerMaster.sync === 'function') {
-            Promise.resolve(window.CustomerMaster.sync())
-              .then(function (r) {
-                const ov = document.getElementById('invoiceModalOverlay');
-                if (r && r.ok && ov && ov.classList.contains('show')) _renderInvoiceModal();
-              })
-              .catch(function () {});
+            Promise.resolve(window.CustomerMaster.sync()).catch(function () {});
           }
         } catch (_) {
           /* 業務は止めない */
