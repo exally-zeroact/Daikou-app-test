@@ -327,3 +327,75 @@ describe('K6 taiketsu 任意（12-03 設計前やり直し）の 守り', () => 
     expect(hTrip0(s).payment_type).toBe('invoice');
   });
 });
+
+// ── K6 本番前 taiketsu 任意1（12-06）：画面の 糊（index-src/3720.js）が「触った」印を 立てて 渡す ──
+//   ✕（_te_del 'customer'）と 会社を 選ぶ（_te_pickItem の customer）で customerTouched=true、
+//   開く 時は false、保存は 触った 時だけ customer を 渡す。関数は 実物の 字から 切り出して 動かす
+describe('K6 画面の 糊：customerTouched', () => {
+  const SRC = fs.readFileSync(path.join(__dirname, '..', '..', 'index-src', '3720.js'), 'utf8');
+  function kiridasu(head) {
+    const a = SRC.indexOf(head);
+    if (a < 0) throw new Error(head + ' が 3720.js に 無い');
+    let d = 0;
+    for (let i = SRC.indexOf('{', a); i < SRC.length; i++) {
+      if (SRC[i] === '{') d++;
+      else if (SRC[i] === '}' && --d === 0) return SRC.slice(SRC.indexOf('function', a), i + 1);
+    }
+    throw new Error(head + ' の 終わりが 無い');
+  }
+  function ugokasu(head, cur, pickMode, pickList) {
+    const fn = new Function(
+      '_cur',
+      '_pickMode',
+      '_pickList',
+      '_te_render',
+      'document',
+      'window',
+      'return (' + kiridasu(head) + ');'
+    );
+    const doc = { getElementById: () => ({ classList: { remove() {} } }) };
+    return fn(cur, pickMode, pickList, () => {}, doc, { _te_pickClose() {} });
+  }
+  const atarashii = () => ({
+    customerTouched: false,
+    customer: { customer_id: 'co-1', customer_name: '標様建設' },
+    customerNote: '会長',
+    extras: [],
+    discounts: [],
+  });
+
+  it('✕ で 請求先を 外す → customer=null・customerTouched=true・誰が乗ったかも 消える', () => {
+    const cur = atarashii();
+    ugokasu('window._te_del = function', cur)('customer');
+    expect(cur.customer).toBe(null);
+    expect(cur.customerTouched).toBe(true);
+    expect(cur.customerNote).toBe(null);
+  });
+  it('値引きの ✕ では 触った 印を 立てない（請求先は そのまま）', () => {
+    const cur = atarashii();
+    cur.discounts.push({ name: '値引き', amount: 500 });
+    ugokasu('window._te_del = function', cur)('discount', 0);
+    expect(cur.customerTouched).toBe(false);
+    expect(cur.customer.customer_id).toBe('co-1');
+  });
+  it('会社を 選ぶ → その 会社・customerTouched=true・誰が乗ったかは 消える', () => {
+    const cur = atarashii();
+    const pick = ugokasu('window._te_pickItem = function', cur, 'customer', [
+      { customer_id: 'co-2', name: '別会社' },
+    ]);
+    pick(0);
+    expect(cur.customer).toEqual({ customer_id: 'co-2', customer_name: '別会社' });
+    expect(cur.customerTouched).toBe(true);
+    expect(cur.customerNote).toBe(null);
+  });
+  it('誰が乗ったかだけ 選ぶ → 触った 印は 立てない', () => {
+    const cur = atarashii();
+    ugokasu('window._te_pickItem = function', cur, 'note', [{ name: '社長' }])(0);
+    expect(cur.customerNote).toBe('社長');
+    expect(cur.customerTouched).toBe(false);
+  });
+  it('開く 時は false・保存は 触った 時だけ customer を 渡す（字で 縛る）', () => {
+    expect(SRC).toMatch(/_cur = \{[\s\S]{0,200}customerTouched: false/);
+    expect(SRC).toMatch(/customer: _cur\.customerTouched \? _cur\.customer : undefined/);
+  });
+});
