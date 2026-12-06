@@ -7333,6 +7333,8 @@
         return (
           '<tr><td data-l="今の呼び方">' +
           esc(names[d] || '車') +
+          // ★持ち主の 車の 印★ 12-06 K4 残り：この 行の 印だけ 既定が 外れ（owner_in_slip）＝見分けが 付くように
+          (d === ownerDev() ? '<div class="th-sub">持ち主の車</div>' : '') +
           '</td>' +
           '<td data-l="名前"><input class="txt" data-car="' +
           esc(d) +
