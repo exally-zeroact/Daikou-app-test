@@ -5,6 +5,7 @@
 //     js/・index-src/・事務所の html で 数え、dkErrJi の 近く でも 外す一覧 でも ない 物が 0
 //   ③門：js/dk-config.js に window.dkErrJi の 塊（本番 repo でも 同じ 試験が 本番の dk-config.js を 縛る）
 //   ④dkErrJi の 表
+//   ⑤道（ERRSTR2 12-06）：saveErr（kyuryo-src/0200.js）と empErrJi（kyuryo-src/4600.js）に 倉庫の 400＋22003 を 通すと 範囲の 字
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -162,6 +163,7 @@ describe('ERRSTR ④ dkErrJi の 表', () => {
   const KITEI = 'うまくいきませんでした。少し待ってもう一度押してください';
   const DENPA = 'つながりませんでした。電波を確かめて、もう一度押してください';
   const OFF = 'この会社は今止まっています。保存できません（管理者に連絡してください）';
+  const HANI = '入れた数が 入れられる範囲を超えています。数を確かめて入れ直してください';
   const HYOU = [
     ['new row violates row-level security policy', KITEI],
     ['TypeError: Cannot read properties of undefined', KITEI],
@@ -191,6 +193,8 @@ describe('ERRSTR ④ dkErrJi の 表', () => {
     ['duplicate key value violates unique constraint "x" Key (name)=(田中) already exists.', KITEI],
     ['invalid input syntax for type integer: "あ"', KITEI],
     [{ reason: 'business_too_short_x' }, KITEI],
+    [{ code: '22003', message: 'numeric field overflow' }, HANI],
+    [{ code: '22003', message: 'integer out of range', details: null, hint: null }, HANI],
   ];
   for (const [e, want] of HYOU) {
     it(JSON.stringify(e === undefined ? 'undefined' : e) + ' → ' + want, () => {
@@ -199,5 +203,60 @@ describe('ERRSTR ④ dkErrJi の 表', () => {
   }
   it('kotoba を 渡すと 既定の 代わりに その 字', () => {
     expect(f('weird english error', 'もう一度押してください')).toBe('もう一度押してください');
+  });
+});
+
+// ── ⑤ 道（ERRSTR2 定め v2 §4）：倉庫の 符号を 持って dkErrJi に 着く 2道を 実物の 字から 切り出して 通す ──
+function kiridasu(f, name) {
+  const src = yomu(f);
+  const a = src.indexOf('function ' + name + '(');
+  if (a < 0) throw new Error(name + ' が ' + f + ' に 無い');
+  let d = 0;
+  for (let i = src.indexOf('{', a); i < src.length; i++) {
+    if (src[i] === '{') d++;
+    else if (src[i] === '}' && --d === 0) return src.slice(a, i + 1);
+  }
+  throw new Error(name + ' の 終わりが 無い');
+}
+function michiWo(f, name) {
+  const win = {};
+  const sb = { window: win, console: { warn() {} }, COMPANY: { name: '試しの会社' }, deta: [] };
+  sb.showErr = (m) => sb.deta.push(m);
+  vm.createContext(sb);
+  vm.runInContext(yomu('js/dk-config.js'), sb);
+  vm.runInContext(kiridasu(f, name) + '; this.__f = ' + name + ';', sb);
+  return sb;
+}
+const HANI5 = '入れた数が 入れられる範囲を超えています。数を確かめて入れ直してください';
+const HONBUN = JSON.stringify({
+  code: '22003',
+  details: null,
+  hint: null,
+  message: 'numeric field overflow',
+});
+describe('ERRSTR ⑤ 道：倉庫の 22003 が 範囲の 字に なる', () => {
+  it('saveErr（0200.js）400＋22003 → 前置き＋範囲の 字（少し待って を 出さない）', async () => {
+    const sb = michiWo('kyuryo-src/0200.js', 'saveErr');
+    sb.__f('手当・控除を 保存できませんでした。', {
+      status: 400,
+      text: () => Promise.resolve(HONBUN),
+    });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(sb.deta).toEqual(['手当・控除を 保存できませんでした。 ' + HANI5]);
+  });
+  it('saveErr 401 は 今の 会社名の 字の まま', () => {
+    const sb = michiWo('kyuryo-src/0200.js', 'saveErr');
+    sb.__f('X。', { status: 401, text: () => Promise.resolve(HONBUN) });
+    expect(sb.deta).toEqual(['X。 試しの会社 には書き込めません。']);
+  });
+  it('empErrJi（4600.js）400＋22003 → 保存できませんでした。＋範囲の 字', () => {
+    const sb = michiWo('kyuryo-src/4600.js', 'empErrJi');
+    expect(sb.__f({ status: 400 }, HONBUN)).toBe('保存できませんでした。' + HANI5);
+  });
+  it('empErrJi 400 で 符号の 無い 英語は 今の 既定（少し待って）の まま', () => {
+    const sb = michiWo('kyuryo-src/4600.js', 'empErrJi');
+    expect(sb.__f({ status: 400 }, JSON.stringify({ message: 'some english error' }))).toBe(
+      '保存できませんでした。少し待ってもう一度押してください'
+    );
   });
 });
