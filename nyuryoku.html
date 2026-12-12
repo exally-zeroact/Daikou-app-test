@@ -1133,7 +1133,7 @@
             //   窓が 無い 線（404）＝出さない／他の 失敗・1000行＝読めなかった（黙って 行を 欠かさない）
             DKSession.rest(
               SESS,
-              'dk_meisai_gyou?select=id,shift_id,date,company,name,destination,amount,seq&date=eq.' +
+              'dk_meisai_gyou?select=id,shift_id,date,company,name,destination,amount,seq,te&date=eq.' +
                 encodeURIComponent(HI) +
                 '&order=shift_id.asc,seq.asc&limit=1000'
             )
@@ -1637,13 +1637,28 @@
           });
           if (!rows.length) return '';
           var dis = YOMENAI ? ' disabled' : '';
+          // ★手の行★ 2026-12-13 TEGYOU（請求書アプリで 手で 足した 車つきの 行＝te）。直しても 売上は 変わらない＝訳を 分けて 出す
+          var teAri = rows.some(function (x) {
+            return x.te === true;
+          });
+          var dkAri = rows.some(function (x) {
+            return x.te !== true;
+          });
           var h =
             '<div class="meisai-gyou" data-meisai-dev="' +
             esc(dev) +
             '"><div class="kai-ttl">請求書アプリの 明細（' +
             rows.length +
-            '行）</div><div class="frow"><span class="hint">ここで 直すと 請求書アプリと 売上にも 入ります。' +
-            '</span></div>';
+            '行）</div>' +
+            (dkAri
+              ? '<div class="frow"><span class="hint">ここで 直すと 請求書アプリと 売上にも 入ります。' +
+                '</span></div>'
+              : '') +
+            (teAri
+              ? '<div class="frow"><span class="hint" data-meisai-te-hint="1">' +
+                '手で足した行＝ここで直すと請求書アプリにも入ります（売上は変わりません）' +
+                '</span></div>'
+              : '');
           if (MEISAI_KEKKA && MEISAI_KEKKA.dev === dev && MEISAI_KEKKA.hi === HI)
             h +=
               '<div class="frow"><span class="hint" data-meisai-kekka="1" style="font-weight:700">' +
@@ -1656,7 +1671,9 @@
             var na = [x.company, x.name].filter(Boolean).join(' ');
             if (x.destination) na += '（' + x.destination + '）';
             h +=
-              '<div class="frow"><span class="flabel">' +
+              '<div class="frow"' +
+              (x.te === true ? ' data-meisai-te="1"' : '') +
+              '><span class="flabel">' +
               esc(d + ' ' + (na || 'お客の 名前なし')) +
               '</span><div class="fen"><input class="finput fnum" inputmode="numeric"' +
               dis +
@@ -2484,9 +2501,13 @@
           $('shaList').addEventListener('change', kiku);
           // ［この回を外す］／［戻す］ 2026-12-04 K2（1か所で 聞く＝車が 0台の 描き方でも 効く）
           $('shaList').addEventListener('click', function (ev) {
-            var b = ev.target && ev.target.closest && ev.target.closest('[data-hazusu-sid],[data-modosu-sid]');
+            var b =
+              ev.target &&
+              ev.target.closest &&
+              ev.target.closest('[data-hazusu-sid],[data-modosu-sid]');
             if (!b || b.disabled) return;
-            if (b.hasAttribute('data-hazusu-sid')) kaiHazusu(b.getAttribute('data-hazusu-sid'), true);
+            if (b.hasAttribute('data-hazusu-sid'))
+              kaiHazusu(b.getAttribute('data-hazusu-sid'), true);
             else kaiHazusu(b.getAttribute('data-modosu-sid'), false);
           });
         })();
@@ -2529,7 +2550,11 @@
             var auto = PayrollDaily.carHoursOf(s, null);
             h +=
               '<div class="frow"><span class="flabel">' +
-              esc(NAMAE[s.device_id] || CarName.nameMap([s.device_id], RAW.labels)[s.device_id] || '車') +
+              esc(
+                NAMAE[s.device_id] ||
+                  CarName.nameMap([s.device_id], RAW.labels)[s.device_id] ||
+                  '車'
+              ) +
               (ji ? ' ' + esc(ji) + '〜' : '') +
               (auto ? '・' + esc(hrs(auto)) + 'h' : '') +
               '</span><button class="carkesu" type="button" data-modosu-sid="' +
@@ -2551,14 +2576,16 @@
         var HAZUSU_WAKARAN =
           '届いたか 分かりません。読み直した 画面を 見てください（下の「外した 回」に 出ていれば 外れています）。';
         function hazusuJi(r, j, hazusu) {
-          if (r && r.ok && j && j.ok === true)
-            return { ok: true };
+          if (r && r.ok && j && j.ok === true) return { ok: true };
           if (r && r.ok && j && j.ok === false && HAZUSU_WAKE[j.reason])
             return { ok: false, ji: HAZUSU_WAKE[j.reason] };
           var st = r && r.status;
           if (st === 401) return { ok: false, ji: HAZUSU_WAKE.no_user };
           if (st === 404)
-            return { ok: false, ji: '倉庫に 回を 外す 仕組みが まだ ありません（何も 変わっていません）。' };
+            return {
+              ok: false,
+              ji: '倉庫に 回を 外す 仕組みが まだ ありません（何も 変わっていません）。',
+            };
           if (r && r.__body && /dk_company_off/.test(r.__body))
             return {
               ok: false,
@@ -2762,6 +2789,7 @@
           var st = r && r.status;
           if (r && r.ok && j && j.ok === true) {
             var soto = [];
+            // 手の行（te）＝直したのは 明細の 額だけ（代行の 料金・売上は 触らない）2026-12-13 TEGYOU
             if (Number(j.uriage_hazushita) > 0)
               soto.push('売上（' + Number(j.uriage_hazushita) + '件）');
             // うち 0（＝請求書 なし）と 打っていた 数は 分けて 書く 2026-11-15 司さん
@@ -2780,7 +2808,9 @@
             return {
               ok: true,
               ji:
-                '直しました（請求書アプリの 明細・代行の 料金・売上）。' +
+                (j.te === true
+                  ? '直しました（請求書アプリの明細）' + (soto.length ? '。' : '')
+                  : '直しました（請求書アプリの 明細・代行の 料金・売上）。') +
                 (soto.length
                   ? '事務所が 前に 打っていた ' + soto.join('・') + 'は、この 直しで 外しました。'
                   : ''),
@@ -3051,7 +3081,11 @@
             var u = UriageAgg.uriageOf(x, e);
             var kz = UriageAgg.kazuOf(x, e || {});
             if (u === null || u > 0) aru = true;
-            if (Number(kz.trip_count) > 0 || Number(kz.actual_total_m) > 0 || Number(kz.total_distance_m) > 0)
+            if (
+              Number(kz.trip_count) > 0 ||
+              Number(kz.actual_total_m) > 0 ||
+              Number(kz.total_distance_m) > 0
+            )
               aru = true;
           });
           return wa === 0 && aru;
@@ -3063,7 +3097,10 @@
           // 字を 揃えて から 読む・「1-2」等の 崩れた 字を parseFloat で 1 に しない 2026-10-30
           var t = JippiHozon.seiri(value, true); // 小数の 欄＝「1,5」を 15 に しない
           // 2026-12-04 K1：0 は 0時間（司さん 12-03）。負・崩れた 字だけ 止める
-          if (t !== '' && (JippiHozon.yomuKm(t) === undefined || JisuuHozon.yomuCarJikan(t) === undefined)) {
+          if (
+            t !== '' &&
+            (JippiHozon.yomuKm(t) === undefined || JisuuHozon.yomuCarJikan(t) === undefined)
+          ) {
             delete ERR_KAGI[kagi + ':hkatachi'];
             ERR_KAGI[kagi + ':hkatachi'] =
               '時数は 0 以上の 数で 入れてください（0＝0時間・空に すると メーターの 記録から 自動）。';
@@ -3330,7 +3367,9 @@
           ) {
             hozonDekinai(
               'n:katachi',
-              '「' + name + '」は 消した車にあります。会社設定＞車の［消した車］から戻してください。'
+              '「' +
+                name +
+                '」は 消した車にあります。会社設定＞車の［消した車］から戻してください。'
             );
             return;
           }

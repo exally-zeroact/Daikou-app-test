@@ -1268,9 +1268,26 @@
               updated_at: new Date().toISOString(),
             }),
           }).then(function (r) {
-            if (!r.ok) alert('車の名前を保存できませんでした。');
-            renderDashboard();
+            if (r.ok) return renderDashboard();
+            // ★断られた 訳を 倉庫から 読む★ 2026-12-13 TEGYOU v5.1 X1（請求書アプリの 明細で 使う 名前を 空・他の 車と 同じに できない）
+            //   出すのは 決まった 日本語の 訳だけ（英語の 生の 字は 出さない）。読めない・他の 訳は 今まで 通りの 字
+            return r
+              .json()
+              .catch(function () {
+                return null;
+              })
+              .then(function (j) {
+                alert(labelNoKotowari(j));
+                renderDashboard();
+              });
           });
+        }
+        var LABEL_KOTOWARI = [
+          'この車の名前は請求書アプリの明細で使っています。空や他の車と同じ名前にはできません',
+        ];
+        function labelNoKotowari(j) {
+          var m = j && typeof j.message === 'string' ? j.message : '';
+          return LABEL_KOTOWARI.indexOf(m) >= 0 ? m : '車の名前を保存できませんでした。';
         }
 
         // ★並びを保存する★ 決めた順が 売上・給料・請求書 全部に効く

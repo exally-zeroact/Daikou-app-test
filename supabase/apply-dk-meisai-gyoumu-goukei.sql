@@ -9,23 +9,42 @@
 --   ・security_invoker＝見る 人の 権限で 動く＝daikou.meisai（own）と daikome の 表の RLS が 効く
 --     （anon は 0行＝今の 窓 dk_meisai_hi_goukei と 同じ。revoke は 門番 sql-guard が 許さない）
 --   ・請求書アプリの 表（daikou.meisai）と ダイコメの 表は 触らない＝読むだけ
+--   ★2026-12-13 TEGYOU v5.1★ 手の行（請求書アプリで 手で 足した 車つきの 行）も 業務に 結んで 足す。
+--     結びは 関数 daikome.dk_te_gyou_shift（窓 dk_meisai_gyou と 同じ 決まり 1本・apply-te-gyou.sql を 先に 当てる）。
+--     事務所が 打った 請求書の 額（seikyu_yen）は この 額を ★置き換える★（足さない＝入力・集計の 決まりの まま）
 create or replace view public.dk_meisai_gyoumu_goukei as
-SELECT s.shift_id,
-    m.date,
-    sum(m.amount)::bigint AS goukei,
+SELECT x.shift_id,
+    x.date,
+    sum(x.amount)::bigint AS goukei,
     count(*)::integer AS kensuu
-   FROM daikou.meisai m
-     JOIN daikome.dk_shifts s
-       ON s.device_id::text = split_part(m.extra ->> 'dk_ref', ':', 1)
-      AND floor(extract(epoch from s.started_at) * 1000)::bigint =
-          (CASE WHEN (m.extra ->> 'dk_ref') ~ '^[^:]+:[0-9]{1,15}:[0-9]{1,9}$'
-                THEN split_part(m.extra ->> 'dk_ref', ':', 2)::bigint END)
-     JOIN daikome.dk_companies c
-       ON c.company_id = s.company_id
-      AND c.owner_id = m.user_id
-  WHERE m.deleted_at IS NULL
-    AND (m.extra ->> 'dk_source') = 'daikome'
-    AND (m.extra ->> 'dk_ref') ~ '^[^:]+:[0-9]{1,15}:[0-9]{1,9}$'
-  GROUP BY s.shift_id, m.date;
+   FROM (
+     SELECT s.shift_id,
+         m.date,
+         m.amount
+        FROM daikou.meisai m
+          JOIN daikome.dk_shifts s
+            ON s.device_id::text = split_part(m.extra ->> 'dk_ref', ':', 1)
+           AND floor(extract(epoch from s.started_at) * 1000)::bigint =
+               (CASE WHEN (m.extra ->> 'dk_ref') ~ '^[^:]+:[0-9]{1,15}:[0-9]{1,9}$'
+                     THEN split_part(m.extra ->> 'dk_ref', ':', 2)::bigint END)
+          JOIN daikome.dk_companies c
+            ON c.company_id = s.company_id
+           AND c.owner_id = m.user_id
+       WHERE m.deleted_at IS NULL
+         AND (m.extra ->> 'dk_source') = 'daikome'
+         AND (m.extra ->> 'dk_ref') ~ '^[^:]+:[0-9]{1,15}:[0-9]{1,9}$'
+     UNION ALL
+     SELECT t.shift_id,
+         m.date,
+         m.amount
+        FROM daikou.meisai m
+          CROSS JOIN LATERAL daikome.dk_te_gyou_shift(m.user_id, m.extra ->> 'dk_car', m.date) t(shift_id)
+       WHERE m.deleted_at IS NULL
+         AND COALESCE(m.extra ->> 'dk_source', '') = ''
+         AND COALESCE(m.extra ->> 'dk_ref', '') = ''
+         AND btrim(COALESCE(m.extra ->> 'dk_car', '')) <> ''
+         AND t.shift_id IS NOT NULL
+   ) x
+  GROUP BY x.shift_id, x.date;
 alter view public.dk_meisai_gyoumu_goukei set (security_invoker = true);
 grant select on dk_meisai_gyoumu_goukei to authenticated;

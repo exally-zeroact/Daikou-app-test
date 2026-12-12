@@ -20,6 +20,7 @@
 --   ★距離・件数・料金表・他の 会社の 物には 触らない★。マイナスの 額は 断る（乗車の 料金が 0円 未満は 意味と 逆）。
 --   ★守り★ security definer・search_path ''（名前は 全部 書く）・anon と PUBLIC には 呼ばせない（authenticated だけ）
 --   直しの 記録（dk_naoshi_kiroku）は request.jwt.claims を 読む＝この 中の 書きも jimusho:<uid> で 残る（11-14 測った）
+--   ★2026-12-13 TEGYOU★ 手の行（請求書アプリで 手で 足した 車つきの 行）の 枝を dk_source の 判じの 前に 足した（apply-te-gyou.sql）
 -- ============================================================
 
 create or replace function public.dk_meisai_naosu(p_meisai_id uuid, p_amount integer, p_hikae integer)
@@ -45,6 +46,8 @@ declare
   n_u integer := 0;
   n_s integer := 0;
   n_s0 integer := 0; -- うち 0（＝請求書 なし）と 打っていた 数 2026-11-15
+  v_te_sh uuid; -- 手の行の 回 2026-12-13 TEGYOU
+  v_te record;
 begin
   if v_uid is null then
     return json_build_object('ok', false, 'reason', 'no_user');
@@ -54,7 +57,7 @@ begin
   end if;
 
   -- ① 明細の 行（鍵を 取る＝請求書アプリの 守りつきの 書きと ぶつからない）
-  select m.id, m.user_id, m.amount, m.extra, m.deleted_at
+  select m.id, m.user_id, m.amount, m.extra, m.deleted_at, m.date
     into v_m
     from daikou.meisai m
    where m.id = p_meisai_id
@@ -73,8 +76,57 @@ begin
     return json_build_object('ok', false, 'reason', 'chigau', 'ima', v_m.amount);
   end if;
 
-  -- ③ ダイコメから 来た 行か・dk_ref の 形（窓 dk_meisai_gyoumu_goukei と 同じ 形）
   v_extra := coalesce(v_m.extra, '{}'::jsonb);
+
+  -- ★手の行の 枝★ 2026-12-13 TEGYOU v5.1（dk_source の 判じより 前）
+  --   請求書アプリで 手で 足した 車つきの 行（dk_source・dk_ref 無し・dk_car 在り）＝結びの 決まり daikome.dk_te_gyou_shift で 回を 探す
+  --   直すのは 明細の 額だけ（代行・業務の 合計・売上は 触らない）＋ その 車×日の 請求書の 手打ちを 自分で 外して 数える
+  if coalesce(v_extra ->> 'dk_source', '') = ''
+     and coalesce(v_extra ->> 'dk_ref', '') = ''
+     and btrim(coalesce(v_extra ->> 'dk_car', '')) <> '' then
+    v_te_sh := daikome.dk_te_gyou_shift(v_uid, v_extra ->> 'dk_car', v_m.date);
+    if v_te_sh is null then
+      return json_build_object('ok', false, 'reason', 'no_shift');
+    end if;
+    select s.company_id, s.device_id into v_te
+      from daikome.dk_shifts s
+     where s.shift_id = v_te_sh;
+    select array_agg(s.shift_id order by s.shift_id) into v_ids
+      from daikome.dk_shifts s
+     where s.company_id = v_te.company_id
+       and s.device_id = v_te.device_id
+       and s.excluded is not true
+       and s.started_at >= (v_m.date::timestamp at time zone 'Asia/Tokyo')
+       and s.started_at < ((v_m.date + 1)::timestamp at time zone 'Asia/Tokyo');
+    perform 1
+       from daikome.dk_shift_edits e
+      where e.shift_id = any (v_ids)
+      order by e.shift_id
+      for update;
+    -- ★ここから 書く★（失敗は raise＝全部 戻る）
+    update daikou.meisai m
+       set amount = p_amount
+     where m.id = p_meisai_id;
+    select count(*) into n_s0
+      from daikome.dk_shift_edits e
+     where e.shift_id = any (v_ids)
+       and e.seikyu_yen = 0;
+    update daikome.dk_shift_edits e
+       set seikyu_yen = null
+     where e.shift_id = any (v_ids)
+       and e.seikyu_yen is not null;
+    get diagnostics n_s = row_count;
+    return json_build_object(
+      'ok', true,
+      'te', true,
+      'updated', 1,
+      'uriage_hazushita', 0,
+      'seikyu_hazushita', n_s,
+      'seikyu_zero_hazushita', n_s0
+    );
+  end if;
+
+  -- ③ ダイコメから 来た 行か・dk_ref の 形（窓 dk_meisai_gyoumu_goukei と 同じ 形）
   if (v_extra ->> 'dk_source') is distinct from 'daikome' then
     return json_build_object('ok', false, 'reason', 'not_daikome');
   end if;

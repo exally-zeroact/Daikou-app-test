@@ -49,6 +49,9 @@ export const K = {
     ['for no key update', '業務の 行に 鍵（合計が 互いを 落とさない）'],
     ["'Asia/Tokyo'", '車×日は 日本時間の 日'],
     ['ryokin_0_kimeta', '0円と 決めた 印（請求書アプリと 同じ）'],
+    // 2026-12-13 TEGYOU：手の行の 枝（dk_source の 判じより 前・結びの 決まり 1本・明細の 額だけ）
+    ['daikome.dk_te_gyou_shift(v_uid', '手の行は 結びの 決まり 1本で 回を 探す'],
+    ["'te', true", '手の行の 直しと 分かる 返り'],
   ],
   NAI: [
     ['distance', '距離を 触らない'],

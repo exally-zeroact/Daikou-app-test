@@ -16,6 +16,9 @@
 --        has_edits … edits の 売上・請求書・電子・回数/実車/総距離の直しが >0、
 --                     か 実費（3列＋expenses の 足した物）>0。★0 は 断りに 使わない★
 --        総距離（メーター）は 断りに 使わない（0円0回でも 現場へ 走る）。
+--      ★2026-12-13 TEGYOU v5.1★ 手の行（窓 dk_meisai_gyou の te）は 同じ 車・同じ 日に 外していない 別の 回が 在る 時だけ
+--        has_trips に 使わない（外すと そちらへ 結び直る）。has_edits は 手の行が 在る 時 seikyu_yen=0 も 数える。
+--        ★窓の 後に 当て直す★（scripts/apply-te-gyou.mjs --k2 は 窓に te が 無いと 当てない）
 --   ② dk_shifts の before update 引き金 dk_hazushi_modosu
 --      外した回（old.excluded）に 乗車（trip_count>0 か fare>0）が 来るか、
 --      ended_at／elapsed_sec が 変わった（［続ける］の 上げ直し）ら 自動で 戻す。
@@ -41,6 +44,8 @@ declare
   v_kazu numeric;
   v_jissha numeric;
   v_ji text := to_char(now() at time zone 'Asia/Tokyo', 'YYYY-MM-DD HH24:MI');
+  v_te boolean := false;  -- この 回に 結んだ 手の行（請求書アプリで 手で 足した 行）が 在る 2026-12-13 TEGYOU
+  v_utsuru boolean := false;  -- 同じ 車・同じ 日に 外していない 別の 回が 在る（外すと 手の行は そちらへ 結び直る）
 begin
   if v_uid is null then
     return json_build_object('ok', false, 'reason', 'no_user');
@@ -56,7 +61,8 @@ begin
     return json_build_object('ok', false, 'reason', 'no_company');
   end if;
 
-  select s.shift_id, s.excluded, s.ended_at, s.trip_count, s.actual_total_m, s.fare_total_yen
+  select s.shift_id, s.excluded, s.ended_at, s.trip_count, s.actual_total_m, s.fare_total_yen,
+         s.device_id, s.started_at
     into v_sh
     from daikome.dk_shifts s
    where s.shift_id = p_shift_id
@@ -80,6 +86,18 @@ begin
       from daikome.dk_shift_edits e
      where e.shift_id = p_shift_id;
 
+    -- ★手の行★ 2026-12-13 TEGYOU v5.1 K2：手の行は 移る 先（同じ 車・同じ 日の 外していない 別の 回）が 在る 時だけ 断りに 使わない
+    v_te := exists (select 1 from public.dk_meisai_gyou g where g.shift_id = p_shift_id and g.te is true);
+    v_utsuru := exists (
+      select 1 from daikome.dk_shifts s
+       where s.company_id = v_co
+         and s.device_id = v_sh.device_id
+         and s.shift_id <> p_shift_id
+         and s.excluded is not true
+         and s.started_at >= (((v_sh.started_at at time zone 'Asia/Tokyo')::date)::timestamp at time zone 'Asia/Tokyo')
+         and s.started_at < ((((v_sh.started_at at time zone 'Asia/Tokyo')::date) + 1)::timestamp at time zone 'Asia/Tokyo')
+    );
+
     -- 回数・実車距離は 事務所の 直しが在れば 直し（UriageAgg.kazuOf と 同じ）
     v_kazu := coalesce(v_e.trip_count_naoshi, v_sh.trip_count);
     v_jissha := coalesce(v_e.actual_total_m_naoshi, v_sh.actual_total_m);
@@ -88,7 +106,8 @@ begin
        or v_kazu is null or v_kazu > 0
        or v_jissha is null or v_jissha > 0
        or v_sh.fare_total_yen is null or v_sh.fare_total_yen > 0
-       or exists (select 1 from public.dk_meisai_gyou g where g.shift_id = p_shift_id)
+       or exists (select 1 from public.dk_meisai_gyou g where g.shift_id = p_shift_id and g.te is not true)
+       or (v_te and not v_utsuru)
     then
       return json_build_object('ok', false, 'reason', 'has_trips');
     end if;
@@ -122,6 +141,7 @@ begin
 
       if coalesce(v_e.uriage_yen, 0) > 0
          or coalesce(v_e.seikyu_yen, 0) > 0
+         or (v_e.seikyu_yen = 0 and v_te)  -- 手の行を 0（請求書 なし）と 打った 印 2026-12-13 TEGYOU
          or coalesce(v_e.denshi_yen, 0) > 0
          or coalesce(v_e.trip_count_naoshi, 0) > 0
          or coalesce(v_e.actual_total_m_naoshi, 0) > 0

@@ -84,7 +84,8 @@ export const ATO_NO_KAKUNIN = {
     {
       // 2026-10-30 対立役 任意＝上は 0行でも 通る。窓の 件数が 明細の 側から 数えた 件数と 合うかを 見る（窓が 黙って 行を 落とさない）
       w: '窓の 件数（sum kensuu）＝業務に 結べる 生きた 明細の 件数',
-      q: "select (select coalesce(sum(kensuu),0)::int from public.dk_meisai_gyoumu_goukei) as mado, (select count(*)::int from daikou.meisai m where m.deleted_at is null and m.extra->>'dk_source'='daikome' and m.extra->>'dk_ref' ~ '^[^:]+:[0-9]{1,15}:[0-9]{1,9}$' and exists (select 1 from daikome.dk_shifts s join daikome.dk_companies c on c.company_id=s.company_id and c.owner_id=m.user_id where s.device_id::text=split_part(m.extra->>'dk_ref',':',1) and floor(extract(epoch from s.started_at)*1000)::bigint=split_part(m.extra->>'dk_ref',':',2)::bigint)) as moto",
+      //   2026-12-13 TEGYOU：手の行（dk_source・dk_ref 無し・dk_car 在り）で 結びの 関数が 回を 返す 物も 明細の 側で 数える
+      q: "select (select coalesce(sum(kensuu),0)::int from public.dk_meisai_gyoumu_goukei) as mado, (select count(*)::int from daikou.meisai m where m.deleted_at is null and m.extra->>'dk_source'='daikome' and m.extra->>'dk_ref' ~ '^[^:]+:[0-9]{1,15}:[0-9]{1,9}$' and exists (select 1 from daikome.dk_shifts s join daikome.dk_companies c on c.company_id=s.company_id and c.owner_id=m.user_id where s.device_id::text=split_part(m.extra->>'dk_ref',':',1) and floor(extract(epoch from s.started_at)*1000)::bigint=split_part(m.extra->>'dk_ref',':',2)::bigint)) + (select count(*)::int from daikou.meisai m where m.deleted_at is null and coalesce(m.extra->>'dk_source','')='' and coalesce(m.extra->>'dk_ref','')='' and btrim(coalesce(m.extra->>'dk_car',''))<>'' and daikome.dk_te_gyou_shift(m.user_id, m.extra->>'dk_car', m.date) is not null) as moto",
       ok: (rows) => Number.isInteger(rows?.[0]?.mado) && rows[0].mado === rows[0].moto,
     },
   ],
@@ -171,9 +172,15 @@ export const ATO_NO_KAKUNIN = {
   // ★入力の 画面に 出す 明細の 行★ 2026-11-14 件⑧b（直すのは 関数 public.dk_meisai_naosu）
   'supabase/apply-dk-meisai-gyou.sql': [
     {
-      w: '窓 public.dk_meisai_gyou が id・shift_id・date・company・name・destination・amount・seq の 8列',
-      q: "select count(*)::int as n from information_schema.columns where table_schema='public' and table_name='dk_meisai_gyou' and column_name in ('id','shift_id','date','company','name','destination','amount','seq')",
-      ok: (rows) => rows?.[0]?.n === 8,
+      // 2026-12-13 TEGYOU：手の行の 印 te（末尾）を 足して 9列
+      w: '窓 public.dk_meisai_gyou が id・shift_id・date・company・name・destination・amount・seq・te の 9列',
+      q: "select count(*)::int as n from information_schema.columns where table_schema='public' and table_name='dk_meisai_gyou' and column_name in ('id','shift_id','date','company','name','destination','amount','seq','te')",
+      ok: (rows) => rows?.[0]?.n === 9,
+    },
+    {
+      w: '窓 public.dk_meisai_gyou の 手の行（te）は seq が null・ダイコメ発の 行は seq が 在る',
+      q: 'select count(*)::int as n from public.dk_meisai_gyou where (te and seq is not null) or (not te and seq is null)',
+      ok: (rows) => rows?.[0]?.n === 0,
     },
     {
       w: '窓 public.dk_meisai_gyou が security_invoker=true（見る 人の RLS が 効く）',
