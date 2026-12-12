@@ -217,7 +217,7 @@
         }
         /* 履歴: 青枠 (= 縦画面 .btn-history と同色) */
         .btn-history-landscape-idle {
-          border: 1.5px solid #007aff !important;
+          border: 2px solid #007aff !important;
           color: #007aff !important;
         }
         .btn-history-landscape-idle:active {
@@ -226,7 +226,7 @@
         }
         /* 業務終了: 赤枠 (= 縦画面 .btn-business-end と同色・司さん指示 2026-05-20) */
         .btn-business-end-landscape-idle {
-          border: 1.5px solid #ff3b30 !important;
+          border: 2px solid #ff3b30 !important;
           color: #ff3b30 !important;
         }
         .btn-business-end-landscape-idle:active {
