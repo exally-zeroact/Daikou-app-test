@@ -89,6 +89,33 @@ const DEBUG = (() => {
   }
   _attach();
 
+  // ★シートが開いている間は歯車を隠す★（12-12 コンサル：左下の歯車が「請求書の会社を選ぶ」等の最後の行に重なる）
+  //   シート＝ .show の付いた窓（modal-overlay・spa-overlay・dl-overlay・id が …Overlay／…Modal／overlay…）と
+  //   style.display で出す bizCarModal。閉じたら元の場所に戻す（位置は触らない）。
+  const SHEET_SEL =
+    '.modal-overlay.show,.spa-overlay.show,.dl-overlay.show,' +
+    '[id$="Overlay"].show,[id$="Modal"].show,[id^="overlay"].show,dialog[open]';
+  function _sheetOpen() {
+    if (document.querySelector(SHEET_SEL)) return true;
+    const b = document.getElementById('bizCarModal');
+    return !!(b && b.style.display && b.style.display !== 'none');
+  }
+  let _hidden = false;
+  function _syncSheet() {
+    const h = _sheetOpen();
+    if (h === _hidden) return;
+    _hidden = h;
+    btn.style.visibility = h ? 'hidden' : '';
+    btn.style.pointerEvents = h ? 'none' : '';
+  }
+  new MutationObserver(_syncSheet).observe(document.documentElement, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ['class', 'style', 'open'],
+  });
+  _syncSheet();
+
   // ★設計変更宣言 (2026-05-13): 🐛 → ⚙️ 切替 + drag 移動対応
   //   旧: 画面左下固定 (left:8px / bottom:8px) のみ
   //   新: pointerdown/move/up で自由移動・閾値 5px で click(=Eruda toggle) と drag を分離
