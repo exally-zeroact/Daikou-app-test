@@ -231,7 +231,7 @@
                       '</span></div>'
                   )
                   .join('')
-              : '<div class="modal-item" style="justify-content:center;color:#8e8e93">分け方が登録されていません</div>';
+              : '<div class="modal-item" style="justify-content:center;color:#6e6e73">分け方が登録されていません</div>';
           } else if (mode === 'customer') {
             document.getElementById('tePickTitle').textContent = '請求書の会社を選ぶ';
             custom.style.display = 'none';
@@ -260,7 +260,7 @@
                       '</span></div>'
                   )
                   .join('')
-              : '<div class="modal-item" style="justify-content:center;color:#8e8e93">請求書の会社が登録されていません</div>';
+              : '<div class="modal-item" style="justify-content:center;color:#6e6e73">請求書の会社が登録されていません</div>';
             _pickList = list;
           } else {
             const isD = mode === 'discount';
@@ -289,7 +289,7 @@
                       '</span></div>'
                   )
                   .join('')
-              : '<div class="modal-item" style="justify-content:center;color:#8e8e93">登録がありません（下の任意入力で足せます）</div>';
+              : '<div class="modal-item" style="justify-content:center;color:#6e6e73">登録がありません（下の任意入力で足せます）</div>';
           }
           el.innerHTML = html;
           document.getElementById('tePickOverlay').classList.add('show');

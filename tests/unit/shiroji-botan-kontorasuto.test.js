@@ -80,6 +80,13 @@ describe('★白い字の ボタンの 濃さ★', () => {
     const left = HTML.split('\n').filter((s) => /#ff9500/i.test(s) && !/^\s*'#FF9500',$/.test(s));
     expect(left).toEqual([]);
   });
+  // ★2026-12-13 コンサル 3回目★ 灰色の 説明の 字（今日の車・はじめの設定の 手順・窓の「登録がありません」）
+  it('灰色の 説明の 字は #6e6e73（白・クリーム・薄灰の 地で 4.5 以上）', () => {
+    expect(HTML).not.toMatch(/#8c8c8c/i);
+    expect(HTML).toContain('color: #6e6e73">今日の車');
+    expect(HTML).not.toMatch(/class="modal-item" style="justify-content:center;color:#8e8e93"/);
+    expect(hiWhite('#6e6e73')).toBeGreaterThanOrEqual(4.5);
+  });
   it('較正中の 帯と 業務開始の OBD接続済 ボタンも 読める色', () => {
     expect(HTML).toContain("ban.style.background = '#c93400'");
     expect(HTML).toContain("bizObd.style.background = '#15803d'");

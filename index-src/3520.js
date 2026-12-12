@@ -94,7 +94,7 @@
         let html = '';
         if (!list.length) {
           html =
-            '<div class="modal-item" style="justify-content:center;color:#8e8e93">' +
+            '<div class="modal-item" style="justify-content:center;color:#6e6e73">' +
             '請求書の会社が登録されていません<br>（会社の管理画面から登録してください）' +
             '</div>';
         } else {
