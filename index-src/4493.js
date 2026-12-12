@@ -1,4 +1,4 @@
-      // ★2026-12-12 N3/N4★ ホームの札の数字が 札の幅を超えた時だけ 1px ずつ縮める（最小12px）。
+      // ★2026-12-12 N3/N4★ ホームの札の数字が 札の幅を超えた時だけ 1px ずつ縮め、4つを一番小さい大きさに揃える（最小12px）。
       //   数字を書き換える所は 4か所に在る（3340/3360/3380/3420）＝そこは触らず 中身の変化を見張る。
       (function () {
         'use strict';
@@ -12,8 +12,22 @@
             v.style.setProperty('font-size', fs + 'px', 'important');
           }
         }
+        // ★12-12 コンサル★ 4つの札の数は 同じ字の大きさ（一番小さい物に揃える）
         function all() {
-          document.querySelectorAll('.stat-card-large .stat-value').forEach(fit);
+          var vs = Array.prototype.slice.call(
+            document.querySelectorAll('.stat-card-large .stat-value')
+          );
+          vs.forEach(fit);
+          var min = 0;
+          vs.forEach(function (v) {
+            if (!v.clientWidth) return;
+            var f = parseFloat(getComputedStyle(v).fontSize) || 0;
+            if (f && (!min || f < min)) min = f;
+          });
+          if (!min) return;
+          vs.forEach(function (v) {
+            if (v.clientWidth) v.style.setProperty('font-size', min + 'px', 'important');
+          });
         }
         function start() {
           var vals = document.querySelectorAll('.stat-card-large .stat-value');
@@ -21,7 +35,7 @@
           if (window.MutationObserver) {
             vals.forEach(function (v) {
               new MutationObserver(function () {
-                fit(v);
+                all();
               }).observe(v, { childList: true, subtree: true, characterData: true });
             });
           }
