@@ -4,7 +4,7 @@
         width: 80%;
         max-width: 300px;
         padding: 14px;
-        background: #007aff;
+        background: #0040dd;
         border: none;
         border-radius: 12px;
         color: #fff;
@@ -19,4 +19,3 @@
         transform: scale(0.98);
         filter: brightness(0.9);
       }
-

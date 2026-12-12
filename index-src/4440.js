@@ -279,7 +279,7 @@
               var ks = pv && Array.isArray(pv.calibKs) ? pv.calibKs : [];
               if (ks.length >= 3 && window.KCalib && window.KCalib.median) {
                 calibEl.textContent = '✓較正済 K=' + window.KCalib.median(ks).toFixed(3);
-                calibEl.style.color = '#34c759';
+                calibEl.style.color = '#248a3d';
               } else {
                 calibEl.textContent = '⚠未較正';
                 calibEl.style.color = '#c93400';
@@ -452,16 +452,34 @@
                   '</span></div>'
                 );
               }
+              // ★2026-12-13 コンサル★ 説明は 言葉の 切れ目だけで 折る（280 で「ボタ|ン」「走るだ|け」が 出ていた）
+              function ph() {
+                return Array.prototype.map
+                  .call(arguments, function (t) {
+                    return '<span style="display:inline-block">' + t + '</span>';
+                  })
+                  .join('');
+              }
               var stepsEl = document.getElementById('setupSteps');
               if (stepsEl)
                 stepsEl.innerHTML =
                   row(
                     hasCar,
                     '① 車を登録',
-                    hasCar ? car.name || car.model || '登録済' : '名前＋工場タイヤ(ドアのシール)'
+                    hasCar
+                      ? car.name || car.model || '登録済'
+                      : ph('名前＋', '工場タイヤ', '(ドアのシール)')
                   ) +
-                  row(obdOn, '② OBDを接続', obdOn ? '接続中' : '下の「OBDを接続」ボタン') +
-                  row(calibrated, '③ 較正走行', calibrated ? '較正済' : '見通しの良い道で走るだけ');
+                  row(
+                    obdOn,
+                    '② OBDを接続',
+                    obdOn ? '接続中' : ph('下の', '「OBDを接続」', 'ボタン')
+                  ) +
+                  row(
+                    calibrated,
+                    '③ 較正走行',
+                    calibrated ? '較正済' : ph('見通しの', '良い道で', '走るだけ')
+                  );
               var regBtn = document.getElementById('setupRegBtn');
               if (regBtn) regBtn.style.display = hasCar ? 'none' : 'block';
               el.style.display = 'block';

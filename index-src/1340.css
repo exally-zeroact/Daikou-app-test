@@ -11,14 +11,3 @@
         transform: none !important;
         filter: none !important;
       }
-      /* portrait 空車画面: btn-main-idle-portrait 表示・btn-area 内 btn-main 非表示 */
-      @media (orientation: portrait) {
-        .btn-main-idle-portrait {
-          display: block;
-        }
-        body:has(#screenIdle[style*='display: flex']) .btn-area > .btn-main {
-          display: none !important;
-        }
-      }
-
-      /* トースト通知 */

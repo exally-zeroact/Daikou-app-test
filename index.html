@@ -2206,8 +2206,12 @@
       }
       /* ★2026-07-18 司さん指示: 縦画面は上に寄りすぎ→適度に下げてバランス(中央寄せはしない・上に余白) */
       @media (orientation: portrait) {
-        #screenIdle {
-          padding-top: 7vh;
+        /* ★2026-12-13: 7vh の 空きは 中身が 溢れる時だけ 縮む(低い画面で 下の ボタンを 押し出さない) */
+        #screenIdle::before {
+          content: '';
+          display: block;
+          flex: 0 1 7vh;
+          min-height: 0;
         }
       }
       .stats-grid {
@@ -2339,7 +2343,7 @@
         width: 80%;
         max-width: 300px;
         padding: 14px;
-        background: #007aff;
+        background: #0040dd;
         border: none;
         border-radius: 12px;
         color: #fff;
@@ -2353,6 +2357,41 @@
       .btn-business-start:active {
         transform: scale(0.98);
         filter: brightness(0.9);
+      }
+      /* ★設計変更宣言 (2026-12-13・コンサル IDLE-MAIN・見た目だけ):
+         旧: #screenBusinessStart は justify-content:center だけ・溢れても 巻けない
+             → はじめの設定が 出ている時、上の 日時が 画面の 上に 切れ(戻せない)、
+               業務開始 は 下に 隠れていた(280x600〜375x667・横 568x320〜844x390 で 測った)。
+         新: 真ん中寄せは 前後の 空き(::before/::after の auto)で行う＝溢れる時は 上から 並び、
+             中で 巻ける。業務開始 は 巻く箱の 下に 貼る(sticky)＝どの大きさでも 最初の 画面に 在る。
+             白い 縁(box-shadow)で 後ろを 通る 字と 重ならない。並び・押す口・門は 変えない。 */
+      #screenBusinessStart {
+        justify-content: flex-start !important;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+      #screenBusinessStart::before,
+      #screenBusinessStart::after {
+        content: '';
+        display: block;
+        flex: 0 0 auto;
+        height: 0;
+      }
+      #screenBusinessStart::before {
+        margin-top: auto;
+        margin-bottom: -12px; /* gap 12px を 打ち消す */
+      }
+      #screenBusinessStart::after {
+        margin-bottom: auto;
+        margin-top: -12px;
+      }
+      #screenBusinessStart .btn-business-start {
+        position: -webkit-sticky;
+        position: sticky;
+        bottom: 0;
+        z-index: 2;
+        flex-shrink: 0;
+        box-shadow: 0 0 0 10px #fff;
       }
 
       /* ★設計変更宣言 (2026-06-30・司さん指摘「業務開始が2個に見える」):
@@ -3058,13 +3097,19 @@
         transform: none !important;
         filter: none !important;
       }
-      /* portrait 空車画面: btn-main-idle-portrait 表示・btn-area 内 btn-main 非表示 */
+      /* ★設計変更宣言 (2026-12-13・コンサル IDLE-MAIN・見た目だけ):
+         旧: portrait 空車は 代行開始 を 中身の 一番下(.btn-main-idle-portrait)に置き、
+             下の 固定の帯(btn-area)は 空のまま 82px 残っていた
+             → 280x600〜375x667 で 代行開始 が 最初の画面に 入らなかった(測った)。
+         新: portrait 空車も 他の画面と同じ 下の 固定の帯の #btnMain を出す
+             (どの高さでも 最初の画面に 在る)。並びは 今まで通り
+             履歴 → 業務終了 → 代行開始(一番下)・業務終了 との間は 40px 以上
+             (中身の 下の余白 30px + 帯の 上の余白 10px)。
+             .btn-main-idle-portrait は 縦横とも 出さない(押す口は #btnMain の1つ)。
+             上の 7vh は 中身が 溢れる時だけ 縮む 空き(::before)に変えた。 */
       @media (orientation: portrait) {
-        .btn-main-idle-portrait {
-          display: block;
-        }
-        body:has(#screenIdle[style*='display: flex']) .btn-area > .btn-main {
-          display: none !important;
+        #screenIdle {
+          padding-bottom: 30px !important;
         }
       }
 
@@ -5111,7 +5156,7 @@
             display: none;
             text-align: center;
             font-size: 13px;
-            color: #007aff;
+            color: #0040dd;
             font-weight: 600;
             padding: 10px 18px;
             margin: 0 24px;
@@ -5213,7 +5258,9 @@
           "
         >
           <div style="font-weight: 700; margin-bottom: 8px; color: #8a5300">
-            🚗 はじめの設定（この車を使えるように）
+            <span style="display: inline-block">🚗 はじめの設定</span
+            ><span style="display: inline-block">（この車を</span
+            ><span style="display: inline-block">使えるように）</span>
           </div>
           <div id="setupSteps"></div>
           <button
@@ -5257,22 +5304,40 @@
             max-width: 300px;
             padding: 12px 14px;
             background: #fff;
-            border: 2px solid #007aff;
+            border: 2px solid #0040dd;
             border-radius: 12px;
             cursor: pointer;
             box-sizing: border-box;
           "
         >
-          <div style="text-align: left">
+          <div style="text-align: left; min-width: 0">
             <div style="font-size: 11px; color: #6e6e73">今日の車</div>
             <div style="font-weight: 700; font-size: 15px; color: #1c1c1e">
               🚗 <span id="bizCarName">未登録</span>
-              <span id="bizCarCalib" style="font-size: 11px; font-weight: 600; color: #c93400"
+              <span
+                id="bizCarCalib"
+                style="
+                  display: inline-block;
+                  white-space: nowrap;
+                  font-size: 11px;
+                  font-weight: 600;
+                  color: #c93400;
+                "
                 >⚠未較正</span
               >
             </div>
           </div>
-          <div style="color: #0040dd; font-weight: 700; font-size: 13px">変更 ▼</div>
+          <div
+            style="
+              flex: 0 0 auto;
+              white-space: nowrap;
+              color: #0040dd;
+              font-weight: 700;
+              font-size: 13px;
+            "
+          >
+            変更 ▼
+          </div>
         </div>
         <!-- ★今日の車 モーダル(中央カードで選択/追加・司さん要望2026-06-27・旧ドロップダウンがハリボテで作り直し)★ -->
         <div
@@ -17441,7 +17506,7 @@
               var ks = pv && Array.isArray(pv.calibKs) ? pv.calibKs : [];
               if (ks.length >= 3 && window.KCalib && window.KCalib.median) {
                 calibEl.textContent = '✓較正済 K=' + window.KCalib.median(ks).toFixed(3);
-                calibEl.style.color = '#34c759';
+                calibEl.style.color = '#248a3d';
               } else {
                 calibEl.textContent = '⚠未較正';
                 calibEl.style.color = '#c93400';
@@ -17614,16 +17679,34 @@
                   '</span></div>'
                 );
               }
+              // ★2026-12-13 コンサル★ 説明は 言葉の 切れ目だけで 折る（280 で「ボタ|ン」「走るだ|け」が 出ていた）
+              function ph() {
+                return Array.prototype.map
+                  .call(arguments, function (t) {
+                    return '<span style="display:inline-block">' + t + '</span>';
+                  })
+                  .join('');
+              }
               var stepsEl = document.getElementById('setupSteps');
               if (stepsEl)
                 stepsEl.innerHTML =
                   row(
                     hasCar,
                     '① 車を登録',
-                    hasCar ? car.name || car.model || '登録済' : '名前＋工場タイヤ(ドアのシール)'
+                    hasCar
+                      ? car.name || car.model || '登録済'
+                      : ph('名前＋', '工場タイヤ', '(ドアのシール)')
                   ) +
-                  row(obdOn, '② OBDを接続', obdOn ? '接続中' : '下の「OBDを接続」ボタン') +
-                  row(calibrated, '③ 較正走行', calibrated ? '較正済' : '見通しの良い道で走るだけ');
+                  row(
+                    obdOn,
+                    '② OBDを接続',
+                    obdOn ? '接続中' : ph('下の', '「OBDを接続」', 'ボタン')
+                  ) +
+                  row(
+                    calibrated,
+                    '③ 較正走行',
+                    calibrated ? '較正済' : ph('見通しの', '良い道で', '走るだけ')
+                  );
               var regBtn = document.getElementById('setupRegBtn');
               if (regBtn) regBtn.style.display = hasCar ? 'none' : 'block';
               el.style.display = 'block';

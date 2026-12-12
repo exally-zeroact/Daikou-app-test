@@ -1,7 +1,11 @@
       /* ★2026-07-18 司さん指示: 縦画面は上に寄りすぎ→適度に下げてバランス(中央寄せはしない・上に余白) */
       @media (orientation: portrait) {
-        #screenIdle {
-          padding-top: 7vh;
+        /* ★2026-12-13: 7vh の 空きは 中身が 溢れる時だけ 縮む(低い画面で 下の ボタンを 押し出さない) */
+        #screenIdle::before {
+          content: '';
+          display: block;
+          flex: 0 1 7vh;
+          min-height: 0;
         }
       }
       .stats-grid {

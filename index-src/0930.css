@@ -1,0 +1,36 @@
+      /* ★設計変更宣言 (2026-12-13・コンサル IDLE-MAIN・見た目だけ):
+         旧: #screenBusinessStart は justify-content:center だけ・溢れても 巻けない
+             → はじめの設定が 出ている時、上の 日時が 画面の 上に 切れ(戻せない)、
+               業務開始 は 下に 隠れていた(280x600〜375x667・横 568x320〜844x390 で 測った)。
+         新: 真ん中寄せは 前後の 空き(::before/::after の auto)で行う＝溢れる時は 上から 並び、
+             中で 巻ける。業務開始 は 巻く箱の 下に 貼る(sticky)＝どの大きさでも 最初の 画面に 在る。
+             白い 縁(box-shadow)で 後ろを 通る 字と 重ならない。並び・押す口・門は 変えない。 */
+      #screenBusinessStart {
+        justify-content: flex-start !important;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+      #screenBusinessStart::before,
+      #screenBusinessStart::after {
+        content: '';
+        display: block;
+        flex: 0 0 auto;
+        height: 0;
+      }
+      #screenBusinessStart::before {
+        margin-top: auto;
+        margin-bottom: -12px; /* gap 12px を 打ち消す */
+      }
+      #screenBusinessStart::after {
+        margin-bottom: auto;
+        margin-top: -12px;
+      }
+      #screenBusinessStart .btn-business-start {
+        position: -webkit-sticky;
+        position: sticky;
+        bottom: 0;
+        z-index: 2;
+        flex-shrink: 0;
+        box-shadow: 0 0 0 10px #fff;
+      }
+

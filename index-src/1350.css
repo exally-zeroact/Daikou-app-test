@@ -1,0 +1,17 @@
+      /* ★設計変更宣言 (2026-12-13・コンサル IDLE-MAIN・見た目だけ):
+         旧: portrait 空車は 代行開始 を 中身の 一番下(.btn-main-idle-portrait)に置き、
+             下の 固定の帯(btn-area)は 空のまま 82px 残っていた
+             → 280x600〜375x667 で 代行開始 が 最初の画面に 入らなかった(測った)。
+         新: portrait 空車も 他の画面と同じ 下の 固定の帯の #btnMain を出す
+             (どの高さでも 最初の画面に 在る)。並びは 今まで通り
+             履歴 → 業務終了 → 代行開始(一番下)・業務終了 との間は 40px 以上
+             (中身の 下の余白 30px + 帯の 上の余白 10px)。
+             .btn-main-idle-portrait は 縦横とも 出さない(押す口は #btnMain の1つ)。
+             上の 7vh は 中身が 溢れる時だけ 縮む 空き(::before)に変えた。 */
+      @media (orientation: portrait) {
+        #screenIdle {
+          padding-bottom: 30px !important;
+        }
+      }
+
+      /* トースト通知 */
