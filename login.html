@@ -162,25 +162,29 @@
                メールのリンクは「パスワードを決める時」だけ使う（1回だけ）。 -->
       <div id="form-view">
         <h1>ログイン</h1>
-        <p class="sub">メールアドレスとパスワードを入れてください。</p>
+        <p class="sub">
+          メールアドレスとパスワードを入れてください。<br />
+          はじめての方は、同じ所に入れて「新規登録」を押してください。
+        </p>
         <label for="email">メールアドレス</label>
         <input id="email" type="email" inputmode="email" placeholder="例）info@example.com" />
         <label for="pw">パスワード</label>
         <input id="pw" type="password" placeholder="6文字以上" autocomplete="current-password" />
         <button class="btn" id="loginBtn" type="button">ログイン</button>
+        <button class="btn" id="signupBtn" type="button" style="margin-top: 10px">新規登録</button>
         <div class="err" id="err" style="display: none"></div>
         <div class="foot" style="margin-top: 14px">
-          <a href="#" id="toSetPw">はじめて／パスワードを忘れた</a>
+          <a href="#" id="toSetPw">パスワードを忘れた</a>
         </div>
       </div>
 
       <!-- パスワードを決めるためのメールを送る -->
       <div id="send-view" style="display: none">
-        <h1>パスワードを決める</h1>
+        <h1>パスワードを決め直す</h1>
         <p class="sub">
-          メールを1通お送りします。<br />
-          そのリンクを押すと、パスワードを決める画面になります。<br />
-          <b>決めるのは1回だけ</b>です。次からはパスワードで入れます。
+          登録したアドレスにメールを1通お送りします。<br />
+          そのリンクを押すと、新しいパスワードを決める画面になります。<br />
+          次からは新しいパスワードで入れます。
         </p>
         <label for="email2">メールアドレス</label>
         <input id="email2" type="email" inputmode="email" placeholder="例）info@example.com" />
@@ -197,7 +201,7 @@
         <p>
           <b id="sentTo"></b> にメールを送りました。<br />
           メールを開いてリンクを押すと、パスワードを決める画面になります。<br /><br />
-          （届かない時は迷惑メールもご確認ください）
+          （届かない時は迷惑メールもご確認ください。登録していないアドレスにはメールは届きません＝ログインの画面の「新規登録」から）
         </p>
       </div>
 
@@ -221,7 +225,7 @@
         <div class="err" id="err3" style="display: none"></div>
       </div>
 
-      <div class="foot" id="footNote">はじめての方は「はじめて」から進んでください。</div>
+      <div class="foot" id="footNote">はじめての方は、上の「新規登録」から進んでください。</div>
     </div>
 
     <script src="js/dk-config.js"></script>
@@ -274,12 +278,29 @@
         // ─── メールのリンクから戻ってきた時 ─────────────────
         //   # に access_token が付いている。DKSession が拾って保存してくれるので、
         //   ここでは「パスワードを決める」画面を出すだけ。
+        //   ★2026-11-20 司さん「メールとパスワードは常に同時」★
+        //     リンクのトークンは★保存しない★（dk-session.js も type=recovery/magiclink は保存しない）。
+        //     ここで持つだけ＝パスワードを決めて通った時に初めて保存して入る。決めずに閉じれば入っていない。
+        var mailTok = null;
         var cameFromMail = /access_token=/.test(location.hash || '');
-        if (cameFromMail) {
-          window.DKSession.ensure().then(function (s) {
-            if (s) view('setpw-view');
-            else view('form-view');
-          });
+        // リンクの期限切れ・使用済み（# に error=…&error_code=otp_expired 等・トークン無し）
+        var mailErr = !cameFromMail && /(?:^#|&)error(?:_code)?=/.test(location.hash || '');
+        if (mailErr) {
+          try {
+            history.replaceState(null, '', location.pathname + location.search);
+          } catch (_) {
+            /* ignore */
+          }
+          view('send-view');
+          err('err2', 'リンクの期限が切れました。もう一度メールを送ってください。');
+        } else if (cameFromMail) {
+          mailTok = window.DKSession.parseHash(location.hash || '');
+          try {
+            history.replaceState(null, '', location.pathname + location.search);
+          } catch (_) {
+            /* ignore */
+          }
+          view(mailTok ? 'setpw-view' : 'form-view');
         } else {
           view('form-view');
         }
@@ -312,7 +333,7 @@
               if (!res.ok || !res.j.access_token) {
                 return err(
                   'err',
-                  'メールアドレスかパスワードが違います。はじめての方は下から進んでください。'
+                  'メールアドレスかパスワードが違います。はじめての方は「新規登録」を、忘れた時は「パスワードを忘れた」を押してください。'
                 );
               }
               var now = Math.floor(Date.now() / 1000);
@@ -330,7 +351,63 @@
             });
         });
 
-        // ─── ② パスワードを決めるためのメールを送る（1回だけ）───
+        // ─── ①' 新規登録（★メールとパスワードを同時に★ 2026-11-20 司さん）───
+        $('signupBtn').addEventListener('click', function () {
+          err('err', '');
+          var email = $('email').value.trim();
+          var pw = $('pw').value;
+          if (!email || email.indexOf('@') < 1)
+            return err('err', 'メールアドレスを正しく入れてください');
+          if (!pw || pw.length < 6) return err('err', 'パスワードは6文字以上にしてください');
+          saveEmail(email);
+          var b = $('signupBtn');
+          b.disabled = true;
+          b.textContent = '登録中…';
+          fetch(SB_URL + '/auth/v1/signup', {
+            method: 'POST',
+            headers: { apikey: ANON, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: email, password: pw }),
+          })
+            .then(function (r) {
+              return r.json().then(function (j) {
+                return { ok: r.ok, j: j || {} };
+              });
+            })
+            .then(function (res) {
+              b.disabled = false;
+              b.textContent = '新規登録';
+              var m = String(res.j.error_code || res.j.msg || res.j.error_description || '');
+              if (!res.ok) {
+                return err(
+                  'err',
+                  /already|exists/i.test(m)
+                    ? 'このアドレスは登録済みです。パスワードを入れて「ログイン」を押してください。分からない時は下の「パスワードを忘れた」から。'
+                    : /weak|at least|password/i.test(m)
+                      ? 'パスワードは6文字以上にしてください'
+                      : '登録できませんでした。時間をおいてお試しください。'
+                );
+              }
+              if (!res.j.access_token) {
+                // 確認メールが要る設定の時（今は要らない設定）＝メールを見てもらって止まる
+                $('sentTo').textContent = email;
+                return view('sent-view');
+              }
+              var now = Math.floor(Date.now() / 1000);
+              window.DKSession.save({
+                access_token: res.j.access_token,
+                refresh_token: res.j.refresh_token || '',
+                expires_at: res.j.expires_at || now + (res.j.expires_in || 3600),
+              });
+              location.replace('dashboard.html');
+            })
+            .catch(function () {
+              b.disabled = false;
+              b.textContent = '新規登録';
+              err('err', 'ネットに繋がる所で、もう一度お試しください。');
+            });
+        });
+
+        // ─── ② パスワードを決め直すメールを送る（★登録済みの人だけ・作らない★）───
         $('toSetPw').addEventListener('click', function (e) {
           e.preventDefault();
           $('email2').value = $('email').value.trim() || lastEmail();
@@ -350,25 +427,40 @@
           var b = $('sendBtn');
           b.disabled = true;
           b.textContent = '送信中…';
-          fetch(SB_URL + '/auth/v1/otp', {
+          //   ★2026-11-20★ 元はどのアドレスでもアカウントを作るマジックリンク＝パスワード無しで
+          //   メールだけで入れる道だった。決まり「メールとパスワードは常に同時」に揃えて recover にした
+          //   （登録していないアドレスには何も作らない・送らない）。
+          // ★戻り先は login.html★（dashboard ではない）＝戻った所で そのまま パスワードを決めてもらう。
+          fetch(SB_URL + '/auth/v1/recover?redirect_to=' + encodeURIComponent(location.origin + '/login.html'), {
             method: 'POST',
             headers: { apikey: ANON, 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              email: email,
-              create_user: true,
-              // ★戻り先は login.html★（dashboard ではない）
-              //   戻ってきた所で そのまま パスワードを決めてもらうため。
-              options: { email_redirect_to: location.origin + '/login.html' },
-            }),
+            body: JSON.stringify({ email: email }),
           })
             .then(function (r) {
-              return r.ok ? {} : r.json();
+              return r.ok
+                ? { ok: true, j: {} }
+                : r.json().then(
+                    function (j) {
+                      return { ok: false, status: r.status, j: j || {} };
+                    },
+                    function () {
+                      return { ok: false, status: r.status, j: {} };
+                    }
+                  );
             })
-            .then(function (j) {
+            .then(function (res) {
               b.disabled = false;
               b.textContent = 'メールを送る';
-              if (j && j.error)
-                return err('err2', '送れませんでした。時間をおいてお試しください。');
+              // 失敗の形は {code, error_code, msg}（error という欄は無い）＝r.ok で見る
+              if (!res.ok) {
+                var ec = String(res.j.error_code || '');
+                return err(
+                  'err2',
+                  res.status === 429 || /rate_limit/.test(ec)
+                    ? '続けては送れません。1分ほど待ってから、もう一度押してください。'
+                    : '送れませんでした。時間をおいてお試しください。'
+                );
+              }
               $('sentTo').textContent = email;
               view('sent-view');
             })
@@ -389,7 +481,7 @@
           var b = $('savePwBtn');
           b.disabled = true;
           b.textContent = '保存中…';
-          window.DKSession.ensure().then(function (s) {
+          (mailTok ? Promise.resolve(mailTok) : window.DKSession.ensure()).then(function (s) {
             if (!s) {
               b.disabled = false;
               b.textContent = '決めて、はじめる';
@@ -407,7 +499,26 @@
               .then(function (r) {
                 b.disabled = false;
                 b.textContent = '決めて、はじめる';
-                if (!r.ok) return err('err3', '保存できませんでした。もう一度お試しください。');
+                if (!r.ok) {
+                  return r.json().then(
+                    function (j) {
+                      var ec = String((j && j.error_code) || '');
+                      err(
+                        'err3',
+                        ec === 'same_password'
+                          ? '前と同じパスワードは使えません。別のパスワードを入れてください。'
+                          : ec === 'weak_password'
+                            ? 'パスワードは6文字以上にしてください'
+                            : '保存できませんでした。もう一度メールを送ってください。'
+                      );
+                    },
+                    function () {
+                      err('err3', '保存できませんでした。もう一度メールを送ってください。');
+                    }
+                  );
+                }
+                // ★パスワードを決めて通った今、初めて保存して入る★
+                if (mailTok) window.DKSession.save(mailTok);
                 location.replace('dashboard.html');
               })
               .catch(function () {

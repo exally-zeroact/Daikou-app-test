@@ -52,10 +52,33 @@ describe('★パスワードでその場でログインできること★', () =
 });
 
 describe('★メールのリンクは「パスワードを決める時」だけ★', () => {
+  it('★メールだけで入れる道（/auth/v1/otp create_user:true）が無い★', () => {
+    expect(LOGIN).not.toContain('/auth/v1/otp');
+    expect(LOGIN).not.toContain('create_user');
+  });
+
+  it('新規登録はメールとパスワードを同時に /auth/v1/signup へ', () => {
+    const i = LOGIN.indexOf('/auth/v1/signup');
+    expect(i, '新規登録の呼び出しが無い').toBeGreaterThan(-1);
+    expect(LOGIN.slice(i, i + 300)).toContain('password: pw');
+  });
+
+  it('忘れた時は /auth/v1/recover（失敗は r.ok で見る・429 は待ってと出す）', () => {
+    const i = LOGIN.indexOf('/auth/v1/recover');
+    expect(i).toBeGreaterThan(-1);
+    const around = LOGIN.slice(i, i + 2000);
+    expect(around, '失敗の形に error 欄は無い＝j.error で見ると失敗が「送りました」になる').not.toMatch(/j && j\.error\b/);
+    expect(around).toContain('res.status === 429');
+  });
+
+  it('リンクの期限切れ（# に error_code）は「もう一度メールを送って」', () => {
+    expect(LOGIN).toContain('リンクの期限が切れました');
+  });
+
   it('メールの戻り先が login.html である（dashboard ではない）', () => {
-    const i = LOGIN.indexOf('/auth/v1/otp');
+    const i = LOGIN.indexOf('/auth/v1/recover');
     const around = LOGIN.slice(i, i + 800);
-    expect(around).toContain("email_redirect_to: location.origin + '/login.html'");
+    expect(around).toContain("redirect_to=' + encodeURIComponent(location.origin + '/login.html')");
     expect(around, '戻り先が dashboard のままだとパスワードを決める画面に行けない').not.toContain(
       "'/dashboard.html'"
     );

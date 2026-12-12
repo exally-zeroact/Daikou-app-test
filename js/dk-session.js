@@ -217,6 +217,12 @@
       } catch (_) {
         fromHash = null;
       }
+      // ★2026-11-20 司さん「メールとパスワードは常に同時」★
+      //   パスワードを決め直すリンク（type=recovery）と古いマジックリンク（type=magiclink）の
+      //   トークンはここで保存しない＝パスワードを決めるまで入った事にしない（login.html が持って決めさせる）。
+      if (fromHash && /(?:^|[#&])type=(?:recovery|magiclink)(?:&|$)/.test(String(global.location.hash || ''))) {
+        fromHash = null;
+      }
       if (fromHash) {
         save(fromHash);
         try {

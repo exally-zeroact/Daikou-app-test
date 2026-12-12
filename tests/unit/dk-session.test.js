@@ -294,3 +294,55 @@ describe('★本当にログインが切れたのかの判定★', () => {
     expect(DKSession.isAuthError({ status: 200 })).toBe(false);
   });
 });
+
+// ============================================================
+// ★2026-12-12 メールとパスワードは常に同時（司さん 11-20）★
+//   パスワードを決め直すリンク（type=recovery）・古いマジックリンク（type=magiclink）の # は
+//   ensure() で保存しない＝パスワードを決めるまで入った事にしない。signup 等は今まで通り保存。
+describe('★メールのリンクの # は type で保存するかを分ける★', () => {
+  const OLD_LOC = global.location;
+  const OLD_HIST = global.history;
+  let store;
+  function setHash(h) {
+    global.location = { hash: h, pathname: '/login.html', search: '' };
+    global.history = { replaceState() {} };
+  }
+  beforeEach(() => {
+    store = {
+      _v: {},
+      getItem(k) {
+        return this._v[k] === undefined ? null : this._v[k];
+      },
+      setItem(k, v) {
+        this._v[k] = String(v);
+      },
+      removeItem(k) {
+        delete this._v[k];
+      },
+    };
+    DKSession._setStore(store);
+    DKSession._resetLock();
+  });
+  afterEach(() => {
+    global.location = OLD_LOC;
+    global.history = OLD_HIST;
+    DKSession._setStore(null);
+    DKSession._resetLock();
+  });
+
+  const FUT = 4000000000;
+  for (const t of ['recovery', 'magiclink']) {
+    it(`type=${t} は保存しない（ログイン済みにならない）`, async () => {
+      setHash(`#access_token=AAA&refresh_token=BBB&expires_at=${FUT}&token_type=bearer&type=${t}`);
+      expect(await DKSession.ensure()).toBe(null);
+      expect(store.getItem('dk_dash_sess')).toBe(null);
+    });
+  }
+
+  it('type=signup は今まで通り保存する', async () => {
+    setHash(`#access_token=AAA&refresh_token=BBB&expires_at=${FUT}&token_type=bearer&type=signup`);
+    const s = await DKSession.ensure();
+    expect(s && s.access_token).toBe('AAA');
+    expect(JSON.parse(store.getItem('dk_dash_sess')).access_token).toBe('AAA');
+  });
+});
