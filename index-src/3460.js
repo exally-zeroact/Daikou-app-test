@@ -144,12 +144,15 @@
           card.classList.add('recorded');
           if (sub) {
             sub.innerHTML =
-              '<span class="wp-sub-tap">タップ</span>で経由地点を追加（' + count + '件）';
+              '<span class="wp-kw"><span class="wp-sub-tap">タップ</span>で<wbr>経由地点を<wbr>追加<wbr>（' +
+              count +
+              '件）</span>';
           }
         } else {
           card.classList.remove('recorded');
           if (sub) {
-            sub.innerHTML = '<span class="wp-sub-tap">タップ</span>で現在地の住所を記録';
+            sub.innerHTML =
+              '<span class="wp-kw"><span class="wp-sub-tap">タップ</span>で<wbr>現在地の<wbr>住所を<wbr>記録</span>';
           }
         }
         if (badge) badge.textContent = String(count);

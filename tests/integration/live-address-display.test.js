@@ -235,16 +235,23 @@ describe('wp-sub: 「タップ」 だけ赤強調 (= 誘目強化)', () => {
 
   it('静的 HTML wp-sub 初期値 (= 起動直後) で・<span class="wp-sub-tap">タップ</span> 使用', () => {
     // 初期表示 (= count 0) 時の・「タップで現在地の住所を記録」 文言を・赤強調
-    expect(html).toMatch(/<span class="wp-sub-tap">タップ<\/span>で現在地の住所を記録/);
+    // （2026-12-12 言葉の切れ目だけで折る <wbr> が 間に入る＝driving-wp-oreme.spec.js）
+    expect(html).toMatch(
+      /<span class="wp-sub-tap">タップ<\/span>で(?:<wbr\s*\/?>)?現在地の(?:<wbr\s*\/?>)?住所を(?:<wbr\s*\/?>)?記録/
+    );
   });
 
   it('JS 側 (= updateWaypointCardUI) で・wp-sub-tap 赤強調 を・出力 (= count > 0 / count == 0 両方)', () => {
     const m = html.match(/function updateWaypointCardUI\(\)\s*\{[\s\S]*?\n\s\s\s\s\s\s\}/);
     expect(m).not.toBeNull();
     // count > 0 path
-    expect(m[0]).toMatch(/<span class="wp-sub-tap">タップ<\/span>で経由地点を追加/);
+    expect(m[0]).toMatch(
+      /<span class="wp-sub-tap">タップ<\/span>で(?:<wbr\s*\/?>)?経由地点を(?:<wbr\s*\/?>)?追加/
+    );
     // count == 0 path
-    expect(m[0]).toMatch(/<span class="wp-sub-tap">タップ<\/span>で現在地の住所を記録/);
+    expect(m[0]).toMatch(
+      /<span class="wp-sub-tap">タップ<\/span>で(?:<wbr\s*\/?>)?現在地の(?:<wbr\s*\/?>)?住所を(?:<wbr\s*\/?>)?記録/
+    );
   });
 });
 
