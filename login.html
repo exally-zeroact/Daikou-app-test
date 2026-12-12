@@ -201,7 +201,7 @@
         <p>
           <b id="sentTo"></b> にメールを送りました。<br />
           メールを開いてリンクを押すと、パスワードを決める画面になります。<br /><br />
-          （届かない時は迷惑メールもご確認ください。登録していないアドレスにはメールは届きません＝ログインの画面の「新規登録」から）
+          （届かない時は迷惑メールもご確認ください。登録していないアドレスにはメールは届きません。はじめての方はログインの画面の「新規登録」からどうぞ。）
         </p>
       </div>
 
@@ -225,7 +225,6 @@
         <div class="err" id="err3" style="display: none"></div>
       </div>
 
-      <div class="foot" id="footNote">はじめての方は、上の「新規登録」から進んでください。</div>
     </div>
 
     <script src="js/dk-config.js"></script>
@@ -269,7 +268,6 @@
           ['form-view', 'send-view', 'sent-view', 'setpw-view'].forEach(function (v) {
             show(v, v === name);
           });
-          show('footNote', name === 'form-view');
         }
 
         $('email').value = lastEmail();
