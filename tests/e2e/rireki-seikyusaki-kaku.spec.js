@@ -93,3 +93,71 @@ test('実車中に 選んだ 請求先が 履歴の 行に 出る（送る側と
   const ji = await page.locator('#overlayHistory .ride-extras .r-i').first().textContent();
   expect(ji).toContain('請求書: ' + KAISHA.name);
 });
+
+// ★司さんの 12-06 22:03〜04 の 絵の 形★：0.01km・初乗りの 額で 確定 → 精算終了 → ホームの 営業回数と 本日売上・履歴の 行
+//   絵では 確定の 後の ホームが「営業回数 0・本日売上 ¥0」だった ⇒ 短い 代行でも 1回・額が 載るかを 見る
+//   わざと壊す：index-src/3460.js の st.susumeru の 中の todayCount = r.today.count を 外す ⇒ 赤
+test('0.01km の 代行でも 確定→精算終了で ホームの 営業回数と 本日売上に 載る（12-06 の 絵の 形）', async ({
+  page,
+}) => {
+  page.on('dialog', (d) => d.accept());
+  await page.route(
+    /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|browser\.sentry-cdn\.com|static\.openreplay\.com)\//,
+    (r) => r.abort()
+  );
+  await page.addInitScript((k) => {
+    sessionStorage.setItem('sensor_permission_active', '1');
+    sessionStorage.setItem('sensorGranted', '1');
+    sessionStorage.setItem('dl_just_completed', '1');
+    localStorage.setItem('daikome_training_consent', 'dismissed');
+    localStorage.setItem('pwa_banner_dismissed', '1');
+    localStorage.setItem('apk_banner_dismissed', '1');
+    localStorage.setItem('tutorial_done', '1');
+    localStorage.setItem('dk_customers_cache', JSON.stringify([k]));
+  }, KAISHA);
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => typeof Business !== 'undefined' && typeof Meter !== 'undefined');
+  await page.evaluate(() => {
+    Business.start();
+    Business.onTripStart(35, 135, 10);
+    appState = 'driving';
+    extras = [];
+    surchargeOn = false;
+    Meter.start();
+    Meter.setDistance(10); // 0.01km
+    if (typeof startUiTimer === 'function') startUiTimer();
+  });
+  await page.waitForTimeout(200);
+  await page.evaluate(() => openInvoiceModal());
+  await page.evaluate((id) => pickInvoiceCustomer(id), KAISHA.customer_id);
+  await page.evaluate(() => {
+    if (typeof closeNoteGroupModal === 'function') closeNoteGroupModal();
+  });
+  await page.evaluate(() => onSend());
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => appState)).toBe('fare');
+  const gaku = await page.evaluate(() => {
+    const out = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.indexOf('daikou_history_') === 0) out.push(...JSON.parse(localStorage.getItem(k)));
+    }
+    return out;
+  });
+  expect(gaku.length, '短い 代行でも 履歴の 行が 1本').toBe(1);
+  expect(gaku[0].fare).toBeGreaterThan(0);
+  expect(gaku[0].customer_name).toBe(KAISHA.name);
+
+  // 精算終了 → ホーム
+  await page.evaluate(() => onMainBtn());
+  await page.waitForTimeout(300);
+  await page.evaluate(() => {
+    if (typeof updateBusinessDashboard === 'function') updateBusinessDashboard();
+  });
+  const home = await page.evaluate(() => ({
+    kaisuu: document.getElementById('todayCount').textContent.trim(),
+    uriage: document.getElementById('fareTotalYen').textContent.trim(),
+  }));
+  expect(home.kaisuu, 'ホームの 営業回数').toBe('1');
+  expect(home.uriage, 'ホームの 本日売上').toBe(gaku[0].fare.toLocaleString());
+});
