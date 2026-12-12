@@ -4023,6 +4023,107 @@
           align-self: center !important;
         }
       }
+      /* ★2026-12-12 N3/N4 残り（コンサル赤）★ 走行画面
+         ① 長い数字（¥1,234,567・1234.56km）で 料金の札が広がり 経由地の札が細く潰れる
+            ＝ 列を minmax(0,1fr)・数字は1行（はみ出す時だけ 上の statFit が縮める）
+         ② 横向きで 高さ 340 以下（640x320・568x320）は 走行距離と［キャンセル］が下で切れる
+            ＝ 日時・札・隙間の 上下の余白だけを詰める（字の大きさは変えない） */
+      .driving-grid > .meter-card {
+        min-width: 0;
+      }
+      .driving-grid > .meter-card .meter-value {
+        white-space: nowrap;
+        max-width: 100%;
+      }
+      /* ③ 空の 追加料金・値引き・請求書の 一覧（高さ0）が 1つずつ grid の隙間 12px を足し 縦で 36px 無駄
+            ＝ 中身が無い間は 出さない（入れる所は innerHTML、空にする所は innerHTML = ''） */
+      .driving-grid > .extras-list:empty {
+        display: none;
+      }
+      @media (orientation: landscape) {
+        .driving-grid {
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        }
+        .driving-grid > .addr-cancel {
+          min-width: 0;
+        }
+      }
+      @media (orientation: landscape) and (max-height: 340px) {
+        #screenDriving .dateTimeLine {
+          padding-top: 4px;
+          padding-bottom: 4px;
+          font-size: 15px;
+          white-space: nowrap;
+        }
+        .driving-grid {
+          gap: 8px;
+        }
+        .driving-grid > .meter-card {
+          padding: 8px 10px;
+        }
+        .driving-grid > .meter-card .meter-label {
+          margin-bottom: 0;
+        }
+        .driving-grid > .addr-cancel {
+          gap: 8px;
+        }
+        .driving-grid > .addr-cancel > .btn-cancel-trip {
+          padding: 8px;
+        }
+        .driving-grid .waypoint-card {
+          padding: 8px 10px;
+          gap: 8px;
+        }
+        .driving-grid .waypoint-card .wp-title {
+          font-size: 15px;
+        }
+        .driving-grid .waypoint-card .wp-sub {
+          font-size: 12px;
+        }
+      }
+      @media (orientation: portrait) and (max-height: 760px) {
+        #screenDriving .dateTimeLine {
+          padding-top: 6px;
+          padding-bottom: 6px;
+          font-size: 15px;
+          white-space: nowrap;
+        }
+        .driving-grid > .meter-card {
+          padding-top: 8px;
+          padding-bottom: 8px;
+        }
+        .driving-grid .waypoint-card {
+          padding-top: 10px;
+          padding-bottom: 10px;
+        }
+      }
+      /* 280x600・320x568 は まだ［キャンセル］が 下の釦に隠れる＝隙間だけ もう一段 詰める（数字の大きさは そのまま） */
+      @media (orientation: portrait) and (max-height: 620px) {
+        #screenDriving .dateTimeLine {
+          padding-top: 2px;
+          padding-bottom: 2px;
+          font-size: 14px;
+        }
+        .driving-grid,
+        .driving-grid > .addr-cancel {
+          gap: 8px;
+        }
+        .driving-grid > .meter-card .meter-label {
+          margin-bottom: 0;
+        }
+        .driving-grid > .meter-card {
+          padding-top: 6px;
+          padding-bottom: 6px;
+        }
+        .driving-grid .waypoint-card {
+          padding-top: 7px;
+          padding-bottom: 7px;
+        }
+        .driving-grid > .addr-cancel > .btn-cancel-trip {
+          padding-top: 10px;
+          padding-bottom: 10px;
+        }
+      }
     </style>
 
     <!-- ─── SEO・ブランディング（2026/04/26実装・復元）─── -->
@@ -18486,10 +18587,13 @@
           }
         }
         // ★12-12 コンサル★ 4つの札の数は 同じ字の大きさ（一番小さい物に揃える）
-        function all() {
-          var vs = Array.prototype.slice.call(
-            document.querySelectorAll('.stat-card-large .stat-value')
-          );
+        // ★12-12 N3/N4 残り★ 走行画面の［現在料金］［走行距離］も 同じ形で縮める（2つを揃える・別の組）
+        var GROUPS = [
+          ['.stat-card-large .stat-value', '.stats-dashboard'],
+          ['.driving-grid > .meter-card .meter-value', '.driving-grid'],
+        ];
+        function all1(sel) {
+          var vs = Array.prototype.slice.call(document.querySelectorAll(sel));
           vs.forEach(fit);
           var min = 0;
           vs.forEach(function (v) {
@@ -18502,18 +18606,30 @@
             if (v.clientWidth) v.style.setProperty('font-size', min + 'px', 'important');
           });
         }
+        function all() {
+          GROUPS.forEach(function (g) {
+            all1(g[0]);
+          });
+        }
         function start() {
-          var vals = document.querySelectorAll('.stat-card-large .stat-value');
-          if (!vals.length) return;
-          if (window.MutationObserver) {
-            vals.forEach(function (v) {
-              new MutationObserver(function () {
-                all();
-              }).observe(v, { childList: true, subtree: true, characterData: true });
-            });
-          }
-          var box = document.querySelector('.stats-dashboard');
-          if (window.ResizeObserver && box) new ResizeObserver(all).observe(box);
+          GROUPS.forEach(function (g) {
+            var vals = document.querySelectorAll(g[0]);
+            if (!vals.length) return;
+            var run = function () {
+              all1(g[0]);
+            };
+            if (window.MutationObserver) {
+              vals.forEach(function (v) {
+                new MutationObserver(run).observe(v, {
+                  childList: true,
+                  subtree: true,
+                  characterData: true,
+                });
+              });
+            }
+            var box = document.querySelector(g[1]);
+            if (window.ResizeObserver && box) new ResizeObserver(run).observe(box);
+          });
           window.addEventListener('resize', all);
           all();
         }

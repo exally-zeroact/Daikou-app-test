@@ -13,10 +13,13 @@
           }
         }
         // ★12-12 コンサル★ 4つの札の数は 同じ字の大きさ（一番小さい物に揃える）
-        function all() {
-          var vs = Array.prototype.slice.call(
-            document.querySelectorAll('.stat-card-large .stat-value')
-          );
+        // ★12-12 N3/N4 残り★ 走行画面の［現在料金］［走行距離］も 同じ形で縮める（2つを揃える・別の組）
+        var GROUPS = [
+          ['.stat-card-large .stat-value', '.stats-dashboard'],
+          ['.driving-grid > .meter-card .meter-value', '.driving-grid'],
+        ];
+        function all1(sel) {
+          var vs = Array.prototype.slice.call(document.querySelectorAll(sel));
           vs.forEach(fit);
           var min = 0;
           vs.forEach(function (v) {
@@ -29,18 +32,30 @@
             if (v.clientWidth) v.style.setProperty('font-size', min + 'px', 'important');
           });
         }
+        function all() {
+          GROUPS.forEach(function (g) {
+            all1(g[0]);
+          });
+        }
         function start() {
-          var vals = document.querySelectorAll('.stat-card-large .stat-value');
-          if (!vals.length) return;
-          if (window.MutationObserver) {
-            vals.forEach(function (v) {
-              new MutationObserver(function () {
-                all();
-              }).observe(v, { childList: true, subtree: true, characterData: true });
-            });
-          }
-          var box = document.querySelector('.stats-dashboard');
-          if (window.ResizeObserver && box) new ResizeObserver(all).observe(box);
+          GROUPS.forEach(function (g) {
+            var vals = document.querySelectorAll(g[0]);
+            if (!vals.length) return;
+            var run = function () {
+              all1(g[0]);
+            };
+            if (window.MutationObserver) {
+              vals.forEach(function (v) {
+                new MutationObserver(run).observe(v, {
+                  childList: true,
+                  subtree: true,
+                  characterData: true,
+                });
+              });
+            }
+            var box = document.querySelector(g[1]);
+            if (window.ResizeObserver && box) new ResizeObserver(run).observe(box);
+          });
           window.addEventListener('resize', all);
           all();
         }
