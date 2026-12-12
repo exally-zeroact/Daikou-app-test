@@ -32,6 +32,9 @@ export const WEBKIT_KUMI = [
   'soukou-hozon-ippai.spec.js',
   'zenkai-tsuzuki-shirase.spec.js',
   'history-times.spec.js',
+  // 請求先が 履歴の 行に 出る（実車中に 選ぶ 道・履歴から 直す 道・N1 司さん 12-06 iPhone）
+  'rireki-seikyusaki-kaku.spec.js',
+  'rireki-naoshi-seikyusaki-hyouji.spec.js',
   'appbar-single-row.spec.js',
   // お金
   'fare-billing-freeze.spec.js',
