@@ -362,7 +362,7 @@
                 ban.id = 'calibBanner';
                 ban.style.cssText =
                   'position:fixed;top:60%;left:50%;transform:translateX(-50%);z-index:60;display:none;' +
-                  'background:#ff9500;color:#fff;font-size:13px;font-weight:700;padding:8px 18px;white-space:nowrap;' +
+                  'background:#c93400;color:#fff;font-size:13px;font-weight:700;padding:8px 18px;white-space:nowrap;' +
                   'border-radius:16px;box-shadow:0 2px 10px rgba(0,0,0,.3);max-width:94vw;text-align:center;';
                 document.body.appendChild(ban);
               }
@@ -402,7 +402,7 @@
                   ban.style.background = '#ff3b30';
                 } else {
                   ban.textContent = '🔧 OBD較正中 ' + _n + '/3（あと約' + _rem + 'km）';
-                  ban.style.background = '#ff9500';
+                  ban.style.background = '#c93400';
                 }
                 ban.style.display = 'block';
               } else {

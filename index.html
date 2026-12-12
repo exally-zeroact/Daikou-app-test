@@ -1288,7 +1288,7 @@
         font-size: 14px;
         font-weight: 700;
         color: #fff;
-        background: #ff9500; /* 追加料金オレンジ */
+        background: #c93400; /* 追加料金オレンジ */
       }
       .te-add-d {
         background: #5856d6; /* 値引き紫 */
@@ -2930,7 +2930,7 @@
         filter: brightness(0.8);
       }
       .btn-extra {
-        background: #ff9500;
+        background: #c93400;
       }
       .btn-discount {
         background: #5856d6; /* ★値引き(紫・追加料金オレンジと区別) */
@@ -2945,7 +2945,7 @@
         box-shadow: inset 0 0 0 2px #ffffff;
       }
       .btn-confirm {
-        background: #34c759;
+        background: #15803d;
       }
       /* ★確定 (driving・フッター下段 全幅・2026-07-25) */
       .btn-driving-confirm {
@@ -3210,7 +3210,7 @@
         font-family: 'Noto Sans JP', sans-serif;
       }
       .modal-custom-btn {
-        background: #ff9500;
+        background: #c93400;
         border: none;
         border-radius: 8px;
         padding: 8px 12px;
@@ -15815,7 +15815,7 @@
               id="btnObdConnect"
               style="
                 padding: 10px 20px;
-                background: #34c759;
+                background: #15803d;
                 color: #fff;
                 border: none;
                 border-radius: 8px;
@@ -15894,7 +15894,7 @@
               style="
                 width: 100%;
                 padding: 10px;
-                background: #34c759;
+                background: #15803d;
                 color: #fff;
                 border: none;
                 border-radius: 8px;
@@ -16209,7 +16209,7 @@
                 id="btnVehCalibrate"
                 style="
                   padding: 7px 20px;
-                  background: #34c759;
+                  background: #15803d;
                   color: #fff;
                   border: none;
                   border-radius: 8px;
@@ -17524,7 +17524,7 @@
                 ban.id = 'calibBanner';
                 ban.style.cssText =
                   'position:fixed;top:60%;left:50%;transform:translateX(-50%);z-index:60;display:none;' +
-                  'background:#ff9500;color:#fff;font-size:13px;font-weight:700;padding:8px 18px;white-space:nowrap;' +
+                  'background:#c93400;color:#fff;font-size:13px;font-weight:700;padding:8px 18px;white-space:nowrap;' +
                   'border-radius:16px;box-shadow:0 2px 10px rgba(0,0,0,.3);max-width:94vw;text-align:center;';
                 document.body.appendChild(ban);
               }
@@ -17564,7 +17564,7 @@
                   ban.style.background = '#ff3b30';
                 } else {
                   ban.textContent = '🔧 OBD較正中 ' + _n + '/3（あと約' + _rem + 'km）';
-                  ban.style.background = '#ff9500';
+                  ban.style.background = '#c93400';
                 }
                 ban.style.display = 'block';
               } else {
@@ -18504,8 +18504,8 @@
             if (bizObd) {
               if (_obdDan === 'tsunagatta') {
                 bizObd.textContent = '✅ OBD接続済';
-                bizObd.style.background = '#34c759';
-                bizObd.style.borderColor = '#34c759';
+                bizObd.style.background = '#15803d';
+                bizObd.style.borderColor = '#15803d';
                 bizObd.style.color = '#fff';
               } else {
                 bizObd.textContent =

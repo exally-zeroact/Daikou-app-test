@@ -221,8 +221,8 @@
             if (bizObd) {
               if (_obdDan === 'tsunagatta') {
                 bizObd.textContent = '✅ OBD接続済';
-                bizObd.style.background = '#34c759';
-                bizObd.style.borderColor = '#34c759';
+                bizObd.style.background = '#15803d';
+                bizObd.style.borderColor = '#15803d';
                 bizObd.style.color = '#fff';
               } else {
                 bizObd.textContent =

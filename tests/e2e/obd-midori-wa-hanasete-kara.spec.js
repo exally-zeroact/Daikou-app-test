@@ -92,7 +92,7 @@ for (const d of ['hanasu', 'kuruma_machi']) {
     console.log(`★${d}★ ` + JSON.stringify(r));
     expect(r.botan, '★業務開始の ボタンが ありません★').not.toBeNull();
     expect(r.botan, '★車と 話す前なのに ボタンが「OBD接続済」★').toBe('⏳ OBD 待ち');
-    expect(r.botanIro, '★車と 話す前なのに ボタンが 緑★').not.toMatch(/52,\s*199,\s*89|#34c759/i);
+    expect(r.botanIro, '★車と 話す前なのに ボタンが 緑★').not.toMatch(/21,\s*128,\s*61|#15803d/i);
     expect(r.ten, '★車と 話す前なのに チップの 点が 緑★').toBe('gps-dot');
     expect(r.chip, '★車と 話す前なのに チップが 緑★').toBe(false);
     expect(r.settei, '★車と 話す前なのに 設定が「接続済み」★').toBe('OBD 待ち');
@@ -105,7 +105,7 @@ test('★★② 段 tsunagatta（車と 話せた）で ボタン・点・チッ
   // eslint-disable-next-line no-console
   console.log('★tsunagatta★ ' + JSON.stringify(r));
   expect(r.botan, '★車と 話せたのに ボタンが「OBD接続済」で ない★').toBe('✅ OBD接続済');
-  expect(r.botanIro, '★車と 話せたのに ボタンが 緑で ない★').toMatch(/52,\s*199,\s*89|#34c759/i);
+  expect(r.botanIro, '★車と 話せたのに ボタンが 緑で ない★').toMatch(/21,\s*128,\s*61|#15803d/i);
   expect(r.ten, '★車と 話せたのに 点が 緑で ない★').toBe('gps-dot ok');
   expect(r.chip, '★車と 話せたのに チップが 緑で ない★').toBe(true);
   expect(r.settei, '★車と 話せたのに 設定が「接続済み」で ない★').toBe('接続済み');
