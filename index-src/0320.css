@@ -1,7 +1,7 @@
       /* ★OBD切断時(再接続促し・司さん2026-06-30「全部の画面に途切れたら出して」):
          一度繋いだ後に途切れたらチップを赤ベタにして一目で異常+タップ再接続を誘導 */
       .obd-chip.reconnect {
-        background: #ff3b30;
+        background: #d70015;
         box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.4) inset;
       }
       /* PWAインストール促進バナー */
@@ -30,7 +30,7 @@
         display: none;
         position: fixed;
         inset: 0;
-        background: #007aff;
+        background: #0040dd;
         z-index: 1100;
         flex-direction: column;
         align-items: center;
@@ -103,7 +103,7 @@
         max-width: 360px;
         padding: 16px;
         background: #fff;
-        color: #007aff;
+        color: #0040dd;
         border: none;
         border-radius: 14px;
         font-size: 17px;
@@ -182,7 +182,7 @@
         margin-bottom: 2px;
       }
       .pwa-banner-btn {
-        background: #007aff;
+        background: #0040dd;
         color: #fff;
         border: none;
         border-radius: 8px;
@@ -351,7 +351,7 @@
         opacity: 0.8;
       }
       .surcharge-badge {
-        background: #ff3b30;
+        background: #d70015;
         border-radius: 8px;
         padding: 3px 8px;
         cursor: pointer;

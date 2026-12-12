@@ -579,7 +579,7 @@
                 '<input id="bizAddTire" placeholder="例:155/65R14" style="width:100%;padding:7px 9px;border:1px solid #d1d1d6;border-radius:7px;font-size: 16px;margin-bottom:8px;box-sizing:border-box;-webkit-appearance:none;height:34px;"/>' +
                 '<div style="font-size:11px;color:#6e6e73;margin-bottom:4px;line-height:1.4;">今のタイヤ（<b>サイズが違う場合のみ</b>・替えてなければ空欄）</div>' +
                 '<input id="bizAddTireCurrent" placeholder="例:165/55R15" style="width:100%;padding:7px 9px;border:1px solid #d1d1d6;border-radius:7px;font-size: 16px;margin-bottom:8px;box-sizing:border-box;-webkit-appearance:none;height:34px;"/>' +
-                '<button id="bizAddSave" type="button" style="width:100%;padding:9px;background:#007aff;color:#fff;border:none;border-radius:7px;font-weight:700;font-size:14px;cursor:pointer;">追加して選択</button></div>';
+                '<button id="bizAddSave" type="button" style="width:100%;padding:9px;background:#0040dd;color:#fff;border:none;border-radius:7px;font-weight:700;font-size:14px;cursor:pointer;">追加して選択</button></div>';
               dd.innerHTML = html;
               Array.prototype.forEach.call(dd.querySelectorAll('.bizCarOpt'), function (opt) {
                 opt.onclick = function () {
@@ -598,7 +598,7 @@
                   rowEl.style.background = '#fff5f5';
                   rowEl.innerHTML =
                     '<span style="flex:1;font-size:13px;font-weight:700;color:#ff3b30;">この車を削除？</span>' +
-                    '<button class="bizDelYes" type="button" style="padding:6px 12px;background:#ff3b30;color:#fff;border:none;border-radius:7px;font-size:13px;font-weight:700;cursor:pointer;">削除</button>' +
+                    '<button class="bizDelYes" type="button" style="padding:6px 12px;background:#d70015;color:#fff;border:none;border-radius:7px;font-size:13px;font-weight:700;cursor:pointer;">削除</button>' +
                     '<button class="bizDelNo" type="button" style="padding:6px 12px;background:#f2f2f7;color:#333;border:none;border-radius:7px;font-size:13px;font-weight:700;cursor:pointer;">キャンセル</button>';
                   var yes = rowEl.querySelector('.bizDelYes');
                   var no = rowEl.querySelector('.bizDelNo');

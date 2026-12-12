@@ -13,7 +13,7 @@
         right: 16px;
         bottom: calc(60px + max(16px, env(safe-area-inset-bottom)));
         padding: 14px;
-        background: #007aff;
+        background: #0040dd;
         border: none;
         border-radius: 12px;
         color: #fff;
@@ -134,7 +134,7 @@
         cursor: pointer;
       }
       #overlayFare .pill.selected {
-        background: #007aff;
+        background: #0040dd;
         color: #fff;
         border-color: #007aff;
       }
