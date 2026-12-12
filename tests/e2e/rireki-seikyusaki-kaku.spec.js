@@ -7,7 +7,7 @@
 //     本物の 画面の 道（代行開始 → 請求書の 会社を 押す → 確定 → 精算終了 → 履歴）で 見る。
 //   わざと壊す：index-src/3460.js の customer_name を null に ⇒ 赤（行に 字が 出ない）
 // ============================================================
-/* global showScreen, updateStartButtonsGate, onBusinessStart, onMainBtn, appState, openInvoiceModal, pickInvoiceCustomer, closeNoteGroupModal, onSend */
+/* eslint-disable no-undef -- page.evaluate() 内はブラウザ(page)コンテキストの app グローバルを参照する */
 import { test, expect } from '@playwright/test';
 
 const KAISHA = { customer_id: '901', name: '験模工業株式会社', active: true };
@@ -40,10 +40,20 @@ test('実車中に 選んだ 請求先が 履歴の 行に 出る（送る側と
     if (typeof updateStartButtonsGate === 'function') updateStartButtonsGate();
   });
   // 業務開始 → 代行開始
-  await page.evaluate(() => onBusinessStart());
+  //   headless では onBusinessStart/onMainBtn が OBD・較正の門で driving に入らない（CI 48932434044 で
+  //   businessStart のまま）＝kakutei-go-kill.spec.js と同じく 本番の 関数を 直に 呼んで 実車に する。
+  await page.waitForFunction(() => typeof Business !== 'undefined' && typeof Meter !== 'undefined');
+  await page.evaluate(() => {
+    Business.start();
+    Business.onTripStart(35, 135, 10);
+    appState = 'driving';
+    extras = [];
+    surchargeOn = false;
+    Meter.start();
+    Meter.setDistance(3000);
+    if (typeof startUiTimer === 'function') startUiTimer();
+  });
   await page.waitForTimeout(200);
-  await page.evaluate(() => onMainBtn());
-  await page.waitForTimeout(400);
   expect(await page.evaluate(() => appState)).toBe('driving');
 
   // 実車中に［請求書］→ 会社を押す（画面の 釦と 同じ 関数）
