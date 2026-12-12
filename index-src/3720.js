@@ -235,9 +235,16 @@
           } else if (mode === 'customer') {
             document.getElementById('tePickTitle').textContent = '請求書の会社を選ぶ';
             custom.style.display = 'none';
-            const list = _readJson('dk_customers_cache', []).filter(
+            let list = _readJson('dk_customers_cache', []).filter(
               (c) => c && c.name && c.active !== false
             );
+            // ★最後に 使った 順★ 2026-12-12 N2（実車中の 窓と 同じ 並べ方を 使う・無ければ 控えの 並びの まま）
+            try {
+              if (window.CustomerMaster && typeof window.CustomerMaster.order === 'function')
+                list = window.CustomerMaster.order(list);
+            } catch (_) {
+              /* 並びだけ＝窓は 出す */
+            }
             html = list.length
               ? list
                   .map(
@@ -303,6 +310,14 @@
             _cur.customer = { customer_id: x.customer_id, customer_name: x.name };
             _cur.customerTouched = true;
             _cur.customerNote = null; // 会社を変えたら誰が乗ったかは消す（前の客のが残ったら事故）
+            // ★履歴で 押しても 先頭へ★ 2026-12-12 N2（司さん 12-06：実車中の 窓と 同じ「最後に 押した 順」）
+            //   開いて いる 窓の 行は _pickList の 写しを 使う＝押した 指の 下で 並びは 変わらない（次に 開いた 時から）
+            try {
+              if (window.CustomerMaster && typeof window.CustomerMaster.touch === 'function')
+                window.CustomerMaster.touch(x.customer_id);
+            } catch (_) {
+              /* 並びだけ＝直しは 止めない */
+            }
           } else if (_pickMode === 'discount') {
             // ★値引きは 必ず 下げる・追加料金は 下げない★（10-11）
             _cur.discounts.push({ name: x.name, amount: Math.abs(Number(x.amount) || 0) });
