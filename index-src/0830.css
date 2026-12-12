@@ -1,0 +1,13 @@
+      /* ★2026-12-13 コンサル 止め4: 280/320 で 時刻だけ 次の 行に 落ちた → 狭い 縦は 字を 少し 小さく 1行に */
+      @media (orientation: portrait) and (max-width: 359px) {
+        .idle-datetime-line {
+          font-size: clamp(15px, 5.2vw, 18px);
+          letter-spacing: 0.5px;
+        }
+      }
+      @media (orientation: landscape) and (max-width: 600px) {
+        .idle-datetime-line.dateTimeLine {
+          font-size: 16px;
+          letter-spacing: 0.5px;
+        }
+      }

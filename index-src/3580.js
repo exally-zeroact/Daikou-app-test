@@ -221,6 +221,24 @@
       //   集約関数 updateStartButtonsGate で permission 状態に応じて両ボタンを切替。
       //   呼出: (1) warmup 完了時 (2) requestSensorPermission の granted callback
       //        (3) blockIfSensorNotGranted (画面タップで再評価)
+      // ★2026-12-13 コンサル 止め1★ 許可ボタンが 見えている間だけ 開始画面に bs-mikyoka を 付ける
+      //   (許可ボタンを 出す 所が 4か所 在るので、出し方でなく 見え方に 合わせる・見た目だけ)
+      (function () {
+        function sync() {
+          const b = document.getElementById('btnSensorPermission');
+          const s = document.getElementById('screenBusinessStart');
+          if (!b || !s) return;
+          s.classList.toggle('bs-mikyoka', b.style.display !== 'none' && b.style.display !== '');
+        }
+        function init() {
+          const b = document.getElementById('btnSensorPermission');
+          if (!b) return;
+          sync();
+          new MutationObserver(sync).observe(b, { attributes: true, attributeFilter: ['style'] });
+        }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+        else init();
+      })();
       function updateStartButtonsGate() {
         // ★設計変更宣言 (2026-05-14・sessionStorage 'sensorGranted' フラグ管理に変更):
         //   旧: needs (DeviceOrientation 必要) + sensor_permission_active / compass_granted / motion_granted

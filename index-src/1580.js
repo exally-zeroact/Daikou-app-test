@@ -161,7 +161,7 @@
             el.style.color = '#34c759';
             el.style.background = 'rgba(52, 199, 89, 0.1)';
           } else {
-            el.style.color = '#007aff';
+            el.style.color = '#0040dd';
             el.style.background = 'rgba(0, 122, 255, 0.08)';
           }
         }

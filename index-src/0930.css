@@ -31,6 +31,8 @@
         bottom: 0;
         z-index: 2;
         flex-shrink: 0;
-        box-shadow: 0 0 0 10px #fff;
+        /* 2つ目＝下の 余白(12px)に 札の 縁が 残らない(2026-12-13 コンサル 止め1) */
+        box-shadow:
+          0 0 0 10px #fff,
+          0 14px 0 10px #fff;
       }
-

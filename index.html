@@ -391,8 +391,10 @@
         text-align: center;
       }
       .dl-hint {
-        color: rgba(255, 255, 255, 0.75);
-        font-size: 12px;
+        /* ★2026-12-13 コンサル 止め3: 青の 上で 薄かった(白75%)→ 白・太め */
+        color: #fff;
+        font-size: 13px;
+        font-weight: 600;
         margin-top: 14px;
         text-align: center;
       }
@@ -2204,6 +2206,19 @@
         padding: 14px 12px 12px;
         letter-spacing: 1px;
       }
+      /* ★2026-12-13 コンサル 止め4: 280/320 で 時刻だけ 次の 行に 落ちた → 狭い 縦は 字を 少し 小さく 1行に */
+      @media (orientation: portrait) and (max-width: 359px) {
+        .idle-datetime-line {
+          font-size: clamp(15px, 5.2vw, 18px);
+          letter-spacing: 0.5px;
+        }
+      }
+      @media (orientation: landscape) and (max-width: 600px) {
+        .idle-datetime-line.dateTimeLine {
+          font-size: 16px;
+          letter-spacing: 0.5px;
+        }
+      }
       /* ★2026-07-18 司さん指示: 縦画面は上に寄りすぎ→適度に下げてバランス(中央寄せはしない・上に余白) */
       @media (orientation: portrait) {
         /* ★2026-12-13: 7vh の 空きは 中身が 溢れる時だけ 縮む(低い画面で 下の ボタンを 押し出さない) */
@@ -2391,7 +2406,31 @@
         bottom: 0;
         z-index: 2;
         flex-shrink: 0;
-        box-shadow: 0 0 0 10px #fff;
+        /* 2つ目＝下の 余白(12px)に 札の 縁が 残らない(2026-12-13 コンサル 止め1) */
+        box-shadow:
+          0 0 0 10px #fff,
+          0 14px 0 10px #fff;
+      }
+      /* ★設計変更宣言 (2026-12-13・コンサル 止め1・見た目だけ):
+         旧: センサー未許可でも はじめの設定・今日の車・OBD が 出て 280x600 で 溢れ、札が 字の 途中で 切れた。
+             縦の 開始画面は 下の 固定の帯(btn-area)が 空のまま 98px 残っていた。
+         新: 未許可(青の 許可ボタンが 見えている間)は 2026-05-14 の 2状態の 決め通り 許可ボタンだけ
+             (bs-mikyoka は 許可ボタンの 見え方に JS で 合わせる)。許可後は 今まで通り 全部 出る。
+             縦の 開始画面は 空の 帯(線つき)を 出さず、同じ 高さの 余白を 巻く箱の 外に 持たせる
+             (Android の 下の バーに 業務開始が 隠れない 床 72px は そのまま)。 */
+      #screenBusinessStart.bs-mikyoka > #setupGuide,
+      #screenBusinessStart.bs-mikyoka > #bizCarSelect,
+      #screenBusinessStart.bs-mikyoka > #bizObdConnect {
+        display: none !important;
+      }
+      @media (orientation: portrait) {
+        body.screen-businessstart .btn-area {
+          display: none !important;
+        }
+        body.screen-businessstart #screenBusinessStart {
+          /* 箱の 外の 余白(margin)＝巻く 字が 業務開始の 下に 透けない */
+          margin-bottom: max(72px, calc(40px + env(safe-area-inset-bottom))) !important;
+        }
       }
 
       /* ★設計変更宣言 (2026-06-30・司さん指摘「業務開始が2個に見える」):
@@ -4436,7 +4475,7 @@
             el.style.color = '#34c759';
             el.style.background = 'rgba(52, 199, 89, 0.1)';
           } else {
-            el.style.color = '#007aff';
+            el.style.color = '#0040dd';
             el.style.background = 'rgba(0, 122, 255, 0.08)';
           }
         }
@@ -4956,7 +4995,9 @@
           <div class="dl-icon">⚡</div>
           <div class="dl-title">ダイコメへようこそ</div>
           <div class="dl-desc">
-            全国地図データをダウンロード中<br />圏外でも使えるように準備しています
+            全国地図データをダウンロード中<br /><span style="display: inline-block">圏外でも</span
+            ><span style="display: inline-block">使えるように</span
+            ><span style="display: inline-block">準備しています</span>
           </div>
           <div class="dl-progress-wrap">
             <div class="dl-progress-bar">
@@ -11447,6 +11488,24 @@
       //   集約関数 updateStartButtonsGate で permission 状態に応じて両ボタンを切替。
       //   呼出: (1) warmup 完了時 (2) requestSensorPermission の granted callback
       //        (3) blockIfSensorNotGranted (画面タップで再評価)
+      // ★2026-12-13 コンサル 止め1★ 許可ボタンが 見えている間だけ 開始画面に bs-mikyoka を 付ける
+      //   (許可ボタンを 出す 所が 4か所 在るので、出し方でなく 見え方に 合わせる・見た目だけ)
+      (function () {
+        function sync() {
+          const b = document.getElementById('btnSensorPermission');
+          const s = document.getElementById('screenBusinessStart');
+          if (!b || !s) return;
+          s.classList.toggle('bs-mikyoka', b.style.display !== 'none' && b.style.display !== '');
+        }
+        function init() {
+          const b = document.getElementById('btnSensorPermission');
+          if (!b) return;
+          sync();
+          new MutationObserver(sync).observe(b, { attributes: true, attributeFilter: ['style'] });
+        }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+        else init();
+      })();
       function updateStartButtonsGate() {
         // ★設計変更宣言 (2026-05-14・sessionStorage 'sensorGranted' フラグ管理に変更):
         //   旧: needs (DeviceOrientation 必要) + sensor_permission_active / compass_granted / motion_granted
