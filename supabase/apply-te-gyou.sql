@@ -65,6 +65,19 @@ begin
   if v_n is distinct from 1 then
     return null;
   end if;
+  -- v5.2（12-13 本番前の 数え直し）：その 車の その 日に 手で 入れた 日（dk_manual_days）の 請求書の 額が 在れば 結ばない
+  --   集計（shukei 1876）は 手で 入れた 日の 額を 車の メーターに 足す＝結ぶと 同じ 額が 二重（本番 11-07 車1173 3500）。
+  --   条件は 集計と 同じ（0 と 空は 打っていない）。結ばない 手の行は 今まで 通り 日の 合計にだけ 入る。
+  if exists (
+    select 1
+      from daikome.dk_manual_days md
+     where md.company_id = v_co::uuid
+       and md.device_id = v_dev
+       and md.work_date = p_date
+       and coalesce(md.seikyu_yen, 0) <> 0
+  ) then
+    return null;
+  end if;
 
   select s.shift_id into v_sh
     from daikome.dk_shifts s

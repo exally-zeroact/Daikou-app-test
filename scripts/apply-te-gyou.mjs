@@ -58,6 +58,10 @@ export const KANSUU = [
       ['s.excluded is not true', '外した 回には 結ばない'],
       ['v_n is distinct from 1', '車が ちょうど 1台の 時だけ'],
       [
+        'coalesce(md.seikyu_yen, 0) <> 0',
+        '手で 入れた 日の 請求書の 額が 在る 車×日は 結ばない（二重を 防ぐ・v5.2）',
+      ],
+      [
         '(coalesce(s.trip_count, 0) > 0) desc, s.started_at',
         '乗車の 在る 最初の 回・無ければ 一番 早い 回',
       ],
