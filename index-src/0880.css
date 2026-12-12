@@ -11,9 +11,9 @@
         padding: 11px;
         margin: 8px 12px 0;
         background: #fff;
-        border: 2px solid #007aff;
+        border: 2px solid #0040dd;
         border-radius: 12px;
-        color: #007aff;
+        color: #0040dd;
         font-size: 15px; /* ★2026-07-18 司さん指示: 履歴の文字が細い→太字化+少し大きく */
         font-weight: 800;
         cursor: pointer;
@@ -33,9 +33,9 @@
         padding: 11px;
         margin: 6px 12px 0;
         background: #fff;
-        border: 2px solid #ff3b30;
+        border: 2px solid #d70015;
         border-radius: 12px;
-        color: #ff3b30;
+        color: #d70015;
         font-size: 15px; /* ★2026-07-18 司さん指示: 業務終了の文字が細い→太字化+少し大きく */
         font-weight: 800;
         cursor: pointer;

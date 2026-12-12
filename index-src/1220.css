@@ -1,8 +1,8 @@
       /* ★設計変更宣言 (2026-05-23・wp-sub 「タップ」 だけ赤強調・誘目強化):
-         配色 #e11d48 (= rose-600・hex 直値・CSS 変数禁止ルール準拠)。
+         配色 #be123c (= rose-700・白地の上で 4.5 以上 2026-12-13・hex 直値・CSS 変数禁止ルール準拠)。
          縦横UI: span inline 1 単語のみ・layout 影響なし。 */
       .waypoint-card .wp-sub-tap {
-        color: #e11d48;
+        color: #be123c;
         font-weight: 800;
       }
       /* wp-title 縦画面 wrap 保障 (= 末尾「→ 📡 ○○(現在地)」 追加で 1 行超過時の・自然 wrap) */

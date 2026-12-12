@@ -50,6 +50,36 @@ describe('★白い字の ボタンの 濃さ★', () => {
       expect(hiWhite(idBg(id))).toBeGreaterThanOrEqual(4.5);
     });
   }
+  // ★2026-12-13 コンサル 2回目★ 赤（キャンセル）・青（請求書・代行開始・業務開始）の ボタンも 同じ画面に 在った
+  for (const sel of ['.btn-cancel-trip', '.btn-invoice', '.btn-main', '.btn-main-idle-portrait']) {
+    it(`${sel} は 4.5:1 以上`, () => {
+      expect(hiWhite(cssBg(sel))).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+  // 白地に 色の 字の ボタン・字（枠の ボタン・窓の［キャンセル］・任意入力）
+  for (const sel of [
+    '.btn-history',
+    '.btn-business-end',
+    '.btn-history-landscape-idle',
+    '.btn-business-end-landscape-idle',
+    '.modal-cancel',
+    '.modal-custom span',
+  ]) {
+    it(`${sel} の 字は 白地で 4.5:1 以上`, () => {
+      // 同じ 名の 決まりは 何か所にも 在る（横画面・隠す 決まり）＝全部 見る
+      const re = new RegExp(sel.replace(/[.]/g, '\\.') + '\\s*\\{([^}]*)\\}', 'g');
+      const cols = [...HTML.matchAll(re)]
+        .map((m) => m[1].match(/(?:^|[^-])color:\s*(#[0-9a-f]{6})/i))
+        .filter(Boolean)
+        .map((m) => m[1]);
+      expect(cols.length, `★${sel} に 字の色が 無い★`).toBeGreaterThan(0);
+      for (const c of cols) expect(hiWhite(c), `${sel} ${c}`).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+  it('オレンジの 字（#ff9500）は 色の 見本の 一覧の 外に 残っていない', () => {
+    const left = HTML.split('\n').filter((s) => /#ff9500/i.test(s) && !/^\s*'#FF9500',$/.test(s));
+    expect(left).toEqual([]);
+  });
   it('較正中の 帯と 業務開始の OBD接続済 ボタンも 読める色', () => {
     expect(HTML).toContain("ban.style.background = '#c93400'");
     expect(HTML).toContain("bizObd.style.background = '#15803d'");

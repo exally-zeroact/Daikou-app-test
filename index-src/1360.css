@@ -73,7 +73,7 @@
       }
       .modal-cancel {
         font-size: 14px;
-        color: #007aff;
+        color: #0040dd;
         cursor: pointer;
       }
       .modal-items {
@@ -100,6 +100,6 @@
       }
       .modal-item-price {
         font-size: 14px;
-        color: #ff9500;
+        color: #c93400;
         font-weight: 900;
       }

@@ -1215,7 +1215,7 @@
       /* 直した代行の印（あとで見て分かるように） */
       #overlayHistory .ride-edited {
         font-size: 11px;
-        color: #ff9500;
+        color: #c93400;
         font-weight: 700;
       }
       /* 値引きは紫・追加料金はオレンジ（走行中の画面と同じ色使い） */
@@ -1345,7 +1345,7 @@
       .te-diff {
         font-size: 13px;
         font-weight: 700;
-        color: #ff9500;
+        color: #c93400;
         text-align: right;
         min-height: 18px;
       }
@@ -1431,7 +1431,7 @@
       }
       #overlayHistory .ride-extras {
         font-size: 11px;
-        color: #ff9500;
+        color: #c93400;
         margin-top: 2px;
       }
       /* ★設計変更宣言 (2026-05-16・履歴画面 経路表示):
@@ -2285,9 +2285,9 @@
         padding: 11px;
         margin: 8px 12px 0;
         background: #fff;
-        border: 2px solid #007aff;
+        border: 2px solid #0040dd;
         border-radius: 12px;
-        color: #007aff;
+        color: #0040dd;
         font-size: 15px; /* ★2026-07-18 司さん指示: 履歴の文字が細い→太字化+少し大きく */
         font-weight: 800;
         cursor: pointer;
@@ -2307,9 +2307,9 @@
         padding: 11px;
         margin: 6px 12px 0;
         background: #fff;
-        border: 2px solid #ff3b30;
+        border: 2px solid #d70015;
         border-radius: 12px;
-        color: #ff3b30;
+        color: #d70015;
         font-size: 15px; /* ★2026-07-18 司さん指示: 業務終了の文字が細い→太字化+少し大きく */
         font-weight: 800;
         cursor: pointer;
@@ -2652,7 +2652,7 @@
       }
       .extra-item span {
         font-size: 12px;
-        color: #ff9500;
+        color: #c93400;
         font-weight: 700;
       }
       .extra-del-btn {
@@ -2725,7 +2725,7 @@
         color: #ff3b30;
       }
       .breakdown-row .val.extra {
-        color: #ff9500;
+        color: #c93400;
       }
       .breakdown-row .val.discount {
         color: #5856d6; /* ★値引き(紫・-¥表示) */
@@ -2805,10 +2805,10 @@
         opacity: 0.85;
       }
       /* ★設計変更宣言 (2026-05-23・wp-sub 「タップ」 だけ赤強調・誘目強化):
-         配色 #e11d48 (= rose-600・hex 直値・CSS 変数禁止ルール準拠)。
+         配色 #be123c (= rose-700・白地の上で 4.5 以上 2026-12-13・hex 直値・CSS 変数禁止ルール準拠)。
          縦横UI: span inline 1 単語のみ・layout 影響なし。 */
       .waypoint-card .wp-sub-tap {
-        color: #e11d48;
+        color: #be123c;
         font-weight: 800;
       }
       /* wp-title 縦画面 wrap 保障 (= 末尾「→ 📡 ○○(現在地)」 追加で 1 行超過時の・自然 wrap) */
@@ -2869,7 +2869,7 @@
         display: none;
         width: 100%;
         padding: 18px;
-        background: #007aff;
+        background: #0040dd;
         border: none;
         border-radius: 12px;
         color: #fff;
@@ -2937,11 +2937,11 @@
       }
       /* ★請求書・2026-07-31: ダイコメ青。追加料金オレンジ/値引き紫と区別 */
       .btn-invoice {
-        background: #007aff;
+        background: #0040dd;
       }
       /* 会社が選ばれている間は色を変える(選び間違いにその場で気づける) */
       .btn-invoice.is-selected {
-        background: #0051a8;
+        background: #002a99;
         box-shadow: inset 0 0 0 2px #ffffff;
       }
       .btn-confirm {
@@ -2964,7 +2964,7 @@
         width: 100%;
         margin: 0;
         padding: 13px 0;
-        background: #ff3b30;
+        background: #d70015;
         color: #fff;
         border: none;
         border-radius: 12px;
@@ -3029,7 +3029,7 @@
         width: calc(100% - 24px);
         margin: 40px 12px 4px; /* 上 40px 余白 (= 業務終了との間) */
         padding: 14px;
-        background: #007aff;
+        background: #0040dd;
         border: none;
         border-radius: 12px;
         color: #fff;
@@ -3144,7 +3144,7 @@
       }
       .modal-cancel {
         font-size: 14px;
-        color: #007aff;
+        color: #0040dd;
         cursor: pointer;
       }
       .modal-items {
@@ -3171,7 +3171,7 @@
       }
       .modal-item-price {
         font-size: 14px;
-        color: #ff9500;
+        color: #c93400;
         font-weight: 900;
       }
       /* ★設計変更宣言 (2026-05-19 再・modal-custom input はみ出し対策):
@@ -3193,7 +3193,7 @@
       }
       .modal-custom span {
         font-size: 14px;
-        color: #ff9500;
+        color: #c93400;
         font-weight: 700;
         white-space: nowrap;
         flex-shrink: 0;
@@ -3393,8 +3393,8 @@
         }
         /* 履歴: 青枠 (= 縦画面 .btn-history と同色) */
         .btn-history-landscape-idle {
-          border: 2px solid #007aff !important;
-          color: #007aff !important;
+          border: 2px solid #0040dd !important;
+          color: #0040dd !important;
         }
         .btn-history-landscape-idle:active {
           background: #f0f7ff !important;
@@ -3402,8 +3402,8 @@
         }
         /* 業務終了: 赤枠 (= 縦画面 .btn-business-end と同色・司さん指示 2026-05-20) */
         .btn-business-end-landscape-idle {
-          border: 2px solid #ff3b30 !important;
-          color: #ff3b30 !important;
+          border: 2px solid #d70015 !important;
+          color: #d70015 !important;
         }
         .btn-business-end-landscape-idle:active {
           background: #fff0f0 !important;
@@ -3526,9 +3526,9 @@
           width: 100%;
           padding: 14px 8px;
           background: #fff;
-          border: 1.5px solid #ff3b30;
+          border: 1.5px solid #d70015;
           border-radius: 12px;
-          color: #ff3b30;
+          color: #d70015;
           font-size: 15px;
           font-weight: 700;
           letter-spacing: 2px;
@@ -5212,7 +5212,7 @@
             font-size: 13px;
           "
         >
-          <div style="font-weight: 700; margin-bottom: 8px; color: #ad6800">
+          <div style="font-weight: 700; margin-bottom: 8px; color: #8a5300">
             🚗 はじめの設定（この車を使えるように）
           </div>
           <div id="setupSteps"></div>
@@ -5228,7 +5228,7 @@
               margin-top: 8px;
               width: 100%;
               padding: 10px;
-              background: #007aff;
+              background: #0040dd;
               color: #fff;
               border: none;
               border-radius: 9px;
@@ -5267,12 +5267,12 @@
             <div style="font-size: 11px; color: #8e8e93">今日の車</div>
             <div style="font-weight: 700; font-size: 15px; color: #1c1c1e">
               🚗 <span id="bizCarName">未登録</span>
-              <span id="bizCarCalib" style="font-size: 11px; font-weight: 600; color: #ff9500"
+              <span id="bizCarCalib" style="font-size: 11px; font-weight: 600; color: #c93400"
                 >⚠未較正</span
               >
             </div>
           </div>
-          <div style="color: #007aff; font-weight: 700; font-size: 13px">変更 ▼</div>
+          <div style="color: #0040dd; font-weight: 700; font-size: 13px">変更 ▼</div>
         </div>
         <!-- ★今日の車 モーダル(中央カードで選択/追加・司さん要望2026-06-27・旧ドロップダウンがハリボテで作り直し)★ -->
         <div
@@ -5360,9 +5360,9 @@
             box-sizing: border-box;
             padding: 13px 14px;
             background: #fff;
-            border: 2px solid #007aff;
+            border: 2px solid #0040dd;
             border-radius: 12px;
-            color: #007aff;
+            color: #0040dd;
             font-size: 15px;
             font-weight: 700;
             cursor: pointer;
@@ -9527,7 +9527,7 @@
         // wp-sub / .recorded / badge
         // ★設計変更宣言 (2026-05-23・「タップ」 だけ赤文字・誘目強化):
         //   wp-sub 内の・先頭 カタカナ 「タップ」 を <span class="wp-sub-tap">…</span> で・赤強調。
-        //   配色: #e11d48 (= rose-600・hex 直値・CSS 変数禁止ルール準拠)。
+        //   配色: #be123c (= rose-700・hex 直値・CSS 変数禁止ルール準拠)。
         if (count > 0) {
           card.classList.add('recorded');
           if (sub) {
@@ -16054,7 +16054,7 @@
             </div>
             <div class="row" style="justify-content: space-between; padding: 3px 0">
               <span style="color: #8e8e93">較正状態</span>
-              <span id="vehCalibStatus" style="font-weight: 700; color: #ff9500">⚠ 未較正</span>
+              <span id="vehCalibStatus" style="font-weight: 700; color: #c93400">⚠ 未較正</span>
             </div>
             <div class="row" style="justify-content: space-between; padding: 3px 0">
               <span style="color: #8e8e93">VIN(自動)</span>
@@ -16150,7 +16150,7 @@
               <span style="color: #8e8e93">タイヤ距離補正</span>
               <span id="vehTireRatioDisp" style="font-weight: 700; color: #34c759">×1.000</span>
             </div>
-            <div style="font-size: 11px; color: #ff9500; margin: 4px 0 8px">
+            <div style="font-size: 11px; color: #c93400; margin: 4px 0 8px">
               ※工場タイヤ＝ドア内側のステッカー(いつでも変更可)。タイヤを替えたら「今のタイヤ」に実サイズを入れて保存。円周比で距離を自動補正(過大ゼロ維持)。
             </div>
             <div class="row" style="justify-content: space-between; padding: 3px 0">
@@ -17405,7 +17405,7 @@
                     vehCalibStatusEl.style.color = '#34c759';
                   } else {
                     vehCalibStatusEl.textContent = '⚠ 未較正';
-                    vehCalibStatusEl.style.color = '#ff9500';
+                    vehCalibStatusEl.style.color = '#c93400';
                   }
                 }
                 if (vehKatashikiEl && !vehKatashikiEl.value)
@@ -17444,7 +17444,7 @@
                 calibEl.style.color = '#34c759';
               } else {
                 calibEl.textContent = '⚠未較正';
-                calibEl.style.color = '#ff9500';
+                calibEl.style.color = '#c93400';
               }
             } catch (_) {
               /* 表示更新失敗は無害(距離/課金に無関係) */
@@ -17461,7 +17461,7 @@
             var ks = car && Array.isArray(car.calibKs) ? car.calibKs : [];
             if (ks.length >= 3 && window.KCalib && window.KCalib.median)
               return { t: '✓ 較正済 K=' + window.KCalib.median(ks).toFixed(3), c: '#34c759' };
-            return { t: '⚠ 未較正', c: '#ff9500' };
+            return { t: '⚠ 未較正', c: '#c93400' };
           }
           // ★監査P1是正: 車を切り替えた瞬間に worker._vehicleId を同期(K混入防止)★。
           //   autoCalibK ON時のみ configVehicle 送信=OFFは何もしない=byte完全不変。
@@ -17864,7 +17864,7 @@
             );
             if (vehCalibStatusEl) {
               vehCalibStatusEl.textContent = '⚠ 未較正';
-              vehCalibStatusEl.style.color = '#ff9500';
+              vehCalibStatusEl.style.color = '#c93400';
             }
             if (vehNameEl) vehNameEl.focus();
           }
@@ -18513,8 +18513,8 @@
                     ? '⏳ OBD 待ち'
                     : '🔌 OBDを接続';
                 bizObd.style.background = '#fff';
-                bizObd.style.borderColor = '#007aff';
-                bizObd.style.color = '#007aff';
+                bizObd.style.borderColor = '#0040dd';
+                bizObd.style.color = '#0040dd';
               }
             }
 

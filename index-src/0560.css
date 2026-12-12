@@ -31,7 +31,7 @@
       /* 直した代行の印（あとで見て分かるように） */
       #overlayHistory .ride-edited {
         font-size: 11px;
-        color: #ff9500;
+        color: #c93400;
         font-weight: 700;
       }
       /* 値引きは紫・追加料金はオレンジ（走行中の画面と同じ色使い） */
@@ -161,7 +161,7 @@
       .te-diff {
         font-size: 13px;
         font-weight: 700;
-        color: #ff9500;
+        color: #c93400;
         text-align: right;
         min-height: 18px;
       }

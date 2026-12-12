@@ -139,7 +139,7 @@
         // wp-sub / .recorded / badge
         // ★設計変更宣言 (2026-05-23・「タップ」 だけ赤文字・誘目強化):
         //   wp-sub 内の・先頭 カタカナ 「タップ」 を <span class="wp-sub-tap">…</span> で・赤強調。
-        //   配色: #e11d48 (= rose-600・hex 直値・CSS 変数禁止ルール準拠)。
+        //   配色: #be123c (= rose-700・hex 直値・CSS 変数禁止ルール準拠)。
         if (count > 0) {
           card.classList.add('recorded');
           if (sub) {

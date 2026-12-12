@@ -243,7 +243,7 @@
                     vehCalibStatusEl.style.color = '#34c759';
                   } else {
                     vehCalibStatusEl.textContent = '⚠ 未較正';
-                    vehCalibStatusEl.style.color = '#ff9500';
+                    vehCalibStatusEl.style.color = '#c93400';
                   }
                 }
                 if (vehKatashikiEl && !vehKatashikiEl.value)
@@ -282,7 +282,7 @@
                 calibEl.style.color = '#34c759';
               } else {
                 calibEl.textContent = '⚠未較正';
-                calibEl.style.color = '#ff9500';
+                calibEl.style.color = '#c93400';
               }
             } catch (_) {
               /* 表示更新失敗は無害(距離/課金に無関係) */
@@ -299,7 +299,7 @@
             var ks = car && Array.isArray(car.calibKs) ? car.calibKs : [];
             if (ks.length >= 3 && window.KCalib && window.KCalib.median)
               return { t: '✓ 較正済 K=' + window.KCalib.median(ks).toFixed(3), c: '#34c759' };
-            return { t: '⚠ 未較正', c: '#ff9500' };
+            return { t: '⚠ 未較正', c: '#c93400' };
           }
           // ★監査P1是正: 車を切り替えた瞬間に worker._vehicleId を同期(K混入防止)★。
           //   autoCalibK ON時のみ configVehicle 送信=OFFは何もしない=byte完全不変。
@@ -702,7 +702,7 @@
             );
             if (vehCalibStatusEl) {
               vehCalibStatusEl.textContent = '⚠ 未較正';
-              vehCalibStatusEl.style.color = '#ff9500';
+              vehCalibStatusEl.style.color = '#c93400';
             }
             if (vehNameEl) vehNameEl.focus();
           }

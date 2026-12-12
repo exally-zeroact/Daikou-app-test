@@ -222,8 +222,8 @@ describe('wp-sub: 「タップ」 だけ赤強調 (= 誘目強化)', () => {
 
   it('wp-sub-tap CSS class が・定義されている (= 赤・bold)', () => {
     expect(html).toMatch(/\.wp-sub-tap\s*\{/);
-    // hex 直値 #e11d48 (= rose-600) 含む (= CSS 変数禁止ルール準拠)
-    expect(html).toMatch(/#e11d48/i);
+    // hex 直値 #be123c (= rose-700・4.5 以上・2026-12-13 濃さ直し) を 札の 決まりの 中に 持つ
+    expect(html.match(/\.waypoint-card \.wp-sub-tap\s*\{[^}]*\}/)[0]).toMatch(/#be123c/i);
   });
 
   it('CSS 変数 var(--…) を・wp-sub-tap で・使っていない (= hex 直値ルール)', () => {
