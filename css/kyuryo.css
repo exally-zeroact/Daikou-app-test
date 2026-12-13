@@ -1615,3 +1615,50 @@ td.taishoku-ran {
   font-size: 13px;
   margin-top: 6px;
 }
+
+/* ★車の 並びの つまみ★ 2026-12-13 N5：長押しで 行を つかんで 上下へ
+   押す所 44px（16px の 字＝44・全アプリの ボタンの 高さの 決まり）・つかんだ 行は 浮かせる */
+.car-tsumami {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 6px 0 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  vertical-align: middle;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.car-body tr.car-tsukami {
+  background: #e8f1ff;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 18%);
+}
+
+.car-body tr.car-tsukami .car-tsumami {
+  cursor: grabbing;
+}
+
+.car-body tr.car-ugoita {
+  animation: car-ugoita 1.2s ease-out;
+}
+
+@keyframes car-ugoita {
+  from {
+    background: #fff3c4;
+  }
+
+  to {
+    background: transparent;
+  }
+}

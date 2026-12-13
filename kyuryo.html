@@ -9,7 +9,7 @@
       rel="icon"
       href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💴</text></svg>"
     />
-    <link rel="stylesheet" href="css/kyuryo.css?v=40262d341b" />
+    <link rel="stylesheet" href="css/kyuryo.css?v=93294f064a" />
   </head>
   <body>
     <div class="wrap">
@@ -181,7 +181,8 @@
           <div class="note" style="margin: 0 0 10px">
             ここで付けた名前が<b>給料明細の「売上1・売上2」</b>や売上表に出ます。<br />
             <b>並び</b>の数字が小さい車から順に「売上1・売上2…」になります。
-            <b>空欄なら今までどおり</b>です。<br />
+            <b>空欄なら今までどおり</b
+            >です。番号を打つか、左の<b>≡を長押し</b>して引っ張ると、全部の車を1・2・3…に振り直します。<br />
             <!-- ★1台ずつ 出す/出さない (2026-08-25・司さん「個別で見せる見せないも選べたら最高」)★ -->
             <b>明細に出す</b>のチェックを外した車は、給料明細に<b>その車の売上を出しません</b>。
             （売上表・月次集計は今までどおりです）
@@ -203,6 +204,9 @@
               </thead>
               <tbody id="carBody" class="car-body"></tbody>
             </table>
+          </div>
+          <div class="note" style="margin: 6px 0 0">
+            並びを変えると、この後に送られる記録から請求書の車の順が変わります。
           </div>
           <span class="saved" id="carSaved"></span>
         </div>
@@ -404,7 +408,7 @@
          ★repo に 元から 在る 物★（dashboard.html が 会社URLの QR で 使っている 物と 同じ）
          ＝新しく 借りて きていません。 -->
     <script src="js/qrcode.min.js"></script>
-    <script src="js/kyuryo.js?v=81d64c68c8"></script>
+    <script src="js/kyuryo.js?v=b5d87340ed"></script>
     <!-- ★★事務所の 下の 帯（各ページへ 飛ぶ）★★ 2026-09-04（司さん）
          「この事務所だけ 他の アプリと 違う 型式なんを 同じに しろや」
          「フッター 作って 各ページに 飛ぶようにしろ」

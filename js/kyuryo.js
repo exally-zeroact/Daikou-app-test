@@ -7331,7 +7331,15 @@
       .map(function (d) {
         var cur = byId[d] || {};
         return (
-          '<tr><td data-l="今の呼び方">' +
+          '<tr data-car-row="' +
+          esc(d) +
+          '"' +
+          (d === NARABI_UGOITA ? ' class="car-ugoita"' : '') +
+          '><td data-l="今の呼び方">' +
+          // ★つまみ★ 2026-12-13 N5：長押しで 行を つかんで 上下へ（押す所 44px）
+          '<button class="car-tsumami" type="button" aria-label="長押しで並べ替え" data-tsumami="' +
+          esc(d) +
+          '">≡</button>' +
           esc(names[d] || '車') +
           // ★持ち主の 車の 印★ 12-06 K4 残り：この 行の 印だけ 既定が 外れ（owner_in_slip）＝見分けが 付くように
           (d === ownerDev() ? '<div class="th-sub">持ち主の車</div>' : '') +
@@ -7380,11 +7388,202 @@
           // ★チェックは value ではなく checked★（value を読むと いつも "on" になる）
           v = i.checked;
         } else if (f === 'sort_order') {
-          v = String(i.value).trim() === '' ? null : num(i.value); // ★空欄なら今までどおり★
+          if (String(i.value).trim() === '') {
+            saveCar(i.getAttribute('data-car'), f, null); // ★空欄なら今までどおり（その1台だけ）★
+            return;
+          }
+          // ★n 番目へ 移して 見えている 車を 1..N に 振り直す★ 2026-12-13 N5（定め 1）
+          narabiKaeru(sorted, kesita, sorted.indexOf(i.getAttribute('data-car')), num(i.value) - 1);
+          return;
         } else {
           v = String(i.value).trim();
         }
         saveCar(i.getAttribute('data-car'), f, v);
+      };
+    });
+    tsumamiMusubu(sorted, kesita);
+    NARABI_UGOITA = null; // 色付けは 振り直した 直後の 1回だけ
+  }
+
+  // ── 並びの 振り直し 2026-12-13 N5（司さん 12-06「2 を 3 に変えると 3 が2つ」→ 振り直し＋長押しで並べ替え）
+  //   定め＝C:/Users/zeroa/dk-n5-narabi-sadame_2026-12-13.md v2
+  //   ・見えている 車を 1..N、消した 車を N+1..（今の 順のまま）＝全部の 車で 番号が 重ならない（S2）
+  //   ・★全部を 1回の upsert★（配列・列は company_id,device_id,sort_order,updated_at だけ）＝
+  //     返事だけ 届かなかった 時に 控えと 倉庫が ずれて 重なりが 黙って 戻らない（S1）
+  var NARABI_MACHI = false; // 2度押し・保存中の 描き直しでも 止まる（定め 7）
+  var NARABI_UGOITA = null; // 動かした 車（描き直しで 一瞬 色付け・定め 8）
+  function narabiKaeru(sorted, kesita, from, to) {
+    if (!COMPANY || NARABI_MACHI || !window.CarName || typeof window.CarName.moveTo !== 'function')
+      return Promise.resolve(false);
+    if (from < 0) return Promise.resolve(false);
+    var r = window.CarName.moveTo(sorted, from, to);
+    var zenbu = r.order.concat(
+      (kesita || []).filter(function (d) {
+        return r.order.indexOf(d) < 0;
+      })
+    );
+    var ima = {};
+    (RAW.labels || []).forEach(function (l) {
+      if (l && l.device_id) ima[l.device_id] = l.sort_order;
+    });
+    var kawaru = zenbu.some(function (d, k) {
+      return ima[d] !== k + 1;
+    });
+    if (!kawaru) {
+      renderCars(); // 打った 字を 今の 番号へ 戻す
+      return Promise.resolve(true);
+    }
+    var now = new Date().toISOString();
+    var body = zenbu.map(function (d, k) {
+      return {
+        company_id: COMPANY.company_id,
+        device_id: d,
+        sort_order: k + 1,
+        updated_at: now,
+      };
+    });
+    NARABI_MACHI = true;
+    return DKSession.rest(SESS, 'dk_device_labels?on_conflict=company_id,device_id', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify(body),
+    })
+      .then(
+        function (res) {
+          return !!(res && res.ok);
+        },
+        function () {
+          return false;
+        }
+      )
+      .then(function (ok) {
+        if (!ok) return narabiYomiNaoshi();
+        showErr('');
+        body.forEach(function (b) {
+          var hit = null;
+          RAW.labels.forEach(function (l) {
+            if (l && l.device_id === b.device_id) hit = l;
+          });
+          if (!hit) {
+            hit = { company_id: b.company_id, device_id: b.device_id };
+            RAW.labels.push(hit);
+          }
+          hit.sort_order = b.sort_order;
+        });
+        NARABI_MACHI = false;
+        NARABI_UGOITA = r.order[Math.max(0, Math.min(r.order.length - 1, to))] || null;
+        try {
+          recalc();
+          renderCars();
+          flash('carSaved', '保存しました');
+        } catch (e) {
+          // eslint-disable-next-line no-console -- saveCar と 同じ 形
+          if (window.console) console.warn('[narabiKaeru] 描き直し', e);
+          showErr(
+            '並びは保存しましたが、画面の計算で問題が出ました。画面を読み込み直してください。'
+          );
+        }
+        return true;
+      });
+  }
+  // 失敗（書けていた 時も 在る）＝倉庫を 読み直して 控えを 合わせてから 描き直す（定め 4・6）
+  function narabiYomiNaoshi() {
+    var st = DKSession.newLoadState();
+    return DKSession.softList(SESS, kaishaDake('dk_device_labels?select=*&limit=500'), st).then(
+      function (rows) {
+        NARABI_MACHI = false;
+        var yometa = !DKSession.loadFailed(st);
+        if (yometa) RAW.labels = rows || [];
+        try {
+          recalc();
+          renderCars();
+        } catch (e) {
+          // eslint-disable-next-line no-console -- saveCar と 同じ 形
+          if (window.console) console.warn('[narabiYomiNaoshi] 描き直し', e);
+        }
+        showErr(
+          yometa
+            ? '並びの保存を確かめられませんでした。今の並びを読み直しました。'
+            : '並びの保存を確かめられませんでした。画面を読み込み直してください。'
+        );
+        return false;
+      }
+    );
+  }
+
+  // ★長押しで つかんで 引っ張る★（定め 2）：つまみを 約0.4秒 押すと つかむ・マウスも 同じ
+  function tsumamiMusubu(sorted, kesita) {
+    var body = $('carBody');
+    if (!body) return;
+    Array.prototype.forEach.call(body.querySelectorAll('[data-tsumami]'), function (b) {
+      b.onpointerdown = function (ev) {
+        if (NARABI_MACHI || (ev.button !== undefined && ev.button > 0)) return;
+        var d = b.getAttribute('data-tsumami');
+        var tr = b.closest('tr');
+        var from = sorted.indexOf(d);
+        if (!tr || from < 0) return;
+        ev.preventDefault();
+        var x0 = ev.clientX;
+        var y0 = ev.clientY;
+        var tsukanda = false;
+        var pid = ev.pointerId;
+        var tm = setTimeout(function () {
+          tsukanda = true;
+          tr.classList.add('car-tsukami');
+        }, 400);
+        try {
+          b.setPointerCapture(pid);
+        } catch (_) {
+          /* 取れない 端末は 外の 動きを 拾わない だけ */
+        }
+        var owari = function () {
+          clearTimeout(tm);
+          b.onpointermove = null;
+          b.onpointerup = null;
+          b.onpointercancel = null;
+          tr.classList.remove('car-tsukami');
+        };
+        b.onpointermove = function (e) {
+          if (!tsukanda) {
+            // つかむ 前に 大きく 動いた＝並べ替えでは ない
+            if (Math.abs(e.clientX - x0) > 10 || Math.abs(e.clientY - y0) > 10) owari();
+            return;
+          }
+          e.preventDefault();
+          var rows = Array.prototype.slice.call(body.querySelectorAll('tr[data-car-row]'));
+          var hoka = rows.filter(function (x) {
+            return x !== tr;
+          });
+          var mae = null;
+          for (var k = 0; k < hoka.length; k++) {
+            var rc = hoka[k].getBoundingClientRect();
+            if (e.clientY < rc.top + rc.height / 2) {
+              mae = hoka[k];
+              break;
+            }
+          }
+          if (mae) {
+            if (tr.nextSibling !== mae) body.insertBefore(tr, mae);
+          } else if (body.lastChild !== tr) {
+            body.appendChild(tr);
+          }
+        };
+        b.onpointerup = function () {
+          var ita = tsukanda;
+          owari();
+          if (!ita) return;
+          var to = Array.prototype.indexOf.call(body.querySelectorAll('tr[data-car-row]'), tr);
+          if (to === from) {
+            renderCars();
+            return;
+          }
+          narabiKaeru(sorted, kesita, from, to);
+        };
+        b.onpointercancel = function () {
+          var ita = tsukanda;
+          owari();
+          if (ita) renderCars(); // 元の 並びへ
+        };
       };
     });
   }

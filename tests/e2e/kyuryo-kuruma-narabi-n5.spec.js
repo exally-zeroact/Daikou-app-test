@@ -1,0 +1,198 @@
+// ============================================================
+// ★車の 並びを 振り直す（欄に 打つ・長押しで 引っ張る）★ 2026-12-13 N5
+//   司さん 12-06「車タブの並びで 2 を 3 に変えると 3 が2つになる → 自動で番号を振り直す＋長押しで並べ替え」
+//   定め＝C:/Users/zeroa/dk-n5-narabi-sadame_2026-12-13.md v2
+//   ・倉庫への 要求は 1回で 全部の 車（消した 車は 後ろ）＝S1・S2
+//   ・返事を 捨てた（abort）後に もう1回 並べ替えても 倉庫の 番号が 重ならない（S1）
+//   ・保存 失敗（500）＝赤字と 元の 並び
+//   ・280〜440 幅と 横向きで つまみと 欄が 見切れない
+//   わざと壊す：5300.js の 並びの 欄を 振り直し（narabiKaeru）でなく 1台だけ 保存に 戻す ⇒ 赤
+// ============================================================
+const { test, expect } = require('@playwright/test');
+const fs = require('fs');
+const path = require('path');
+const FIX = JSON.parse(
+  fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'kyuryo-real.json'), 'utf8')
+);
+const CO = FIX.settings[0].company_id;
+const A = 'dev-n5-aaaa';
+const B = 'dev-n5-bbbb';
+const C = 'dev-n5-cccc';
+const D = 'dev-n5-kesita'; // 今月 消した 車
+const LABELS = [
+  { company_id: CO, device_id: A, label: '1001', sort_order: 1 },
+  { company_id: CO, device_id: B, label: '2002', sort_order: 2 },
+  { company_id: CO, device_id: C, label: '3003', sort_order: 3 },
+  { company_id: CO, device_id: D, label: '4004', sort_order: 4 },
+];
+const KESU = [{ device_id: D, deleted_on: '2026-12-01' }];
+
+// mode: 'ok' | 'abort'（倉庫には 書けたが 返事が 届かない）| 'fail'（500・書けない）
+async function hiraku(page, mode, size) {
+  const moto = fs.readFileSync(path.join(__dirname, '..', '..', 'js', 'dk-session.js'), 'utf8');
+  const co = { company_id: CO, name: '見張り用' };
+  const shifts = (FIX.shifts || []).map((s, i) =>
+    Object.assign({}, s, { device_id: [A, B, C][i % 3] })
+  );
+  const workHours = (FIX.workHours || []).map((w, i) =>
+    Object.assign({}, w, { device_id: [A, B, C][i % 3] })
+  );
+  const t =
+    moto +
+    ';(function(){var F=' +
+    JSON.stringify(Object.assign({}, FIX, { labels: LABELS, shifts, workHours, kesu: KESU })) +
+    ';var co=' +
+    JSON.stringify(co) +
+    ';window.__MODE=' +
+    JSON.stringify(mode) +
+    ';window.__POSTS=[];window.__KURA=JSON.parse(JSON.stringify(F.labels));' +
+    'function rows(p){ if(p.indexOf("dk_employees")===0)return F.emps||[]; if(p.indexOf("dk_device_labels")===0)return JSON.parse(JSON.stringify(window.__KURA));' +
+    ' if(p.indexOf("dk_payroll_settings")===0)return F.settings||[]; if(p.indexOf("dk_shifts")===0)return F.shifts||[];' +
+    ' if(p.indexOf("dk_shift_edits")===0)return F.edits||[]; if(p.indexOf("dk_work_hours")===0)return F.workHours||[];' +
+    ' if(p.indexOf("dk_kuruma_kesu_mado")===0)return F.kesu||[];' +
+    ' if(p.indexOf("dk_manual_days")===0)return F.manualDays||[]; return [];}' +
+    'function kaku(b){(Array.isArray(b)?b:[b]).forEach(function(x){var h=null;window.__KURA.forEach(function(l){if(l.device_id===x.device_id)h=l;});if(!h){h={company_id:x.company_id,device_id:x.device_id};window.__KURA.push(h);}Object.keys(x).forEach(function(k){h[k]=x[k];});});}' +
+    'var S=window.DKSession;S.ensure=function(){return Promise.resolve({token:"d"});};S.goLogin=function(){};S.logout=function(){};' +
+    'S.rememberedCompanyId=function(){return co.company_id;};S.pickCompany=function(){return {mode:"one",company:co};};' +
+    'S.myCompanies=function(){return Promise.resolve({ok:true,json:function(){return Promise.resolve([co]);}});};' +
+    'S.rest=function(s,p,o){if(o&&o.method==="POST"&&p.indexOf("dk_device_labels")===0){var b=JSON.parse(o.body);window.__POSTS.push(b);' +
+    ' if(window.__MODE==="fail")return Promise.resolve({ok:false,status:500,text:function(){return Promise.resolve("x");},json:function(){return Promise.resolve({});}});' +
+    ' kaku(b); if(window.__MODE==="abort"){window.__MODE="ok";return Promise.reject(new Error("abort"));}' +
+    ' return Promise.resolve({ok:true,status:201,json:function(){return Promise.resolve([]);}});}' +
+    ' return Promise.resolve({ok:true,status:200,json:function(){return Promise.resolve(rows(p));}});};' +
+    'S.softList=function(s,p,st){if(st)st.tried++;return Promise.resolve(rows(p));};})();';
+  await page.route('**/js/dk-session.js*', (r) =>
+    r.fulfill({ status: 200, contentType: 'application/javascript; charset=utf-8', body: t })
+  );
+  await page.setViewportSize(size || { width: 390, height: 844 });
+  await page.goto('/kyuryo.html?henshu=1#kuruma');
+  await page.waitForTimeout(1800);
+}
+
+const narabi = (page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('#carBody tr[data-car-row]')].map((tr) => ({
+      id: tr.getAttribute('data-car-row'),
+      n: tr.querySelector('[data-f="sort_order"]').value,
+    }))
+  );
+const posts = (page) => page.evaluate(() => window.__POSTS);
+const kura = (page) =>
+  page.evaluate(() =>
+    window.__KURA.map((l) => l.sort_order).filter((v) => v !== null && v !== undefined)
+  );
+
+async function utsu(page, id, n) {
+  const i = page.locator(`#carBody [data-car="${id}"][data-f="sort_order"]`);
+  await i.fill(String(n));
+  await i.dispatchEvent('change');
+  await page.waitForTimeout(500);
+}
+
+test('2 番目に 3 を 打つ＝1,2,3 で 重なり0・要求は 1回で 全部の 車（消した 車は 後ろ）', async ({
+  page,
+}) => {
+  const err = [];
+  page.on('pageerror', (e) => err.push(e.message));
+  await hiraku(page, 'ok');
+  expect((await narabi(page)).map((x) => x.id)).toEqual([A, B, C]);
+  await utsu(page, B, 3);
+  const r = await narabi(page);
+  expect(r.map((x) => x.id)).toEqual([A, C, B]);
+  expect(r.map((x) => x.n)).toEqual(['1', '2', '3']);
+  const p = await posts(page);
+  expect(p.length, '倉庫への 要求は 1回').toBe(1);
+  expect(p[0]).toHaveLength(4);
+  expect(p[0].map((x) => [x.device_id, x.sort_order])).toEqual([
+    [A, 1],
+    [C, 2],
+    [B, 3],
+    [D, 4],
+  ]);
+  // 列は company_id,device_id,sort_order,updated_at だけ（label を 送らない）
+  p[0].forEach((x) =>
+    expect(Object.keys(x).sort()).toEqual(['company_id', 'device_id', 'sort_order', 'updated_at'])
+  );
+  const k = await kura(page);
+  expect(new Set(k).size, '倉庫の 番号が 重ならない').toBe(k.length);
+  expect(err).toEqual([]);
+});
+
+test('返事を 捨てた 後に もう1回＝倉庫の 番号が 重ならない（S1）', async ({ page }) => {
+  await hiraku(page, 'abort');
+  await utsu(page, B, 3); // 倉庫には 書けた が 返事が 来ない
+  await expect(page.locator('#err')).toContainText('並びの保存を確かめられませんでした');
+  // 読み直して 倉庫に 合わせた 並び
+  expect((await narabi(page)).map((x) => x.id)).toEqual([A, C, B]);
+  await utsu(page, A, 3);
+  const k = await kura(page);
+  expect(new Set(k).size).toBe(k.length);
+  expect((await narabi(page)).map((x) => x.n)).toEqual(['1', '2', '3']);
+});
+
+test('保存 失敗（500）＝赤字と 元の 並び', async ({ page }) => {
+  await hiraku(page, 'fail');
+  await utsu(page, B, 3);
+  await expect(page.locator('#err')).toContainText('並びの保存を確かめられませんでした');
+  const r = await narabi(page);
+  expect(r.map((x) => x.id)).toEqual([A, B, C]);
+  expect(r.map((x) => x.n)).toEqual(['1', '2', '3']);
+});
+
+test('長押しで 3 番目を 1 番目へ＝1,2,3', async ({ page }) => {
+  await hiraku(page, 'ok');
+  const h = page.locator(`#carBody [data-tsumami="${C}"]`);
+  const top = await page.locator(`#carBody tr[data-car-row="${A}"]`).boundingBox();
+  const hb = await h.boundingBox();
+  await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(550);
+  await page.mouse.move(hb.x + hb.width / 2, top.y + 4, { steps: 12 });
+  await page.mouse.up();
+  await page.waitForTimeout(500);
+  const r = await narabi(page);
+  expect(r.map((x) => x.id)).toEqual([C, A, B]);
+  expect(r.map((x) => x.n)).toEqual(['1', '2', '3']);
+  expect((await posts(page)).length).toBe(1);
+});
+
+test('長押し せずに 動かした＝並べ替えない（倉庫へ 送らない）', async ({ page }) => {
+  await hiraku(page, 'ok');
+  const hb = await page.locator(`#carBody [data-tsumami="${C}"]`).boundingBox();
+  await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(hb.x + hb.width / 2, hb.y - 200, { steps: 5 });
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+  expect((await narabi(page)).map((x) => x.id)).toEqual([A, B, C]);
+  expect((await posts(page)).length).toBe(0);
+});
+
+for (const size of [
+  { width: 280, height: 640 },
+  { width: 320, height: 640 },
+  { width: 360, height: 740 },
+  { width: 390, height: 844 },
+  { width: 414, height: 896 },
+  { width: 440, height: 956 },
+  { width: 844, height: 390 },
+]) {
+  test(`つまみと 欄が 見切れない ${size.width}x${size.height}`, async ({ page }) => {
+    await hiraku(page, 'ok', size);
+    const m = await page.evaluate(() => {
+      const vw = document.documentElement.clientWidth;
+      const bad = [];
+      document
+        .querySelectorAll('#carBody .car-tsumami, #carBody [data-f="sort_order"]')
+        .forEach((e) => {
+          const r = e.getBoundingClientRect();
+          if (!r.width || r.left < -0.5 || r.right > vw + 0.5) bad.push(e.outerHTML.slice(0, 60));
+        });
+      const t = document.querySelector('#carBody .car-tsumami').getBoundingClientRect();
+      return { bad, h: t.height, w: t.width };
+    });
+    expect(m.bad).toEqual([]);
+    expect(m.h).toBeGreaterThanOrEqual(44);
+    expect(m.w).toBeGreaterThanOrEqual(44);
+  });
+}

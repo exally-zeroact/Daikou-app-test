@@ -82,6 +82,33 @@
       changed: true,
     };
   }
+  // ★n 番目へ 移して 全部を 1..N に 振り直す★ 2026-12-13 N5（司さん 12-06「2 を 3 に すると 3 が 2つ」）
+  //   並びの 欄に 打った 時も、長押しで 引っ張った 時も ここ 1か所（定め 3）
+  //   ・to が 端より 外なら 端へ（n<1 は 1・n>台数 は 最後）
+  //   ・同じ 端末IDが 2回 来たら 1回目だけ（番号が 重ならない）
+  //   ・changed＝並ぶ 順が 変わったか（番号の 重なりを 直す 要るかは 呼ぶ 側が 倉庫の 番号と 比べる）
+  function moveTo(ids, fromIndex, toIndex) {
+    const list = _arr(ids)
+      .map(_str)
+      .filter(Boolean)
+      .filter(function (v, i, a) {
+        return a.indexOf(v) === i;
+      });
+    const rowsOf = function (arr) {
+      return arr.map(function (id, k) {
+        return { device_id: id, sort_order: k + 1 };
+      });
+    };
+    const i = typeof fromIndex === 'number' && Number.isFinite(fromIndex) ? fromIndex : -1;
+    if (i < 0 || i >= list.length) return { order: list, rows: rowsOf(list), changed: false };
+    let j = typeof toIndex === 'number' && Number.isFinite(toIndex) ? Math.floor(toIndex) : i;
+    if (j < 0) j = 0;
+    if (j > list.length - 1) j = list.length - 1;
+    const out = list.slice();
+    const t = out.splice(i, 1)[0];
+    out.splice(j, 0, t);
+    return { order: out, rows: rowsOf(out), changed: i !== j };
+  }
   // 並べる（決めた順 → 決めていない物は 名前の順（数字は 数の 順）→ 名前も 無い 物は 端末IDの順で後ろ）
   //   2026-10-14 対立役：決めていない 車は ここ（端末IDの順）と 明細（payroll-daily carsOf＝名前の順）で
   //   並びが 食い違った ⇒ 名前の順に 揃え、明細も ここを 呼ぶ（1か所）
@@ -234,6 +261,7 @@
     orderMap: orderMap,
     sortIds: sortIds,
     reorder,
+    moveTo: moveTo,
     nameMap: nameMap,
     nameOf: nameOf,
     hasUuid: hasUuid,
