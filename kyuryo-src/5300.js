@@ -386,16 +386,32 @@
     if (!COMPANY || NARABI_MACHI || !window.CarName || typeof window.CarName.moveTo !== 'function')
       return Promise.resolve(false);
     if (from < 0) return Promise.resolve(false);
-    var r = window.CarName.moveTo(sorted, from, to);
-    var zenbu = r.order.concat(
-      (kesita || []).filter(function (d) {
-        return r.order.indexOf(d) < 0;
-      })
-    );
     var ima = {};
+    var gyouAru = {};
     (RAW.labels || []).forEach(function (l) {
-      if (l && l.device_id) ima[l.device_id] = l.sort_order;
+      if (l && l.device_id) {
+        ima[l.device_id] = l.sort_order;
+        gyouAru[l.device_id] = true;
+      }
     });
+    // ★札の 行が 無い 車は 送らない★ 2026-12-13 N5 本番前 taiketsu 止め1
+    //   行を 作ると payroll-daily が「知っている車」に 入れ、記録の 無い 月の 明細にも 空の 売上列が 出る（K3+K5 と 同じ 形）
+    //   ＝動かす 車に 行が 無ければ 保存せず「先に名前を」・振り直しは 行の 在る 車だけで 1..M
+    if (from < sorted.length && !gyouAru[sorted[from]]) {
+      showErr('この車は先に名前を付けてから並べ替えてください');
+      renderCars();
+      return Promise.resolve(false);
+    }
+    var r = window.CarName.moveTo(sorted, from, to);
+    var zenbu = r.order
+      .concat(
+        (kesita || []).filter(function (d) {
+          return r.order.indexOf(d) < 0;
+        })
+      )
+      .filter(function (d) {
+        return gyouAru[d];
+      });
     var kawaru = zenbu.some(function (d, k) {
       return ima[d] !== k + 1;
     });

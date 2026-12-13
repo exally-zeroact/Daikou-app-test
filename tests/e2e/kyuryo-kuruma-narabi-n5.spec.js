@@ -290,3 +290,34 @@ test('S2 消した 車が 先頭でも 振り直すと 後ろ・明細の 売上
   ]);
   expect(err, '★画面が 落ちた★').toEqual([]);
 });
+
+// ★本番前 taiketsu 止め1（12-13）★ 札の 行が 無い 車（記録は 在る）は 振り直しで 行を 作らない
+//   行を 作ると 記録の 無い 月の 明細にも 空の 売上列が 出る＝送るのは 行の 在る 車だけ・動かす 車に 行が 無ければ 保存しない
+test('札の 行が 無い 車は 送らない・その 車を 動かすと 保存せず 先に 名前を', async ({ page }) => {
+  const err = [];
+  page.on('pageerror', (e) => err.push(e.message));
+  const labels = [
+    { company_id: CO, device_id: A, label: '1001', sort_order: 1 },
+    { company_id: CO, device_id: B, label: '2002', sort_order: 2 },
+    { company_id: CO, device_id: D, label: '4004', sort_order: 3 },
+  ];
+  await hiraku(page, 'ok', null, { labels });
+  expect((await narabi(page)).map((x) => x.id)).toEqual([A, B, C]);
+  await utsu(page, A, 2);
+  const p = await posts(page);
+  expect(p.length, '倉庫への 要求は 1回').toBe(1);
+  expect(
+    p[0].map((x) => [x.device_id, x.sort_order]),
+    '★行の 無い 車を 送った★'
+  ).toEqual([
+    [B, 1],
+    [A, 2],
+    [D, 3],
+  ]);
+  expect(await page.evaluate((c) => window.__KURA.some((l) => l.device_id === c), C)).toBe(false);
+  await utsu(page, C, 1);
+  expect((await posts(page)).length, '★行の 無い 車を 動かして 送った★').toBe(1);
+  await expect(page.locator('#err')).toContainText('先に名前を');
+  expect((await narabi(page)).map((x) => x.id)).toEqual([B, A, C]);
+  expect(err).toEqual([]);
+});
