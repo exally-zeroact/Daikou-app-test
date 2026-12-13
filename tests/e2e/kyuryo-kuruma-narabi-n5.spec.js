@@ -11,6 +11,7 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
+const { zurasu, TSUKI_ZURASU } = require('./kyuryo-harness');
 const FIX = JSON.parse(
   fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'kyuryo-real.json'), 'utf8')
 );
@@ -28,36 +29,45 @@ const LABELS = [
 const KESU = [{ device_id: D, deleted_on: '2026-12-01' }];
 
 // mode: 'ok' | 'abort'（倉庫には 書けたが 返事が 届かない）| 'fail'（500・書けない）
-async function hiraku(page, mode, size) {
+// o＝{ labels, kesu, ima（見本の 日を 今月へ 写す＝明細の 1期目に 出る）, ura（開く 先） }
+async function hiraku(page, mode, size, o) {
+  o = o || {};
+  const F0 = o.ima ? zurasu(JSON.parse(JSON.stringify(FIX)), TSUKI_ZURASU) : FIX;
   const moto = fs.readFileSync(path.join(__dirname, '..', '..', 'js', 'dk-session.js'), 'utf8');
   const co = { company_id: CO, name: '見張り用' };
-  const shifts = (FIX.shifts || []).map((s, i) =>
+  const shifts = (F0.shifts || []).map((s, i) =>
     Object.assign({}, s, { device_id: [A, B, C][i % 3] })
   );
-  const workHours = (FIX.workHours || []).map((w, i) =>
+  const workHours = (F0.workHours || []).map((w, i) =>
     Object.assign({}, w, { device_id: [A, B, C][i % 3] })
   );
   // 見本の 手で 入れた 日も 3台へ（見本の 端末が 4台目として 出ない様に・12-13 CI で 4台目が 出た）
-  const manualDays = (FIX.manualDays || []).map((m, i) =>
+  const manualDays = (F0.manualDays || []).map((m, i) =>
     Object.assign({}, m, { device_id: [A, B, C][i % 3] })
   );
   const t =
     moto +
     ';(function(){var F=' +
     JSON.stringify(
-      Object.assign({}, FIX, { labels: LABELS, shifts, workHours, manualDays, kesu: KESU })
+      Object.assign({}, F0, {
+        labels: o.labels || LABELS,
+        shifts,
+        workHours,
+        manualDays,
+        kesu: o.kesu || KESU,
+      })
     ) +
     ';var co=' +
     JSON.stringify(co) +
     ';window.__MODE=' +
     JSON.stringify(mode) +
-    ';window.__POSTS=[];window.__KURA=JSON.parse(JSON.stringify(F.labels));' +
+    ';window.__POSTS=[];var SV=sessionStorage.getItem("n5kura");window.__KURA=SV?JSON.parse(SV):JSON.parse(JSON.stringify(F.labels));' +
     'function rows(p){ if(p.indexOf("dk_employees")===0)return F.emps||[]; if(p.indexOf("dk_device_labels")===0)return JSON.parse(JSON.stringify(window.__KURA));' +
     ' if(p.indexOf("dk_payroll_settings")===0)return F.settings||[]; if(p.indexOf("dk_shifts")===0)return F.shifts||[];' +
     ' if(p.indexOf("dk_shift_edits")===0)return F.edits||[]; if(p.indexOf("dk_work_hours")===0)return F.workHours||[];' +
     ' if(p.indexOf("dk_kuruma_kesu_mado")===0)return F.kesu||[];' +
     ' if(p.indexOf("dk_manual_days")===0)return F.manualDays||[]; return [];}' +
-    'function kaku(b){(Array.isArray(b)?b:[b]).forEach(function(x){var h=null;window.__KURA.forEach(function(l){if(l.device_id===x.device_id)h=l;});if(!h){h={company_id:x.company_id,device_id:x.device_id};window.__KURA.push(h);}Object.keys(x).forEach(function(k){h[k]=x[k];});});}' +
+    'function kaku(b){(Array.isArray(b)?b:[b]).forEach(function(x){var h=null;window.__KURA.forEach(function(l){if(l.device_id===x.device_id)h=l;});if(!h){h={company_id:x.company_id,device_id:x.device_id};window.__KURA.push(h);}Object.keys(x).forEach(function(k){h[k]=x[k];});});sessionStorage.setItem("n5kura",JSON.stringify(window.__KURA));}' +
     'var S=window.DKSession;S.ensure=function(){return Promise.resolve({token:"d"});};S.goLogin=function(){};S.logout=function(){};' +
     'S.rememberedCompanyId=function(){return co.company_id;};S.pickCompany=function(){return {mode:"one",company:co};};' +
     'S.myCompanies=function(){return Promise.resolve({ok:true,json:function(){return Promise.resolve([co]);}});};' +
@@ -71,7 +81,7 @@ async function hiraku(page, mode, size) {
     r.fulfill({ status: 200, contentType: 'application/javascript; charset=utf-8', body: t })
   );
   await page.setViewportSize(size || { width: 390, height: 844 });
-  await page.goto('/kyuryo.html?henshu=1#kuruma');
+  await page.goto(o.ura || '/kyuryo.html?henshu=1#kuruma');
   await page.waitForTimeout(1800);
 }
 
@@ -202,3 +212,57 @@ for (const size of [
     expect(m.w).toBeGreaterThanOrEqual(44);
   });
 }
+
+// ★S2★ 今月 消した 車が 並びの 先頭に 居ても、振り直すと 後ろ（N+1）へ 回り、
+//   明細の 売上1・2・3… の 順が 車タブの 表の 順と 合って 消した 車が 最後
+test('S2 消した 車が 先頭でも 振り直すと 後ろ・明細の 売上n は 表と 同じ 順で 消した 車が 最後', async ({
+  page,
+}) => {
+  const err = [];
+  page.on('pageerror', (e) => err.push(e.message));
+  const ima = new Date();
+  const tsuki1 = ima.getFullYear() + '-' + String(ima.getMonth() + 1).padStart(2, '0') + '-01';
+  const labels = [
+    { company_id: CO, device_id: D, label: '4004', sort_order: 1 },
+    { company_id: CO, device_id: A, label: '1001', sort_order: 2 },
+    { company_id: CO, device_id: B, label: '2002', sort_order: 3 },
+    { company_id: CO, device_id: C, label: '3003', sort_order: 4 },
+  ];
+  const kesu = [{ device_id: D, deleted_on: tsuki1 }];
+  await hiraku(page, 'ok', null, { labels, kesu, ima: true });
+  expect((await narabi(page)).map((x) => x.id)).toEqual([A, B, C]);
+  await utsu(page, C, 1);
+  const hyou = await narabi(page);
+  expect(hyou.map((x) => x.id)).toEqual([C, A, B]);
+  expect(hyou.map((x) => x.n)).toEqual(['1', '2', '3']);
+  const p = await posts(page);
+  expect(p.length, '倉庫への 要求は 1回').toBe(1);
+  expect(p[0].map((x) => [x.device_id, x.sort_order])).toEqual([
+    [C, 1],
+    [A, 2],
+    [B, 3],
+    [D, 4],
+  ]);
+  // 明細（事務所の 画面の 紙・1人目の 1枚目）を 開き直す＝倉庫の 並びは 振り直した 後の 物
+  await hiraku(page, 'ok', null, { labels, kesu, ima: true, ura: '/kyuryo.html' });
+  await expect(page.locator('#slips .kami-mado .hn-kami-waku').first()).toBeVisible({
+    timeout: 15000,
+  });
+  const uri = await page.evaluate(() => {
+    const w = document.querySelector('#slips .kami-mado .hn-kami-waku');
+    const out = [];
+    w.querySelectorAll('th').forEach((th) => {
+      const d = th.querySelector('div');
+      const m = /^売上(\d+)$/.exec(((d && d.textContent) || '').trim());
+      if (m) out.push([m[1], th.textContent.replace(d.textContent, '').trim()]);
+    });
+    return out;
+  });
+  expect(uri, '★明細の 売上n が 表の 順（消した 車は 最後）と 違う★').toEqual([
+    ['1', '3003'],
+    ['2', '1001'],
+    ['3', '2002'],
+    ['4', '4004'],
+  ]);
+  expect(err, '★画面が 落ちた★').toEqual([]);
+});
