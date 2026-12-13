@@ -7536,20 +7536,11 @@
         } catch (_) {
           /* 取れない 端末は 外の 動きを 拾わない だけ */
         }
-        var owari = function () {
-          clearTimeout(tm);
-          b.onpointermove = null;
-          b.onpointerup = null;
-          b.onpointercancel = null;
-          tr.classList.remove('car-tsukami');
-        };
-        b.onpointermove = function (e) {
-          if (!tsukanda) {
-            // つかむ 前に 大きく 動いた＝並べ替えでは ない
-            if (Math.abs(e.clientX - x0) > 10 || Math.abs(e.clientY - y0) > 10) owari();
-            return;
-          }
-          e.preventDefault();
+        // ★画面の 端で 止めると 自動で 送る★ 12-13（車の 行は 縦長＝390幅で 1台 266px。
+        //   3台目を 1番目へ 引くと 行き先が 画面の 外＝送らないと 届かない）
+        var lastY = y0;
+        var okuru = null;
+        var oku = function (cy) {
           var rows = Array.prototype.slice.call(body.querySelectorAll('tr[data-car-row]'));
           var hoka = rows.filter(function (x) {
             return x !== tr;
@@ -7557,7 +7548,7 @@
           var mae = null;
           for (var k = 0; k < hoka.length; k++) {
             var rc = hoka[k].getBoundingClientRect();
-            if (e.clientY < rc.top + rc.height / 2) {
+            if (cy < rc.top + rc.height / 2) {
               mae = hoka[k];
               break;
             }
@@ -7568,7 +7559,39 @@
             body.appendChild(tr);
           }
         };
-        b.onpointerup = function () {
+        var hashi = function () {
+          var hh = window.innerHeight || document.documentElement.clientHeight || 0;
+          var dy = lastY < 56 ? -14 : lastY > hh - 56 ? 14 : 0;
+          if (!dy) return;
+          var mae = window.scrollY;
+          window.scrollBy(0, dy);
+          if (window.scrollY !== mae) oku(lastY);
+        };
+        var owari = function () {
+          clearTimeout(tm);
+          if (okuru) clearInterval(okuru);
+          okuru = null;
+          document.removeEventListener('pointermove', ugoku, true);
+          document.removeEventListener('pointerup', hanasu, true);
+          document.removeEventListener('pointercancel', yameru, true);
+          tr.classList.remove('car-tsukami');
+        };
+        // ★動き・離すは 文書で 受ける★ 12-13（行を 入れ替えると つまみの 捕まえ（pointer capture）が
+        //   外れ、つまみには もう 動きも 離すも 来ない＝並べ替えが 黙って 消えた・CI 実測）
+        var ugoku = function (e) {
+          if (e.pointerId !== pid) return;
+          if (!tsukanda) {
+            // つかむ 前に 大きく 動いた＝並べ替えでは ない
+            if (Math.abs(e.clientX - x0) > 10 || Math.abs(e.clientY - y0) > 10) owari();
+            return;
+          }
+          e.preventDefault();
+          lastY = e.clientY;
+          oku(lastY);
+          if (!okuru) okuru = setInterval(hashi, 16);
+        };
+        var hanasu = function (e) {
+          if (e.pointerId !== pid) return;
           var ita = tsukanda;
           owari();
           if (!ita) return;
@@ -7579,11 +7602,15 @@
           }
           narabiKaeru(sorted, kesita, from, to);
         };
-        b.onpointercancel = function () {
+        var yameru = function (e) {
+          if (e.pointerId !== pid) return;
           var ita = tsukanda;
           owari();
           if (ita) renderCars(); // 元の 並びへ
         };
+        document.addEventListener('pointermove', ugoku, true);
+        document.addEventListener('pointerup', hanasu, true);
+        document.addEventListener('pointercancel', yameru, true);
       };
     });
   }

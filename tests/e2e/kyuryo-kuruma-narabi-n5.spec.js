@@ -98,6 +98,19 @@ const kura = (page) =>
     window.__KURA.map((l) => l.sort_order).filter((v) => v !== null && v !== undefined)
   );
 
+// つまみを 画面の 下の 方へ 出す（390幅で 車の 行は 1台 266px＝3台目の つまみは 最初 画面の 外）
+async function tsumamiMiseru(page, id) {
+  await page.evaluate((d) => {
+    const r = document.querySelector('#carBody [data-tsumami="' + d + '"]').getBoundingClientRect();
+    window.scrollBy(0, r.top - (window.innerHeight - 120));
+  }, id);
+  await page.waitForTimeout(100);
+  const hb = await page.locator(`#carBody [data-tsumami="${id}"]`).boundingBox();
+  const vh = page.viewportSize().height;
+  expect(hb.y >= 0 && hb.y + hb.height <= vh, '★つまみが 画面の 外＝押せていない★').toBe(true);
+  return hb;
+}
+
 async function utsu(page, id, n) {
   const i = page.locator(`#carBody [data-car="${id}"][data-f="sort_order"]`);
   await i.fill(String(n));
@@ -157,13 +170,14 @@ test('保存 失敗（500）＝赤字と 元の 並び', async ({ page }) => {
 
 test('長押しで 3 番目を 1 番目へ＝1,2,3', async ({ page }) => {
   await hiraku(page, 'ok');
-  const h = page.locator(`#carBody [data-tsumami="${C}"]`);
-  const top = await page.locator(`#carBody tr[data-car-row="${A}"]`).boundingBox();
-  const hb = await h.boundingBox();
+  const hb = await tsumamiMiseru(page, C);
   await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2);
   await page.mouse.down();
   await page.waitForTimeout(550);
-  await page.mouse.move(hb.x + hb.width / 2, top.y + 4, { steps: 12 });
+  // 1番目の 行は 画面の 上の 外＝上の 端で 止めて 自動で 送らせる
+  await page.mouse.move(hb.x + hb.width / 2, 10, { steps: 12 });
+  await page.waitForFunction(() => window.scrollY === 0, null, { timeout: 5000 });
+  await page.mouse.move(hb.x + hb.width / 2, 12);
   await page.mouse.up();
   await page.waitForTimeout(500);
   const r = await narabi(page);
@@ -174,7 +188,7 @@ test('長押しで 3 番目を 1 番目へ＝1,2,3', async ({ page }) => {
 
 test('長押し せずに 動かした＝並べ替えない（倉庫へ 送らない）', async ({ page }) => {
   await hiraku(page, 'ok');
-  const hb = await page.locator(`#carBody [data-tsumami="${C}"]`).boundingBox();
+  const hb = await tsumamiMiseru(page, C);
   await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2);
   await page.mouse.down();
   await page.mouse.move(hb.x + hb.width / 2, hb.y - 200, { steps: 5 });
