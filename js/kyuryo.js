@@ -5111,6 +5111,7 @@
         el.style.width = kamiWH(el).w + 'px'; // 縦の 紙は 794
         var waku = document.createElement('div');
         waku.className = 'hn-kami-waku kami-oseru';
+        waku.setAttribute('data-takasa-soto', '紙の見本'); // 押すと 大きく 見る 紙そのもの＝ボタンの 高さの 外（2026-12-13）
         waku.title = '押すと PDF で 開きます';
         waku.setAttribute('role', 'button');
         waku.onclick = (function (id) {

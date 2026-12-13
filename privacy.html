@@ -151,6 +151,71 @@
         border-radius: 8px;
         border: 1px solid #b8d9ff;
       }
+
+      /* ★★ボタン・入力枠の 見える 高さ＝字×2.75（13・14px→36・15px→40・16px→44／主ボタン data-takasa="shu" は 字×3＝16px→48）★★ 2026-12-13
+         司さん 11-19「どのアプリでも 小さい ボタンで 縦幅と 文字の 大きさが 合ってない」（決まり feedback_botan_no_takasa_wa_ji_ni_awaseru）
+         ★名前で 決めない★＝見える ボタン・入力枠 全部に 効かせる。外す 物は HTML の data-takasa-soto="訳" だけ。
+         押す所 44 は 見えない ::after で 縦に 広げる（見える 箱は 大きくしない）。試験＝tests/e2e/botan-takasa-jimusho.spec.js */
+      :is(button, input[type='button'], input[type='submit'], [role='button'], summary):not(
+        [data-takasa-soto],
+        [data-takasa-soto] *
+      ) {
+        box-sizing: border-box !important;
+        min-height: 0 !important;
+        height: auto !important;
+        line-height: 1.25 !important;
+        padding-top: calc(0.75em - 1px) !important;
+        padding-bottom: calc(0.75em - 1px) !important;
+      }
+      :is(
+          button,
+          input[type='button'],
+          input[type='submit'],
+          [role='button'],
+          summary
+        )[data-takasa='shu']:not([data-takasa-soto], [data-takasa-soto] *) {
+        padding-top: calc(0.875em - 1px) !important;
+        padding-bottom: calc(0.875em - 1px) !important;
+      }
+      /* 位置は 弱く（:where＝その頁が absolute 等を 決めて いれば そちらが 勝つ） */
+      :where(button, input[type='button'], input[type='submit'], [role='button'], summary):not(
+        [data-takasa-soto],
+        [data-takasa-soto] *
+      ) {
+        position: relative;
+      }
+      :where(button, input[type='button'], input[type='submit'], [role='button'], summary):not(
+          [data-takasa-soto],
+          [data-takasa-soto] *
+        )::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 50%;
+        height: 44px;
+        transform: translateY(-50%);
+      }
+      :is(
+        select,
+        input:not([type]),
+        input[type='text'],
+        input[type='number'],
+        input[type='date'],
+        input[type='month'],
+        input[type='time'],
+        input[type='tel'],
+        input[type='email'],
+        input[type='password'],
+        input[type='search'],
+        input[type='url']
+      ):not([data-takasa-soto], [data-takasa-soto] *) {
+        box-sizing: border-box !important;
+        height: 2.75em !important;
+        min-height: 0 !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+      }
     </style>
   </head>
   <body>

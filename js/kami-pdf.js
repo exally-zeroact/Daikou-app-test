@@ -188,6 +188,7 @@
       el.style.transform = 'scale(' + sc + ')';
       const waku = document.createElement('div');
       waku.className = 'kami-mise-waku';
+      waku.setAttribute('data-takasa-soto', '紙の見本'); // 押すと 大きく 見る 紙そのもの＝ボタンの 高さの 外（2026-12-13）
       waku.setAttribute('data-bw', String(s.bw));
       waku.setAttribute('data-bh', String(s.bh));
       waku.setAttribute('data-sc', String(sc));

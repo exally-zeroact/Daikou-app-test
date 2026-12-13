@@ -40,6 +40,8 @@ export const WEBKIT_KUMI = [
   'rireki-naoshi-seikyusaki-hyouji.spec.js',
   'haguruma-sheet-kakusu.spec.js',
   'appbar-single-row.spec.js',
+  // ボタン・入力枠の 高さ＝字×2.75（select は WebKit だけ 高さが 違う・2026-12-13 司さん 11-19）
+  'botan-takasa-jimusho.spec.js',
   // お金
   'fare-billing-freeze.spec.js',
   'stationary-no-increase.spec.js',

@@ -147,6 +147,75 @@
       .foot a {
         color: var(--blue-d);
       }
+
+      /* ★★ボタン・入力枠の 見える 高さ＝字×2.75（13・14px→36・15px→40・16px→44／主ボタン data-takasa="shu" は 字×3＝16px→48）★★ 2026-12-13
+         司さん 11-19「どのアプリでも 小さい ボタンで 縦幅と 文字の 大きさが 合ってない」（決まり feedback_botan_no_takasa_wa_ji_ni_awaseru）
+         ★名前で 決めない★＝見える ボタン・入力枠 全部に 効かせる。外す 物は HTML の data-takasa-soto="訳" だけ。
+         押す所 44 は 見えない ::after で 縦に 広げる（見える 箱は 大きくしない）。試験＝tests/e2e/botan-takasa-jimusho.spec.js */
+      :is(button, input[type='button'], input[type='submit'], [role='button'], summary):not(
+        [data-takasa-soto],
+        [data-takasa-soto] *
+      ) {
+        box-sizing: border-box !important;
+        min-height: 0 !important;
+        height: auto !important;
+        line-height: 1.25 !important;
+        padding-top: calc(0.75em - 1px) !important;
+        padding-bottom: calc(0.75em - 1px) !important;
+      }
+
+      :is(
+          button,
+          input[type='button'],
+          input[type='submit'],
+          [role='button'],
+          summary
+        )[data-takasa='shu']:not([data-takasa-soto], [data-takasa-soto] *) {
+        padding-top: calc(0.875em - 1px) !important;
+        padding-bottom: calc(0.875em - 1px) !important;
+      }
+
+      /* 位置は 弱く（:where＝その頁が absolute 等を 決めて いれば そちらが 勝つ） */
+      :where(button, input[type='button'], input[type='submit'], [role='button'], summary):not(
+        [data-takasa-soto],
+        [data-takasa-soto] *
+      ) {
+        position: relative;
+      }
+
+      :where(button, input[type='button'], input[type='submit'], [role='button'], summary):not(
+          [data-takasa-soto],
+          [data-takasa-soto] *
+        )::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 50%;
+        height: 44px;
+        transform: translateY(-50%);
+      }
+
+      :is(
+        select,
+        input:not([type]),
+        input[type='text'],
+        input[type='number'],
+        input[type='date'],
+        input[type='month'],
+        input[type='time'],
+        input[type='tel'],
+        input[type='email'],
+        input[type='password'],
+        input[type='search'],
+        input[type='url']
+      ):not([data-takasa-soto], [data-takasa-soto] *) {
+        box-sizing: border-box !important;
+        height: 2.75em !important;
+        min-height: 0 !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+      }
     </style>
   </head>
   <body>
@@ -170,7 +239,7 @@
         <input id="email" type="email" inputmode="email" placeholder="例）info@example.com" />
         <label for="pw">パスワード</label>
         <input id="pw" type="password" placeholder="6文字以上" autocomplete="current-password" />
-        <button class="btn" id="loginBtn" type="button">ログイン</button>
+        <button class="btn" id="loginBtn" type="button" data-takasa="shu">ログイン</button>
         <button class="btn" id="signupBtn" type="button" style="margin-top: 10px">新規登録</button>
         <div class="err" id="err" style="display: none"></div>
         <div class="foot" style="margin-top: 14px">
@@ -224,7 +293,6 @@
         <button class="btn" id="savePwBtn" type="button">決めて、はじめる</button>
         <div class="err" id="err3" style="display: none"></div>
       </div>
-
     </div>
 
     <script src="js/dk-config.js"></script>
@@ -429,6 +497,8 @@
           //   メールだけで入れる道だった。決まり「メールとパスワードは常に同時」に揃えて recover にした
           //   （登録していないアドレスには何も作らない・送らない）。
           // ★戻り先は login.html★（dashboard ではない）＝戻った所で そのまま パスワードを決めてもらう。
+          // 戻り先の 1行は 試験 login-password が 字で 見張る＝折らない
+          // prettier-ignore
           fetch(SB_URL + '/auth/v1/recover?redirect_to=' + encodeURIComponent(location.origin + '/login.html'), {
             method: 'POST',
             headers: { apikey: ANON, 'Content-Type': 'application/json' },

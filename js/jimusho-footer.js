@@ -380,6 +380,8 @@
     const nav = document.createElement('nav');
     nav.id = 'dkFooter';
     nav.className = 'dk-foot noprint';
+    // ★高さの 決まり（字×2.75）の 外＝絵＋字の 帯（高さ50＝HIG の 下の 帯 49）★ 2026-12-13
+    nav.setAttribute('data-takasa-soto', '下の帯');
     nav.innerHTML = SAKI.map(function (x) {
       const koko = x.f === now;
       return (
@@ -422,7 +424,7 @@
       '.dk-foot-ic{font-size:18px;line-height:1}' +
       '.dk-foot-lb{font-size:10px;font-weight:700;white-space:nowrap}' +
       // ★会社設定の チップ（3画面 同じ 形）★
-      '.dk-chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 12px}' +
+      '.dk-chips{display:flex;gap:10px 8px;flex-wrap:wrap;margin:10px 0 12px}' +
       //   形は 前の 会社設定の チップと 同じ（3画面とも 同じ 変数 --line/--muted/--blue）
       '.dk-chip{background:#fff;border:1px solid var(--line,#dbe7f7);border-radius:999px;padding:7px 14px;' +
       'font-size:13px;font-weight:700;color:var(--muted,#5a6b82);cursor:pointer;font-family:inherit}' +
