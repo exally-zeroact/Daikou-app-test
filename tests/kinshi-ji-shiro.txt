@@ -1,6 +1,6 @@
 # 禁止の字の見張りの白名簿（道<TAB>種類<TAB>git の blob の id 頭16字<TAB>訳）。中身を見て 本物の隠す値でないと確かめた物だけ。
 assets/lp-meter.png	未測定1	3be0ed87dce36248	アプリの画面の絵（目で見た・名前・住所・電話なし）
-commerce.html	当たり1	d050ff3a3a5f2df4	決め6・法律で載せる事業者の表示
+commerce.html	当たり1	a65de750d9578de9	決め6・法律で載せる事業者の表示
 data/addresses-fine-ehime.js	当たり1	762f4a6787031189	公の地図データ・偶然の一致
 data/addresses-fine-fukuoka.js	当たり1	c0164ce2e3ce0512	公の地図データ・偶然の一致
 data/addresses-fine-fukushima.js	当たり1	f6e0fcff8dbdb18d	公の地図データ・偶然の一致
@@ -66,7 +66,7 @@ data/tunnels-nagano.js	当たり22	43976ca4ac56e3e1	公の地図データ・偶�
 download/daikome.apk	未測定464	92e57741a5a49c91	配るアプリの部品（中の絵252枚を目で見た・字の当たり0）
 icon-192.png	未測定1	22fd9e36863b9724	アプリのアイコン（目で見た・字なし）
 icon-512.png	未測定1	5eec09a000818887	アプリのアイコン（目で見た・字なし）
-privacy.html	当たり1	b9972422d72978c8	決め6・法律で載せる事業者の表示
+privacy.html	当たり1	b663e7ef78b3f7cb	決め6・法律で載せる事業者の表示
 screenshots/screenshot-1.jpg	未測定1	14a0274e5ad9b289	アプリの画面の絵（目で見た・名前・住所・電話なし）
 screenshots/screenshot-2.jpg	未測定1	f32416f0bb656b09	アプリの画面の絵（目で見た・名前・住所・電話なし）
 screenshots/screenshot-3.jpg	未測定1	bd3ef79c86c5961b	アプリの画面の絵（目で見た・名前・住所・電話なし）

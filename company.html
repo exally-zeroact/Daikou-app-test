@@ -376,7 +376,7 @@
         a.cta
       ):not([data-takasa-soto], [data-takasa-soto] *) {
         box-sizing: border-box !important;
-        min-height: 0 !important;
+        min-height: 2.75em !important;
         height: auto !important;
         line-height: 1.25 !important;
         padding-top: calc(0.75em - 1px) !important;
@@ -392,6 +392,7 @@
           a.mini,
           a.cta
         )[data-takasa='shu']:not([data-takasa-soto], [data-takasa-soto] *) {
+        min-height: 3em !important;
         padding-top: calc(0.875em - 1px) !important;
         padding-bottom: calc(0.875em - 1px) !important;
       }
@@ -417,7 +418,11 @@
           summary,
           a.mini,
           a.cta
-        ):not([data-takasa-soto], [data-takasa-soto] *)::after {
+        ):not(
+          [data-takasa-soto],
+          [data-takasa-soto] *,
+          :has(button, input, select, textarea, a, [role='button'])
+        )::after {
         content: '';
         position: absolute;
         left: 0;
