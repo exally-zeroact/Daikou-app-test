@@ -37,10 +37,16 @@ async function hiraku(page, mode, size) {
   const workHours = (FIX.workHours || []).map((w, i) =>
     Object.assign({}, w, { device_id: [A, B, C][i % 3] })
   );
+  // 見本の 手で 入れた 日も 3台へ（見本の 端末が 4台目として 出ない様に・12-13 CI で 4台目が 出た）
+  const manualDays = (FIX.manualDays || []).map((m, i) =>
+    Object.assign({}, m, { device_id: [A, B, C][i % 3] })
+  );
   const t =
     moto +
     ';(function(){var F=' +
-    JSON.stringify(Object.assign({}, FIX, { labels: LABELS, shifts, workHours, kesu: KESU })) +
+    JSON.stringify(
+      Object.assign({}, FIX, { labels: LABELS, shifts, workHours, manualDays, kesu: KESU })
+    ) +
     ';var co=' +
     JSON.stringify(co) +
     ';window.__MODE=' +
