@@ -291,7 +291,7 @@ describe('★選び忘れに気づけること（見えないと直しようが�
   });
 
   it('履歴の一覧にも名前が出る', () => {
-    expect(HTML).toMatch(/ride\.customer_note \? '（'/);
+    expect(HTML).toMatch(/cust\.customer_note \? '（'/);
   });
 
   it('直す画面にも出て、その場で選べる', () => {

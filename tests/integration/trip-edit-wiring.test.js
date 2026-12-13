@@ -176,6 +176,8 @@ describe('★直せるだけの中身を履歴に残していること★', () =
 
   it('★値引き・請求先が履歴に見えている★（見えないと直したか分からない）', () => {
     expect(HTML).toMatch(/ride\.discounts\) && ride\.discounts\.length/);
-    expect(HTML).toMatch(/ride\.customer_id && ride\.customer_name/);
+    expect(HTML).toMatch(/cust && cust\.customer_id && cust\.customer_name/);
+    // ★行が 空なら 送る側の 代行から★（N1・2026-12-13）
+    expect(HTML).toMatch(/TripEdit\.customerOfTrip\(ride\.trip_key, _custSt, _custHist\)/);
   });
 });

@@ -105,3 +105,79 @@ test('履歴から 直して 選んだ 請求書の 会社が 履歴の 行に �
   );
   expect(okuru.trips[0].customer_id).toBe(KAISHA.customer_id);
 });
+
+// ★行に 請求先が 無くても 送る側の 同じ 代行に 在れば 一覧に 出す★ 2026-12-13 N1
+//   古い 履歴（K6 より 前）は 行の 請求先が いつも 空＝請求書アプリには 届いて いるのに 一覧に 出なかった。
+//   直しの 窓は 送る側から 引いて 宛名を 出す（3720）＝一覧も 同じ 所から 出す。
+//   わざと壊す：index-src/3700.js の _custOf を 行だけ 見る 形に 戻す ⇒ 赤
+test('行が 空でも 送る側の 代行の 請求先が 履歴の 行に 出る（直さずに）', async ({ page }) => {
+  await page.route(
+    /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|browser\.sentry-cdn\.com|static\.openreplay\.com)\//,
+    (r) => r.abort()
+  );
+  await page.clock.setFixedTime(new Date(IMA));
+  await page.addInitScript(
+    (x) => {
+      localStorage.setItem('tutorial_done', '1');
+      localStorage.setItem('daikome_training_consent', 'declined');
+      localStorage.setItem('dk_customers_cache', JSON.stringify([x.kaisha]));
+      const ride = {
+        trip_key: x.t1,
+        start_time: x.t1,
+        end_time: x.t1 + 60000,
+        time: '22:01',
+        distance_m: 10,
+        fare: 1300,
+        meter_fare: 1300,
+        extras: [],
+        discounts: [],
+        customer_id: null,
+        customer_name: null,
+      };
+      localStorage.setItem(
+        'daikou_history_' + new Date(x.kaishi).toDateString(),
+        JSON.stringify([ride])
+      );
+      const trip = {
+        start_time: x.t1,
+        end_time: x.t1 + 60000,
+        distance_m: 10,
+        fare_yen: 1300,
+        payment_type: 'invoice',
+        customer_id: x.kaisha.customer_id,
+        customer_name: x.kaisha.name,
+        customer_note: '社長',
+      };
+      localStorage.setItem(
+        'daikou_business_state',
+        JSON.stringify({
+          active: true,
+          ended: false,
+          start_time: x.kaishi,
+          trips: [trip],
+          fare_total_yen: 1300,
+          trip_count: 1,
+        })
+      );
+      localStorage.setItem('daikou_business_history', JSON.stringify([]));
+    },
+    { kaisha: KAISHA, t1: T1, kaishi: KAISHI }
+  );
+  await page.goto('/index.html', { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(600);
+  await page.evaluate(() => {
+    if (typeof window.showOverlay === 'function') window.showOverlay('history');
+    if (typeof window._hist_render === 'function') window._hist_render();
+  });
+  const ov = page.locator('#overlayHistory');
+  await expect(ov.locator('.ride-item')).toHaveCount(1);
+  await expect(ov.locator('.ride-item').first()).toContainText(
+    '請求書: ' + KAISHA.name + '（社長）'
+  );
+  // 見せる だけ＝行は 書き換えない
+  const gyou = await page.evaluate(
+    (k) => JSON.parse(localStorage.getItem(k) || '[]'),
+    'daikou_history_' + new Date(KAISHI).toDateString()
+  );
+  expect(gyou[0].customer_id).toBe(null);
+});

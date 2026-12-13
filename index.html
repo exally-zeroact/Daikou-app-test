@@ -13558,6 +13558,39 @@
 
           emptyMsg.style.display = 'none';
 
+          // ★行に 請求先が 無ければ 送る側の 同じ 代行から 出す★ 2026-12-13 N1
+          //   直しの 窓（3720・K6）は もう 送る側から 引いて 宛名を 出す のに、一覧は 行だけを 見ていた
+          //   ＝請求書アプリには 届いて いる 代行が 履歴の 行では「請求書: 」無しに 見えた（司さん 12-06）。
+          //   見せるだけ＝行は 書き換えない（行へ 写すのは 直して 保存した 時の TripEdit.apply）。
+          let _custSt = null;
+          let _custHist = [];
+          try {
+            _custSt =
+              typeof Business !== 'undefined' && Business.getState ? Business.getState() : null;
+          } catch (_) {
+            _custSt = null;
+          }
+          try {
+            const h = JSON.parse(localStorage.getItem('daikou_business_history') || '[]');
+            _custHist = Array.isArray(h) ? h : [];
+          } catch (_) {
+            _custHist = [];
+          }
+          function _custOf(ride) {
+            if (ride.customer_id) return ride;
+            if (
+              !ride.trip_key ||
+              typeof TripEdit === 'undefined' ||
+              typeof TripEdit.customerOfTrip !== 'function'
+            )
+              return null;
+            try {
+              return TripEdit.customerOfTrip(ride.trip_key, _custSt, _custHist);
+            } catch (_) {
+              return null; // 見せられない だけ＝一覧は 止めない
+            }
+          }
+
           const days = ['日', '月', '火', '水', '木', '金', '土'];
           function _fmtDateHeader(t, fallback) {
             const d = Number.isFinite(t) && t > 0 ? new Date(t) : null;
@@ -13735,13 +13768,14 @@
                     })
                     .join('　');
               }
-              if (ride.customer_id && ride.customer_name) {
+              const cust = _custOf(ride);
+              if (cust && cust.customer_id && cust.customer_name) {
                 extrasText =
                   (extrasText ? extrasText + '　' : '') +
                   '<span class="r-i">請求書: ' +
-                  _histEscape(ride.customer_name) +
+                  _histEscape(cust.customer_name) +
                   // ★誰が乗ったか (2026-08-05)★ 出ていないと選び忘れに気づけない
-                  (ride.customer_note ? '（' + _histEscape(ride.customer_note) + '）' : '') +
+                  (cust.customer_note ? '（' + _histEscape(cust.customer_note) + '）' : '') +
                   '</span>';
               }
               if (ride.surcharge) extrasText = (extrasText ? extrasText + '　' : '') + '割増あり';
