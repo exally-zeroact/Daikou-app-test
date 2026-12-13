@@ -206,6 +206,9 @@ for (const size of [
   { width: 414, height: 896 },
   { width: 440, height: 956 },
   { width: 844, height: 390 },
+  // 12-13 横向きの 小さい スマホ＝表だと［消す］の 列が 右に 切れた（WebKit 実測 740-798 > 667）
+  { width: 667, height: 375 },
+  { width: 812, height: 375 },
 ]) {
   test(`つまみと 欄が 見切れない ${size.width}x${size.height}`, async ({ page }) => {
     await hiraku(page, 'ok', size);
@@ -218,10 +221,17 @@ for (const size of [
           const r = e.getBoundingClientRect();
           if (!r.width || r.left < -0.5 || r.right > vw + 0.5) bad.push(e.outerHTML.slice(0, 60));
         });
+      // 欄と 釦は 全部（［消す］も）＝見えている 物は 画面の 幅に 収まる
+      document.querySelectorAll('#carBody button, #carBody input').forEach((e) => {
+        const r = e.getBoundingClientRect();
+        if (r.width && (r.left < -0.5 || r.right > vw + 0.5)) bad.push(e.outerHTML.slice(0, 60));
+      });
+      const kesu = document.querySelectorAll('#carBody [data-kuruma-kesu]').length;
       const t = document.querySelector('#carBody .car-tsumami').getBoundingClientRect();
-      return { bad, h: t.height, w: t.width };
+      return { bad, kesu, h: t.height, w: t.width };
     });
     expect(m.bad).toEqual([]);
+    expect(m.kesu, '［消す］が 無い＝見ていない').toBe(3);
     expect(m.h).toBeGreaterThanOrEqual(44);
     expect(m.w).toBeGreaterThanOrEqual(44);
   });

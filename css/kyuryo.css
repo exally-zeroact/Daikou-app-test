@@ -511,57 +511,6 @@ td:first-child {
     display: none !important;
   }
 
-  .car-body td[data-l]::before {
-    content: attr(data-l);
-    display: block;
-    font-size: 11px;
-    color: var(--muted);
-    font-weight: 700;
-    margin-bottom: 2px;
-  }
-
-  .car-pane thead {
-    display: none;
-  }
-
-  .car-pane .scroller {
-    overflow-x: visible;
-  }
-
-  .car-pane table,
-  .car-pane tbody,
-  .car-pane tr,
-  .car-pane td {
-    display: block;
-    width: 100%;
-  }
-
-  .car-pane tr {
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 10px 12px 12px;
-    margin-bottom: 10px;
-  }
-
-  .car-pane td {
-    border: none;
-    padding: 5px 0;
-    text-align: left;
-    white-space: normal;
-  }
-
-  .car-pane td[data-l='今の呼び方'] {
-    font-weight: 800;
-    font-size: 16px;
-  }
-
-  .car-pane td[data-l='名前'],
-  .car-pane td[data-l='並び'] {
-    display: inline-block;
-    width: auto;
-    margin-right: 14px;
-  }
-
   /* ★「売上の分け方」「明細の期間」も横にはみ出していた (2026-08-05)★
      車の表を足した時に測って見つけた。選ぶ欄の文が長く、
      2列の表が画面より広くなっていた（元からの持ち越し）。
@@ -649,6 +598,60 @@ td:first-child {
 
   .role-pane td[data-l='消す']::before {
     content: none;
+  }
+}
+
+/* ★車の 箱は 860px まで 1台1枚★ 12-13 N5（表は 775px 要る＝横向きの スマホ 667〜812 で［消す］の 列が 右に 切れた・WebKit 実測） */
+@media (max-width: 860px) {
+  .car-body td[data-l]::before {
+    content: attr(data-l);
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+
+  .car-pane thead {
+    display: none;
+  }
+
+  .car-pane .scroller {
+    overflow-x: visible;
+  }
+
+  .car-pane table,
+  .car-pane tbody,
+  .car-pane tr,
+  .car-pane td {
+    display: block;
+    width: 100%;
+  }
+
+  .car-pane tr {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 12px 12px;
+    margin-bottom: 10px;
+  }
+
+  .car-pane td {
+    border: none;
+    padding: 5px 0;
+    text-align: left;
+    white-space: normal;
+  }
+
+  .car-pane td[data-l='今の呼び方'] {
+    font-weight: 800;
+    font-size: 16px;
+  }
+
+  .car-pane td[data-l='名前'],
+  .car-pane td[data-l='並び'] {
+    display: inline-block;
+    width: auto;
+    margin-right: 14px;
   }
 }
 
@@ -1635,7 +1638,6 @@ td.taishoku-ran {
   vertical-align: middle;
   cursor: grab;
   touch-action: none;
-  user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
 }
