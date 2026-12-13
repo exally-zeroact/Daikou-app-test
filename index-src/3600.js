@@ -1,3 +1,40 @@
+      function updateStartButtonsGate() {
+        // ★設計変更宣言 (2026-05-14・sessionStorage 'sensorGranted' フラグ管理に変更):
+        //   旧: needs (DeviceOrientation 必要) + sensor_permission_active / compass_granted / motion_granted
+        //       (localStorage で permission を永続化・タスクキル後も granted 扱い)
+        //   新: sessionStorage.getItem('sensorGranted') === '1' のみで判定
+        //       タスクキル後は sessionStorage がクリア → 必ず許可ページ (センサー許可ボタンのみ) を経由
+        //       業務中・空車中・実車中の orange banner 処理 (sensor_permission_active 等) は無変更
+        //   sensorGranted は requestSensorPermission() 成功時のみセット (このセッション限り有効)
+        const granted = sessionStorage.getItem('sensorGranted') === '1';
+        const btnPerm = document.getElementById('btnSensorPermission');
+        const note = document.getElementById('sensorPermissionNote');
+        const btnStart = document.querySelector('#screenBusinessStart .btn-business-start');
+        // ★設計変更宣言 (2026-05-14・screenBusinessStart 2 状態化):
+        //   未許可: btnSensorPermission のみ表示・他は全て非表示 (業務開始 / 業務再開 / 但し書き)
+        //   許可済: btn-business-start 表示・業務再開系は updateResumeFromStartVisibility に委譲
+        const btnResume = document.getElementById('btnResumeFromStart');
+        const resumeNote = document.getElementById('resumeNote');
+        if (granted) {
+          if (btnPerm) btnPerm.style.display = 'none';
+          if (note) note.style.display = 'none';
+          if (btnStart) btnStart.style.display = '';
+          // 業務再開ボタンと但し書きは limbo state 判定に委ねる
+          if (typeof updateResumeFromStartVisibility === 'function') {
+            try {
+              updateResumeFromStartVisibility();
+            } catch (_) {}
+          }
+        } else {
+          if (btnPerm) btnPerm.style.display = 'block';
+          if (note) note.style.display = 'block';
+          if (btnStart) btnStart.style.display = 'none';
+          // 未許可時は業務再開ボタンと但し書きも完全非表示
+          if (btnResume) btnResume.style.display = 'none';
+          if (resumeNote) resumeNote.style.display = 'none';
+        }
+      }
+
       function requestSensorPermission() {
         // 2026/05/02：tSensorBtn / sensorPermBtn 削除済み
         // 旧バージョンでチュートリアル/バナーにあったボタンの処理を削除
@@ -226,44 +263,5 @@
 
         // PC：バナー非表示・ブロックなし
         dlog('[GPS] PC：センサースキップ');
-      })();
-
-      // ─── PWA起動時センサー状態復元 ───
-      // 2026/05/03 修正：iOS PWA では DeviceMotion/Orientation の permission は
-      //   session 毎に失効するため、localStorage の値は実態と乖離する。
-      //   旧コード：localStorage に '1' があれば window._compassGranted = true 等
-      //             → タスクキル後でも「許可済み」扱いでバナー出ず → 司さん「出てこんやないか」
-      //   新コード：iOS PWA は起動時必ず未許可扱いから始めて、user gesture
-      //             （バナーの「センサーを再起動する」ボタン）で実 permission を再取得する
-      //             Android は自動許可なので localStorage 復元のままでOK
-      // ─── 起動時の許可フラグ初期化（2026/05/04 夜・修正） ───
-      // 5/3 修正：「iOS PWA は起動時必ず未許可扱い」（タスクキル後の問題対策）
-      // 5/4 夜の問題：設定画面 → 戻るたびにバナー表示
-      //   - settings.html → save → location.href='index.html' は同 session 内のページ遷移
-      //   - DeviceMotion permission は同 session 内では維持されている
-      //   - なのに無条件 false にしてバナー出てた（過剰反応）
-      // 修正方針：sessionStorage を活用
-      //   - sessionStorage はタスクキルで消える・ページ遷移で残る性質
-      //   - 同 session 内で一度許可済みなら維持
-      //   - タスクキル後の新規 session なら未許可扱い（5/3 の意図維持）
-      (function () {
-        if (window.navigator.standalone !== true) return;
-        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-        if (isIOS) {
-          // 同 session 内なら sessionStorage に許可マークが残ってる
-          if (sessionStorage.getItem('sensor_permission_active') === '1') {
-            // ページ遷移後の復帰：permission は維持されてる
-            window._compassGranted = true;
-            window._motionGranted = true;
-          } else {
-            // 新規 session（タスクキル後・初回起動）：未許可扱い
-            window._compassGranted = false;
-            window._motionGranted = false;
-          }
-          return;
-        }
-        // Android：自動許可なので localStorage から復元してOK
-        if (localStorage.getItem('compass_granted')) window._compassGranted = true;
-        if (localStorage.getItem('motion_granted')) window._motionGranted = true;
       })();
 

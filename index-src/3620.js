@@ -1,3 +1,42 @@
+      // ─── PWA起動時センサー状態復元 ───
+      // 2026/05/03 修正：iOS PWA では DeviceMotion/Orientation の permission は
+      //   session 毎に失効するため、localStorage の値は実態と乖離する。
+      //   旧コード：localStorage に '1' があれば window._compassGranted = true 等
+      //             → タスクキル後でも「許可済み」扱いでバナー出ず → 司さん「出てこんやないか」
+      //   新コード：iOS PWA は起動時必ず未許可扱いから始めて、user gesture
+      //             （バナーの「センサーを再起動する」ボタン）で実 permission を再取得する
+      //             Android は自動許可なので localStorage 復元のままでOK
+      // ─── 起動時の許可フラグ初期化（2026/05/04 夜・修正） ───
+      // 5/3 修正：「iOS PWA は起動時必ず未許可扱い」（タスクキル後の問題対策）
+      // 5/4 夜の問題：設定画面 → 戻るたびにバナー表示
+      //   - settings.html → save → location.href='index.html' は同 session 内のページ遷移
+      //   - DeviceMotion permission は同 session 内では維持されている
+      //   - なのに無条件 false にしてバナー出てた（過剰反応）
+      // 修正方針：sessionStorage を活用
+      //   - sessionStorage はタスクキルで消える・ページ遷移で残る性質
+      //   - 同 session 内で一度許可済みなら維持
+      //   - タスクキル後の新規 session なら未許可扱い（5/3 の意図維持）
+      (function () {
+        if (window.navigator.standalone !== true) return;
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+        if (isIOS) {
+          // 同 session 内なら sessionStorage に許可マークが残ってる
+          if (sessionStorage.getItem('sensor_permission_active') === '1') {
+            // ページ遷移後の復帰：permission は維持されてる
+            window._compassGranted = true;
+            window._motionGranted = true;
+          } else {
+            // 新規 session（タスクキル後・初回起動）：未許可扱い
+            window._compassGranted = false;
+            window._motionGranted = false;
+          }
+          return;
+        }
+        // Android：自動許可なので localStorage から復元してOK
+        if (localStorage.getItem('compass_granted')) window._compassGranted = true;
+        if (localStorage.getItem('motion_granted')) window._motionGranted = true;
+      })();
+
       // ─── GPS error 駆動の失効検知（2026/05/02・Phase 1） ───
       // 業界標準の確実な検知方法：navigator.geolocation のエラーコードで判定
       //

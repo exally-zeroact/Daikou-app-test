@@ -1,0 +1,37 @@
+      /* ★設計変更宣言 (2026-12-14・コンサル 後の一覧 start2・見た目だけ):
+         旧: 貼った 業務開始の 白い 縁は ボタンの 形(角丸・10px)だけ＝280 で 後ろを 通る はじめの設定の
+             札の 縁が 宙で 切れ、どこから 帯か 分からなかった。
+         新: 中身が 溢れて 後ろを 通る 時だけ(bs-afure・JS が 測って 付ける)、業務開始の 上12px から 下までを
+             画面幅の 白い 帯に し、上に 細い 線(#c6c6c8)と 薄い 影を 付けて 区切る。
+             溢れない 時は 今まで通り(帯も 線も 出さない)。並び・押す口・門は 変えない。 */
+      #screenBusinessStart.bs-afure {
+        overflow-x: hidden;
+      }
+      /* 帯(::before)は ボタンの 中の 重なりで 青の 地より 上に 描かれる＝青の 地は ::after に 移して 帯の 上に 置く */
+      #screenBusinessStart.bs-afure .btn-business-start {
+        box-shadow: none;
+        background: transparent;
+      }
+      #screenBusinessStart.bs-afure .btn-business-start::after {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        inset: 0;
+        border-radius: inherit;
+        background: #0040dd;
+        pointer-events: none;
+      }
+      #screenBusinessStart.bs-afure .btn-business-start::before {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        top: -12px;
+        bottom: -14px;
+        left: 50%;
+        width: 100vw;
+        transform: translateX(-50%);
+        background: #fff;
+        border-top: 1px solid #c6c6c8;
+        box-shadow: 0 -6px 10px -6px rgba(0, 0, 0, 0.18);
+        pointer-events: none;
+      }

@@ -239,40 +239,30 @@
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
         else init();
       })();
-      function updateStartButtonsGate() {
-        // ★設計変更宣言 (2026-05-14・sessionStorage 'sensorGranted' フラグ管理に変更):
-        //   旧: needs (DeviceOrientation 必要) + sensor_permission_active / compass_granted / motion_granted
-        //       (localStorage で permission を永続化・タスクキル後も granted 扱い)
-        //   新: sessionStorage.getItem('sensorGranted') === '1' のみで判定
-        //       タスクキル後は sessionStorage がクリア → 必ず許可ページ (センサー許可ボタンのみ) を経由
-        //       業務中・空車中・実車中の orange banner 処理 (sensor_permission_active 等) は無変更
-        //   sensorGranted は requestSensorPermission() 成功時のみセット (このセッション限り有効)
-        const granted = sessionStorage.getItem('sensorGranted') === '1';
-        const btnPerm = document.getElementById('btnSensorPermission');
-        const note = document.getElementById('sensorPermissionNote');
-        const btnStart = document.querySelector('#screenBusinessStart .btn-business-start');
-        // ★設計変更宣言 (2026-05-14・screenBusinessStart 2 状態化):
-        //   未許可: btnSensorPermission のみ表示・他は全て非表示 (業務開始 / 業務再開 / 但し書き)
-        //   許可済: btn-business-start 表示・業務再開系は updateResumeFromStartVisibility に委譲
-        const btnResume = document.getElementById('btnResumeFromStart');
-        const resumeNote = document.getElementById('resumeNote');
-        if (granted) {
-          if (btnPerm) btnPerm.style.display = 'none';
-          if (note) note.style.display = 'none';
-          if (btnStart) btnStart.style.display = '';
-          // 業務再開ボタンと但し書きは limbo state 判定に委ねる
-          if (typeof updateResumeFromStartVisibility === 'function') {
-            try {
-              updateResumeFromStartVisibility();
-            } catch (_) {}
-          }
-        } else {
-          if (btnPerm) btnPerm.style.display = 'block';
-          if (note) note.style.display = 'block';
-          if (btnStart) btnStart.style.display = 'none';
-          // 未許可時は業務再開ボタンと但し書きも完全非表示
-          if (btnResume) btnResume.style.display = 'none';
-          if (resumeNote) resumeNote.style.display = 'none';
+      // ★2026-12-14 コンサル 後の一覧 start2★ 開始画面の 中身が 溢れて 業務開始の 後ろを 通る 間だけ bs-afure を 付ける
+      //   (付くと 0930.css が 業務開始の 上に 画面幅の 白い 帯と 線を 出す・見た目だけ)
+      (function () {
+        function sync() {
+          const s = document.getElementById('screenBusinessStart');
+          if (!s) return;
+          s.classList.toggle('bs-afure', s.scrollHeight > s.clientHeight + 1);
         }
-      }
-
+        function init() {
+          const s = document.getElementById('screenBusinessStart');
+          if (!s) return;
+          sync();
+          if (window.ResizeObserver) {
+            const ro = new ResizeObserver(sync);
+            ro.observe(s);
+            for (const c of s.children) ro.observe(c);
+          }
+          new MutationObserver(sync).observe(s, {
+            attributes: true,
+            subtree: true,
+            attributeFilter: ['style', 'class'],
+          });
+          window.addEventListener('resize', sync);
+        }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+        else init();
+      })();
