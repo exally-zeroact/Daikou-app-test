@@ -119,7 +119,9 @@ test('F1 パスワードが 合ったら 札を 置く（{fuda, kigen} だけ・
       o[localStorage.key(i)] = localStorage.getItem(localStorage.key(i));
     return o;
   });
-  expect(JSON.stringify(zenbu), '4桁や パスワードの 鍵を 端末に 置いた').not.toMatch(/"pw"|1234/);
+  // 期限（ミリ秒の 時刻）は 偶然 1234 を 含む 事が ある（12-13 WebKit 1797232123417 で 偽の 赤）＝期限の 数を 抜いてから 見る
+  const ji = JSON.stringify(zenbu).split(String(v.kigen)).join('');
+  expect(ji, '4桁や パスワードの 鍵を 端末に 置いた').not.toMatch(/"pw"|1234/);
   expect(kazu.fuda, '札の 関数で 照らす').toBe(1);
   expect(kazu.verify, 'verify で 2回 照らさない').toBe(0);
 });
