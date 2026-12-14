@@ -13,9 +13,10 @@
 //     ⑥字の 正方形(1em)が 枠の 内側から 2px 以上 離れる（12-15 司さん「文字同士の 間隔も とって まだ 大きく できるやろ」＝字を 箱に 入る 一番 大きい 所まで 上げた）
 //     ⑦字の 間は 0.1em（縦の 走行に戻る は 幅が 字で 決まる＝字も 間も 前の まま）
 //     ⑧横（幅＞高さ）は 右の 列で 上下に 並ぶ 釦の 間が 16px 以上・どの 釦も 画面の 中（12-15 夜 司さん 写真5「横の 釦 同士の 隙間が なさ過ぎ」）
-//   ★字体を 待つ★（12-15 夜 WebKit CI 赤 af95d57 の 直し）：前の 箱は 行の 高さ normal＝字体で 変わる。CI の WebKit は
-//     800ms では Google の Noto Sans JP が 届く 前に 前を 測って 45（手元は Noto で 47）＝物差しの 穴。
-//     釦の 字の Noto Sans JP（400・700）が 読めた と 確かめてから 測る。読めなければ 赤（黙って 別の 字体で 測らない）。
+//   ★字体は 試験の 写しを 渡す★（12-15 夜 WebKit CI 赤 af95d57・03a26d3 の 直し）：前の 箱は 行の 高さ normal＝字体で 変わる。
+//     WebKit の 組は 外の 通信を 届かない 代理へ 向ける＝Google の Noto Sans JP が 決して 届かず 別の 字体で 前を 測って 45（本物は 47）。
+//     ⇒ Google の 字体の 通信を tests/e2e/fonts/ の 写し（Google の text= で 切った 本物と 同じ 字体・README）で 返し、
+//       Noto Sans JP が 読めた と 確かめてから 測る。読めなければ 赤（黙って 別の 字体で 測らない）。
 //   12-15 夜 v3：縦の 字は 箱の 6割弱に 落とした（司さん 写真4・6「縦の 文字が 大きすぎる」）＝②は 前（15/13px）より 大きい ままを 数える。
 //   ★わざと壊して赤を見た（2026-12-15・Chromium）★ 字の 間を 0 に→赤 63／履歴・業務終了を 40px に→枠に 付く 赤 14／
 //     見出しの nowrap を 外す→ fare 280 で「戻／る」の 折れ＝赤 1。戻すと 3本 全部 緑。
@@ -46,6 +47,24 @@ const SCR = ['idle', 'driving', 'fare'];
 async function open(page, w, h) {
   await page.setViewportSize({ width: w, height: h });
   await page.route(/supabase\.co/, (r) => r.abort());
+  await page.route(/fonts\.googleapis\.com\/css2/, (r) =>
+    r.fulfill({
+      contentType: 'text/css',
+      body: [400, 700, 900]
+        .map(
+          (w) =>
+            `@font-face{font-family:'Noto Sans JP';font-style:normal;font-weight:${w};font-display:swap;` +
+            `src:url(https://fonts.gstatic.com/shiken/noto-sans-jp-${w}.woff2) format('woff2')}`
+        )
+        .join('\n'),
+    })
+  );
+  await page.route(/fonts\.gstatic\.com\/shiken\//, (r) =>
+    r.fulfill({
+      contentType: 'font/woff2',
+      body: fs.readFileSync('tests/e2e/fonts/' + r.request().url().split('/').pop()), // 試験は repo の 根で 走る
+    })
+  );
   await page.addInitScript(() => {
     localStorage.setItem('tutorial_done', '1');
     localStorage.setItem('daikome_training_consent', 'declined');
