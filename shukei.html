@@ -1068,6 +1068,93 @@
         var MEISAI_HI = {};
         // ★駐車場代（立替）★ 2026-12-14 6番 6b＝日ごとの { yen, kensuu }／null＝読めなかった（0円と 出さない）
         var CHUSHA_HI = {};
+        // ★メーターで 電子決済を 押した 額（日ごと）★ 2026-12-15 B（司さん ア）＝{ hi, dame }
+        var METER = { hi: {}, dame: '' };
+        //   業務の 行の denshi_meter_yen（端末が 業務の 売上と 同じ 1回で 書く＝組が 揃う）
+        //   null／無い＝この件より 前の 業務・古い 端末（メーターに 電子決済の 釦が 無い）＝0円。除いた 業務は 数えない。
+        //   数で ない・負・整数で ない・その 業務の 売上を 越える ⇒ dame（0円に 倒さない＝その 年を 止める）
+        function meterHiTsukuru(shifts, dateOf, ireru) {
+          var hi = {};
+          var dame = '';
+          (shifts || []).forEach(function (s) {
+            if (!s || s.excluded === true) return;
+            var v = s.denshi_meter_yen;
+            if (v === null || v === undefined) return;
+            var d = dateOf(s.started_at);
+            if (!d || !ireru(d)) return;
+            var fare =
+              s.fare_total_yen === null || s.fare_total_yen === undefined ? 0 : s.fare_total_yen;
+            if (
+              typeof v !== 'number' ||
+              !isFinite(v) ||
+              v < 0 ||
+              Math.floor(v) !== v ||
+              typeof fare !== 'number' ||
+              !(v <= fare)
+            ) {
+              if (!dame)
+                dame =
+                  'メーターの 電子決済が 読めません（' +
+                  Number(d.slice(5, 7)) +
+                  '月' +
+                  Number(d.slice(8, 10)) +
+                  '日の 業務）';
+              return;
+            }
+            if (v) hi[d] = (hi[d] || 0) + v;
+          });
+          return { hi: hi, dame: dame };
+        }
+        // ★電子決済の 行（PAYS に 足す 分）★ 2026-12-15 B
+        //   手入力＝今の 優先（車＞日＞月）の まま／メーター分＝いつも 足す（優先に 巻き込まない・印 meter）
+        //   o＝{ kuruma, hiDe, pp, meter, tsukiNoHi, tsukiKagi, kikanStart, year }
+        function denshiPaysTsukuru(o) {
+          var pays = [];
+          var higotoNoTsuki = {};
+          // ★車ごとが 1件でも 在る 月は ★車ごとだけ★ を 使う（二重に 数えない）
+          var kurumaNoTsuki = {};
+          Object.keys(o.kuruma).forEach(function (d) {
+            if (!o.tsukiNoHi(d) || !o.kuruma[d]) return;
+            kurumaNoTsuki[o.tsukiKagi(d)] = true; // ★二重 防ぎも 会社の 期間の 月で★
+            higotoNoTsuki[o.tsukiKagi(d)] = true;
+            pays.push({ pay_date: d, invoice_yen: 0, denshi_yen: o.kuruma[d] });
+          });
+          Object.keys(o.hiDe).forEach(function (d) {
+            if (!o.tsukiNoHi(d) || !o.hiDe[d]) return;
+            // ★車ごとが 在る 月は 日ごとを 足さない★
+            if (kurumaNoTsuki[o.tsukiKagi(d)]) return;
+            higotoNoTsuki[o.tsukiKagi(d)] = true;
+            pays.push({ pay_date: d, invoice_yen: 0, denshi_yen: o.hiDe[d] });
+          });
+          // 月ごとの 電子決済 手入力を「その月の 期間の 頭の 日ぶん」として足す（末日の 会社＝1日・今まで 通り）
+          //   鍵 'YYYY-MM'＝期間の 名前の 月（2026-10-24 会社の 締め日・叩き役 K-5）
+          Object.keys(o.pp).forEach(function (k) {
+            var ky = Number(k.slice(0, 4));
+            var km = Number(k.slice(5, 7));
+            if (ky !== o.year || !(km >= 1 && km <= 12) || !o.pp[k]) return;
+            if (higotoNoTsuki[k]) return; // ★日ごとが 在る 月は 足さない★
+            pays.push({ pay_date: o.kikanStart(km), invoice_yen: 0, denshi_yen: o.pp[k] });
+          });
+          // ★メーター分★（手入力の 優先の 後・higotoNoTsuki を 立てない）
+          Object.keys(o.meter).forEach(function (d) {
+            if (!o.tsukiNoHi(d) || !o.meter[d]) return;
+            pays.push({ pay_date: d, invoice_yen: 0, denshi_yen: o.meter[d], meter: true });
+          });
+          return pays;
+        }
+        // ★電子決済の 表の 分け★（PAYS から・鍵ごとに { meter, te }）2026-12-15 B
+        function denshiWake(pays, kagi) {
+          var w = {};
+          (pays || []).forEach(function (p) {
+            if (!p || !p.denshi_yen) return;
+            var k = kagi(String(p.pay_date || '').slice(0, 10));
+            if (!k) return;
+            if (!w[k]) w[k] = { meter: 0, te: 0 };
+            if (p.meter === true) w[k].meter += Number(p.denshi_yen) || 0;
+            else w[k].te += Number(p.denshi_yen) || 0;
+          });
+          return w;
+        }
         var KAISHA_KAZU = 1; // ★持ち主が 持つ 会社の 数★（2社 以上なら 明細を どの 会社の 物か 決められない）
         var SEIKYU_KUICHIGAI = [];
         var SEIKYU_URI_NASHI = []; // ★売上の 無い 日に 在る 明細★（数えない・知らせる） // ★入力と 請求書アプリの 両方に 額が 在る 日★（黙って 片方を 捨てない）
@@ -1691,7 +1778,8 @@
               //   total_distance_m … ★総走行距離★（空車も 入る）
               //   actual_total_m … ★実車距離★（お客さんを 乗せて 走った 分）
               //   trip_count …… ★回数★
-              'dk_shifts?select=shift_id,device_id,started_at,ended_at,elapsed_sec,fare_total_yen,trip_count,total_distance_m,actual_total_m,excluded' +
+              //   denshi_meter_yen … ★メーターで 電子決済を 押した 額★（2026-12-15 B・業務と 同じ 1回で 書く）
+              'dk_shifts?select=shift_id,device_id,started_at,ended_at,elapsed_sec,fare_total_yen,trip_count,total_distance_m,actual_total_m,excluded,denshi_meter_yen' +
                 '&started_at=gte.' +
                 encodeURIComponent(from) +
                 '&started_at=lt.' +
@@ -1878,7 +1966,13 @@
 
         function recalc() {
           // 実費・手で 入れた 日 が 読めない 年は 売上・給料・紙を 出さない（引かない 額で 出さない）
-          SHIME_JIPPI = JIPPI_YOMI.failed > 0 || TEIRE_YOMI.failed > 0 || KYOTSU_YOMI.failed > 0;
+          // ★メーターで 電子決済を 押した 額★ 読めない 業務が 在る 年も 止める（0円に 倒さない・2026-12-15 B）
+          METER = meterHiTsukuru(RAW.shifts, PayrollDaily.dateOf, tsukiNoHi);
+          SHIME_JIPPI =
+            JIPPI_YOMI.failed > 0 ||
+            TEIRE_YOMI.failed > 0 ||
+            KYOTSU_YOMI.failed > 0 ||
+            !!METER.dame;
           if (SHIME_JIPPI) {
             SHIME_DAME = jippiDameBun();
             SHIME_URIAGE = true;
@@ -2046,30 +2140,20 @@
           });
           seikyuShirase();
 
-          var higotoNoTsuki = {};
-          // ★車ごとが 1件でも 在る 月は ★車ごとだけ★ を 使う（二重に 数えない）
-          var kurumaNoTsuki = {};
-          Object.keys(kurumaNoHi).forEach(function (d) {
-            if (!tsukiNoHi(d) || !kurumaNoHi[d]) return;
-            kurumaNoTsuki[tsukiKagi(d)] = true; // ★二重 防ぎも 会社の 期間の 月で★
-            higotoNoTsuki[tsukiKagi(d)] = true;
-            pays.push({ pay_date: d, invoice_yen: 0, denshi_yen: kurumaNoHi[d] });
-          });
-          Object.keys(DENSHI_HI).forEach(function (d) {
-            if (!tsukiNoHi(d) || !DENSHI_HI[d]) return;
-            // ★車ごとが 在る 月は 日ごとを 足さない★
-            if (kurumaNoTsuki[tsukiKagi(d)]) return;
-            higotoNoTsuki[tsukiKagi(d)] = true;
-            pays.push({ pay_date: d, invoice_yen: 0, denshi_yen: DENSHI_HI[d] });
-          });
-          // 月ごとの 電子決済 手入力を「その月の 期間の 頭の 日ぶん」として足す（末日の 会社＝1日・今まで 通り）
-          //   鍵 'YYYY-MM'＝期間の 名前の 月（2026-10-24 会社の 締め日・叩き役 K-5）
-          Object.keys(PP).forEach(function (k) {
-            var ky = Number(k.slice(0, 4));
-            var km = Number(k.slice(5, 7));
-            if (ky !== YEAR || !(km >= 1 && km <= 12) || !PP[k]) return;
-            if (higotoNoTsuki[k]) return; // ★日ごとが 在る 月は 足さない★
-            pays.push({ pay_date: kikanOf(km).start, invoice_yen: 0, denshi_yen: PP[k] });
+          // ★電子決済★＝手入力（車＞日＞月）＋メーター分（2026-12-15 B・denshiPaysTsukuru の 1か所）
+          denshiPaysTsukuru({
+            kuruma: kurumaNoHi,
+            hiDe: DENSHI_HI,
+            pp: PP,
+            meter: METER.hi,
+            tsukiNoHi: tsukiNoHi,
+            tsukiKagi: tsukiKagi,
+            kikanStart: function (km) {
+              return kikanOf(km).start;
+            },
+            year: YEAR,
+          }).forEach(function (p) {
+            pays.push(p);
           });
           PAYS = pays; // ★紙も ★同じ 物★ を 見る（自分で 作り直さない）
           // ★会社の 締め日と 読んだ 日の 幅を 渡す★（読めない 締め日＝dame＝止める・入りきらない 回＝止める）2026-10-24
@@ -2583,6 +2667,7 @@
         }
         var SHIME_JIPPI = false;
         function jippiDameBun() {
+          if (METER.dame) return METER.dame;
           return yomenaiNa() + 'の 記録が 読めません';
         }
         // ★止めた 年・読み込み中は 細かい 表（内訳・売上・距離・電子決済）と 月の 選びも 空に する★ 2026-10-22
@@ -2613,6 +2698,7 @@
           if ($('oneTtl')) $('oneTtl').textContent = '1ヶ月の内訳';
         }
         function jippiKamiBun() {
+          if (METER.dame) return METER.dame + '。紙は 出せません';
           return (
             yomenaiNa() +
             'の 記録が 読めないので 紙は 出せません（上の「もう一度読む」を 押してください）'
@@ -3099,19 +3185,12 @@
           if (DENSHI_MODE === 'm') {
             // ★★ここも 見るだけ★★ 2026-09-08（司さん「ここで入力できるようになっとんど」）
             //   ★打つ 所は 下の 帯の「入力」1か所★＝月ごとも 日ごとも 同じ 顔に する。
-            $('dkHead').innerHTML = '<tr><th>月</th><th>電子決済</th></tr>';
-            // ★月ごとの 数＝その 月の 日ごとを 足した 物 ＋ 前に 月で 入れた 分★
-            var tsukiGoukei = {};
-            Object.keys(DENSHI_HI).forEach(function (d) {
-              if (!DENSHI_HI[d]) return;
-              var k = tsukiKagi(d); // ★会社の 期間の 月★
-              tsukiGoukei[k] = (tsukiGoukei[k] || 0) + DENSHI_HI[d];
-            });
+            // ★2026-12-15 B★ 数は PAYS（売上表・紙と 同じ 物）＝メーター分＋手入力分（車＞日＞月の 効いた 分）
+            $('dkHead').innerHTML =
+              '<tr><th>月</th><th>電子決済</th><th>メーター</th><th>手入力</th></tr>';
+            var wm = denshiWake(PAYS, tsukiKagi);
             for (var m = 1; m <= 12; m++) {
-              var key = ym(m);
-              // ★日ごとが 在れば 日ごと／無ければ 前に 月で 入れた 分★（二重に 数えない）
-              var gaku = tsukiGoukei[key] !== undefined ? tsukiGoukei[key] : PP[key] || 0;
-              html += '<tr><td>' + m + '月</td><td>' + (gaku ? yen(gaku) : '') + '</td></tr>';
+              html += denshiGyou(m + '月', wm[ym(m)]);
             }
           } else {
             // ★どの月の 日を 出すか★＝上で 選んだ 月（全体なら 今月）
@@ -3122,26 +3201,46 @@
             var kk = kikanOf(tsuki); // ★会社の 期間の 日★
             $('dkHead').innerHTML =
               // ★年は 上の 年の 札に 出ている★＝見出しは 他の 日ごとの 表と 同じ「◯月の 日」（2026-10-23）
-              '<tr><th class="hi">' + tsuki + '月の 日</th><th>電子決済</th></tr>';
+              '<tr><th class="hi">' +
+              tsuki +
+              '月の 日</th><th>電子決済</th><th>メーター</th><th>手入力</th></tr>';
+            var wd = denshiWake(PAYS, function (d) {
+              return d;
+            });
             for (var di = 0; di < kk.dates.length; di++) {
               var hi = kk.dates[di];
               var w = new Date(hi + 'T00:00:00');
-              html +=
-                '<tr><td>' +
+              html += denshiGyou(
                 Number(hi.slice(5, 7)) +
-                '/' +
-                Number(hi.slice(8, 10)) +
-                '(' +
-                '日月火水木金土'.charAt(w.getDay()) +
-                ')</td><td>' +
-                (DENSHI_HI[hi] ? yen(DENSHI_HI[hi]) : '') +
-                '</td></tr>';
+                  '/' +
+                  Number(hi.slice(8, 10)) +
+                  '(' +
+                  '日月火水木金土'.charAt(w.getDay()) +
+                  ')',
+                wd[hi]
+              );
             }
           }
           $('dkBody').innerHTML = html;
           // ★★月ごとも 日ごとも 同じ 言い方★★ 2026-09-08
           $('dkMichi').textContent =
-            '電子決済は 下の 帯の「入力」で 日ごとに 打ちます（ここは 見るだけ）。';
+            '電子決済＝メーターで 電子決済を 押した 分＋下の 帯の「入力」で 打った 分（ここは 見るだけ）。';
+        }
+        // 電子決済の 表の 1行（0円は 空）
+        function denshiGyou(na, x) {
+          var me = (x && x.meter) || 0;
+          var te = (x && x.te) || 0;
+          return (
+            '<tr><td>' +
+            na +
+            '</td><td>' +
+            (me + te ? yen(me + te) : '') +
+            '</td><td>' +
+            (me ? yen(me) : '') +
+            '</td><td>' +
+            (te ? yen(te) : '') +
+            '</td></tr>'
+          );
         }
         (function wirePP() {
           var a1 = $('dkSegM');

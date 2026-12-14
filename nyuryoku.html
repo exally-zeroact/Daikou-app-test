@@ -676,7 +676,8 @@
           <b>売上</b> … メーターから 読めた 車は その 数字を 出します（違う 時は 打ち直せます。 2回
           以上 走った 日は 回ごとの 欄で）。<br />
           読めていない 車は <b>0</b> で 出ます。そこは 打ち直せます。<br />
-          <b>電子決済</b> … 現金でも 請求書でもない 分（スマホ決済・交通系など）。<br />
+          <b>電子決済</b> … 現金でも 請求書でもない 分（スマホ決済・交通系など）。メーターで
+          電子決済を 押した 分は 自動で 入るので 入れない（ここは それ以外の 分）。<br />
           <b>請求書</b> … 請求書で もらう 分。打った 日は 請求書アプリの 額より こちらを
           使います（下がるのは 月次集計の 現金だけ）。<br />
           <b>実費</b> … 名前は <b>会社設定 → 実費</b> で 変えられます（足す・消す・並び替え）。<br />
@@ -1194,7 +1195,8 @@
             //   ★使わない 印（excluded）も 取って 外す★ 2026-10-07（司さん「前からある2つもやれ」）
             //   ＝給料・売上表・月次集計も 同じ日に 揃えた（前は どの 画面も 印を 読まず 数えていた）
             //   ★車の 時間の 材料（ended_at・elapsed_sec）も 取る★ 2026-10-23（入れ漏れの 判じを 給料の 計算と 同じ 材料で）
-            'dk_shifts?select=shift_id,device_id,started_at,ended_at,elapsed_sec,fare_total_yen,trip_count,actual_total_m,total_distance_m,excluded&company_id=eq.' +
+            //   ★メーターで 電子決済を 押した 額（denshi_meter_yen）も 取る★ 2026-12-15 B（電子決済の 欄の 横に 出す）
+            'dk_shifts?select=shift_id,device_id,started_at,ended_at,elapsed_sec,fare_total_yen,trip_count,actual_total_m,total_distance_m,excluded,denshi_meter_yen&company_id=eq.' +
             encodeURIComponent(COMPANY.company_id) +
             '&started_at=gte.' +
             encodeURIComponent(r.from) +
@@ -1721,6 +1723,50 @@
         }
         // 欄の 見本の 字と 下の 字。ids＝その 欄が 持つ 業務（車の 欄＝その 日の 全部の 回・回ごと＝その 回）
         function seikyuMi(sh, ids, e) {
+          var r = seikyuMi0(sh, ids, e);
+          if (r) r.denshiMeter = meterDenshiYen(sh.runs, ids);
+          return r;
+        }
+        // ★メーターで 電子決済を 押した 額（その 欄の 業務の 分）★ 2026-12-15 B（司さん ア）
+        //   null／無い＝この件より 前の 業務・古い 端末＝0円。除いた 業務は 数えない。
+        //   読めない 値（数で ない・負・整数で ない・その 業務の 売上を 越える）⇒ null（0円と 出さない）
+        function meterDenshiYen(runs, ids) {
+          var yen = 0;
+          var dame = false;
+          (runs || []).forEach(function (s) {
+            if (!s || ids.indexOf(s.shift_id) < 0 || s.excluded === true) return;
+            var v = s.denshi_meter_yen;
+            if (v === null || v === undefined) return;
+            var fare =
+              s.fare_total_yen === null || s.fare_total_yen === undefined ? 0 : s.fare_total_yen;
+            if (
+              typeof v !== 'number' ||
+              !isFinite(v) ||
+              v < 0 ||
+              Math.floor(v) !== v ||
+              typeof fare !== 'number' ||
+              !(v <= fare)
+            )
+              dame = true;
+            else yen += v;
+          });
+          return dame ? null : yen;
+        }
+        // 電子決済の 欄の 下の 字（メーターの 車だけ）2026-12-15 B
+        function denshiMeterHintHtml(mi) {
+          if (!mi || mi.denshiMeter === undefined) return '';
+          if (mi.denshiMeter === null)
+            return (
+              '<span class="hint" data-denshi-meter="1" style="color:#b42318;font-weight:700">' +
+              'メーターで 電子決済を 押した 分は 入れない（メーターの 電子決済が 読めません）</span>'
+            );
+          return (
+            '<span class="hint" data-denshi-meter="1">メーターで 電子決済を 押した 分は 入れない（メーター ' +
+            Number(mi.denshiMeter).toLocaleString('ja-JP') +
+            '円）</span>'
+          );
+        }
+        function seikyuMi0(sh, ids, e) {
           if (!sh) return null;
           var en = function (x) {
             return Number(x).toLocaleString('ja-JP') + '円';
@@ -2534,7 +2580,9 @@
             esc(key) +
             '" data-f="denshi_yen" value="' +
             (JippiHozon.seisuu(e && e.denshi_yen) || '') +
-            '"><span class="en">円</span></div></div>';
+            '"><span class="en">円</span></div>' +
+            denshiMeterHintHtml(mi) +
+            '</div>';
           // ★★請求書★★ 2026-10-06（司さん「請求書の額は 両方に 対応しろ」＝Excel の 入力シートと 同じく 車ごとに 打てる）
           //   ★下がるのは 月次集計の 現金だけ★（売上・給料は 下げない＝司さん 1A）
           //   ★倉庫に 列が 在る 線だけ 出す★（無い 線で 打っても 保存できない）

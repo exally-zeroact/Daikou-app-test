@@ -1,0 +1,201 @@
+// B 事務所（メーターの 電子決済）2026-12-15 司さん ア
+//   電子決済＝メーター分（業務の denshi_meter_yen・いつも 足す）＋手入力分（車＞日＞月 の 優先は 手入力だけ）
+//   現金＝売上−請求書−電子決済。読めない メーター分（字・負・売上 越え）⇒ 止める／null⇒0円
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ROOT = path.resolve(__dirname, '..', '..');
+const yomu = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\r\n/g, '\n');
+function kansuu(src, na, mae) {
+  const a = src.indexOf('function ' + na + '(');
+  const b = src.indexOf('\n        }\n', a);
+  expect(a).toBeGreaterThan(0);
+  // eslint-disable-next-line no-new-func
+  return new Function((mae || '') + src.slice(a, b + 11) + '\nreturn ' + na + ';')();
+}
+const sk = yomu('shukei.html');
+const ny = yomu('nyuryoku.html');
+const dateOf = (t) => String(t).slice(0, 10);
+const zen = () => true;
+const gyo = (hi, fare, meter, ex) => ({
+  shift_id: 's' + hi + fare,
+  started_at: hi + 'T20:00:00+09:00',
+  fare_total_yen: fare,
+  denshi_meter_yen: meter,
+  excluded: ex || false,
+});
+
+describe('meterHiTsukuru（日ごとの メーター分）', () => {
+  const f = kansuu(sk, 'meterHiTsukuru');
+  it('日ごとに 足す・null と 無い 列は 0円・除いた 業務は 数えない', () => {
+    const r = f(
+      [
+        gyo('2026-03-01', 20000, 3000),
+        gyo('2026-03-01', 10000, 2000),
+        gyo('2026-03-02', 9000, null),
+        { shift_id: 'x', started_at: '2026-03-03T20:00:00+09:00', fare_total_yen: 5000 },
+        gyo('2026-03-04', 9000, 9000, true),
+        gyo('2026-03-05', 9000, 0),
+      ],
+      dateOf,
+      zen
+    );
+    expect(r).toEqual({ hi: { '2026-03-01': 5000 }, dame: '' });
+  });
+  it('字・負・小数・売上 越え ⇒ dame（日を 書く）', () => {
+    for (const v of ['500', -1, 10.5, 9001, NaN]) {
+      const r = f([gyo('2026-03-07', 9000, v)], dateOf, zen);
+      expect(r.dame).toBe('メーターの 電子決済が 読めません（3月7日の 業務）');
+      expect(r.hi).toEqual({});
+    }
+    // 売上と 同じ 額は 読める
+    expect(f([gyo('2026-03-07', 9000, 9000)], dateOf, zen).dame).toBe('');
+  });
+  it('その 年の 期間で ない 日は 見ない（止めも しない）', () => {
+    const r = f([gyo('2025-12-30', 9000, -5)], dateOf, (d) => d >= '2026-01-01');
+    expect(r).toEqual({ hi: {}, dame: '' });
+  });
+});
+
+describe('denshiPaysTsukuru（手入力の 優先に メーター分を 巻き込まない）', () => {
+  const f = kansuu(sk, 'denshiPaysTsukuru');
+  const o = (x) =>
+    Object.assign(
+      {
+        kuruma: {},
+        hiDe: {},
+        pp: {},
+        meter: {},
+        tsukiNoHi: (d) => (d.slice(0, 4) === '2026' ? Number(d.slice(5, 7)) : 0),
+        tsukiKagi: (d) => d.slice(0, 7),
+        kikanStart: (km) => '2026-' + ('0' + km).slice(-2) + '-01',
+        year: 2026,
+      },
+      x
+    );
+  const wa = (pays, kagi) =>
+    pays.filter((p) => p.pay_date.slice(0, 7) === kagi).reduce((a, p) => a + p.denshi_yen, 0);
+  it('車ごとが 在る 月＝車ごとだけ＋メーター分', () => {
+    const p = f(
+      o({
+        kuruma: { '2026-03-01': 2000 },
+        hiDe: { '2026-03-02': 500 },
+        pp: { '2026-03': 9999 },
+        meter: { '2026-03-01': 5000, '2026-03-05': 300 },
+      })
+    );
+    expect(wa(p, '2026-03')).toBe(7300);
+    expect(p.filter((x) => x.meter === true).map((x) => x.denshi_yen)).toEqual([5000, 300]);
+  });
+  it('メーター分だけの 月でも 月ごとの 手入力は 消えない', () => {
+    const p = f(o({ pp: { '2026-04': 7000 }, meter: { '2026-04-03': 1000 } }));
+    expect(wa(p, '2026-04')).toBe(8000);
+  });
+  it('日ごとが 在る 月＝日ごと（月ごとは 使わない）＋メーター分', () => {
+    const p = f(
+      o({
+        hiDe: { '2026-05-02': 1500 },
+        pp: { '2026-05': 9999 },
+        meter: { '2026-05-02': 2500 },
+      })
+    );
+    expect(wa(p, '2026-05')).toBe(4000);
+  });
+  it('期間の 外の 日の メーター分は 足さない', () => {
+    const p = f(o({ meter: { '2025-12-31': 1000 } }));
+    expect(p).toEqual([]);
+  });
+});
+
+describe('日の 表（kamiUriageHi）＝売上 30000・請求書 8000・メーター 5000・手入力 2000', () => {
+  it('電子 7000・現金 15000', () => {
+    const pays = [{ pay_date: '2026-03-01', invoice_yen: 8000, denshi_yen: 0 }].concat(
+      kansuu(
+        sk,
+        'denshiPaysTsukuru'
+      )({
+        kuruma: { '2026-03-01': 2000 },
+        hiDe: {},
+        pp: {},
+        meter: { '2026-03-01': 5000 },
+        tsukiNoHi: () => 3,
+        tsukiKagi: (d) => d.slice(0, 7),
+        kikanStart: () => '2026-03-01',
+        year: 2026,
+      })
+    );
+    const f = kansuu(
+      sk,
+      'kamiUriageHi',
+      'var CTX = { byDate: { "2026-03-01": { car1: { sales: 30000, expense: 0 } } } };\n' +
+        'var PAYS = ' +
+        JSON.stringify(pays) +
+        ';\n' +
+        'function kikanOf() { return { dates: ["2026-03-01", "2026-03-02"] }; }\n'
+    );
+    expect(f(3)[1]).toEqual({ uriage: 30000, keihi: 0, seikyu: 8000, denshi: 7000, genkin: 15000 });
+  });
+  it('現金が マイナスでも 0に しない', () => {
+    const f = kansuu(
+      sk,
+      'kamiUriageHi',
+      'var CTX = { byDate: { "2026-03-01": { car1: { sales: 3000, expense: 0 } } } };\n' +
+        'var PAYS = [{ pay_date: "2026-03-01", invoice_yen: 0, denshi_yen: 5000, meter: true }];\n' +
+        'function kikanOf() { return { dates: ["2026-03-01"] }; }\n'
+    );
+    expect(f(3)[1].genkin).toBe(-2000);
+  });
+});
+
+describe('電子決済の 表の 分け（denshiWake）', () => {
+  it('メーターと 手入力を 分ける', () => {
+    const f = kansuu(sk, 'denshiWake');
+    expect(
+      f(
+        [
+          { pay_date: '2026-03-01', invoice_yen: 8000, denshi_yen: 0 },
+          { pay_date: '2026-03-01', denshi_yen: 2000 },
+          { pay_date: '2026-03-01', denshi_yen: 5000, meter: true },
+          { pay_date: '2026-03-09', denshi_yen: 300, meter: true },
+        ],
+        (d) => d.slice(0, 7)
+      )
+    ).toEqual({ '2026-03': { meter: 5300, te: 2000 } });
+  });
+});
+
+describe('止めと 読みの 形（shukei・nyuryoku）', () => {
+  it('業務の 読みに 列を 足す（1回の 読み）', () => {
+    expect(sk).toContain('actual_total_m,excluded,denshi_meter_yen');
+    expect(ny).toContain('total_distance_m,excluded,denshi_meter_yen&company_id=eq.');
+  });
+  it('読めない メーター分は 年を 止め、訳に 日を 出す', () => {
+    expect(sk).toContain('METER = meterHiTsukuru(RAW.shifts, PayrollDaily.dateOf, tsukiNoHi);');
+    expect(sk).toContain('!!METER.dame');
+    expect(sk).toContain('if (METER.dame) return METER.dame;');
+  });
+});
+
+describe('入力の 電子決済の 欄の 横（meterDenshiYen）', () => {
+  const f = kansuu(ny, 'meterDenshiYen');
+  const runs = [gyo('2026-03-01', 20000, 3000), gyo('2026-03-01', 10000, null)];
+  it('その 欄の 業務の 分だけ・null は 0円', () => {
+    expect(f(runs, [runs[0].shift_id, runs[1].shift_id])).toBe(3000);
+    expect(f(runs, [runs[1].shift_id])).toBe(0);
+  });
+  it('読めない 値は null（0円と 出さない）・除いた 業務は 数えない', () => {
+    const bad = [gyo('2026-03-01', 1000, 2000)];
+    expect(f(bad, [bad[0].shift_id])).toBe(null);
+    const ex = [gyo('2026-03-01', 1000, 500, true)];
+    expect(f(ex, [ex[0].shift_id])).toBe(0);
+  });
+  it('字の 見本', () => {
+    const h = kansuu(ny, 'denshiMeterHintHtml');
+    expect(h({ denshiMeter: 5000 })).toContain(
+      'メーターで 電子決済を 押した 分は 入れない（メーター 5,000円）'
+    );
+    expect(h({ denshiMeter: null })).toContain('メーターの 電子決済が 読めません');
+    expect(h(null)).toBe('');
+  });
+});

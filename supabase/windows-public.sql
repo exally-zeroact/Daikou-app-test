@@ -192,7 +192,11 @@ SELECT shift_id,
     trip_count,
     created_at,
     excluded,
-    note
+    note,
+    mienai_kaisuu,
+    mienai_byou,
+    mienai_m,
+    denshi_meter_yen
    FROM daikome.dk_shifts;
 alter view public.dk_shifts set (security_invoker = true);
 
