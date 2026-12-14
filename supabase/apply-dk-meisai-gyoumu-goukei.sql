@@ -12,6 +12,8 @@
 --   ★2026-12-13 TEGYOU v5.1★ 手の行（請求書アプリで 手で 足した 車つきの 行）も 業務に 結んで 足す。
 --     結びは 関数 daikome.dk_te_gyou_shift（窓 dk_meisai_gyou と 同じ 決まり 1本・apply-te-gyou.sql を 先に 当てる）。
 --     事務所が 打った 請求書の 額（seikyu_yen）は この 額を ★置き換える★（足さない＝入力・集計の 決まりの まま）
+--   ★2026-12-14 6番 駐車場代★ 司さん「建て替えて客に後から請求するから売上から引く必要はないやろ」
+--     駐車場代の 行（daikome.dk_chusha・apply-te-gyou.sql を 先に 当てる）は 立替＝手の行の 枝から 外す（業務の 請求書の 額に 入れない）。ダイコメ発の 枝は 触らない。
 create or replace view public.dk_meisai_gyoumu_goukei as
 SELECT x.shift_id,
     x.date,
@@ -43,6 +45,7 @@ SELECT x.shift_id,
          AND COALESCE(m.extra ->> 'dk_source', '') = ''
          AND COALESCE(m.extra ->> 'dk_ref', '') = ''
          AND btrim(COALESCE(m.extra ->> 'dk_car', '')) <> ''
+         AND NOT daikome.dk_chusha(m.destination, m.extra)
          AND t.shift_id IS NOT NULL
    ) x
   GROUP BY x.shift_id, x.date;

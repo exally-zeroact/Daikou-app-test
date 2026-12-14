@@ -37,12 +37,30 @@ const KOTOWARI =
   'この車の名前は請求書アプリの明細で使っています。空や他の車と同じ名前にはできません';
 
 describe('apply-te-gyou の 守り', () => {
-  it('① 関数 3本と K2 を 切り出し、守りを 通る', () => {
+  it('⑥ 駐車場代の 見分けは 必ず 真偽（coalesce … false）・hazusu は 駐車場代の 行を 外さない', () => {
+    const sql = SQL;
+    const kc = M.KANSUU.find((k) => k.na === 'dk_chusha');
+    const kh = M.KANSUU.find((k) => k.na === 'dk_te_gyou_hazusu');
+    const bc = Y.kiridasu(sql, kc);
+    expect(Y.kazoeru(bc, kc).ok).toBe(true);
+    // coalesce を 外すと NULL を 返し得る＝守りが 落とす
+    expect(Y.kazoeru(bc.replace('    false\n  );', '    null\n  );'), kc).ok).toBe(false);
+    const bh = Y.kiridasu(sql, kh);
+    expect(
+      Y.kazoeru(
+        bh.replace('             and not daikome.dk_chusha(m.destination, m.extra)\n', ''),
+        kh
+      ).ok
+    ).toBe(false);
+  });
+
+  it('① 関数 4本（6番 駐車場代の 見分け を 足した）と K2 を 切り出し、守りを 通る', () => {
     const kumi = M.kumitate(src(SQL), M.KANSUU);
     expect(kumi.map((x) => x.k.na)).toEqual([
       'dk_te_gyou_shift',
       'dk_te_gyou_namae',
       'dk_te_gyou_hazusu',
+      'dk_chusha',
     ]);
     for (const { k, block } of kumi) {
       expect(block.startsWith(k.atama)).toBe(true);
@@ -145,7 +163,7 @@ describe('apply-te-gyou の 守り', () => {
     expect(M.KENGEN.join('\n')).toContain('daikome.dk_te_gyou_shift(uuid, text, date)');
     expect(M.KENGEN.join('\n')).toContain('public.dk_te_gyou_hazusu(uuid[], jsonb)');
     // 引き金の 関数は authenticated からも 外す・anon・PUBLIC は 全部 外す
-    expect(M.KENGEN.filter((x) => /from public, anon/.test(x)).length).toBe(3);
+    expect(M.KENGEN.filter((x) => /from public, anon/.test(x)).length).toBe(4); // 6番 dk_chusha を 足した
     expect(M.HIKIGANE[1]).toContain('after update of label on daikome.dk_device_labels');
     // 呼べる 人の 判じ
     const k = M.KANSUU[0];

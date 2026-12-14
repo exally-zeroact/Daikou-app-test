@@ -57,7 +57,7 @@ begin
   end if;
 
   -- ① 明細の 行（鍵を 取る＝請求書アプリの 守りつきの 書きと ぶつからない）
-  select m.id, m.user_id, m.amount, m.extra, m.deleted_at, m.date
+  select m.id, m.user_id, m.amount, m.extra, m.deleted_at, m.date, m.destination
     into v_m
     from daikou.meisai m
    where m.id = p_meisai_id
@@ -107,15 +107,21 @@ begin
     update daikou.meisai m
        set amount = p_amount
      where m.id = p_meisai_id;
-    select count(*) into n_s0
-      from daikome.dk_shift_edits e
-     where e.shift_id = any (v_ids)
-       and e.seikyu_yen = 0;
-    update daikome.dk_shift_edits e
-       set seikyu_yen = null
-     where e.shift_id = any (v_ids)
-       and e.seikyu_yen is not null;
-    get diagnostics n_s = row_count;
+    -- 駐車場代の 行（6番 2026-12-14）は 請求書の 額に 入らない＝直しても 手打ちの 請求書の 額は 外さない
+    if daikome.dk_chusha(v_m.destination, v_extra) then
+      n_s := 0;
+      n_s0 := 0;
+    else
+      select count(*) into n_s0
+        from daikome.dk_shift_edits e
+       where e.shift_id = any (v_ids)
+         and e.seikyu_yen = 0;
+      update daikome.dk_shift_edits e
+         set seikyu_yen = null
+       where e.shift_id = any (v_ids)
+         and e.seikyu_yen is not null;
+      get diagnostics n_s = row_count;
+    end if;
     return json_build_object(
       'ok', true,
       'te', true,

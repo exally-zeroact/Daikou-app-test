@@ -10,10 +10,29 @@
 --     ★ちょうど 1台★の 時だけ 結ぶ。回＝その 車の その 日の 回で 乗車（trip_count>0）が 在る 最初の 回、無ければ 一番 早い 回。
 --     結べない 行は 今まで 通り 日の 合計（dk_meisai_hi_goukei）にだけ 入る。
 --
---   この ファイルの 関数 3本は scripts/apply-te-gyou.mjs が 切り出して 当てる（sql-guard は 関数を 通さない）。
+--   この ファイルの 関数 4本（⓪ 駐車場代の 見分け 2026-12-14 を 足した）は scripts/apply-te-gyou.mjs が 切り出して 当てる（sql-guard は 関数を 通さない）。
 --   呼べる 人の 文・引き金の 文は 道具が 決まった 字で 書く（下の 末尾の 文と 同じ字・試験が 縛る）。
 --   当てる 順：この 関数 → apply-meisai-naosu.sql（手の行の 枝）→ 窓 2本（apply-supabase-sql.mjs）→ K2（apply-te-gyou.mjs --k2）
 -- ============================================================
+
+-- ⓪ 駐車場代の 行か（6番 件⑨ 2026-12-14・定め memory daikome_chusha_sadame_2026-12-14.md v2）
+--   司さん 12-14「建て替えて客に後から請求するから売上から引く必要はないやろ」
+--   ＝請求書アプリの 手の 行で 行き先が「駐車場代」ちょうど（前後の 半角空白を 外す）の 行は 立替＝請求書の 額・現金に 入れない。
+--   見分けは ★ここ 1本★（窓 3本・rpc・入力の 直しが 皆 これを 呼ぶ）。★必ず true/false を 返す（NULL を 返さない）★
+create or replace function daikome.dk_chusha(p_dest text, p_extra jsonb)
+returns boolean
+language sql
+immutable
+security definer
+set search_path = ''
+as $fn$
+  select coalesce(
+    btrim(p_dest) = '駐車場代'
+    and coalesce(p_extra ->> 'dk_source', '') = ''
+    and coalesce(p_extra ->> 'dk_ref', '') = '',
+    false
+  );
+$fn$;
 
 -- ① 結びの 決まり（手の行 → 回）。持ち主の 確かめは 中で（definer の 中では RLS が 効かない）
 --   auth.uid() が 在る 時＝その 人の 行だけ 結ぶ（daikome は API に 出ている＝他人の 回を 探らせない）
@@ -257,6 +276,8 @@ begin
              and coalesce(m.extra ->> 'dk_ref', '') = ''
              and btrim(coalesce(m.extra ->> 'dk_car', '')) <> ''
              and m.date is not null
+             -- 駐車場代の 行は 請求書の 額に 入らない＝外さない（6番・行ごとに 決める。前が 駐車場代の 行は 請求書アプリが p_mae に 入れない）
+             and not daikome.dk_chusha(m.destination, m.extra)
           union all
           select btrim(e ->> 'car'), (e ->> 'date')::date, false
             from jsonb_array_elements(
@@ -328,5 +349,7 @@ grant execute on function daikome.dk_te_gyou_shift(uuid, text, date) to authenti
 revoke all on function daikome.dk_te_gyou_namae() from public, anon, authenticated;
 revoke all on function public.dk_te_gyou_hazusu(uuid[], jsonb) from public, anon;
 grant execute on function public.dk_te_gyou_hazusu(uuid[], jsonb) to authenticated;
+revoke all on function daikome.dk_chusha(text, jsonb) from public, anon;
+grant execute on function daikome.dk_chusha(text, jsonb) to authenticated;
 drop trigger if exists dk_te_gyou_namae on daikome.dk_device_labels;
 create trigger dk_te_gyou_namae after update of label on daikome.dk_device_labels for each row execute function daikome.dk_te_gyou_namae();

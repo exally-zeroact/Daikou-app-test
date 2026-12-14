@@ -58,6 +58,17 @@ export const ATO_NO_KAKUNIN = {
       q: "select has_table_privilege('authenticated','public.dk_meisai_hi_goukei','select') as ok",
       ok: (rows) => rows?.[0]?.ok === true,
     },
+    {
+      // 2026-12-14 6番 駐車場代：駐車場代は goukei に 入れず 列 chusha に 分ける（行を 捨てない）
+      w: '窓 public.dk_meisai_hi_goukei に chusha・chusha_kensuu（6番 駐車場代）',
+      q: "select count(*)::int as n from information_schema.columns where table_schema='public' and table_name='dk_meisai_hi_goukei' and column_name in ('chusha','chusha_kensuu')",
+      ok: (rows) => rows?.[0]?.n === 2,
+    },
+    {
+      w: '窓の goukei＋chusha＝生きた 明細の 額の 全部・chusha＝駐車場代の 行の 額',
+      q: "select (select coalesce(sum(goukei+chusha),0)::bigint from public.dk_meisai_hi_goukei) as mado, (select coalesce(sum(amount),0)::bigint from daikou.meisai where deleted_at is null) as zenbu, (select coalesce(sum(chusha),0)::bigint from public.dk_meisai_hi_goukei) as mado_ch, (select coalesce(sum(amount),0)::bigint from daikou.meisai where deleted_at is null and btrim(destination)='駐車場代' and coalesce(extra->>'dk_source','')='' and coalesce(extra->>'dk_ref','')='') as ch",
+      ok: (rows) => rows?.[0] != null && String(rows[0].mado) === String(rows[0].zenbu) && String(rows[0].mado_ch) === String(rows[0].ch),
+    },
   ],
   // ★請求書アプリの 明細の 業務ごとの 合計★ 2026-10-30（入力の 請求書の 欄の メーターの 額）
   'supabase/apply-dk-meisai-gyoumu-goukei.sql': [
@@ -85,7 +96,7 @@ export const ATO_NO_KAKUNIN = {
       // 2026-10-30 対立役 任意＝上は 0行でも 通る。窓の 件数が 明細の 側から 数えた 件数と 合うかを 見る（窓が 黙って 行を 落とさない）
       w: '窓の 件数（sum kensuu）＝業務に 結べる 生きた 明細の 件数',
       //   2026-12-13 TEGYOU：手の行（dk_source・dk_ref 無し・dk_car 在り）で 結びの 関数が 回を 返す 物も 明細の 側で 数える
-      q: "select (select coalesce(sum(kensuu),0)::int from public.dk_meisai_gyoumu_goukei) as mado, (select count(*)::int from daikou.meisai m where m.deleted_at is null and m.extra->>'dk_source'='daikome' and m.extra->>'dk_ref' ~ '^[^:]+:[0-9]{1,15}:[0-9]{1,9}$' and exists (select 1 from daikome.dk_shifts s join daikome.dk_companies c on c.company_id=s.company_id and c.owner_id=m.user_id where s.device_id::text=split_part(m.extra->>'dk_ref',':',1) and floor(extract(epoch from s.started_at)*1000)::bigint=split_part(m.extra->>'dk_ref',':',2)::bigint)) + (select count(*)::int from daikou.meisai m where m.deleted_at is null and coalesce(m.extra->>'dk_source','')='' and coalesce(m.extra->>'dk_ref','')='' and btrim(coalesce(m.extra->>'dk_car',''))<>'' and daikome.dk_te_gyou_shift(m.user_id, m.extra->>'dk_car', m.date) is not null) as moto",
+      q: "select (select coalesce(sum(kensuu),0)::int from public.dk_meisai_gyoumu_goukei) as mado, (select count(*)::int from daikou.meisai m where m.deleted_at is null and m.extra->>'dk_source'='daikome' and m.extra->>'dk_ref' ~ '^[^:]+:[0-9]{1,15}:[0-9]{1,9}$' and exists (select 1 from daikome.dk_shifts s join daikome.dk_companies c on c.company_id=s.company_id and c.owner_id=m.user_id where s.device_id::text=split_part(m.extra->>'dk_ref',':',1) and floor(extract(epoch from s.started_at)*1000)::bigint=split_part(m.extra->>'dk_ref',':',2)::bigint)) + (select count(*)::int from daikou.meisai m where m.deleted_at is null and coalesce(m.extra->>'dk_source','')='' and coalesce(m.extra->>'dk_ref','')='' and btrim(coalesce(m.extra->>'dk_car',''))<>'' and not daikome.dk_chusha(m.destination, m.extra) and daikome.dk_te_gyou_shift(m.user_id, m.extra->>'dk_car', m.date) is not null) as moto",
       ok: (rows) => Number.isInteger(rows?.[0]?.mado) && rows[0].mado === rows[0].moto,
     },
   ],
@@ -195,7 +206,8 @@ export const ATO_NO_KAKUNIN = {
     {
       // 窓 dk_meisai_gyoumu_goukei と 同じ 結び＝行の 数は 向こうの sum(kensuu) と 合う（黙って 行を 落とさない・増やさない）
       w: '窓の 行の 数＝窓 dk_meisai_gyoumu_goukei の sum(kensuu)',
-      q: 'select (select count(*)::int from public.dk_meisai_gyou) as gyou, (select coalesce(sum(kensuu),0)::int from public.dk_meisai_gyoumu_goukei) as goukei',
+      //   2026-12-14 6番：駐車場代の 行は 窓に 出す（印 chusha）が 業務の 合計には 入れない＝印の 無い 行だけ 数える
+      q: 'select (select count(*)::int from public.dk_meisai_gyou where not chusha) as gyou, (select coalesce(sum(kensuu),0)::int from public.dk_meisai_gyoumu_goukei) as goukei',
       ok: (rows) => Number.isInteger(rows?.[0]?.gyou) && rows[0].gyou === rows[0].goukei,
     },
   ],

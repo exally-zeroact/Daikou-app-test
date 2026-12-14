@@ -8,6 +8,8 @@
 --     結びは 関数 daikome.dk_te_gyou_shift（supabase/apply-te-gyou.sql・窓 dk_meisai_gyoumu_goukei と 同じ 決まり 1本）。
 --     列 te（末尾）＝手の行は true・seq は 手の行では null。直しは dk_meisai_naosu の 手の行の 枝。
 --     ★関数を 先に 当てる★（関数が 無いと この 窓は 作れない）
+--   ★2026-12-14 6番 駐車場代★ 司さん「建て替えて客に後から請求するから売上から引く必要はないやろ」
+--     駐車場代の 行（daikome.dk_chusha・apply-te-gyou.sql を 先に 当てる）は 立替＝請求書の 額に 入らない。行は 今まで 通り 出し、末尾の 列 chusha で 印を 出す（両方の 枝に 列・ダイコメ発は false）。
 create or replace view public.dk_meisai_gyou as
 SELECT m.id,
     s.shift_id,
@@ -17,7 +19,8 @@ SELECT m.id,
     m.destination,
     m.amount,
     split_part(m.extra ->> 'dk_ref', ':', 3)::integer AS seq,
-    false AS te
+    false AS te,
+    false AS chusha
    FROM daikou.meisai m
      JOIN daikome.dk_shifts s
        ON s.device_id::text = split_part(m.extra ->> 'dk_ref', ':', 1)
@@ -39,7 +42,8 @@ SELECT m.id,
     m.destination,
     m.amount,
     NULL::integer AS seq,
-    true AS te
+    true AS te,
+    daikome.dk_chusha(m.destination, m.extra) AS chusha
    FROM daikou.meisai m
      CROSS JOIN LATERAL daikome.dk_te_gyou_shift(m.user_id, m.extra ->> 'dk_car', m.date) t(shift_id)
   WHERE m.deleted_at IS NULL

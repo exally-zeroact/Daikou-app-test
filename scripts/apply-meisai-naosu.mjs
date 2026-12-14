@@ -51,6 +51,7 @@ export const K = {
     ['ryokin_0_kimeta', '0円と 決めた 印（請求書アプリと 同じ）'],
     // 2026-12-13 TEGYOU：手の行の 枝（dk_source の 判じより 前・結びの 決まり 1本・明細の 額だけ）
     ['daikome.dk_te_gyou_shift(v_uid', '手の行は 結びの 決まり 1本で 回を 探す'],
+    ['if daikome.dk_chusha(v_m.destination, v_extra) then', '駐車場代の 行を 直しても 手打ちの 請求書の 額は 外さない（6番 2026-12-14）'],
     ["'te', true", '手の行の 直しと 分かる 返り'],
   ],
   NAI: [

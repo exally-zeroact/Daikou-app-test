@@ -111,11 +111,30 @@ export const KANSUU = [
       ['daikome.dk_te_gyou_shift(v_uid', '結びの 決まり 1本'],
       ['exception when others then', '例外は 外へ 出さない（json で 返す）'],
       ['for update', '手打ちの 行に 鍵'],
+      ['and not daikome.dk_chusha(m.destination, m.extra)', '駐車場代の 行は 外さない（6番・行ごと）'],
     ],
     NAI: [
       ['uriage_yen', '売上は 触らない'],
       ['raise', '例外を 投げない'],
     ],
+  },
+  {
+    na: 'dk_chusha',
+    schema: 'daikome',
+    sig: 'dk_chusha(text,jsonb)',
+    file: FILE,
+    atama: 'create or replace function daikome.dk_chusha(p_dest text, p_extra jsonb)',
+    searchPath: "set search_path = ''",
+    kakeru: [],
+    retsu: [],
+    auth: true,
+    ARU: [
+      ["btrim(p_dest) = '駐車場代'", '行き先が 駐車場代 ちょうど（前後の 半角空白を 外す・6番 2026-12-14）'],
+      ["coalesce(p_extra ->> 'dk_source', '') = ''", 'ダイコメ発の 行は 駐車場代に しない'],
+      ["coalesce(p_extra ->> 'dk_ref', '') = ''", 'メーターの 行は 駐車場代に しない'],
+      ['false\n  );', '必ず true/false（coalesce の 終わりが false）'],
+    ],
+    NAI: [['update ', '書かない']],
   },
 ];
 
@@ -145,6 +164,8 @@ export const KENGEN = [
   'revoke all on function daikome.dk_te_gyou_namae() from public, anon, authenticated;',
   'revoke all on function public.dk_te_gyou_hazusu(uuid[], jsonb) from public, anon;',
   'grant execute on function public.dk_te_gyou_hazusu(uuid[], jsonb) to authenticated;',
+  'revoke all on function daikome.dk_chusha(text, jsonb) from public, anon;',
+  'grant execute on function daikome.dk_chusha(text, jsonb) to authenticated;',
 ];
 export const HIKIGANE = [
   'drop trigger if exists dk_te_gyou_namae on daikome.dk_device_labels;',
