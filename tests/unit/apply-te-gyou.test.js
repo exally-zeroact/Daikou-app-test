@@ -202,7 +202,7 @@ describe('apply-te-gyou の 守り', () => {
   it('⑦ 入力の 画面と 事務所の 名前の 保存', () => {
     const ny = yomu('nyuryoku.html');
     expect(ny).toContain(
-      'dk_meisai_gyou?select=id,shift_id,date,company,name,destination,amount,seq,te&'
+      'dk_meisai_gyou?select=id,shift_id,date,company,name,destination,amount,seq,te,chusha&'
     );
     expect(ny).toContain("'直しました（請求書アプリの明細）'");
     expect(ny).toContain(
