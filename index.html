@@ -4257,6 +4257,86 @@
           padding-bottom: 10px;
         }
       }
+      /* ★設計変更宣言 (2026-12-15・司さん「業務中の ボタンが 全部 見にくい・代行開始 みたいに 背景色＋白文字・文字を 大きく」
+           同日 直し「ボタン 背景 自体の 大きさは 変えるな」・見た目だけ):
+         旧: 履歴・業務終了・走行に戻る は 白地に 色の 枠と 字(15px・13px)。塗った ボタンも 字は 13〜15px。
+         新: 業務中の 画面(空車・走行・精算)の ボタンは 全部 塗りの 地に 白い 字。字は 大きく(縦 15→18・13→16、横 15→18・14→17)。
+             ★箱の 大きさ(幅・高さ・余白・枠の 太さ)は 1px も 変えない★＝字を 大きく した 分は 行の 高さを
+             前の 行の 箱(15px→21px・13px→19px・14px→20px)に 留めて 吸う(280〜440・横・WebKit で 前後の 箱を 測って 同じ)。
+             色は アプリに 在る 色だけ・同じ 画面で 役ごとに 違う 色:
+               代行開始・精算終了・請求書 #0040dd(今の まま)／履歴 #5856d6(値引きの 紫・空車には 値引きが 無い)／
+               業務終了・キャンセル・走行に戻る #d70015／追加料金 #c93400／値引き #5856d6／確定 #15803d(今の まま)。
+             走行に戻る(縦)は 但し書き つきで 字を 大きく すると 1行に 収まらず 箱が 伸びる＝字の 大きさは 今の まま・塗りだけ。
+             上の 帯(OBD 等)と 閉じる(×)は 業務の ボタンでは ない＝触らない。 */
+      .btn-history,
+      .btn-history-landscape-idle {
+        background: #5856d6 !important;
+        border-color: #5856d6 !important;
+        color: #fff !important;
+      }
+      .btn-business-end,
+      .btn-business-end-landscape-idle,
+      .btn-back-portrait,
+      .btn-back-landscape {
+        background: #d70015 !important;
+        border-color: #d70015 !important;
+        color: #fff !important;
+      }
+      .btn-history:active,
+      .btn-history-landscape-idle:active,
+      .btn-business-end:active,
+      .btn-business-end-landscape-idle:active,
+      .btn-back-portrait:active,
+      .btn-back-landscape:active {
+        filter: brightness(0.88);
+      }
+      .btn-back-portrait > span:not(.btn-back-portrait-label) {
+        color: rgba(255, 255, 255, 0.85) !important;
+      }
+      /* 縦の 走行に戻る：見出しは 字の 途中で 割らない(280〜299 幅で「戻／る」と 割れていた)。
+         前は 見出しが 2行に 割れて 箱が 56px＝今は 但し書きが 2行に なる＝但し書きの 1行を 見出しの 1行(18.66px)に 揃えて 箱を 変えない。 */
+      .btn-back-portrait-label {
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      /* 但し書きは 語の 切れ目(まだ到着／していない／場合)でだけ 折る */
+      .btn-back-portrait > span:not(.btn-back-portrait-label) {
+        word-break: keep-all;
+        line-height: 18.66px;
+      }
+
+      /* 縦：字だけ 大きく・行の 高さは 前の 箱の まま */
+      .btn-history,
+      .btn-business-end,
+      .btn-cancel-trip,
+      #btnDrivingConfirm {
+        font-size: 18px !important;
+        line-height: 21px !important;
+      }
+      .btn-row .btn-sub {
+        font-size: 16px !important;
+        line-height: 19px !important;
+      }
+      @media (orientation: landscape) {
+        .btn-history-landscape-idle,
+        .btn-business-end-landscape-idle,
+        .btn-main,
+        .btn-row .btn-sub,
+        #btnDrivingConfirm {
+          font-size: 18px !important;
+          line-height: 21px !important;
+        }
+        .btn-cancel-trip,
+        .driving-grid > .addr-cancel > .btn-cancel-trip {
+          font-size: 17px !important;
+          line-height: 20px !important;
+        }
+        .btn-back-landscape,
+        .btn-back-landscape.show {
+          font-size: 14px !important;
+          line-height: 19px !important;
+        }
+      }
     </style>
 
     <!-- ─── SEO・ブランディング（2026/04/26実装・復元）─── -->
@@ -5788,8 +5868,9 @@
         <div class="breakdown" id="breakdown"></div>
         <!-- 縦画面用 走行に戻るボタン（fare時のみ表示） -->
         <button class="btn-back-portrait" id="btnBackPortrait" onclick="cancelFare()">
-          ← 走行に戻る<span style="font-size: 11px; color: #aaa; font-weight: 400; margin-left: 6px"
-            >（まだ到着していない場合）</span
+          <span class="btn-back-portrait-label">← 走行に戻る</span
+          ><span style="font-size: 11px; color: #aaa; font-weight: 400; margin-left: 6px"
+            >（まだ到着<wbr />していない<wbr />場合）</span
           >
         </button>
       </div>

@@ -46,6 +46,8 @@ export const WEBKIT_KUMI = [
   'nyuryoku-hidate-mikire.spec.js',
   // ホームの 赤い 但し書きが 業務開始の 白い 縁に 塗られない（2026-12-14 司さん Android の 絵「画面みきれとる」）
   'home-mikire-nai.spec.js',
+  // 業務中の 釦：塗り＋白字・字は 大きく・箱は 前と 同じ・字の 途中で 折れない（2026-12-15）
+  'gyoumuchu-btn.spec.js',
   // お金
   'fare-billing-freeze.spec.js',
   'stationary-no-increase.spec.js',
