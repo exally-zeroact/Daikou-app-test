@@ -204,6 +204,25 @@
         padding: 11px 6px;
       }
 
+      /* ★★狭い 端末は 日付を 上の 1行・前の日／次の日を 下に 並べる★★ 2026-12-14（コンサル 12-14 ONE LIST 9）
+         ★測った（WebKit）★ 日付の 字「2026/12/14」は 欄に 95px 要る。横に 3つ 並べると
+           280 幅で 44px・300 で 64px・320 で 84px しか 無く「202(」と 切れていた（340 からは 104px＝足りる）。
+         ⇒ 345px 以下だけ 折る（それより 広い 端末は 今までと 同じ 1行）。見張り＝tests/e2e/nyuryoku-hidate-mikire.spec.js */
+      @media (max-width: 345px) {
+        .hibar {
+          flex-wrap: wrap;
+        }
+
+        .hidate {
+          order: -1;
+          flex: 1 0 100%;
+        }
+
+        .hibar .navb {
+          flex: 1 1 0;
+        }
+      }
+
       .navb {
         background: #eef3fa;
         border: none;
