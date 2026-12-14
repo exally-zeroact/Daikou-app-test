@@ -1,7 +1,7 @@
       /* ★設計変更宣言 (2026-12-15・司さん「業務中の ボタンが 全部 見にくい・代行開始 みたいに 背景色＋白文字・文字を 大きく」
            同日 直し「ボタン 背景 自体の 大きさは 変えるな」・見た目だけ):
          旧: 履歴・業務終了・走行に戻る は 白地に 色の 枠と 字(15px・13px)。塗った ボタンも 字は 13〜15px。
-         新: 業務中の 画面(空車・走行・精算)の ボタンは 全部 塗りの 地に 白い 字。字は 大きく(縦 15→18・13→16、横 15→18・14→17)。
+         新: 業務中の 画面(空車・走行・精算)の ボタンは 全部 塗りの 地に 白い 字。字は 箱に 入る 一番 大きい 所まで・字の 間 0.1em(下の 12-15 の 節に 測った 上限)。
              ★箱の 大きさ(幅・高さ・余白・枠の 太さ)は 1px も 変えない★＝字を 大きく した 分は 行の 高さを
              前の 行の 箱(15px→21px・13px→19px・14px→20px)に 留めて 吸う(280〜440・横・WebKit で 前後の 箱を 測って 同じ)。
              色は アプリに 在る 色だけ・同じ 画面で 役ごとに 違う 色:
@@ -46,35 +46,74 @@
         line-height: 18.66px;
       }
 
-      /* 縦：字だけ 大きく・行の 高さは 前の 箱の まま */
+      /* 12-15 司さん「文字同士の 間隔も とって まだ 大きく できるやろ」＝字の 間は 0.1em・字は 箱に 入る 一番 大きい 所まで。
+         一番 大きい 所＝Chromium で 釦ごと・280〜440・横 568〜932 で 0.5px ずつ 上げて 測った 上限（scratchpad gyo/solve.cjs）：
+           箱は 前と 1px 以内／字の 正方形(1em)が 枠の 内側から 上下 4px・左右 3px 離れる／字の 途中で 折れない。
+         行の 高さは 前の 箱の まま＝箱は 行の 高さで 決まり 変わらない（字は 上下の 余白に 入るだけ）。
+         同じ 行に 並ぶ 釦は 同じ 大きさ（横の 履歴は 40px まで 入るが 隣の 業務終了に 揃える）。
+         text-indent は 最後の 字の 後ろの 間を 打ち消して 真ん中に 置くため。 */
       .btn-history,
       .btn-business-end,
       .btn-cancel-trip,
-      #btnDrivingConfirm {
-        font-size: 18px !important;
+      #btnDrivingConfirm,
+      .btn-main,
+      .btn-row .btn-sub {
+        letter-spacing: 0.1em !important;
+        text-indent: 0.1em !important;
+      }
+      .btn-history,
+      .btn-business-end {
+        font-size: 34px !important; /* 上限 34（47 の 箱） */
         line-height: 21px !important;
       }
+      .btn-cancel-trip {
+        font-size: 32px !important; /* 上限 32.5（背の 低い 画面の 41 の 箱）・38（47） */
+        line-height: 21px !important;
+      }
+      #btnDrivingConfirm {
+        font-size: 40px !important; /* 上限 40.5（49 の 箱） */
+        line-height: 21px !important;
+      }
+      /* 代行開始・精算終了：前は 行の 高さ normal(18px で 26px)＝26px に 留める */
+      .btn-main {
+        font-size: min(
+          52px,
+          16.5vw
+        ) !important; /* 上限 53（62 の 箱）・狭い 幅は 4字の 幅で 決まる（280 で 47・300 で 51.5） */
+        line-height: 26px !important;
+      }
+      /* 追加料金・値引き・請求書：3つ 並び＝幅で 決まる（追加料金 4字が 上限：280 で 16・390 で 24.5・440 で 28.5）＝5.7vw */
       .btn-row .btn-sub {
-        font-size: 16px !important;
+        font-size: min(28px, 5.7vw) !important;
         line-height: 19px !important;
       }
+      /* 縦の 走行に戻る は 幅が 字で 決まる＝字を 13px より 上げても 字の 間を 足しても 箱が 伸びる（15px で 268→280・測った）
+         ＝字は 前の 13px の まま・塗りと 白い 字だけ */
       @media (orientation: landscape) {
+        /* 横は 幅 117 の 箱に 4字＝左右の 余白を 0 に して 字に 回す（箱の 幅は 変わらない・測った） */
         .btn-history-landscape-idle,
         .btn-business-end-landscape-idle,
         .btn-main,
         .btn-row .btn-sub,
-        #btnDrivingConfirm {
-          font-size: 18px !important;
+        #btnDrivingConfirm,
+        .btn-cancel-trip,
+        .driving-grid > .addr-cancel > .btn-cancel-trip {
+          font-size: 24px !important; /* 上限 業務終了 24.5・代行開始/追加料金/キャンセル 25.5 */
           line-height: 21px !important;
+          letter-spacing: 0.1em !important;
+          text-indent: 0.1em !important;
+          white-space: nowrap !important;
+          padding-left: 0 !important;
+          padding-right: 0 !important;
         }
         .btn-cancel-trip,
         .driving-grid > .addr-cancel > .btn-cancel-trip {
-          font-size: 17px !important;
           line-height: 20px !important;
         }
         .btn-back-landscape,
         .btn-back-landscape.show {
-          font-size: 14px !important;
+          font-size: 15px !important; /* 上限 15.5（← 走行に戻る 6字） */
           line-height: 19px !important;
+          letter-spacing: 0.1em !important;
         }
       }
