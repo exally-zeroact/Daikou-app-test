@@ -29,7 +29,7 @@ const LABELS = [
 const KESU = [{ device_id: D, deleted_on: '2026-12-01' }];
 
 // mode: 'ok' | 'abort'（倉庫には 書けたが 返事が 届かない）| 'fail'（500・書けない）
-// o＝{ labels, kesu, ima（見本の 日を 今月へ 写す＝明細の 1期目に 出る）, ura（開く 先） }
+// o＝{ labels, kesu, ima（見本の 日を 今月へ 写す＝明細の 1期目に 出る）, ura（開く 先）, dKiroku（D に 記録） }
 async function hiraku(page, mode, size, o) {
   o = o || {};
   const F0 = o.ima ? zurasu(JSON.parse(JSON.stringify(FIX)), TSUKI_ZURASU) : FIX;
@@ -45,6 +45,9 @@ async function hiraku(page, mode, size, o) {
   const manualDays = (F0.manualDays || []).map((m, i) =>
     Object.assign({}, m, { device_id: [A, B, C][i % 3] })
   );
+  // o.dKiroku＝消した 車 D にも 1日 記録を 足す（12-14 すぐ消す＝記録の 在る 期だけ 出る）
+  if (o.dKiroku && manualDays.length)
+    manualDays.push(Object.assign({}, manualDays[0], { device_id: D }));
   const t =
     moto +
     ';(function(){var F=' +
@@ -238,7 +241,8 @@ for (const size of [
 }
 
 // ★S2★ 今月 消した 車が 並びの 先頭に 居ても、振り直すと 後ろ（N+1）へ 回り、
-//   明細の 売上1・2・3… の 順が 車タブの 表の 順と 合って 消した 車が 最後
+//   明細の 売上1・2・3… の 順が 車タブの 表の 順と 合って 消した 車が 最後（記録が 在る 時）
+//   ★12-14 すぐ消す★ 記録の 無い 期の 明細には 消した 車の 列が 出ない
 test('S2 消した 車が 先頭でも 振り直すと 後ろ・明細の 売上n は 表と 同じ 順で 消した 車が 最後', async ({
   page,
 }) => {
@@ -268,25 +272,35 @@ test('S2 消した 車が 先頭でも 振り直すと 後ろ・明細の 売上
     [D, 4],
   ]);
   // 明細（事務所の 画面の 紙・1人目の 1枚目）を 開き直す＝倉庫の 並びは 振り直した 後の 物
-  await hiraku(page, 'ok', null, { labels, kesu, ima: true, ura: '/kyuryo.html' });
-  await expect(page.locator('#slips .kami-mado .hn-kami-waku').first()).toBeVisible({
-    timeout: 15000,
-  });
-  const uri = await page.evaluate(() => {
-    const w = document.querySelector('#slips .kami-mado .hn-kami-waku');
-    const out = [];
-    w.querySelectorAll('th').forEach((th) => {
-      const d = th.querySelector('div');
-      const m = /^売上(\d+)$/.exec(((d && d.textContent) || '').trim());
-      if (m) out.push([m[1], th.textContent.replace(d.textContent, '').trim()]);
+  const uriYomu = async (dKiroku) => {
+    await hiraku(page, 'ok', null, { labels, kesu, ima: true, ura: '/kyuryo.html', dKiroku });
+    await expect(page.locator('#slips .kami-mado .hn-kami-waku').first()).toBeVisible({
+      timeout: 15000,
     });
-    return out;
-  });
-  expect(uri, '★明細の 売上n が 表の 順（消した 車は 最後）と 違う★').toEqual([
+    return page.evaluate(() => {
+      const w = document.querySelector('#slips .kami-mado .hn-kami-waku');
+      const out = [];
+      w.querySelectorAll('th').forEach((th) => {
+        const d = th.querySelector('div');
+        const m = /^売上(\d+)$/.exec(((d && d.textContent) || '').trim());
+        if (m) out.push([m[1], th.textContent.replace(d.textContent, '').trim()]);
+      });
+      return out;
+    });
+  };
+  expect(await uriYomu(true), '★明細の 売上n が 表の 順（消した 車は 最後）と 違う★').toEqual([
     ['1', '3003'],
     ['2', '1001'],
     ['3', '2002'],
     ['4', '4004'],
+  ]);
+  expect(
+    await uriYomu(false),
+    '★記録の 無い 消した 車の 列が 明細に 出た（12-14 すぐ消す）★'
+  ).toEqual([
+    ['1', '3003'],
+    ['2', '1001'],
+    ['3', '2002'],
   ]);
   expect(err, '★画面が 落ちた★').toEqual([]);
 });

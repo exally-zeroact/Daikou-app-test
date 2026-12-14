@@ -166,10 +166,10 @@
     return m[id] || '車';
   }
 
-  // ★消した 車を 出すか★ 2026-12-04 K3+K5（司さん「消した物は その月の 終わりまで 月の 画面に 出す・前の データは 消さない」）
+  // ★消した 車を 出すか★ 2026-12-14 司さん「消した車はすぐ消す」（K5 の「消した 月の 終わりまで 出す」を 置き換え）
   //   ★決まりは ここ 1か所★（給料の 明細の 列・入力・自分の 車の 選び・車タブ が 呼ぶ）
-  //   出す ＝ 印が 無い ／ 見る 範囲の 初日 ≤ 消した 日の 暦の 月の 末日 ／ その 範囲に 記録が 在る（hasRecord）
-  //   例：12/10 に 消した 車 → 11/21〜12/20・12/21〜1/20 の 期に 出て 1/21〜 の 期から 出ない
+  //   出す ＝ 印が 無い ／ その 範囲に 記録が 在る（hasRecord）＝過去の 記録の 在る 日・期には 出る
+  //   例：12/10 に 消した 車 → 記録の 無い 日・期には 消した 日から 出ない
   //   ★並べる 時に 絞るだけ★＝番号（nameMap）は 絞る 前の 全部で 振る・お金は 変えない
   function kesuMap(rows) {
     const m = {};
@@ -181,19 +181,10 @@
     });
     return m;
   }
-  function tsukiMatsu(ymd) {
-    const y = parseInt(ymd.slice(0, 4), 10);
-    const mo = parseInt(ymd.slice(5, 7), 10);
-    const last = new Date(Date.UTC(y, mo, 0)).getUTCDate();
-    return ymd.slice(0, 8) + (last < 10 ? '0' : '') + last;
-  }
   function ikiteru(deviceId, kmap, shonichi, hasRecord) {
     const d = kmap && kmap[_str(deviceId)];
     if (!d) return true;
-    if (hasRecord) return true;
-    const s = _str(shonichi).slice(0, 10);
-    if (!s) return true; // 範囲が 分からない 時は 出す（列が 多く 出るだけ）
-    return s <= tsukiMatsu(d);
+    return !!hasRecord;
   }
 
   // ★［消す］［戻す］の 返りを 字に する★ 2026-12-04 K3+K5 定め11（車タブ・会社タブ の 1か所）
@@ -266,7 +257,6 @@
     nameOf: nameOf,
     hasUuid: hasUuid,
     kesuMap: kesuMap,
-    tsukiMatsu: tsukiMatsu,
     ikiteru: ikiteru,
     kesuKekka: kesuKekka,
     kesuYobu: kesuYobu,

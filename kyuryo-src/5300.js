@@ -75,7 +75,7 @@
     renderShimeRireki(); // ★締めの 何日から★ 2026-10-19
 
     var devs = ((CTX && CTX.devices) || []).slice();
-    // ★消した 車は 出さない（消した 月の 終わりまで・記録の 在る 期は 出す）★ 2026-12-04 K3+K5（CarName.ikiteru の 1か所）
+    // ★消した 車は すぐ 出さない（記録の 在る 期は 出す）★ 2026-12-14（CarName.ikiteru の 1か所）
     var ds = (PERIOD && PERIOD.dates) || [];
     if (window.CarName && window.CarName.ikiteru && CTX && CTX.kesu && ds.length) {
       var aru = PayrollDaily.kirokuAru(CTX, ds);

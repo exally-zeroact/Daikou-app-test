@@ -1543,7 +1543,7 @@
           zenbu = CarName.sortIds(zenbu, RAW.labels);
           // ★番号は 絞る 前の 全部で 振る★（消しても「車N」は 変わらない）
           NAMAE = CarName.nameMap(zenbu, RAW.labels);
-          // ★消した 車は 消した 月の 終わりまで 出す・記録の 在る 日は 出す★ 2026-12-04 K3+K5（CarName.ikiteru の 1か所）
+          // ★消した 車は すぐ 出さない・記録の 在る 日は 出す★ 2026-12-14（CarName.ikiteru の 1か所）
           //   記録＝この 日の 走った 回（外した 回 excluded は 数えない）・手で 入れた 日・時数
           var kmap = CarName.kesuMap ? CarName.kesuMap(RAW.kesu) : {};
           if (Object.keys(kmap).length) {
