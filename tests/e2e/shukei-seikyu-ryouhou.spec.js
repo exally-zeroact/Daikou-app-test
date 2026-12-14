@@ -165,7 +165,13 @@ test('★請求書 ④ 窓 dk_meisai_hi_goukei を その年の 日付で 1回 �
 }) => {
   await hiraku(page, { dk_meisai_hi_goukei: [MS(10000)] });
   const yomi = await page.evaluate(() => window.__yomi || []);
-  const mado = yomi.filter((p) => p.indexOf('dk_meisai_hi_goukei?') === 0);
+  // 駐車場代（6番 6b・chushaZenbu）は お金の 読みとは 別の 1回＝ここでは 分けて 見る
+  const zen = yomi.filter((p) => p.indexOf('dk_meisai_hi_goukei?') === 0);
+  const mado = zen.filter((p) => p.indexOf('chusha') < 0);
+  const chusha = zen.filter((p) => p.indexOf('chusha') >= 0);
+  expect(chusha.length, '★駐車場代を 読んで いない★').toBe(1);
+  expect(chusha[0]).toContain('select=date,chusha,chusha_kensuu');
+  expect(chusha[0]).not.toContain('company_id=');
   expect(mado.length, '★窓を 読んで いない★').toBeGreaterThan(0);
   mado.forEach((p) => {
     expect(p).toContain('select=date,goukei');
