@@ -12,6 +12,11 @@
 //     ⑤1つの 字の 塊（文字の 節）の 途中で 行が 折れない（縦の 戻る が 280 で「戻／る」と 割れていた・同日 コンサル）
 //     ⑥字の 正方形(1em)が 枠の 内側から 2px 以上 離れる（12-15 司さん「文字同士の 間隔も とって まだ 大きく できるやろ」＝字を 箱に 入る 一番 大きい 所まで 上げた）
 //     ⑦字の 間は 0.1em（縦の 走行に戻る は 幅が 字で 決まる＝字も 間も 前の まま）
+//     ⑧横（幅＞高さ）は 右の 列で 上下に 並ぶ 釦の 間が 16px 以上・どの 釦も 画面の 中（12-15 夜 司さん 写真5「横の 釦 同士の 隙間が なさ過ぎ」）
+//   ★字体を 待つ★（12-15 夜 WebKit CI 赤 af95d57 の 直し）：前の 箱は 行の 高さ normal＝字体で 変わる。CI の WebKit は
+//     800ms では Google の Noto Sans JP が 届く 前に 前を 測って 45（手元は Noto で 47）＝物差しの 穴。
+//     釦の 字の Noto Sans JP（400・700）が 読めた と 確かめてから 測る。読めなければ 赤（黙って 別の 字体で 測らない）。
+//   12-15 夜 v3：縦の 字は 箱の 6割弱に 落とした（司さん 写真4・6「縦の 文字が 大きすぎる」）＝②は 前（15/13px）より 大きい ままを 数える。
 //   ★わざと壊して赤を見た（2026-12-15・Chromium）★ 字の 間を 0 に→赤 63／履歴・業務終了を 40px に→枠に 付く 赤 14／
 //     見出しの nowrap を 外す→ fare 280 で「戻／る」の 折れ＝赤 1。戻すと 3本 全部 緑。
 // ============================================================
@@ -66,6 +71,26 @@ async function open(page, w, h) {
   await page.goto(PAGE, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => typeof showScreen === 'function', null, { timeout: 20000 });
   await page.waitForTimeout(800);
+  const noto = await page.evaluate(async () => {
+    const t =
+      '履歴業務終了代行開始精算確定キャンセル追加料金値引き請求書←走行に戻るまだ到着していない場合';
+    try {
+      await Promise.race([
+        Promise.all([
+          document.fonts.load('400 15px "Noto Sans JP"', t),
+          document.fonts.load('700 15px "Noto Sans JP"', t),
+        ]),
+        new Promise((r) => setTimeout(r, 20000)),
+      ]);
+      await document.fonts.ready;
+    } catch (e) {
+      /* 下で 数える */
+    }
+    return [...document.fonts].filter(
+      (f) => f.family.replace(/["']/g, '') === 'Noto Sans JP' && f.status === 'loaded'
+    ).length;
+  });
+  expect(noto, 'Noto Sans JP が 読めていない＝前の 箱が 別の 字体で 測られる').toBeGreaterThan(0);
 }
 
 function hakaru(page) {
@@ -155,6 +180,34 @@ for (const scr of SCR) {
       const mae = await hakaru(page);
       await page.evaluate(() => (document.getElementById('gyoumuchu-btn').disabled = false));
       await page.waitForTimeout(150);
+      // ⑧横の 右の 列の 間・画面の 中
+      if (w > h) {
+        const ma = await page.evaluate(() => {
+          const bs = [...document.querySelectorAll('button')]
+            .filter((x) => !x.closest('header,nav,.app-bar,#appBar,.bottom-nav,#bottomNav'))
+            .filter((x) => !/gear|haguruma|settings-fab|nav|obd|close/i.test(x.id + x.className))
+            .filter((x) => x.offsetParent)
+            .map((x) => ({ n: x.textContent.trim().slice(0, 6), r: x.getBoundingClientRect() }));
+          const out = [];
+          for (const b of bs)
+            if (
+              b.r.top < -0.5 ||
+              b.r.bottom > innerHeight + 0.5 ||
+              b.r.left < -0.5 ||
+              b.r.right > innerWidth + 0.5
+            )
+              out.push(`${b.n} 画面の 外 ${Math.round(b.r.top)}-${Math.round(b.r.bottom)}`);
+          const col = bs
+            .filter((b) => b.r.left > innerWidth * 0.6)
+            .sort((a, b) => a.r.top - b.r.top);
+          for (let i = 1; i < col.length; i++) {
+            const g = col[i].r.top - col[i - 1].r.bottom;
+            if (g < 15.5) out.push(`${col[i - 1].n}→${col[i].n} 間 ${Math.round(g)}px`);
+          }
+          return out;
+        });
+        for (const m of ma) bad.push(`${key} ${m}`);
+      }
       if (KIROKU) {
         fs.appendFileSync(KIROKU, JSON.stringify([key, got, mae]) + '\n');
         continue;
