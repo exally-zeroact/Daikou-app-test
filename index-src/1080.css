@@ -16,16 +16,21 @@
         margin-right: 8px;
       }
       /* 本日売上の 内訳（現金／PayPay／請求書）12-15 */
+      /* 12-15 司さん「収まるならこれでええ・入らない時は 3行」＝1行か 3行の どちらか（2行の 形は 出さない） */
       .report-uchiwake {
         display: flex;
         justify-content: flex-end;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
         gap: 2px 12px;
         font-size: 13px;
         color: #111;
       }
       .report-uchiwake .uchiwake-k {
         white-space: nowrap;
+        flex-shrink: 0;
+      }
+      .report-uchiwake.hakaru {
+        justify-content: flex-start;
       }
       .report-uchiwake .uchiwake-l {
         color: #666;
@@ -34,7 +39,17 @@
       .report-uchiwake .uchiwake-v {
         font-weight: 700;
       }
+      /* 1行に 入らない 幅は 1行に 1つずつ 3行・名は 左・金額は 右（売上の 列に そろえる） */
+      .report-uchiwake.san {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .report-uchiwake.san .uchiwake-k {
+        display: flex;
+        justify-content: space-between;
+      }
       .report-uchiwake.dame {
+        flex-wrap: wrap;
         color: #d70015;
         font-weight: 700;
         justify-content: flex-start;
@@ -46,9 +61,28 @@
         white-space: nowrap;
         text-align: right;
       }
-      /* 11px まで 下げても 越える 時だけ 折る（字を 隠さない）12-15 */
+      /* 12-15 横に 収まらない 行は 見出しを 上・値を 下に 右寄せ 1行（字は 下げない） */
+      .report-row.tate {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .report-row.tate .lbl {
+        margin-right: 0;
+      }
+      .report-row.tate .val {
+        align-self: flex-end;
+        max-width: 100%;
+      }
+      /* それでも 越える 時だけ 折る（字を 隠さない） */
       .report-row.oriru .val {
         white-space: normal;
+      }
+      /* 12-15 幅 340 以下の 縦は カードの 外の 余白を 外し 中を 広げる（業務時間の 値 14px が 1行に 入る） */
+      @media (max-width: 340px) {
+        .report-card {
+          margin-left: 0;
+          margin-right: 0;
+        }
       }
       .report-row.large .val {
         font-size: 18px;

@@ -1,20 +1,27 @@
-      // ★12-15 A2/A3 司さん「業務時間を 1行に」★ 行が 箱を 越える 時だけ 値の 字を 0.5px ずつ 下げる（11px まで）。
-      //   それでも 越える 時は 折り返す（字を 隠さない・見切れを 作らない）。越えない 行は 触らない。
+      // ★12-15 A2/A3 司さん「業務時間を 1行に」★ 字の 大きさは 変えない（コンサル止め＝字を 下げるな）。
+      //   見出しと 値が 横に 収まらない 行だけ 見出しを 上・値を 下に 右寄せ 1行（.tate）。
+      //   それでも 越える 時だけ 折り返す（字を 隠さない・見切れを 作らない）。越えない 行は 触らない。
       function reportGyouWoOsameru() {
         try {
           const card = document.getElementById('reportCard');
           if (!card) return;
-          card.querySelectorAll('.report-row, .report-uchiwake').forEach(function (row) {
-            const val = row.classList.contains('report-uchiwake') ? row : row.querySelector('.val');
+          // 内訳は 1行に 入れば 1行・入らなければ 3行（2行の 形は 出さない）
+          card.querySelectorAll('.report-uchiwake:not(.dame)').forEach(function (u) {
+            u.classList.remove('san');
+            // 右寄せの ままだと 左へ はみ出した 分が scrollWidth に 出ない＝測る 間だけ 左寄せ
+            u.classList.add('hakaru');
+            const koeru = u.scrollWidth > u.clientWidth + 1;
+            u.classList.remove('hakaru');
+            if (koeru) u.classList.add('san');
+          });
+          card.querySelectorAll('.report-row').forEach(function (row) {
+            const val = row.querySelector('.val');
             if (!val) return;
-            val.style.fontSize = '';
-            row.classList.remove('oriru');
-            let fs = parseFloat(getComputedStyle(val).fontSize) || 14;
-            while (row.scrollWidth > row.clientWidth + 1 && fs > 11) {
-              fs -= 0.5;
-              val.style.fontSize = fs + 'px';
-            }
-            if (row.scrollWidth > row.clientWidth + 1) row.classList.add('oriru');
+            row.classList.remove('tate', 'oriru');
+            if (row.scrollWidth <= row.clientWidth + 1) return;
+            row.classList.add('tate');
+            if (val.scrollWidth > val.clientWidth + 1 || row.scrollWidth > row.clientWidth + 1)
+              row.classList.add('oriru');
           });
         } catch (_) {
           /* 報告は 止めない */
