@@ -4,6 +4,8 @@
          現在地（.route-live）は 前は 丸ごと 1行（nowrap）で 横 568〜740 の 細い札で バッジに 重なり 札の外へ 出ていた
          ＝住所の切れ目で 折れる様にした（(現在地) の札だけ 割らない）。 */
       .waypoint-card .wp-addr {
+        display: inline-block; /* ★同日 コンサル止め②★ 地名は 1つの塊＝入らない時は 丸ごと 次の行（中で 折れるのは 1行に 入らない 長い名だけ） */
+        max-width: 100%;
         word-break: keep-all;
         overflow-wrap: anywhere;
       }

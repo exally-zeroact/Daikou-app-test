@@ -3074,6 +3074,8 @@
          現在地（.route-live）は 前は 丸ごと 1行（nowrap）で 横 568〜740 の 細い札で バッジに 重なり 札の外へ 出ていた
          ＝住所の切れ目で 折れる様にした（(現在地) の札だけ 割らない）。 */
       .waypoint-card .wp-addr {
+        display: inline-block; /* ★同日 コンサル止め②★ 地名は 1つの塊＝入らない時は 丸ごと 次の行（中で 折れるのは 1行に 入らない 長い名だけ） */
+        max-width: 100%;
         word-break: keep-all;
         overflow-wrap: anywhere;
       }
@@ -4361,6 +4363,26 @@
         }
         .driving-grid > .addr-cancel > .btn-cancel-trip {
           padding: 6px 8px;
+        }
+      }
+      /* ★2026-12-15 F v2（コンサル止め①）★ 走り出し（出発地だけ・現在地つき）は どの大きさでも［キャンセル］が 隠れない（0px）。
+         280x600・320x568（テスト版は 上の帯 23px ぶん 更に 低い）で 3〜25px 隠れていた＝
+         外枠（.content）の 上下 16px と 料金・距離の 札の 上下を 詰める（札は 後ろの 1650.css が 同じ形で 6px に 戻すので body.screen-driving で 強める）（数字・字の 大きさは そのまま・［キャンセル］の 高さも そのまま）。
+         横 568x320 も 現在地つきで 8px 隠れていた＝外枠の 上下 12px を 詰める。経由地点つきの 重い 札は 下へ 送れば 届く（測る＝reach）。 */
+      @media (orientation: portrait) and (max-height: 700px), (orientation: portrait) and (max-width: 320px) {
+        body.screen-driving .content {
+          padding-top: 4px;
+          padding-bottom: 4px;
+        }
+        body.screen-driving .driving-grid > .meter-card {
+          padding-top: 3px;
+          padding-bottom: 3px;
+        }
+      }
+      @media (orientation: landscape) and (max-height: 340px) {
+        body.screen-driving .content {
+          padding-top: 4px;
+          padding-bottom: 4px;
         }
       }
       /* ★2026-12-15 F（見切れ①）★ 横で 高さ 341〜400（640x360・667x375・740x360）は 住所の札の 上下 20px が 余っていて
@@ -10115,6 +10137,9 @@
           // ★2026-12-15 F（見切れ③）: 住所は 県・市・郡・区・町・村 の後ろでだけ折る（「今治|市」「東明|神」の様な 言葉の途中の折れを作らない）。
           //   .wp-addr は keep-all（字の間で折らない）＋<wbr>（切れ目）＋overflow-wrap:anywhere（切れ目で入らない長い名だけ どこでも折る＝はみ出さない）。
           //   町田市・十日町市・野々市市 の様に 名の頭や 次が 市区町村郡都道府県 の時は 切れ目にしない。
+          //   ★同日 コンサル止め②★ 地名は 1つの塊（inline-block）＝行に 入らない時は 丸ごと 次の行へ（「→ 今治市／別宮町」を作らない）。
+          //   上の 切れ目は 塊が 1行にも 入らない 長い名の時だけ 効く。(現在地) の札は 塊の外（住所＋札で 1行に 入らない時は
+          //   札だけ 次の行へ＝住所の中で 折らない・WebKit は 札まで 塊に 入れると 住所の中で 折った）。
           const ADDR = (a) => {
             const t = String(a);
             const CUT = '都道府県市郡区町村';
