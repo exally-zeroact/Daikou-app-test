@@ -9905,6 +9905,9 @@
         // ★12-15 司さん「1番 下の 実車率は 削除」＝行を 外した
         document.getElementById('reportCard').innerHTML = html;
         reportGyouWoOsameru();
+        // ★12-15 本番前の止め★ 業務終了は 描いてから showScreen で 見せる＝描いた 時は 箱が 隠れていて 幅が 0。
+        //   見せた 後の 描き（次の 1こま）で もう 1回 測る（初回から 1行／3行・見出しを 上が 効く）
+        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(reportGyouWoOsameru);
       }
 
       // ★12-15 A2/A3 司さん「業務時間を 1行に」★ 字の 大きさは 変えない（コンサル止め＝字を 下げるな）。
