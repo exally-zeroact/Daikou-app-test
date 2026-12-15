@@ -10,11 +10,45 @@
       .report-row .lbl {
         font-size: 13px;
         color: #aaa;
+        /* 12-15 司さん「業務時間を 1行に」＝見出しは 折らない */
+        white-space: nowrap;
+        flex-shrink: 0;
+        margin-right: 8px;
+      }
+      /* 本日売上の 内訳（現金／PayPay／請求書）12-15 */
+      .report-uchiwake {
+        display: flex;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 2px 12px;
+        font-size: 13px;
+        color: #111;
+      }
+      .report-uchiwake .uchiwake-k {
+        white-space: nowrap;
+      }
+      .report-uchiwake .uchiwake-l {
+        color: #666;
+        margin-right: 4px;
+      }
+      .report-uchiwake .uchiwake-v {
+        font-weight: 700;
+      }
+      .report-uchiwake.dame {
+        color: #d70015;
+        font-weight: 700;
+        justify-content: flex-start;
       }
       .report-row .val {
         font-size: 14px;
         color: #111;
         font-weight: 700;
+        white-space: nowrap;
+        text-align: right;
+      }
+      /* 11px まで 下げても 越える 時だけ 折る（字を 隠さない）12-15 */
+      .report-row.oriru .val {
+        white-space: normal;
       }
       .report-row.large .val {
         font-size: 18px;

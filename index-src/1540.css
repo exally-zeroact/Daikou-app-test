@@ -276,6 +276,13 @@
           margin-left: auto !important;
           margin-right: auto !important;
         }
+        /* 12-15 A3 司さん「業務時間を 1行に」＝狭い 横（幅 700 未満・568x320 等）は 60% だと
+           カードの 中が 164px しか 無く 業務時間の 値が 箱を 越える。字は 下げず カードを 広げる。 */
+        @media (max-width: 699px) {
+          .report-card {
+            max-width: 94% !important;
+          }
+        }
         .report-title {
           font-size: 16px !important;
           padding: 8px 0 4px !important;

@@ -1,3 +1,31 @@
+      // ★12-15 A2/A3 司さん「業務時間を 1行に」★ 行が 箱を 越える 時だけ 値の 字を 0.5px ずつ 下げる（11px まで）。
+      //   それでも 越える 時は 折り返す（字を 隠さない・見切れを 作らない）。越えない 行は 触らない。
+      function reportGyouWoOsameru() {
+        try {
+          const card = document.getElementById('reportCard');
+          if (!card) return;
+          card.querySelectorAll('.report-row, .report-uchiwake').forEach(function (row) {
+            const val = row.classList.contains('report-uchiwake') ? row : row.querySelector('.val');
+            if (!val) return;
+            val.style.fontSize = '';
+            row.classList.remove('oriru');
+            let fs = parseFloat(getComputedStyle(val).fontSize) || 14;
+            while (row.scrollWidth > row.clientWidth + 1 && fs > 11) {
+              fs -= 0.5;
+              val.style.fontSize = fs + 'px';
+            }
+            if (row.scrollWidth > row.clientWidth + 1) row.classList.add('oriru');
+          });
+        } catch (_) {
+          /* 報告は 止めない */
+        }
+      }
+      // 向きを 変えた・幅が 変わった 時も 測り直す（報告の カードが 無い・出ていない 時は 何もしない）
+      window.addEventListener('resize', function () {
+        const c = document.getElementById('reportCard');
+        if (c && c.offsetParent) reportGyouWoOsameru();
+      });
+
       // 待機画面の5項目ダッシュボード更新は updateBusinessDashboard()（上で定義済）が担当
       // 1秒ごとに自動更新中
       // ★設計変更宣言 (2026-05-15・経由地点 + 住所表示機能・UI 関数群):

@@ -212,8 +212,6 @@
         const totalKm = (r.total_distance_m / 1000).toFixed(2);
         const actualKm = (r.actual_total_m / 1000).toFixed(2);
         const emptyKm = ((r.total_distance_m - r.actual_total_m) / 1000).toFixed(2);
-        const occupancy =
-          r.total_distance_m > 0 ? Math.round((r.actual_total_m / r.total_distance_m) * 100) : 0;
         // 売上
         const fareYen = r.fare_total_yen.toLocaleString();
         const tripCount = r.trip_count;
@@ -223,6 +221,35 @@
           '<div class="report-row large"><span class="lbl">本日売上</span><span class="val">¥' +
           fareYen +
           '</span></div>';
+        // ★本日売上の 内訳（現金／PayPay／請求書）★ 2026-12-15 司さん「赤丸のところに 分けて見せろ」
+        //   合計が 売上と 合わない・読めない ⇒ 数を 出さず 訳を 出す（間違った 数を 見せない）
+        try {
+          const u =
+            window.UriageUchiwake && typeof window.UriageUchiwake.uchiwake === 'function'
+              ? window.UriageUchiwake.uchiwake(r)
+              : { ok: false, riyuu: '内訳が 読めません' };
+          if (u.ok) {
+            const k = (lbl, v) =>
+              '<span class="uchiwake-k"><span class="uchiwake-l">' +
+              lbl +
+              '</span><span class="uchiwake-v">¥' +
+              v.toLocaleString() +
+              '</span></span>';
+            html +=
+              '<div class="report-uchiwake" id="reportUchiwake">' +
+              k('現金', u.genkin) +
+              k('PayPay', u.paypay) +
+              k('請求書', u.seikyu) +
+              '</div>';
+          } else {
+            html +=
+              '<div class="report-uchiwake dame" id="reportUchiwake">⚠ 内訳を 出せません（' +
+              String(u.riyuu || '').replace(/[<>&]/g, '') +
+              '）</div>';
+          }
+        } catch (_) {
+          /* 報告は 止めない */
+        }
         html += '<hr class="report-divider">';
         html +=
           '<div class="report-row"><span class="lbl">業務時間</span><span class="val">' +
@@ -236,7 +263,7 @@
           '<div class="report-row"><span class="lbl">営業回数</span><span class="val">' +
           tripCount +
           ' 回</span></div>';
-        html += '<hr class="report-divider">';
+        // ★12-15 司さん「青線の 隙間 なくして」＝営業回数の 下の 線を 外した（行は 詰めて 続ける）
         html +=
           '<div class="report-row"><span class="lbl">総走行距離</span><span class="val">' +
           totalKm +
@@ -249,10 +276,8 @@
         //   旧: 「空車距離」行を表示 (= emptyKm = total - actual)
         //   新: 削除・総走行距離・実車距離・実車率 のみ表示。
         //   注: emptyKm 算出ロジック (= L6929 周辺) は他に影響なし・維持。
-        html +=
-          '<div class="report-row"><span class="lbl">実車率</span><span class="val">' +
-          occupancy +
-          ' %</span></div>';
+        // ★12-15 司さん「1番 下の 実車率は 削除」＝行を 外した
         document.getElementById('reportCard').innerHTML = html;
+        reportGyouWoOsameru();
       }
 

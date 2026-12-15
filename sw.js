@@ -125,6 +125,7 @@ const CORE_CODE_FILES = [
   '/js/meter.js',
   '/js/gps.js',
   '/js/business.js',
+  '/js/uriage-uchiwake.js',
   '/js/veh-registry.js',
   '/js/veh-backup.js',
   '/js/kami-pdf.js',
