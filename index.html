@@ -3068,6 +3068,22 @@
         overflow-wrap: normal;
         line-break: strict;
       }
+      /* ★2026-12-15 F（見切れ②③）★ 住所（.wp-addr）は 県・市・郡・区・町・村 の後ろの <wbr> でだけ折る
+         （切れ目で入らない 長い名だけ どこでも折る＝はみ出さない）。「から出発」「(現在地)」は 割らない。
+         「（N件）」も 割らない（WebKit は「追加（|2件）」と かっこの 直後で 折っていた）。
+         現在地（.route-live）は 前は 丸ごと 1行（nowrap）で 横 568〜740 の 細い札で バッジに 重なり 札の外へ 出ていた
+         ＝住所の切れ目で 折れる様にした（(現在地) の札だけ 割らない）。 */
+      .waypoint-card .wp-addr {
+        word-break: keep-all;
+        overflow-wrap: anywhere;
+      }
+      .waypoint-card .route-live {
+        white-space: normal;
+      }
+      .waypoint-card .wp-nb,
+      .waypoint-card .route-live-tag {
+        white-space: nowrap;
+      }
 
       /* リロード復元バナー */
       .restore-banner {
@@ -4336,8 +4352,27 @@
           padding: 8px;
         }
         .driving-grid .waypoint-card {
-          padding: 8px 10px;
+          padding: 6px 10px;
           gap: 8px;
+        }
+        /* ★2026-12-15 F（見切れ①）★ 568x320 は 現在地つきで まだ 7px 隠れる＝束の隙間と［キャンセル］の上下を もう少し */
+        .driving-grid > .addr-cancel {
+          gap: 6px;
+        }
+        .driving-grid > .addr-cancel > .btn-cancel-trip {
+          padding: 6px 8px;
+        }
+      }
+      /* ★2026-12-15 F（見切れ①）★ 横で 高さ 341〜400（640x360・667x375・740x360）は 住所の札の 上下 20px が 余っていて
+         現在地つきで［キャンセル］が 10〜21px 下で切れる＝日時と 札の 上下の余白だけ 詰める（字は そのまま） */
+      @media (orientation: landscape) and (min-height: 341px) and (max-height: 400px) {
+        #screenDriving .dateTimeLine {
+          padding-top: 6px;
+          padding-bottom: 4px;
+        }
+        .driving-grid .waypoint-card {
+          padding-top: 10px;
+          padding-bottom: 10px;
         }
       }
       @media (orientation: portrait) and (max-height: 760px) {
@@ -4356,8 +4391,10 @@
           padding-bottom: 10px;
         }
       }
-      /* 280x600・320x568 は まだ［キャンセル］が 下の釦に隠れる＝隙間だけ もう一段 詰める（数字の大きさは そのまま） */
-      @media (orientation: portrait) and (max-height: 620px) {
+      /* 280x600・320x568 は まだ［キャンセル］が 下の釦に隠れる＝隙間だけ もう一段 詰める（数字の大きさは そのまま）
+         ★2026-12-15 F（見切れ①）★ 幅 320 以下の縦も 同じ（住所を 言葉の切れ目で 折る様にして 札が 1〜2行 高くなる＝
+         走り出しの 現在地つきで 280x640 は 34px 隠れていた）。高さ 700 以下の縦（360x640・375x667 等）も 経由地点つきで 16〜17px 隠れていた＝620→700。 */
+      @media (orientation: portrait) and (max-height: 700px), (orientation: portrait) and (max-width: 320px) {
         #screenDriving .dateTimeLine {
           padding-top: 2px;
           padding-bottom: 2px;
@@ -6015,7 +6052,7 @@
                 <div class="wp-sub touroku" id="waypointSub">
                   <span class="wp-kw"
                     ><span class="wp-sub-tap">タップ</span
-                    >で<wbr />経由地点を<wbr />登録</span
+                    >で<wbr />経由地点を登録</span
                   >
                 </div>
               </div>
@@ -10075,13 +10112,32 @@
         if (titleEl) {
           const ESC = typeof _escapeHtmlForRoute === 'function' ? _escapeHtmlForRoute : String;
           const WARN = '<span class="route-warn">⚠ 位置不明</span>';
+          // ★2026-12-15 F（見切れ③）: 住所は 県・市・郡・区・町・村 の後ろでだけ折る（「今治|市」「東明|神」の様な 言葉の途中の折れを作らない）。
+          //   .wp-addr は keep-all（字の間で折らない）＋<wbr>（切れ目）＋overflow-wrap:anywhere（切れ目で入らない長い名だけ どこでも折る＝はみ出さない）。
+          //   町田市・十日町市・野々市市 の様に 名の頭や 次が 市区町村郡都道府県 の時は 切れ目にしない。
+          const ADDR = (a) => {
+            const t = String(a);
+            const CUT = '都道府県市郡区町村';
+            let h = '';
+            let len = 0;
+            for (let i = 0; i < t.length; i++) {
+              const c = t[i];
+              h += ESC(c);
+              len++;
+              if (CUT.includes(c) && len > 1 && i < t.length - 1 && !CUT.includes(t[i + 1])) {
+                h += '<wbr>';
+                len = 0;
+              }
+            }
+            return '<span class="wp-addr">' + h + '</span>';
+          };
           const LIVE_SEP = ' <span class="route-sep">→</span> ';
           // 常時末尾表示 (= 重複回避なし)・「(現在地)」 サフィックスで自然
           // ★2026-07-18 司さん指示: 住所のアイコン(📍/📡)を除去
           const liveSuffix = liveAddr
             ? LIVE_SEP +
               '<span class="route-live">' +
-              ESC(liveAddr) +
+              ADDR(liveAddr) +
               '<span class="route-live-tag">(現在地)</span></span>'
             : '';
           if (!startAddr && count === 0) {
@@ -10092,14 +10148,14 @@
               titleEl.textContent = '出発地取得中...';
             }
           } else if (count === 0) {
-            titleEl.innerHTML = ESC(startAddr) + ' から出発' + liveSuffix;
+            titleEl.innerHTML = ADDR(startAddr) + ' <span class="wp-nb">から出発</span>' + liveSuffix;
           } else {
             // 出発地 → 経由 1 → 経由 2 → ... を矢印連結 + 末尾 現在地
             const parts = [];
-            parts.push(startAddr ? ESC(startAddr) : WARN);
+            parts.push(startAddr ? ADDR(startAddr) : WARN);
             for (const wp of waypoints) {
               const a = wp && wp.address;
-              parts.push(a ? ESC(a) : WARN);
+              parts.push(a ? ADDR(a) : WARN);
             }
             titleEl.innerHTML = parts.join(' <span class="route-sep">→</span> ') + liveSuffix;
           }
@@ -10114,16 +10170,16 @@
           if (sub) {
             sub.classList.remove('touroku');
             sub.innerHTML =
-              '<span class="wp-kw"><span class="wp-sub-tap">タップ</span>で<wbr>経由地点を<wbr>追加<wbr>（' +
+              '<span class="wp-kw"><span class="wp-sub-tap">タップ</span>で<wbr>経由地点を<wbr>追加<wbr><span class="wp-nb">（' +
               count +
-              '件）</span>';
+              '件）</span></span>';
           }
         } else {
           card.classList.remove('recorded');
           if (sub) {
             sub.classList.add('touroku');
             sub.innerHTML =
-              '<span class="wp-kw"><span class="wp-sub-tap">タップ</span>で<wbr>経由地点を<wbr>登録</span>';
+              '<span class="wp-kw"><span class="wp-sub-tap">タップ</span>で<wbr>経由地点を登録</span>';
           }
         }
         if (badge) badge.textContent = String(count);

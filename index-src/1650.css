@@ -1,0 +1,57 @@
+      /* ★2026-12-15 F（見切れ①）★ 横で 高さ 341〜400（640x360・667x375・740x360）は 住所の札の 上下 20px が 余っていて
+         現在地つきで［キャンセル］が 10〜21px 下で切れる＝日時と 札の 上下の余白だけ 詰める（字は そのまま） */
+      @media (orientation: landscape) and (min-height: 341px) and (max-height: 400px) {
+        #screenDriving .dateTimeLine {
+          padding-top: 6px;
+          padding-bottom: 4px;
+        }
+        .driving-grid .waypoint-card {
+          padding-top: 10px;
+          padding-bottom: 10px;
+        }
+      }
+      @media (orientation: portrait) and (max-height: 760px) {
+        #screenDriving .dateTimeLine {
+          padding-top: 6px;
+          padding-bottom: 6px;
+          font-size: 15px;
+          white-space: nowrap;
+        }
+        .driving-grid > .meter-card {
+          padding-top: 8px;
+          padding-bottom: 8px;
+        }
+        .driving-grid .waypoint-card {
+          padding-top: 10px;
+          padding-bottom: 10px;
+        }
+      }
+      /* 280x600・320x568 は まだ［キャンセル］が 下の釦に隠れる＝隙間だけ もう一段 詰める（数字の大きさは そのまま）
+         ★2026-12-15 F（見切れ①）★ 幅 320 以下の縦も 同じ（住所を 言葉の切れ目で 折る様にして 札が 1〜2行 高くなる＝
+         走り出しの 現在地つきで 280x640 は 34px 隠れていた）。高さ 700 以下の縦（360x640・375x667 等）も 経由地点つきで 16〜17px 隠れていた＝620→700。 */
+      @media (orientation: portrait) and (max-height: 700px), (orientation: portrait) and (max-width: 320px) {
+        #screenDriving .dateTimeLine {
+          padding-top: 2px;
+          padding-bottom: 2px;
+          font-size: 14px;
+        }
+        .driving-grid,
+        .driving-grid > .addr-cancel {
+          gap: 8px;
+        }
+        .driving-grid > .meter-card .meter-label {
+          margin-bottom: 0;
+        }
+        .driving-grid > .meter-card {
+          padding-top: 6px;
+          padding-bottom: 6px;
+        }
+        .driving-grid .waypoint-card {
+          padding-top: 7px;
+          padding-bottom: 7px;
+        }
+        .driving-grid > .addr-cancel > .btn-cancel-trip {
+          padding-top: 10px;
+          padding-bottom: 10px;
+        }
+      }
