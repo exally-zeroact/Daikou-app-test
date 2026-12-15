@@ -2827,6 +2827,22 @@
         color: #555;
         line-height: 1.35;
       }
+      /* ★2026-12-15 司さん「タップで経由地点を登録 にして 文字も大きく目立つように」（写真 3_daikouchuu）★
+         0件の時の字（.touroku）だけ：太く(800)・濃く(#1e293b)・大きく＝札の中の幅の 1/7（「経由地点を登録」7字が 1行に入る）を
+         14〜16.5px の間で（16.5＝前の字「タップで現在地の住所を記録」が 1行だった幅では 新しい字も 1行）。
+         ⇒ 行の数は 前より 増えない。行の高さ 1.35→1.15・上の隙間 4→2px で 字が大きくなった分を 吸う＝札の箱は 前より 高くならない
+         （縦 280〜440・横 568〜932 × chromium／WebKit で 数えた）。container query の 無い 古い端末は 14px の まま。 */
+      .waypoint-card .wp-main {
+        flex: 1 1 auto; /* container（中の幅で 測る）は 中身で 幅が 決まらない＝空きを 全部 取る（バッジは 右端の まま） */
+        container-type: inline-size;
+      }
+      .waypoint-card .wp-sub.touroku {
+        font-size: clamp(14px, calc(100cqi / 7), 16.5px);
+        font-weight: 800;
+        color: #1e293b;
+        line-height: 1.15;
+        margin-top: -2px;
+      }
       .waypoint-card .wp-badge {
         flex: 0 0 auto;
         min-width: 32px;
@@ -3038,7 +3054,7 @@
         overflow-wrap: anywhere;
       }
       /* ★2026-12-12 コンサル赤（横 568/640・縦 280 で「経由地点/を記録」「住所を記/録」）★
-         決まった字（経由地点を記録・タップで現在地の住所を記録・タップで経由地点を追加（N件））は
+         決まった字（経由地点を記録・タップで経由地点を登録・タップで経由地点を追加（N件））は
          言葉の切れ目（<wbr>）だけで折る＝1字だけの行・言葉の途中の折れを作らない。
          住所（動的）は今まで通り どこでも折れる（長い住所が はみ出さない）。 */
       .waypoint-card .wp-kw {
@@ -5990,10 +6006,10 @@
                 <div class="wp-title" id="waypointTitle">
                   <span class="wp-kw">経由地点を<wbr />記録</span>
                 </div>
-                <div class="wp-sub" id="waypointSub">
+                <div class="wp-sub touroku" id="waypointSub">
                   <span class="wp-kw"
                     ><span class="wp-sub-tap">タップ</span
-                    >で<wbr />現在地の<wbr />住所を<wbr />記録</span
+                    >で<wbr />経由地点を<wbr />登録</span
                   >
                 </div>
               </div>
@@ -10008,7 +10024,7 @@
         //   ・経由 0 件 + 出発地あり: 「📍 ○○町 から出発」
         //   ・経由 N 件 + 出発地あり: 「📍 ○○町 → △△町 → ... 」(矢印連結)
         //   ・住所 null の項目は「⚠ 位置不明」と表示 (route-warn 風)
-        //   wp-sub もカウントに応じて文言を変える ("タップで経由地点を追加（N件）")。
+        //   wp-sub もカウントに応じて文言を変える (0件「タップで経由地点を登録」(2026-12-15 司さん)・N件「タップで経由地点を追加（N件）」)。
         //   startUiTimer (500ms) で毎回呼ばれるため retry で住所が遅延取得されても自動追従。
         const card = document.getElementById('waypointCard');
         const titleEl = document.getElementById('waypointTitle');
@@ -10090,6 +10106,7 @@
         if (count > 0) {
           card.classList.add('recorded');
           if (sub) {
+            sub.classList.remove('touroku');
             sub.innerHTML =
               '<span class="wp-kw"><span class="wp-sub-tap">タップ</span>で<wbr>経由地点を<wbr>追加<wbr>（' +
               count +
@@ -10098,8 +10115,9 @@
         } else {
           card.classList.remove('recorded');
           if (sub) {
+            sub.classList.add('touroku');
             sub.innerHTML =
-              '<span class="wp-kw"><span class="wp-sub-tap">タップ</span>で<wbr>現在地の<wbr>住所を<wbr>記録</span>';
+              '<span class="wp-kw"><span class="wp-sub-tap">タップ</span>で<wbr>経由地点を<wbr>登録</span>';
           }
         }
         if (badge) badge.textContent = String(count);

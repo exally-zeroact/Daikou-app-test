@@ -29,7 +29,7 @@ const SIZES = [
   [844, 390],
   [932, 430],
 ];
-const WORDS = ['経由地点', '記録', '現在地', '住所', 'タップ', '追加'];
+const WORDS = ['経由地点', '記録', '現在地', '住所', 'タップ', '追加', '登録'];
 
 async function open(page) {
   await page.route(/supabase\.co/, (r) => r.abort());

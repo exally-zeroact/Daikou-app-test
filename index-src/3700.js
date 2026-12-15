@@ -96,7 +96,7 @@
         //   ・経由 0 件 + 出発地あり: 「📍 ○○町 から出発」
         //   ・経由 N 件 + 出発地あり: 「📍 ○○町 → △△町 → ... 」(矢印連結)
         //   ・住所 null の項目は「⚠ 位置不明」と表示 (route-warn 風)
-        //   wp-sub もカウントに応じて文言を変える ("タップで経由地点を追加（N件）")。
+        //   wp-sub もカウントに応じて文言を変える (0件「タップで経由地点を登録」(2026-12-15 司さん)・N件「タップで経由地点を追加（N件）」)。
         //   startUiTimer (500ms) で毎回呼ばれるため retry で住所が遅延取得されても自動追従。
         const card = document.getElementById('waypointCard');
         const titleEl = document.getElementById('waypointTitle');
@@ -178,6 +178,7 @@
         if (count > 0) {
           card.classList.add('recorded');
           if (sub) {
+            sub.classList.remove('touroku');
             sub.innerHTML =
               '<span class="wp-kw"><span class="wp-sub-tap">タップ</span>で<wbr>経由地点を<wbr>追加<wbr>（' +
               count +
@@ -186,8 +187,9 @@
         } else {
           card.classList.remove('recorded');
           if (sub) {
+            sub.classList.add('touroku');
             sub.innerHTML =
-              '<span class="wp-kw"><span class="wp-sub-tap">タップ</span>で<wbr>現在地の<wbr>住所を<wbr>記録</span>';
+              '<span class="wp-kw"><span class="wp-sub-tap">タップ</span>で<wbr>経由地点を<wbr>登録</span>';
           }
         }
         if (badge) badge.textContent = String(count);

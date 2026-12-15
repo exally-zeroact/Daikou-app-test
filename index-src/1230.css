@@ -1,0 +1,80 @@
+      /* ★2026-12-15 司さん「タップで経由地点を登録 にして 文字も大きく目立つように」（写真 3_daikouchuu）★
+         0件の時の字（.touroku）だけ：太く(800)・濃く(#1e293b)・大きく＝札の中の幅の 1/7（「経由地点を登録」7字が 1行に入る）を
+         14〜16.5px の間で（16.5＝前の字「タップで現在地の住所を記録」が 1行だった幅では 新しい字も 1行）。
+         ⇒ 行の数は 前より 増えない。行の高さ 1.35→1.15・上の隙間 4→2px で 字が大きくなった分を 吸う＝札の箱は 前より 高くならない
+         （縦 280〜440・横 568〜932 × chromium／WebKit で 数えた）。container query の 無い 古い端末は 14px の まま。 */
+      .waypoint-card .wp-main {
+        flex: 1 1 auto; /* container（中の幅で 測る）は 中身で 幅が 決まらない＝空きを 全部 取る（バッジは 右端の まま） */
+        container-type: inline-size;
+      }
+      .waypoint-card .wp-sub.touroku {
+        font-size: clamp(14px, calc(100cqi / 7), 16.5px);
+        font-weight: 800;
+        color: #1e293b;
+        line-height: 1.15;
+        margin-top: -2px;
+      }
+      .waypoint-card .wp-badge {
+        flex: 0 0 auto;
+        min-width: 32px;
+        height: 32px;
+        padding: 0 10px;
+        border-radius: 16px;
+        background: #2563eb;
+        color: #fff;
+        font-size: 14px;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .waypoint-card.recorded .wp-badge {
+        background: #15803d;
+      }
+      .waypoint-card:active {
+        transform: scale(0.985);
+      }
+      .extras-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      /* 履歴スクロールボックス */
+      .history-box {
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        flex: 1;
+        min-height: 0;
+      }
+      .extra-item {
+        background: #fff8f0;
+        border: 0.5px solid #ffd6a5;
+        border-radius: 8px;
+        padding: 8px 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .extra-item span {
+        font-size: 12px;
+        color: #c93400;
+        font-weight: 700;
+      }
+      .extra-del-btn {
+        background: none;
+        border: none;
+        color: #ccc;
+        font-size: 18px;
+        cursor: pointer;
+        padding: 0 4px;
+        line-height: 1;
+        flex-shrink: 0;
+      }
+      .extra-del-btn:active {
+        color: #ff3b30;
+      }
+
+      /* FARE */

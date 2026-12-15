@@ -234,11 +234,12 @@ describe('wp-sub: 「タップ」 だけ赤強調 (= 誘目強化)', () => {
   });
 
   it('静的 HTML wp-sub 初期値 (= 起動直後) で・<span class="wp-sub-tap">タップ</span> 使用', () => {
-    // 初期表示 (= count 0) 時の・「タップで現在地の住所を記録」 文言を・赤強調
+    // 初期表示 (= count 0) 時の・「タップで経由地点を登録」 文言を・赤強調（2026-12-15 司さん「現在地の住所を記録」→「経由地点を登録」）
     // （2026-12-12 言葉の切れ目だけで折る <wbr> が 間に入る＝driving-wp-oreme.spec.js）
     expect(html).toMatch(
-      /<span class="wp-sub-tap">タップ<\/span>で(?:<wbr\s*\/?>)?現在地の(?:<wbr\s*\/?>)?住所を(?:<wbr\s*\/?>)?記録/
+      /<div class="wp-sub touroku" id="waypointSub">\s*<span class="wp-kw"\s*><span class="wp-sub-tap">タップ<\/span\s*>で(?:<wbr\s*\/?>)?経由地点を(?:<wbr\s*\/?>)?登録/
     );
+    expect(html).not.toMatch(/現在地の<wbr\s*\/?>住所を<wbr\s*\/?>記録/); // 画面に出す 字（<wbr> 入り）に 古い 字が 残らない
   });
 
   it('JS 側 (= updateWaypointCardUI) で・wp-sub-tap 赤強調 を・出力 (= count > 0 / count == 0 両方)', () => {
@@ -248,10 +249,11 @@ describe('wp-sub: 「タップ」 だけ赤強調 (= 誘目強化)', () => {
     expect(m[0]).toMatch(
       /<span class="wp-sub-tap">タップ<\/span>で(?:<wbr\s*\/?>)?経由地点を(?:<wbr\s*\/?>)?追加/
     );
-    // count == 0 path
+    // count == 0 path（2026-12-15「タップで経由地点を登録」・大きく目立つ .touroku を 付ける／N件では 外す）
     expect(m[0]).toMatch(
-      /<span class="wp-sub-tap">タップ<\/span>で(?:<wbr\s*\/?>)?現在地の(?:<wbr\s*\/?>)?住所を(?:<wbr\s*\/?>)?記録/
+      /sub\.classList\.add\('touroku'\);\s*sub\.innerHTML =\s*'<span class="wp-kw"><span class="wp-sub-tap">タップ<\/span>で(?:<wbr\s*\/?>)?経由地点を(?:<wbr\s*\/?>)?登録/
     );
+    expect(m[0]).toMatch(/sub\.classList\.remove\('touroku'\);\s*sub\.innerHTML =\s*'[^']*経由地点を(?:<wbr>)?追加/);
   });
 });
 
