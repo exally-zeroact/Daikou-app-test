@@ -21,6 +21,7 @@
 
 const { yomuGamen } = require('../helpers/gamen-src.js');
 const path = require('path');
+const { existsSync, readFileSync } = require('fs');
 const { execSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..', '..');
@@ -87,6 +88,20 @@ describe('★テスト環境の帯★', () => {
     const src = read('js/dk-env-badge.js');
     expect(src, '★高さを 測っていない★').toContain('getBoundingClientRect');
     expect(src, '★上に貼り付く物を 下げていない★').toContain('sticky');
+  });
+
+  it('★帯の 高さを --dk-band に 置き・横の 箱は それを 引く★（12-15 G：横の 右の 列が 帯の 分 画面の 下へ はみ出した）', () => {
+    const src = read('js/dk-env-badge.js');
+    expect(src, '★--dk-band を 置いていない★').toMatch(/setProperty\(\s*'--dk-band'/);
+    const p = path.join(ROOT, 'index-src/1540.css');
+    if (!existsSync(p)) return; // index-src を 持たない repo
+    const css = readFileSync(p, 'utf8');
+    const naka = css.match(/calc\(100d?vh - 40px[^)]*\)/g) || [];
+    expect(naka.length, '横の 高さの 式が 見つからない').toBeGreaterThan(0);
+    expect(
+      naka.filter((x) => !/var\(--dk-band, 0px\)/.test(x)),
+      '★帯の 分を 引いていない 高さ★'
+    ).toEqual([]);
   });
 
   it('★6画面すべてが 帯を 読み込んでいる★', () => {

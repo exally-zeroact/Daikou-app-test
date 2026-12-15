@@ -121,11 +121,13 @@
          箱は 同じ。列は btn-area の 真ん中 寄せ。btn-area は 高さ calc(100vh - 40px) で 上の 帯（63px）の 下から 始まる＝
          画面の 下より 23px 下まで 伸びて、その 真ん中に 寄って いた（568x320 の 代行中 確定 266〜315＝下の 端まで 5px）。
          間を 広げると 確定が 画面の 外（276〜325）＝下の 余白を 16→39px（16＋はみ出し 23）に して 見えて いる 所の 真ん中へ。
-         測った（Chromium・横 568〜932）：代行中 568x320 で 69〜313・空車/精算は 11px 上がる・全部 画面の 中。 */
+         測った（Chromium・横 568〜932）：代行中 568x320 で 69〜313・空車/精算は 11px 上がる・全部 画面の 中。
+         12-15 G：はみ出し 23px は テスト版の 帯の 分だった（本番は 帯なし）＝帯の 高さを --dk-band（js/dk-env-badge.js が 測って 置く）で
+         1540.css の .content/.btn-area の 高さから 引く 形に 直したので、下の 余白は 16px に 戻す。 */
       @media (orientation: landscape) {
         .btn-area {
           gap: 16px !important;
-          padding-bottom: 39px !important;
+          padding-bottom: 16px !important;
         }
         .btn-row.show {
           row-gap: 16px !important;

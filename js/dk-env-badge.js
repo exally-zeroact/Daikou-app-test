@@ -112,6 +112,15 @@
     const moto = global.getComputedStyle ? global.getComputedStyle(b).paddingTop : '';
     const motoPx = parseFloat(moto) || 0;
     b.style.paddingTop = motoPx + h + 'px';
+    // ★横の 画面は 高さを calc(100dvh - 40px - var(--dk-band)) で 決める★（12-15 G）
+    //   帯の 分を 引かないと 右の 列と 左の 箱が 帯の 高さだけ 画面の 下へ はみ出す（テスト版だけ）
+    try {
+      d.documentElement.style.setProperty('--dk-band', h + 'px');
+      // 帯の 分 低い＝横の 低い画面の 詰め方を 効かせる 印（index-src/1645.css の html.dk-band）
+      d.documentElement.classList.add('dk-band');
+    } catch (_) {
+      /* 置けなくても 帯は 出す */
+    }
     // ★親に「自分で 縦に スクロールする 箱」が 在るか★
     //   在れば その 中で 貼り付いている＝★画面の 上では ない★ので 下げない
     const _nakaNoHako = (e) => {

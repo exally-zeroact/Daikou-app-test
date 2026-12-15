@@ -1,0 +1,71 @@
+      /* ★2026-12-15 G★ テスト版は 上の帯（約23px）の 分 使える 高さが 低い（js/dk-env-badge.js が html.dk-band を 付ける）。
+         横で 高さ 423 以下（＝使える 高さ 400 以下）は 上の 2つの 詰め方を 両方 効かせる（帯なしの 本番は 変わらない）。
+         測った：568x320 走り出し 現在地つきで［キャンセル］が 15px・640x360 で 1px 隠れていた。 */
+      @media (orientation: landscape) and (max-height: 423px) {
+        html.dk-band body.screen-driving .content {
+          padding-top: 4px;
+          padding-bottom: 4px;
+        }
+      }
+      /* 568x320・640x320（使える 高さ 300 前後）は 外枠を 詰めても 足りない＝日時の行・札の 上下・札の中の 間を 詰める（字の 大きさは そのまま） */
+      @media (orientation: landscape) and (max-height: 363px) {
+        html.dk-band #screenDriving .dateTimeLine {
+          padding-top: 2px;
+          padding-bottom: 2px;
+        }
+        html.dk-band .driving-grid .waypoint-card {
+          padding-top: 2px;
+          padding-bottom: 2px;
+        }
+        html.dk-band .driving-grid .waypoint-card .wp-main {
+          gap: 0;
+        }
+        html.dk-band .driving-grid > .addr-cancel {
+          gap: 4px;
+        }
+      }
+      @media (orientation: portrait) and (max-height: 760px) {
+        #screenDriving .dateTimeLine {
+          padding-top: 6px;
+          padding-bottom: 6px;
+          font-size: 15px;
+          white-space: nowrap;
+        }
+        .driving-grid > .meter-card {
+          padding-top: 8px;
+          padding-bottom: 8px;
+        }
+        .driving-grid .waypoint-card {
+          padding-top: 10px;
+          padding-bottom: 10px;
+        }
+      }
+      /* 280x600・320x568 は まだ［キャンセル］が 下の釦に隠れる＝隙間だけ もう一段 詰める（数字の大きさは そのまま）
+         ★2026-12-15 F（見切れ①）★ 幅 320 以下の縦も 同じ（住所を 言葉の切れ目で 折る様にして 札が 1〜2行 高くなる＝
+         走り出しの 現在地つきで 280x640 は 34px 隠れていた）。高さ 700 以下の縦（360x640・375x667 等）も 経由地点つきで 16〜17px 隠れていた＝620→700。 */
+      @media (orientation: portrait) and (max-height: 700px), (orientation: portrait) and (max-width: 320px) {
+        #screenDriving .dateTimeLine {
+          padding-top: 2px;
+          padding-bottom: 2px;
+          font-size: 14px;
+        }
+        .driving-grid,
+        .driving-grid > .addr-cancel {
+          gap: 8px;
+        }
+        .driving-grid > .meter-card .meter-label {
+          margin-bottom: 0;
+        }
+        .driving-grid > .meter-card {
+          padding-top: 6px;
+          padding-bottom: 6px;
+        }
+        .driving-grid .waypoint-card {
+          padding-top: 7px;
+          padding-bottom: 7px;
+        }
+        .driving-grid > .addr-cancel > .btn-cancel-trip {
+          padding-top: 10px;
+          padding-bottom: 10px;
+        }
+      }
