@@ -1,0 +1,28 @@
+      /* ★2026-12-15 司さん「空車中画面の1番上の現在住所も少し大きくして色も濃くして分かるように」（写真 4_kuusha_tate）★
+         14→16px・太さ 600→700・色 #888→#374151（濃い灰＝下の日時 #111 とは 分けたまま）。
+         大きくした分の 高さは 行の高さ 1.3→1.2 と 下の日時の 上の隙間 14→11px で 吸う（低い画面で 下の釦が 前より 下へ 行かない）。 */
+      .idle-location-line {
+        text-align: center;
+        font-size: 16px;
+        font-weight: 700;
+        color: #374151;
+        padding: 0 12px;
+        letter-spacing: 0.5px;
+        line-height: 1.2;
+      }
+      .idle-location-line:not(:empty) + .idle-datetime-line {
+        padding-top: 11px;
+      }
+      .idle-location-line:empty {
+        display: none;
+      }
+      /* 日時1行表示（2026/05/01仕様変更） */
+      .idle-datetime-line {
+        text-align: center;
+        font-size: 18px;
+        font-weight: 700;
+        color: #111;
+        /* ★2026-07-18 司さん指示: 日時の幅を下のカードと揃える(左右12px=stats-dashboardと同じ) */
+        padding: 14px 12px 12px;
+        letter-spacing: 1px;
+      }
