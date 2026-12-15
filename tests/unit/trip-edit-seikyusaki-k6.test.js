@@ -328,11 +328,11 @@ describe('K6 taiketsu 任意（12-03 設計前やり直し）の 守り', () => 
   });
 });
 
-// ── K6 本番前 taiketsu 任意1（12-06）：画面の 糊（index-src/3720.js）が「触った」印を 立てて 渡す ──
+// ── K6 本番前 taiketsu 任意1（12-06）：画面の 糊（index-src/3960.js・12-15 割り直しで 3720→3960）が「触った」印を 立てて 渡す ──
 //   ✕（_te_del 'customer'）と 会社を 選ぶ（_te_pickItem の customer）で customerTouched=true、
 //   開く 時は false、保存は 触った 時だけ customer を 渡す。関数は 実物の 字から 切り出して 動かす
 describe('K6 画面の 糊：customerTouched', () => {
-  const SRC = fs.readFileSync(path.join(__dirname, '..', '..', 'index-src', '3720.js'), 'utf8');
+  const SRC = fs.readFileSync(path.join(__dirname, '..', '..', 'index-src', '3960.js'), 'utf8');
   function kiridasu(head) {
     const a = SRC.indexOf(head);
     if (a < 0) throw new Error(head + ' が 3720.js に 無い');

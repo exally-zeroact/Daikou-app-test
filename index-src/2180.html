@@ -1,53 +1,52 @@
-          <!-- ★設計変更宣言 (2026-05-10): 「追加料金」セクションラベル + 押下回数表示 -->
+        <!-- ★1km自動較正K (2026-06-26): 今日の車 選択(業務開始の所で選ぶ)★
+             前回の車を既定表示・その場ドロップダウンで選択/追加。未較正でも業務開始は可(走行中に自動較正)。 -->
+        <div
+          id="bizCarSelect"
+          onclick="
+            event.stopPropagation();
+            window._toggleBizCarDropdown && window._toggleBizCarDropdown();
+          "
+          style="
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            width: 80%;
+            max-width: 300px;
+            padding: 12px 14px;
+            background: #fff;
+            border: 2px solid #0040dd;
+            border-radius: 12px;
+            cursor: pointer;
+            box-sizing: border-box;
+          "
+        >
+          <div style="text-align: left; min-width: 0">
+            <div style="font-size: 11px; color: #6e6e73">今日の車</div>
+            <div style="font-weight: 700; font-size: 15px; color: #1c1c1e">
+              🚗 <span id="bizCarName">未登録</span>
+              <span
+                id="bizCarCalib"
+                style="
+                  display: inline-block;
+                  white-space: nowrap;
+                  font-size: 11px;
+                  font-weight: 600;
+                  color: #c93400;
+                "
+                >⚠未較正</span
+              >
+            </div>
+          </div>
           <div
-            id="extrasSectionLabel"
             style="
-              display: none;
-              font-size: 11px;
+              flex: 0 0 auto;
+              white-space: nowrap;
+              color: #0040dd;
               font-weight: 700;
-              color: #8e8e93;
-              letter-spacing: 1px;
-              margin: 8px 12px 4px;
+              font-size: 13px;
             "
           >
-            追加料金
+            変更 ▼
           </div>
-          <div class="extras-list" id="extrasList"></div>
-          <!-- 値引きセクション (追加した値引きを一覧・✕で削除・2026-07-25) -->
-          <div
-            id="discountsSectionLabel"
-            style="
-              display: none;
-              font-size: 11px;
-              font-weight: 700;
-              color: #8e8e93;
-              letter-spacing: 1px;
-              margin: 8px 12px 4px;
-            "
-          >
-            値引き
-          </div>
-          <div class="extras-list" id="discountsList"></div>
-          <!-- 請求書セクション (追加料金/値引きと同型・✕で現金にもどす・2026-07-31) -->
-          <div
-            id="invoiceSectionLabel"
-            style="
-              display: none;
-              font-size: 11px;
-              font-weight: 700;
-              color: #8e8e93;
-              letter-spacing: 1px;
-              margin: 8px 12px 4px;
-            "
-          >
-            請求書
-          </div>
-          <div class="extras-list" id="invoiceList"></div>
         </div>
-      </div>
-
-      <!-- FARE -->
-
-      <div id="screenFare" style="display: none">
-        <!-- 日時（全画面共通・dateTimeLine クラス） -->
-        <div class="idle-datetime-line dateTimeLine">2026年5月1日（金） 15:43</div>

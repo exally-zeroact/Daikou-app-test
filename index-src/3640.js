@@ -1,259 +1,325 @@
-      // P6 (2026-05-09): idle 画面 MM 準備状況インジケータ 1Hz 更新
-      //   _forwardedPrefs Set のサイズを業務開始ボタン下に表示
-      //   5 県以上 forward 済 + 直近 mmResult あれば「準備完了」緑表示
-      //
-      // ★設計変更宣言 (2026-05-10): MM データ読込前の業務開始ガード追加
-      //   businessStart 画面で _forwardedPrefs.size === 0 の間は
-      //   業務開始ボタンを disabled にして「データ読み込み中です (X/5県)」表示。
-      //   1 県以上 forward 済になり次第 enabled に戻す。
-      //   理由: MM 道路データが 0 件のまま業務開始すると、Worker B に snap 候補が
-      //         無く inline fallback (= GPS 直線距離禁止ルールの境界) に依存してしまう。
-      //         絶対ルール「道路距離課金」を担保するため、最低 1 県の forward を待つ。
-      setInterval(function () {
-        const ind = document.getElementById('mmReadyIndicator');
-        if (!ind) return;
-        // ★設計変更宣言 (2026-05-10): mmReadyIndicator も全面見直し
-        //   旧: MM 準備完了 / 準備中 / 0/5 等を常時表示
-        //   新: 通常時は完全非表示・「⚠ 位置情報の精度が低下しています」のみ
-        //       表示条件: forwarded === 0 が 30 秒継続のとき
-        //   「課金」ワードは UX 不安要因のため全削除
-        if (appState !== 'idle' && appState !== 'businessStart') {
-          ind.style.display = 'none';
+      // ★設計変更宣言 (2026-05-10): 同名 extras をグループ化・押下回数 / 累計を表示
+      //   旧: 1 加算 = 1 行、削除は ✕
+      //   新: 同名+同金額をグループ化「{name} +¥{amount} ×{count} = ¥{total}」、削除はグループ末尾 1 件
+      function renderExtras() {
+        const el = document.getElementById('extrasList');
+        const lbl = document.getElementById('extrasSectionLabel');
+        if (!extras || extras.length === 0) {
+          el.innerHTML = '';
+          if (lbl) lbl.style.display = 'none';
           return;
         }
-        // ★設計変更宣言 (2026-05-13・gate 修正): 旧 _forwardedPrefs.size から
-        //   新パイプライン参照に書換 (mmReadyIndicator + business start button)
-        const forwarded =
-          window._mmPipeline && window._mmPipeline.stats ? window._mmPipeline.stats.roadsOk : 0;
-        const now = Date.now();
-        if (forwarded > 0) {
-          window._mmReadyZeroSince = null;
-          ind.style.display = 'none';
-        } else {
-          if (window._mmReadyZeroSince == null) window._mmReadyZeroSince = now;
-          if (now - window._mmReadyZeroSince >= 30000) {
-            ind.textContent = '⚠ 位置情報の精度が低下しています';
-            ind.style.background = '#FDECEA';
-            ind.style.color = '#C0392B';
-            ind.style.display = 'block';
-          } else {
-            ind.style.display = 'none';
+        if (lbl) lbl.style.display = 'block';
+        // name+amount でグループ化 + 最後の index を保持 (削除時に末尾を消す)
+        const groups = new Map();
+        extras.forEach((e, i) => {
+          const key = e.name + '|' + e.amount;
+          if (!groups.has(key)) {
+            groups.set(key, { name: e.name, amount: e.amount, count: 0, lastIdx: i });
           }
-        }
-        // ★設計変更宣言 (2026-05-14): 業務開始ボタンの enable/disable (グレーアウト) 撤去
-        //   絶対ルール準拠は meter.js の inline snap miss 据え置きで担保・本 gate は不要
-      }, 1000);
-
-      // ★設計変更宣言 (2026-05-10): _preloadRoadsForBusinessStart を全削除
-      //   旧: businessStart 画面遷移時に getCurrentPosition() を自動発火して
-      //       MM データを先読み
-      //   新: 自動 GPS 発火を全廃する設計に従い getCurrentPosition 経路を撤廃
-      //       (btnSensorPermission 押下経由でのみ navigator.geolocation を呼ぶ)
-      //   先読み機能は失われるが、btnSensorPermission → startGPS → GPS callback
-      //   → _autoLoadNearbyRoads という従来 path で MM データ load される
-
-      // ─── ストレージ永続化（2026/04/30追加：オフライン業務でデータ消失防止） ───
-      // iOS のキャッシュ自動削除を防ぐ・道路データ等を永続的に保持
-      if (navigator.storage && navigator.storage.persist) {
-        navigator.storage
-          .persist()
-          .then(function (persisted) {
-            dlog(
-              '[Storage] 永続化:',
-              persisted ? '成功（キャッシュ保護）' : '不可（PWA未追加など）'
-            );
-          })
-          .catch(function (err) {
-            dlog('[Storage] 永続化エラー:', err.message);
-          });
+          const g = groups.get(key);
+          g.count++;
+          g.lastIdx = i;
+        });
+        el.innerHTML = Array.from(groups.values())
+          .map(
+            (g) =>
+              `<div class="extra-item" style="display:flex;justify-content:space-between;align-items:center;">
+      <span>${g.name}<span style="font-size:11px;color:#8E8E93;margin-left:6px;font-family:'DM Mono',monospace;">×${g.count}</span></span>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span>+¥${(g.amount * g.count).toLocaleString()}</span>
+        <button class="extra-del-btn" onclick="removeExtra(${g.lastIdx})">✕</button>
+      </div>
+    </div>`
+          )
+          .join('');
       }
 
-      // ─── Wi-Fi 接続時の test-results 自動 push (2026-05-09 追加) ─────────
-      // 走行終了して事務所に戻り Wi-Fi が掴めたら、IndexedDB に貯めた
-      // data/test-results/latest.json のスナップショットを GitHub Contents API で push する。
-      // 操作は不要・連続 push を防ぐためデバウンス + 24h 内重複ハッシュ skip。
-      //
-      // PAT は localStorage 'daikou_gh_pat' に保存 (UI 未提供・必要に応じて DevTools で投入)
-      // 未設定なら一切走らない (= 通常ユーザーには無影響)
-      //
-      // IndexedDB ストア daikome_test_results: { id: 'latest', json: '...stringified...' }
-      (function setupTestResultsAutoPush() {
-        const GH_OWNER = 'exally-zeroact';
-        const GH_REPO = 'Daikou-app-test';
-        const GH_BRANCH = 'main';
-        const GH_PATH = 'data/test-results/latest.json';
-        const TR_DB = 'daikome_test_results';
-        const TR_STORE = 'kv';
-        const COOLDOWN_MS = 5 * 60 * 1000; // 5 分以内の連続 push は抑制
+      function removeExtra(i) {
+        extras.splice(i, 1);
+        renderExtras();
+      }
 
-        let _busy = false;
-        let _lastPushAt = 0;
-        let _lastPushedHash = null;
-
-        function _hash(s) {
-          let h = 0;
-          for (let i = 0; i < s.length; i++) {
-            h = ((h << 5) - h + s.charCodeAt(i)) | 0;
+      // ─── 値引き 一覧表示 + 削除 (追加料金と同型・-¥表示) ───
+      function renderDiscounts() {
+        const el = document.getElementById('discountsList');
+        const lbl = document.getElementById('discountsSectionLabel');
+        if (!el) return;
+        if (!discounts || discounts.length === 0) {
+          el.innerHTML = '';
+          if (lbl) lbl.style.display = 'none';
+          return;
+        }
+        if (lbl) lbl.style.display = 'block';
+        const groups = new Map();
+        discounts.forEach((d, i) => {
+          const key = d.name + '|' + d.amount;
+          if (!groups.has(key)) {
+            groups.set(key, { name: d.name, amount: d.amount, count: 0, lastIdx: i });
           }
-          return h.toString(16);
-        }
-        function _isWifi() {
-          const c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-          if (!c) return false;
-          if (c.type) return c.type === 'wifi' || c.type === 'ethernet';
-          // type 取れないブラウザは effectiveType=4g かつ saveData=false を Wi-Fi 相当扱い
-          return c.effectiveType === '4g' && !c.saveData;
-        }
-        function _openDb() {
-          return new Promise(function (resolve, reject) {
-            const req = indexedDB.open(TR_DB, 1);
-            req.onupgradeneeded = function (e) {
-              const db = e.target.result;
-              if (!db.objectStoreNames.contains(TR_STORE)) db.createObjectStore(TR_STORE);
-            };
-            req.onsuccess = function () {
-              resolve(req.result);
-            };
-            req.onerror = function () {
-              reject(req.error);
-            };
-          });
-        }
-        function _readLatest() {
-          return _openDb().then(function (db) {
-            return new Promise(function (resolve) {
-              const tx = db.transaction(TR_STORE, 'readonly');
-              const store = tx.objectStore(TR_STORE);
-              const req = store.get('latest');
-              req.onsuccess = function () {
-                db.close();
-                resolve(req.result || null);
-              };
-              req.onerror = function () {
-                db.close();
-                resolve(null);
-              };
-            });
-          });
-        }
-        // 公開: 端末側 OBD/ground-truth 計測ループ等が完了したら呼ぶ
-        // payload は schema 互換 JSON object (replay-mm.js が出力するもの相当)
-        window.saveTestResultsLocally = function (payload) {
-          return _openDb()
-            .then(function (db) {
-              return new Promise(function (resolve, reject) {
-                const tx = db.transaction(TR_STORE, 'readwrite');
-                const store = tx.objectStore(TR_STORE);
-                const req = store.put(
-                  { json: JSON.stringify(payload), savedAt: Date.now() },
-                  'latest'
-                );
-                req.onsuccess = function () {
-                  db.close();
-                  resolve(true);
-                };
-                req.onerror = function () {
-                  db.close();
-                  reject(req.error);
-                };
-              });
-            })
-            .then(function () {
-              tryPush(false);
-            });
-        };
-
-        async function tryPush(triggeredByConnChange) {
-          if (_busy) return;
-          const pat = (function () {
-            try {
-              return localStorage.getItem('daikou_gh_pat') || '';
-            } catch (_) {
-              return '';
-            }
-          })();
-          if (!pat) return; // PAT 無し → 自動 push 機能 OFF
-          if (!navigator.onLine) return;
-          if (!_isWifi()) return;
-          if (Date.now() - _lastPushAt < COOLDOWN_MS) return;
-          const rec = await _readLatest();
-          if (!rec || !rec.json) return;
-          const hash = _hash(rec.json);
-          if (hash === _lastPushedHash) return; // 内容変化なし
-
-          _busy = true;
-          try {
-            const apiUrl =
-              'https://api.github.com/repos/' + GH_OWNER + '/' + GH_REPO + '/contents/' + GH_PATH;
-            // 既存 file の sha を取得 (上書き update に必要)
-            const headRes = await fetch(apiUrl + '?ref=' + GH_BRANCH, {
-              headers: { Authorization: 'token ' + pat, Accept: 'application/vnd.github+json' },
-            });
-            let sha = null;
-            if (headRes.ok) {
-              const j = await headRes.json();
-              sha = j.sha || null;
-            } else if (headRes.status !== 404) {
-              throw new Error('lookup HTTP ' + headRes.status);
-            }
-            const body = {
-              message: 'chore(test-results): auto-push from device [skip ci]',
-              content: btoa(unescape(encodeURIComponent(rec.json))),
-              branch: GH_BRANCH,
-            };
-            if (sha) body.sha = sha;
-            const putRes = await fetch(apiUrl, {
-              method: 'PUT',
-              headers: {
-                Authorization: 'token ' + pat,
-                Accept: 'application/vnd.github+json',
-                'Content-Type': 'application/json',
-              },
-              body: JSON.stringify(body),
-            });
-            if (!putRes.ok) throw new Error('put HTTP ' + putRes.status);
-            _lastPushAt = Date.now();
-            _lastPushedHash = hash;
-            if (typeof dlog === 'function')
-              dlog(
-                '[TestPush] uploaded test-results (' +
-                  (triggeredByConnChange ? 'wifi' : 'manual') +
-                  ')'
-              );
-          } catch (e) {
-            if (typeof dlog === 'function') dlog('[TestPush] failed: ' + ((e && e.message) || e));
-          } finally {
-            _busy = false;
-          }
-        }
-
-        // 接続状態変化を監視
-        const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-        if (conn && conn.addEventListener)
-          conn.addEventListener('change', function () {
-            tryPush(true);
-          });
-        window.addEventListener('online', function () {
-          tryPush(true);
+          const g = groups.get(key);
+          g.count++;
+          g.lastIdx = i;
         });
-        // 初回起動時にも 1 回チェック
-        setTimeout(function () {
-          tryPush(false);
-        }, 8000);
-      })();
+        el.innerHTML = Array.from(groups.values())
+          .map(
+            (g) =>
+              `<div class="extra-item" style="display:flex;justify-content:space-between;align-items:center;">
+      <span>${g.name}<span style="font-size:11px;color:#8E8E93;margin-left:6px;font-family:'DM Mono',monospace;">×${g.count}</span></span>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span style="color:#5856d6;">-¥${(g.amount * g.count).toLocaleString()}</span>
+        <button class="extra-del-btn" onclick="removeDiscount(${g.lastIdx})">✕</button>
+      </div>
+    </div>`
+          )
+          .join('');
+      }
+      function removeDiscount(i) {
+        discounts.splice(i, 1);
+        renderDiscounts();
+      }
 
-      // ★設計変更宣言 (2026-05-15・住所取得 retry: 解決時の UI 即時更新):
-      //   business.js の _scheduleAddressRetry が成功時に発火する CustomEvent を listen し、
-      //   料金画面 (screenFare) 表示中なら routeCard を再描画する。
-      //   waypointCard は startUiTimer の 500ms ループで current_trip に自動同期するため
-      //   ここでは routeCard のみ即時反映する (= screenFare 表示中に start/waypoint/end のいずれかが
-      //   遅延解決した場合の経路カード更新)。
-      //   絶対ルール準拠: try/catch で例外を吸収・retry 解決時の UI 表示で業務継続性は不変。
-      window.addEventListener('business:address-resolved', function (e) {
+      function fmt(sec) {
+        return (
+          Math.floor(sec / 60)
+            .toString()
+            .padStart(2, '0') +
+          ':' +
+          (sec % 60).toString().padStart(2, '0')
+        );
+      }
+
+      // ─── センサー許可チェック共通関数（2026/05/01追加・更新） ───
+      // iOS PWA でセンサー未許可なら：
+      //   1. requestSensorPermission() 発火（ダイアログ表示・重複防止フラグあり）
+      //   2. バナー表示
+      //   3. return true でブロック
+      // 全ボタン関数の冒頭で「if(blockIfSensorNotGranted()) return;」と呼ぶ
+      // 戻り値：true=ブロックした（呼出元は処理中止）/ false=通過OK
+      function blockIfSensorNotGranted() {
+        // ★設計変更宣言 (2026-05-13): 画面タップ毎に許可/業務開始ボタンの排他表示を再評価
         try {
-          if (typeof renderRouteCard === 'function' && appState === 'fare') {
-            renderRouteCard();
-          }
+          if (typeof updateStartButtonsGate === 'function') updateStartButtonsGate();
         } catch (_) {}
-      });
+        // iOS PWA 以外は常に通過（Android・PC・Safari通常モードは未許可ブロックしない）
+        // 2026/05/02：_isIOS 未定義リスク対策で直接判定
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+        if (!isIOS) return false;
+        if (window.navigator.standalone !== true) return false;
+        // ★設計変更宣言 (2026-05-14・フラグ統一): sessionStorage 'sensorGranted' を一次判定に追加
+        //   updateStartButtonsGate と blockIfSensorNotGranted の両方が sensorGranted を見るように統一。
+        //   後方互換のため sensor_permission_active も OR で見る (旧 onSensorRestoreTap 経路で立つケース対応)
+        if (
+          sessionStorage.getItem('sensorGranted') === '1' ||
+          sessionStorage.getItem('sensor_permission_active') === '1'
+        ) {
+          window._compassGranted = true;
+          window._motionGranted = true;
+          return false;
+        }
+        // 許可済みなら通過
+        if (window._compassGranted && window._motionGranted) return false;
+
+        // 未許可：バナー表示 + 「センサーを許可する」青ボタン表示でブロック
+        showSensorBannerIfNeeded();
+        // ★設計変更宣言 (2026-05-10): user gesture context でない場合は
+        //   requestSensorPermission() を自動発火しない (DL 完了 → 自動 onBusinessStart
+        //   からの呼出で iOS PWA の reject → orange バナー誤表示を防ぐ)
+        //   user gesture 判定: 直近 1 秒以内に画面 onclick が走っていたか
+        //   (window._lastUserGestureAt は body click handler で記録)
+        const now = Date.now();
+        const userGestureRecent =
+          window._lastUserGestureAt != null && now - window._lastUserGestureAt < 1000;
+        if (userGestureRecent && !window._sensorRequestInFlight) {
+          window._sensorRequestInFlight = true;
+          try {
+            requestSensorPermission();
+          } catch (e) {
+            console.error('requestSensorPermission error:', e);
+          } finally {
+            // 連打防止：500ms 後にフラグ解除（ダイアログ処理中の再呼出防止）
+            setTimeout(() => {
+              window._sensorRequestInFlight = false;
+            }, 500);
+          }
+          if (typeof dlog === 'function') dlog('[Sensor] blocked + dialog fired (user gesture)');
+        } else {
+          if (typeof dlog === 'function') dlog('[Sensor] blocked (no dialog・user gesture 待ち)');
+        }
+        return true;
+      }
+
+      // バナー表示のみ（ダイアログは発火しない・起動時/画面遷移時用）
+      function showSensorBannerIfNeeded() {
+        // ★設計変更宣言 (2026-05-10): screenBusinessStart 内の「センサーを許可する」ボタン表示制御も統合
+        //   iOS PWA 未許可時のみボタン+説明文を表示・許可後は非表示
+        const _btnSP = document.getElementById('btnSensorPermission');
+        const _noteSP = document.getElementById('sensorPermissionNote');
+        // iOS PWA 以外は表示しない（他環境ではバナー出ない）
+        // 2026/05/02：_isIOS が未定義の可能性（呼出順序問題）対策で直接判定
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+        if (!isIOS) {
+          if (_btnSP) _btnSP.style.display = 'none';
+          if (_noteSP) _noteSP.style.display = 'none';
+          return;
+        }
+        if (window.navigator.standalone !== true) {
+          if (_btnSP) _btnSP.style.display = 'none';
+          if (_noteSP) _noteSP.style.display = 'none';
+          return;
+        }
+        // 2026/05/04 夜・修正：sessionStorage で同 session 内の permission 維持を判定
+        //   sensor_permission_active='1' があれば同 session 内 → permission 維持されてる
+        if (sessionStorage.getItem('sensor_permission_active') === '1') {
+          window._compassGranted = true;
+          window._motionGranted = true;
+          const banner = document.getElementById('sensorRestoreBanner');
+          if (banner && banner.style.display !== 'none') {
+            banner.style.display = 'none';
+            if (typeof dlog === 'function') dlog('[Sensor] 同session内: バナー非表示');
+          }
+          if (_btnSP) _btnSP.style.display = 'none';
+          if (_noteSP) _noteSP.style.display = 'none';
+          return;
+        }
+        // 許可済みなら：既にバナー出てたら消す（2026/05/02追加・許可後の残留バナー対策）
+        if (window._compassGranted && window._motionGranted) {
+          const banner = document.getElementById('sensorRestoreBanner');
+          if (banner && banner.style.display !== 'none') {
+            banner.style.display = 'none';
+            if (typeof dlog === 'function') dlog('[Sensor] 許可済み: バナー強制非表示');
+          }
+          if (_btnSP) _btnSP.style.display = 'none';
+          if (_noteSP) _noteSP.style.display = 'none';
+          return;
+        }
+        // ★設計変更宣言 (2026-05-10): v2 flag check を削除し本番と同じシンプル仕様に統一
+        //   iOS PWA 未許可時は orange banner を表示 + 青ボタンも表示
+        //   (条件は呼出元で iOS/standalone/sessionStorage チェック済み)
+        // ★設計変更宣言 (2026-05-10): DL 中 / DL 完了直後は banner 抑制
+        //   - dl-overlay 表示中 (display:flex): DL UI 優先で banner 出さない
+        //   - sessionStorage.dl_just_completed='1': DL 完了直後の businessStart 画面で
+        //     orange banner が即座に出るのを防ぐ (許可後にクリアされる)
+        const _dlO2 = document.getElementById('dlOverlay');
+        if (_dlO2 && _dlO2.style.display === 'flex') {
+          if (typeof dlog === 'function') dlog('[Sensor] DL 中 → banner 抑制');
+          return;
+        }
+        if (sessionStorage.getItem('dl_just_completed') === '1') {
+          if (typeof dlog === 'function') dlog('[Sensor] DL 完了直後 → banner 抑制');
+          return;
+        }
+        // ★設計変更宣言 (2026-05-10): businessStart 画面では青ボタンを表示・orange banner のみ抑制
+        const _bs = document.getElementById('screenBusinessStart');
+        if (_bs && _bs.style.display !== 'none') {
+          const _btn = document.getElementById('btnSensorPermission');
+          if (_btn) _btn.style.display = 'block';
+          if (typeof dlog === 'function')
+            dlog('[Sensor] businessStart 中 → 青ボタン表示・orange 抑制');
+          return;
+        }
+        const banner = document.getElementById('sensorRestoreBanner');
+        if (banner) {
+          banner.style.display = 'block';
+          setTimeout(() => banner.scrollIntoView({ behavior: 'smooth', block: 'end' }), 100);
+        }
+        // 「センサーを許可する」青ボタンも未許可なら常に表示
+        if (_btnSP) _btnSP.style.display = 'inline-block';
+        if (_noteSP) _noteSP.style.display = 'block';
+        if (typeof dlog === 'function') dlog('[Sensor] banner shown');
+      }
+
+      // ─── メインボタン ───
+      function onMainBtn() {
+        // 全ボタン共通：iOS PWA でセンサー未許可ならバナー表示してブロック
+        if (blockIfSensorNotGranted()) return;
+        // 第1層：iOS PWA で許可済みフラグありの場合、念のため permission 再確認（2026/04/30追加）
+        // → granted なら何も起きない（ダイアログ出ない・体験変わらず）
+        // → permission期限切れなら自動でダイアログ → ユーザー許可で復活
+        if (
+          _isIOS &&
+          window.navigator.standalone === true &&
+          window._compassGranted &&
+          window._motionGranted
+        ) {
+          refreshSensorPermission();
+        }
+        if (appState === 'idle') {
+          // ★較正ゲート(司さん要望2026-06-26): 未較正の車では代行開始(=課金距離)させない=未較正課金ゼロ★
+          //   autoCalibK ON×OBD接続中×未較正(calibKs<3窓)のみブロック。業務開始/客まで走るのは可(その間に較正)。
+          if (typeof window._calibGateBlocked === 'function' && window._calibGateBlocked()) {
+            if (typeof showToastLong === 'function')
+              showToastLong(
+                'OBD較正中 ' +
+                  (window._calibGateProgress ? window._calibGateProgress() : '') +
+                  '\nもう少し走ると代行開始できます\n(較正済みになるまで課金は始めません)'
+              );
+            return;
+          }
+          // 代行開始
+          appState = 'driving';
+          extras = [];
+          discounts = [];
+          surchargeOn = false;
+          // UI更新を先に行う
+          showScreen('driving');
+          document.getElementById('appbarTitle').textContent = '代行中';
+          // 仕事開始時刻を記録（自動リセット判定用）
+          localStorage.setItem('daikou_last_start', Date.now().toString());
+          // ★ R3: Wake Lock API + NoSleep fallback (= 画面消灯防止・user gesture 内で発火)
+          acquireWakeLock();
+          // 暗転タイマーをクリア・画面を戻す
+          if (dimTimer) {
+            clearTimeout(dimTimer);
+            dimTimer = null;
+          }
+          document.documentElement.style.filter = '';
+          // GPS・計算・Firebase
+          startGPS();
+          try {
+            Meter.start();
+          } catch (e) {
+            console.error('Meter start error:', e);
+          }
+          // ★設計変更宣言 (2026-05-15・経由地点 + 住所表示機能):
+          //   Meter.start 直後に Business.onTripStart で出発地住所を取得し current_trip を初期化。
+          //   現在地は Meter.getState().last_gps (warmup GPS 由来) から取得。null なら住所も null。
+          //   絶対ルール準拠: 住所取得失敗でも代行開始は止めない (try/catch で例外を呑む)。
+          try {
+            if (typeof Business !== 'undefined' && typeof Business.onTripStart === 'function') {
+              const _ms = Meter.getState();
+              const _lat =
+                _ms && _ms.last_gps && typeof _ms.last_gps.lat === 'number'
+                  ? _ms.last_gps.lat
+                  : null;
+              const _lng =
+                _ms && _ms.last_gps && typeof _ms.last_gps.lng === 'number'
+                  ? _ms.last_gps.lng
+                  : null;
+              Business.onTripStart(_lat, _lng, null);
+            }
+            if (typeof updateWaypointCardUI === 'function') updateWaypointCardUI();
+          } catch (e) {
+            console.error('Business onTripStart error:', e);
+          }
+          try {
+            FB.startSession(Meter.getFareConfig());
+          } catch (e) {
+            console.error('FB session error:', e);
+          }
+          // TestMode 走行開始記録は H-3 対応で削除済
+          startUiTimer();
+          // fareConfig v2: 業務開始で surcharge ボタン群を表示
+          try {
+            if (typeof renderSurchargeButtons === 'function') renderSurchargeButtons();
+          } catch (_) {}
+        } else if (appState === 'driving') {
+          // 実車中はメインボタン非表示（仕様2026/05/01）→ ここに来ない想定だが保険
+        } else if (appState === 'fare') {
+          // 支払画面 → 精算終了（onIdle に委譲・既存ロジック流用）
+          onIdle();
+        }
+      }
+
+      // ─── 業務管理ボタン処理（2026/05/01追加） ───
 

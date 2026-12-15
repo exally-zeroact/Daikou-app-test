@@ -1,5 +1,6 @@
-    <!-- ★★料金表の 置き場（2026-08-30・Firebase → Supabase の 引っ越し）★★
-         司さん「全部Supabaseに引越ししたろが」「★Firebaseは2度と使うな★」「引っ越しもしろよ」
-         ★圏外でも 料金が 出る★ … 取れた料金表を localStorage に 焼いて、それを 使う。
-         dk-config.js（つなぎ先）より 後に load する。 -->
-    <script src="js/fare-config-store.js"></script>
+    <!-- ★料金の 計算は 別ファイル★ 2026-08-31（事務所でも 同じ物を 使う為）
+         ★meter.js より 前に 読む★（meter.js が 裸の名前 FareCalc で 見る） -->
+    <script src="js/fare-calc.js"></script>
+    <script src="js/meter.js"></script>
+
+    <!-- Phase 2.B (2026-05-10): 訓練データ Firebase Storage 送信 framework・firebase.js の後に load -->

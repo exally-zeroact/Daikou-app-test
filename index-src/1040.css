@@ -1,60 +1,25 @@
-      /* ★設計変更宣言 (2026-05-20・司さん指示・案 D・続けるボタン上 + グレー化):
-         旧: color #ff3b30 (赤・font-weight 700・ボタン下) → 終了ボタン (赤枠) と混同
-         新: color #666666 (グレー・font-weight 700 維持・ボタン上)
-         「続ける前に読む注記」として自然位置・終了との混同完全排除。
-         landscape は screenBusinessReport 内 .report-note display: none で無影響。 */
-      .report-note {
-        text-align: center;
-        font-size: 12px;
-        color: #666666;
-        font-weight: 700;
-        padding: 3px 16px;
-        line-height: 1.3;
-      }
-
-      /* DRIVING */
-      .driving-grid {
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-      }
-      /* 住所+キャンセルの束(縦: 住所の下にキャンセル) */
-      .addr-cancel {
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-      }
-      .meter-card {
-        background: #f5f5f5;
+      /* ★設計変更宣言 (2026-06-30・司さん指摘「業務開始が2個に見える」):
+   旧(2026-05-14): 背景 #007AFF・業務開始と完全同色同サイズ → 2つ並ぶと見分け不能で「業務開始が2個」に見えた
+   新: 業務開始=主役(青ベタ大)／業務再開=脇役(白地+青枠・小さめ) に差別化。前回の続きだけ押す副アクションと一目で分かる。
+   margin-top: -18px→-4px: 赤注記(resume-note)と被っていた(実測6px重なり)のを 8px の隙間に修正。 */
+      .btn-business-resume-start {
+        box-sizing: border-box;
+        width: 66%;
+        max-width: 240px;
+        padding: 11px;
+        background: #fff;
+        border: 2px solid #007aff;
         border-radius: 12px;
-        padding: 16px;
-        text-align: center;
-      }
-      .meter-label {
-        font-size: 12px;
-        /* ★2026-07-18 司さん指示: 待機画面のラベルと濃さ統一(#444→#555・太字) */
-        color: #555;
-        font-weight: 700;
-        margin-bottom: 4px;
-        letter-spacing: 1px;
-      }
-      .meter-value {
-        font-size: 42px;
-        font-weight: 900;
-        color: #111;
-        line-height: 1;
-      }
-      .meter-value.fare {
-        color: #111;
-      }
-      .meter-unit {
+        color: #007aff;
         font-size: 14px;
-        /* ★2026-07-18 司さん指示: 単位の薄い灰を濃く統一(#aaa→#555・太字) */
-        color: #555;
         font-weight: 700;
+        letter-spacing: 1px;
+        font-family: 'Noto Sans JP', sans-serif;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        margin-top: -4px;
       }
-      .meter-sub {
-        font-size: 12px;
-        color: #ff3b30;
-        margin-top: 4px;
+      .btn-business-resume-start:active {
+        transform: scale(0.98);
+        filter: brightness(0.9);
       }

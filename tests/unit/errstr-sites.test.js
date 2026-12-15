@@ -16,12 +16,12 @@ const yomu = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 // ── ① 名簿（ファイル・目印・数）。目印の 前400字〜後250字に dkErrJi が 在る 物を 数える ──
 const MEIBO = [
-  ['index-src/3680.js', /\(Firebase err: /g, 1],
-  ['index-src/3680.js', /'削除エラー: '/g, 1],
-  ['index-src/4440.js', /'保存失敗: '/g, 1],
-  ['index-src/4440.js', /'削除失敗: '/g, 1],
-  ['index-src/4440.js', /'較正できず\('/g, 1],
-  ['index-src/4440.js', /'較正失敗: '/g, 1],
+  ['index-src/3920.js', /\(Firebase err: /g, 1],
+  ['index-src/3920.js', /'削除エラー: '/g, 1],
+  ['index-src/4680.js', /'保存失敗: '/g, 1],
+  ['index-src/4680.js', /'削除失敗: '/g, 1],
+  ['index-src/4680.js', /'較正できず\('/g, 1],
+  ['index-src/4680.js', /'較正失敗: '/g, 1],
   ['js/daikome-admin.js', /'メールかパスワードが違います'/g, 1],
   ['js/daikome-admin.js', /'パスワードは6文字以上にしてください'/g, 1],
   ['js/kyuryo.js', /showErr\(msg \+ \(r\.status/g, 1],
@@ -67,20 +67,20 @@ const KATACHI =
   /\b(?:e|err|error|r\.error)\.message|String\((?:e|err)\)|\{ ?error: ?e\.message|\[j\.message|\b[jr]\.reason\b|:\s*m;|return m;/;
 // 外す 一覧（ファイル・行の 字・訳）＝客の 画面に 出ない／符号で 分けて 日本語を 出す／別の m
 const SOTO = [
-  ['index-src/3360.js', /e && e\.message\) \|\| e\) \+/, 'dlog の 中'],
+  ['index-src/3600.js', /e && e\.message\) \|\| e\) \+/, 'dlog の 中'],
   [
-    'index-src/3420.js',
+    'index-src/3660.js',
     /e\.message と e\.stack|\(e && e\.message\) \|\| String\(e\)/,
     'console.error の 中・注',
   ],
-  ['index-src/3560.js', /r\.reason === '/, '符号で 分けて 日本語'],
-  ['index-src/3660.js', /r\.reason === '|const reason = r && r\.reason/, '符号で 分けて 日本語'],
+  ['index-src/3800.js', /r\.reason === '/, '符号で 分けて 日本語'],
+  ['index-src/3900.js', /r\.reason === '|const reason = r && r\.reason/, '符号で 分けて 日本語'],
   [
-    'index-src/3720.js',
+    'index-src/3960.js',
     /r\.reason/,
     '符号で 分ける・_te_naosenai は TripEdit.naosenaiBun の 日本語',
   ],
-  ['index-src/3820.html', /r\.reason === '/, '符号で 分けて 日本語'],
+  ['index-src/4060.html', /r\.reason === '/, '符号で 分けて 日本語'],
   ['js/business.js', /return m;/, '別の m（字でない）'],
   ['js/car-name.js', /return m;|KESU_JI\[j\.reason\]/, '別の m・表の 日本語'],
   ['js/uriage-agg.js', /return m;/, '別の m（集計）'],

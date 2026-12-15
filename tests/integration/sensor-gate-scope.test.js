@@ -28,7 +28,9 @@ const HTML = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 
 // その関数の中で、センサーの許可で止めているか
 function gated(fnName) {
-  const i = HTML.indexOf('function ' + fnName + '()');
+  // 引数の 有る 形（onIdle(opt)・12-15 B）も 見る
+  const m = new RegExp('function ' + fnName + '\\([^)]*\\)').exec(HTML);
+  const i = m ? m.index : -1;
   if (i < 0) return null; // 関数が無い
   // 次の関数定義までを、その関数の中身とみなす
   const next = HTML.indexOf('\n      function ', i + 10);

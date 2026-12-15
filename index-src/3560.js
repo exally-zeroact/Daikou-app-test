@@ -1,334 +1,338 @@
-      function _restoreMeterSnapshot() {
-        try {
-          if (typeof MeterPersist === 'undefined' || typeof Meter === 'undefined') return;
-          const cur = Meter.getState();
-          const ctx = _meterCtx();
-          ctx.cur = cur;
-          const r = MeterPersist.restore(null, ctx);
-          if (!r || !r.restored) return;
-          // ★待機は 同じ 代行の 時だけ・距離より 先に 戻す★（10-11・setDistance が 待機込みで 料金を 出す）
-          if (r.fare_restored && r.wait_sec != null && typeof Meter.setWaitSec === 'function') {
-            Meter.setWaitSec(r.wait_sec);
-          }
-          // ★必ず上書き（足し算にしない）★ 2回呼んでも2倍にならない
-          if (typeof Meter.setDistance === 'function' && r.distance_m != null) {
-            Meter.setDistance(r.distance_m);
-          }
-          if (typeof Meter.setBusinessDistance === 'function' && r.business_distance_m != null) {
-            Meter.setBusinessDistance(r.business_distance_m);
-          }
-          // ★今の 経過時間より 短い 控えでは 上書きしない★（10-11・0 で 上書きして 数え直しに なっていた）
-          if (
-            typeof Meter.setElapsedAccumulated === 'function' &&
-            r.elapsed_accumulated_sec != null &&
-            r.elapsed_accumulated_sec >= (Number(cur.elapsed_sec) || 0) * 1000
-          ) {
-            Meter.setElapsedAccumulated(r.elapsed_accumulated_sec);
-          }
-          // ★黙って金額を戻さない★ 運転手が目で見て、違えば止められるようにする
-          //   ★出す 先は 走行画面の #toast（showToastLong・同じ script 塊の 関数宣言＝ここで 呼べる）★（10-11）
-          //   前は window._showToast を 呼んでいたが、置かれるのは この後に 走る 設定画面の 塊で
-          //   ここでは いつも undefined、箱も 設定画面の 中（_st_settingsToast）＝一度も 出ていなかった。
-          if (r.fare_restored && r.notice) {
-            try {
-              if (typeof showToastLong === 'function') showToastLong(r.notice);
-            } catch (_) {
-              /* 出せなくても業務は止めない */
+      // ─── MM-2 (2026-05-08): 実機評価インフラ ──────────────────────
+      // DEBUG.enabled の時のみ画面右下に MM 統計バッジを常時表示
+      // 2 秒ごとに Meter.getMMStats() を読み snap_rate / skip_rate /
+      // mm_distance_m / p99_latency_ms を更新
+      (function _initMmStatsBadge() {
+        if (typeof DEBUG === 'undefined' || !DEBUG.enabled) return;
+        // ★設計変更宣言 (2026-06-06・司さん指示「計測データが代行開始で出るのが邪魔」):
+        //   開発用 HUD 3 種 (右下ステータスバッジ / mmEventLog / Worker B RAM パネル) は
+        //   既定で完全非表示にする。テスト機でも司さんには見えない。
+        //   自分(開発)が必要な時だけ ?hud=1 で表示 (localStorage に永続・?hud=0 で解除)。
+        //   ★Firebase debug-trace のアップロードは本 gate と無関係に継続 = 実機 trace は従来通り取得可。
+        const _hudEnabled = (function () {
+          try {
+            if (location.search.includes('hud=1')) {
+              localStorage.setItem('daikome_show_hud', '1');
+              return true;
             }
-            if (typeof dlog === 'function') dlog('[MeterPersist] ' + r.notice);
-          }
-          // ★確定した 後に 落ちた 時は 確定を 戻し、確定画面へ 戻す★（10-11）
-          //   checkDrivingRestore の Meter.start() で 凍結が 外れ、走行画面の まま
-          //   停車中の 待機が 確定額の 上に 積み増されていた（客の 払いが 確定額より 上がる）。
-          if (r.fare_restored && r.billing_frozen && typeof Meter.freezeBilling === 'function') {
-            Meter.freezeBilling();
-            if (appState === 'driving' && typeof onSend === 'function') onSend();
-          }
-        } catch (_) {
-          /* ★戻せなくても業務は止めない★ */
-        }
-      }
-
-      // ★前の日の業務が終わっていないことを知らせる (2026-08-05)★
-      //
-      //   ★何が起きていたか（司さんの指摘）★
-      //     業務終了を押し忘れたまま次の日を迎えると、
-      //     ★業務開始が効かない★（business.js: state.active なら return false）。
-      //     画面も「業務中」のままなので前の日の業務がそのまま続き、
-      //     2晩ぶんが1つの勤務にまとまって ★日付がずれる★（その日の売上表が空になる）。
-      //
-      //   ★決まり★
-      //     ・★勝手に締めない★。締めた時刻までの距離しか残らず、そのあと走った分が飛ぶ。
-      //       運転手に選ばせる。
-      //     ・★普通の夜勤（18時→翌9時）では出さない★。20時間を超えた時だけ。
-      //       毎晩出たら、ただのじゃまになって誰も読まなくなる。
-      //     ・出せなくても業務は止めない。
-      function _askCarryOver() {
-        try {
-          if (typeof CarryOver === 'undefined' || typeof Business === 'undefined') return;
-          const info = CarryOver.check(Business.getState(), Date.now());
-          if (!info || !info.carryOver) return;
-
-          const msg = CarryOver.message(info);
-          if (typeof dlog === 'function') dlog('[CarryOver] ' + msg);
-
-          // 画面が出来てから聞く（起動直後だと押せない）
-          setTimeout(function () {
-            try {
-              // eslint-disable-next-line no-alert
-              const yes = window.confirm(
-                msg + '\n\n「OK」= 終わらせて事務所に送る\n「キャンセル」= このまま続ける'
-              );
-              if (!yes) return; // ★続ける＝何もしない（勝手に締めない）★
-              Business.end();
-              _syncAfterEnd();
-              appState = 'businessStart';
-              if (typeof showScreen === 'function') showScreen('businessStart');
-            } catch (_) {
-              /* 聞けなくても業務は止めない */
+            if (location.search.includes('hud=0')) {
+              localStorage.removeItem('daikome_show_hud');
+              return false;
             }
-          }, 1500);
-        } catch (_) {
-          /* ★気づかせられなくても業務は絶対に止めない★ */
-        }
-      }
+            return localStorage.getItem('daikome_show_hud') === '1';
+          } catch (_) {
+            return false;
+          }
+        })();
+        if (!_hudEnabled) return;
+        const badge = document.createElement('div');
+        badge.id = 'mmStatsBadge';
+        badge.style.cssText =
+          'position:fixed;right:8px;bottom:8px;z-index:9000;' +
+          'background:rgba(0,0,0,0.72);color:#fff;font-family:monospace;' +
+          'font-size:10px;padding:6px 8px;border-radius:6px;line-height:1.4;' +
+          'pointer-events:none;white-space:nowrap;letter-spacing:0.3px;';
+        badge.textContent = 'MM init...';
+        document.body.appendChild(badge);
+        setInterval(function () {
+          // ★設計変更宣言 (2026-05-13): 業務中 (Meter.getState().running) のみ表示
+          badge.style.display =
+            typeof Meter !== 'undefined' && Meter.getState && Meter.getState().running
+              ? ''
+              : 'none';
+          if (typeof Meter === 'undefined' || !Meter.getMMStats) return;
+          const s = Meter.getMMStats();
+          const snapPct = (s.snap_rate * 100).toFixed(0);
+          const skipPct = (s.skip_rate * 100).toFixed(1);
+          const mmKm = (s.mm_distance_m / 1000).toFixed(2);
+          const dKm = (s.distance_m / 1000).toFixed(2);
+          const p99 = s.p99_latency_ms.toFixed(1);
+          const ac = s.avg_candidates.toFixed(1);
+          const w = s.worker_active ? 'W' : 'I'; // W=worker / I=inline
+          const mcm = s.mcm_window_size && s.mcm_window_size > 0 ? ' N=' + s.mcm_window_size : '';
+          // RAM 実測（performance.memory は Chromium 系のみ）
+          let ramStr = '';
+          if (performance && performance.memory) {
+            const heapMB = (performance.memory.usedJSHeapSize / 1024 / 1024).toFixed(1);
+            const limitMB = (performance.memory.jsHeapSizeLimit / 1024 / 1024).toFixed(0);
+            ramStr = ' main=' + heapMB + '/' + limitMB + 'MB';
+          }
+          badge.textContent =
+            '[' +
+            w +
+            '] src=' +
+            (s.distance_source || '?') +
+            ' snap=' +
+            snapPct +
+            '% skip=' +
+            skipPct +
+            '%' +
+            ' mm=' +
+            mmKm +
+            'km d=' +
+            dKm +
+            'km' +
+            ' p99=' +
+            p99 +
+            'ms cand=' +
+            ac +
+            mcm +
+            ramStr;
+        }, 2000);
 
-      // ★業務終了で、その場でクラウドへ送る (2026-08-04)★
-      //
-      //   ★直した穴★ 送る配線は job-sync.js の init() だけだった:
-      //     run();                                  ← アプリを開いた時に1回
-      //     addEventListener('online', run);        ← 圏外から復帰した時
-      //   ＝業務終了で送る配線が無く、★上がるのは翌日アプリを開いた時★だった。
-      //
-      //   ★なぜ見落としたか★ job-sync.js を作った7/31時点では
-      //   「業務終了で履歴に積んでいなかった」ので「開いた時に送る」で辻褄が合っていた。
-      //   今日「終了で積む」に直したのに、送る側は7/31のままだった。
-      //   ＝★片方だけ直して、もう片方を見なかった★。
-      //
-      //   ▼決まり
-      //     ・オフラインなら送らずに終わる。★業務は絶対に止めない★
-      //     ・送れなかった分は次に繋がった時に自動で送る（online の配線は既にある）
-      //     ・★「送りました／あとで送ります」を必ず出す★
-      //       運転手が「上がったのか」を知る手段が無かった。★黙って終わらない★
-      // ★前の 業務を まだ 履歴に 積めていない（持ち越し）＝事務所へ 未送信★を 知らせる (2026-10-11)
-      //   持ち越しが 端末に 書けて いない（mae_kakenai）時は「閉じると 消える」と 言う
-      //   （「もう一度 保存します」だけだと 客は 残っていると 思って 閉じ、前の 晩が 黙って 消える）。
-      function _maeShirase() {
-        try {
-          const bs = Business.getState();
-          if (!(bs.mae_tsumenai || []).length) return;
-          showToastLong(
-            '前の 業務が まだ 端末に 保存できていません（アプリの 保存場所が 一杯 等）。\n事務所へ まだ 送れていません。' +
-              (bs.mae_kakenai
-                ? 'アプリを 閉じると 前の 業務が 消えます。閉じずに 業務終了まで 続けてください。'
-                : '業務終了の 時に もう一度 保存します。アプリや サイトの データは 消さないでください。') +
-              '事務所へ 連絡してください。'
-          );
-        } catch (_) {
-          /* 知らせで 転んでも 業務は 止めない */
+        // ─── D2 (2026-05-09): 直近 mmResult 20 件オーバーレイ (DEBUG 限定) ──
+        //   Worker B → main の mmResult メッセージを傍受して画面右下にスクロール表示
+        //   候補数・採用 emission・mmIncrementM が GPS step 単位で見える
+        const mmLog = document.createElement('div');
+        mmLog.id = 'mmEventLog';
+        mmLog.style.cssText =
+          'position:fixed;right:8px;bottom:32px;z-index:8999;' +
+          'background:rgba(0,0,0,0.72);color:#9fe;font-family:monospace;' +
+          'font-size:9px;padding:6px 8px;border-radius:6px;line-height:1.35;' +
+          'pointer-events:none;white-space:pre;letter-spacing:0.2px;' +
+          'max-width:60vw;max-height:32vh;overflow:hidden;';
+        mmLog.textContent = 'mmResult 受信待ち';
+        document.body.appendChild(mmLog);
+        const _mmEvents = []; // 直近 20 件 (新→古)
+        function _pushMmEvent(line) {
+          _mmEvents.unshift(line);
+          if (_mmEvents.length > 20) _mmEvents.pop();
+          mmLog.textContent = _mmEvents.join('\n');
         }
-      }
-
-      // ★業務の 記録の 保存に 失敗したら 1回 知らせる (2026-10-11)★（Business.save が 呼ぶ・1つの 業務で 1回）
-      try {
-        if (typeof Business !== 'undefined' && typeof Business.onHozonShippai === 'function')
-          Business.onHozonShippai(function () {
-            showToastLong(
-              '業務の 記録が 端末に 保存できませんでした（アプリの 保存場所が 一杯 等）。\nアプリを 閉じると 今の 業務の 記録が 消えます。事務所へ 連絡してください。'
+        // 既存 _mmWorkerOnMessage と並行する独立 listener (worker 再起動毎に貼り直す必要あり)
+        function _attachMmEventLog() {
+          if (!_mmWorker) return;
+          _mmWorker.addEventListener('message', function (ev) {
+            const m = ev && ev.data;
+            if (!m || m.type !== 'mmResult') return;
+            const inc = (m.mmIncrementM != null ? m.mmIncrementM.toFixed(1) : '0').padStart(6);
+            const cand = (m.candidatesCount != null ? m.candidatesCount : 0).toString().padStart(2);
+            const emit = m.pickedEmission != null ? m.pickedEmission.toFixed(2) : '0.00';
+            const lat = (m.latencyMs != null ? m.latencyMs.toFixed(1) : '?').padStart(4);
+            const flag = m.committed ? 'C' : m.snapped ? 's' : m.skipped ? 'X' : '-';
+            const r = m._reason ? (' ' + m._reason).slice(0, 18) : '';
+            _pushMmEvent(
+              '[' +
+                flag +
+                '] inc=' +
+                inc +
+                'm cand=' +
+                cand +
+                ' e=' +
+                emit +
+                ' lat=' +
+                lat +
+                'ms' +
+                r
             );
           });
-      } catch (_) {
-        /* 登録できなくても 業務は 止めない */
-      }
-
-      function _syncAfterEnd() {
-        try {
-          // ★この 業務を 履歴に 積めなかった＝事務所へ まだ 送れない★ことを 知らせる (2026-10-11)
-          //   前は 「送るものはありません」と 言った（積めていない 業務は 送る 名簿に 無いので）。
-          //   この時は 送る 結果の 知らせを 出さない（前の 晩の 分が 送れても「送りました」は 誤解の 元）。
-          const _bs = typeof Business !== 'undefined' ? Business.getState() : null;
-          const tsumenai =
-            !!_bs && (_bs.history_pushed !== true || (_bs.mae_tsumenai || []).length > 0);
-          if (tsumenai)
-            showToastLong(
-              (_bs.history_pushed !== true
-                ? 'この 業務は 端末に 保存できませんでした（アプリの 保存場所が 一杯 等）。'
-                : '前の 業務が まだ 端末に 保存できていません（アプリの 保存場所が 一杯 等）。') +
-                '\n事務所へ まだ 送れていません。' +
-                (_bs.mae_kakenai ? 'アプリを 閉じると 前の 業務が 消えます。' : '') +
-                '事務所へ 連絡してください。'
-            );
-          if (!window.JobSync || typeof window.JobSync.sync !== 'function') return;
-          const say = function (msg) {
-            if (tsumenai) return;
-            try {
-              if (typeof window._showToast === 'function') window._showToast(msg);
-            } catch (_) {
-              /* 出せなくても業務は止めない */
-            }
-          };
-          window.JobSync.sync()
-            .then(function (r) {
-              if (r && r.ok && r.sent > 0) say('事務所に送りました（' + r.sent + '件）');
-              else if (r && r.reason === 'offline') say('圏外です。つながったら自動で送ります');
-              else if (r && r.reason === 'not_activated')
-                say('この端末はまだ会社に登録されていません');
-              else if (r && r.ok && r.sent === 0) say('送るものはありません');
-              else say('あとで自動で送ります');
-            })
-            .catch(function () {
-              say('あとで自動で送ります');
-            });
-        } catch (_) {
-          /* ★送れなくても業務は絶対に止めない★ */
         }
-      }
+        _attachMmEventLog();
+        // Worker 再起動時に再 attach (window._mmWorker が変わったら検知)
+        let _mmEventLogWorkerRef = window._mmWorker;
+        setInterval(function () {
+          // ★設計変更宣言 (2026-05-13): 業務中 (Meter.getState().running) のみ表示
+          mmLog.style.display =
+            typeof Meter !== 'undefined' && Meter.getState && Meter.getState().running
+              ? ''
+              : 'none';
+          if (window._mmWorker !== _mmEventLogWorkerRef) {
+            _mmEventLogWorkerRef = window._mmWorker;
+            _attachMmEventLog();
+            _pushMmEvent('--- Worker 再起動・log re-attached ---');
+          }
+        }, 3000);
 
-      // ★画面が隠れた瞬間に書く（今回の穴はここ）★
-      //   閉じる・ホームに戻る・タスクキル・電池切れの直前を拾う。
-      try {
-        document.addEventListener('visibilitychange', function () {
-          if (document.visibilityState === 'hidden') _saveMeterSnapshot();
+        // ─── 詳細 RAM パネル（DEBUG 限定・タップで開閉）────────────────
+        // Worker B / 各 graph / pheromone / grid / DEM の RAM 内訳を可視化
+        const ramPanel = document.createElement('div');
+        ramPanel.id = 'mmRamPanel';
+        ramPanel.style.cssText =
+          'position:fixed;left:8px;bottom:36px;z-index:9000;' +
+          'background:rgba(0,0,0,0.85);color:#fff;font-family:monospace;' +
+          'font-size:10px;padding:8px 10px;border-radius:6px;line-height:1.5;' +
+          'max-width:80vw;display:none;white-space:pre;letter-spacing:0.3px;';
+        document.body.appendChild(ramPanel);
+
+        // バッジタップで RAM パネル開閉
+        badge.style.pointerEvents = 'auto';
+        badge.style.cursor = 'pointer';
+        badge.addEventListener('click', function () {
+          ramPanel.style.display = ramPanel.style.display === 'none' ? 'block' : 'none';
+          if (ramPanel.style.display === 'block') _refreshRamPanel();
         });
-        window.addEventListener('pagehide', _saveMeterSnapshot);
-      } catch (_) {
-        /* 付けられなくても業務は止めない */
-      }
 
-      // ─── 業務管理スーパー機能の初期化（2026/05/01追加） ───
-      // 永続化された業務状態を復元 + 3時間経過チェック（自動 abandon）
-      // Business.load() 内で checkAutoAbandon() も呼ばれるが、保険で明示呼出
-      try {
-        // ★設計変更宣言 (2026-05-10): Business 未定義/未初期化でも screenBusinessStart に必ず遷移
-        //   旧: Business 未定義時は何も起こらず screenIdle (初期 display:flex) のまま → 業務開始ボタンが見えないバグ
-        //   新: Business 未定義 fallback で showScreen('businessStart') を呼ぶ
-        if (typeof Business === 'undefined') {
-          appState = 'businessStart';
-          if (typeof showScreen === 'function') showScreen('businessStart');
+        // RAM パネル更新（5 秒ごと + 開閉時に即更新）
+        const _ramSnapshot = {
+          workerMm7: null,
+          workerTile: null,
+          mainHeap: null,
+        };
+        function _refreshRamPanel() {
+          if (!_mmWorker) return;
+          try {
+            _mmWorker.postMessage({ type: 'getMm7Stats' });
+          } catch (e) {}
+          try {
+            _mmWorker.postMessage({ type: 'getTileStats' });
+          } catch (e) {}
+          setTimeout(_renderRamPanel, 200);
         }
-        if (typeof Business !== 'undefined') {
-          Business.load();
-          // ★前の日の業務が開きっぱなしなら気づかせる (2026-08-05)★
-          //   業務終了を押し忘れると★業務開始が効かない★（active なら return false）ので、
-          //   前の日の業務がそのまま続き、2晩ぶんが1つにまとまって日付がずれる。
-          //   ★勝手に締めない★ ─ 締めた時刻までの距離しか残らず、そのあと走った分が飛ぶため。
-          _askCarryOver();
+        function _renderRamPanel() {
+          const lines = ['=== Worker B RAM 計測 ==='];
+          if (performance && performance.memory) {
+            const heapMB = (performance.memory.usedJSHeapSize / 1024 / 1024).toFixed(1);
+            const limitMB = (performance.memory.jsHeapSizeLimit / 1024 / 1024).toFixed(0);
+            lines.push('main heap : ' + heapMB + ' / ' + limitMB + ' MB');
+          } else {
+            lines.push('main heap : N/A (Chromium 限定)');
+          }
+          if (_ramSnapshot.workerMm7) {
+            const m = _ramSnapshot.workerMm7;
+            lines.push(
+              'MCM       : N=' +
+                m.mcm_window_size +
+                '/' +
+                m.mcm_window_max +
+                (m.mcm_shrunk ? ' [shrunk]' : '')
+            );
+            lines.push(
+              'pheromone : ' + m.pheromone_roads_count + ' roads (' + m.pheromone_prefs + ' prefs)'
+            );
+            lines.push('grid bias : ' + m.grid_cells_count + ' / ' + m.grid_cells_max + ' cells');
+            lines.push('worker p99: ' + m.worker_p99_ms.toFixed(2) + ' ms');
+          }
+          if (_ramSnapshot.workerTile) {
+            const m = _ramSnapshot.workerTile;
+            lines.push(
+              'TileCache : ' + m.cacheSize + ' / ' + m.cacheMax + ' pinned=' + m.pinnedCount
+            );
+            lines.push('Backbone  : ' + (m.backboneLoaded ? m.backboneNodes + ' nodes' : 'OFF'));
+          }
+          lines.push('=== タップで閉じる ===');
+          ramPanel.textContent = lines.join('\n');
+        }
 
-          // ★メーターの控えを戻す (2026-08-04)★
-          //   ★Business.load() の直後・起動時に1回だけ★（何度も呼ぶと足し込まれる恐れがある）。
-          //   戻すのは「同じ業務」の時だけ。時間の長さでは切らない
-          //   （18時→翌9時=15時間の夜勤で消えるのが一番まずいため）。
-          _restoreMeterSnapshot();
-          if (typeof dlog === 'function') {
-            const s = Business.getState();
-            dlog(
-              '[Business] init state: active=' +
-                s.active +
-                ' ended=' +
-                s.ended +
-                ' trips=' +
-                s.trip_count
+        // mmStats / tileStats 受信時に snapshot 更新
+        _mmWorker &&
+          _mmWorker.addEventListener('message', function (e) {
+            const m = e.data;
+            if (!m) return;
+            if (m.type === 'mm7Stats') _ramSnapshot.workerMm7 = m;
+            else if (m.type === 'tileStats') _ramSnapshot.workerTile = m;
+          });
+
+        // 5 秒ごとに自動更新（開いている時のみ）
+        setInterval(function () {
+          if (ramPanel.style.display === 'block') _refreshRamPanel();
+        }, 5000);
+      })();
+
+      // ★設計変更宣言 (2026-05-13・大改修 C11): 旧読み込みコード一括削除
+      //   削除対象:
+      //   - _forwardRoadsToMmWorker (window.ROADS_{PREF} 経由 worker forward)
+      //   - _decodeDeltaVarintB64 / _loadOneAttrFile / _autoLoadNearbyAttrs
+      //     (road-attrs / road-flood / road-jizen / road-yobo の script タグ load)
+      //   - _autoLoadNearbyRoads (関数定義・全 47 県常時ロード版)
+      //   - _forwardDemToMmWorker + DemLoader.load IIFE
+      //   - _forwardBackboneToMmWorker + _loadBackbone IIFE
+      //   これらは新パイプライン (MMDataPipeline.warmup・C10) に役割を移譲。
+      //   data-loader.js が cache 直接読出、data-registry.js が宣言的 metadata、
+      //   mm-data-pipeline.js が段階的ロード制御を担う。
+      //   consumer 側 (RegionLoader 利用箇所等) は後 commit で書き直す前提。
+
+      // ─── 状態 ───
+      // (2026-05-10) appState 〜 vehicleId は script 先頭に移動済 (TDZ 対策)
+
+      // ─── リロード復元 ───
+      function checkDrivingRestore() {
+        try {
+          const raw = localStorage.getItem('daikou_driving_state');
+          if (!raw) return;
+          const saved = JSON.parse(raw);
+          // 24時間超は無効・削除
+          if (Date.now() - saved.saved_at > 24 * 60 * 60 * 1000) {
+            localStorage.removeItem('daikou_driving_state');
+            return;
+          }
+          // 走行状態を復元
+          appState = 'driving';
+          Meter.start();
+          Meter.setDistance(saved.distance_m);
+          // ★復元時 latch: 確定済み実距離なので display を即一致 (= 0→target crawl 回避・overshoot なし)。
+          if (typeof Meter.latchDisplay === 'function') Meter.latchDisplay();
+          // ★設計変更宣言 (2026-05-19・B-3・代行中タスクキル elapsed_sec 復元):
+          //   Meter.start() で elapsed_accumulated_sec=0 化される直後に・saved 値で再 prime。
+          //   タスクキル前の経過時間が連続して継続される (= 業務継続性向上)。
+          if (
+            typeof saved.elapsed_sec === 'number' &&
+            saved.elapsed_sec > 0 &&
+            typeof Meter.setElapsedAccumulated === 'function'
+          ) {
+            Meter.setElapsedAccumulated(saved.elapsed_sec * 1000);
+          }
+          // 最終GPS状態をセット（層3・GPS消失補完を復元後に自動発火させる）
+          if (saved.last_lat && saved.last_gps_at) {
+            Meter.setLastGps(
+              saved.last_lat,
+              saved.last_lng,
+              saved.last_altitude,
+              saved.last_speed_kmh,
+              saved.last_gps_at
             );
           }
-          // 起動時の画面分岐：
-          //   active=true  → 業務中の待機画面（screenIdle）
-          //   ended=true   → 業務終了済み・3時間以内なら日報画面（screenBusinessReport）で再開可
-          //   active=false かつ ended=false → 業務未開始（screenBusinessStart）
-          //     ※ 直前の履歴が3時間以内なら「続きから再開」ボタン表示
-          const bs = Business.getState();
-          if (bs.active) {
-            // ★設計変更宣言 (2026-05-10): 業務中タスクキルからの復元フロー
-            //   旧: appState ロジック委ね だけで showScreen 呼ばず
-            //       → screenIdle (display:none) のまま businessStart (display:flex) が
-            //         残って「業務中なのにセンサー許可画面」と表示されるバグ
-            //   新: appState が driving/fare に既に復元されてなければ idle に遷移
-            //       (driving/fare は checkDrivingRestore (loadSettings 内) で先に復元される)
-            //       sensor 未許可なら orange banner で許可導線 (画面は idle のまま)
-            updateBusinessDashboard();
-            if (appState !== 'driving' && appState !== 'fare') {
-              appState = 'idle';
-              showScreen('idle');
-              const _t = document.getElementById('appbarTitle');
-              if (_t) _t.textContent = '空　車';
-            }
-            // ★Android GPS「待機中」固定 根治 (2026-06-05・司さん報告)★:
-            //   業務 active 復元時、iOS は下の sensor banner / btnSensorPermission 経由で GPS が
-            //   起動するが、★Android はセンサー許可バナー自体が出ない設計★のため startGPS が永久に
-            //   呼ばれず GPS が「待機中」で固定される (司さん: 毎回「業務終了→最初→業務開始」で復帰
-            //   させる手間が発生)。Android(非iOS)は geolocation/sensor 権限が永続かつ user gesture
-            //   不要なので、業務 active 復元時に ★自動で startGPS()★ する。
-            //   ・gpsStarted guard で二重起動防止 ・iOS は従来通り banner 経由 (挙動不変)
-            //   ・driving/fare は checkDrivingRestore が既に startGPS 済 (二重は guard で無害)
+          // 補完検知用：復元時の距離を保持（GPS再取得後にバナーを更新）
+          window._restoreDistanceM = saved.distance_m;
+          window._restoreFareYen = saved.fare_yen;
+          showScreen('driving');
+          document.getElementById('appbarTitle').textContent = '代行中';
+          // ★設計変更宣言 (2026-05-10): 自動 startGPS() を削除
+          //   GPS は btnSensorPermission 押下経由でのみ起動する設計に変更
+          //   旧: startGPS();  ← 自動発火 (driving 復元時)
+          startUiTimer();
+          // ★設計変更宣言 (2026-05-23・Phase 1・restoreBanner 単独 show 撤去・お節介ルール適用):
+          //   旧: 「✅ 走行データを復元しました」単独 show (= 自明・冗長・走行画面が・既に・走行状態 表示)
+          //   新: 初回 show は・行わず・GPS 再取得後・addedM > 0 検知時のみ・初めて show (= L6092)
+          dlog('[復元] 走行を再開しました');
+          // ★設計変更宣言 (2026-05-14・checkDrivingRestore での GPS 自動起動を復活):
+          //   2026-05-10 (d7a47fd8) で「user gesture 必須」として startGPS() を削除したが、
+          //   iOS PWA standalone では geolocation permission は永続化されており user gesture
+          //   なしで watchPosition が動作する (=当時の設計判断は iOS PWA の geolocation permission
+          //   挙動の誤認に基づくものだった)。
+          //   タスクキル後のセンサー許可状態は sensorRestoreBanner 経由のオレンジバナーで取得済み・
+          //   業務継続最優先 (絶対ルール「業務中メーター止めない」) の観点から実車画面復元時は
+          //   即座に GPS を起動すべき。
+          //   sensorGranted の状態に関わらず無条件で startGPS() を呼ぶ。
+          //   gpsStarted gate により二重起動は防止 (起動済の場合は早期 return)。
+          //   旧経路 (2026-05-10 削除): startGPS();   を本コミットで復活。
+          if (!gpsStarted) {
             try {
-              const _isIOSrestore = /iPad|iPhone|iPod/.test(navigator.userAgent);
-              if (!_isIOSrestore) {
-                startGPS();
-                // ★画面が暗くなる/消える 根治 (2026-06-05・司さん報告)★:
-                //   業務中タスクキル→コールド再起動では visibilitychange の hidden→visible 遷移が
-                //   起きないため L5271 の WakeLock 再取得が発火せず、★画面が OS のタイムアウトで消える★。
-                //   (dimTimer は空車5時間なので別)。Android は user gesture 不要で WakeLock 取得可能なので
-                //   復元時に即 acquireWakeLock() し、業務中の画面常時 ON を復活させる。
-                try {
-                  acquireWakeLock();
-                } catch (_) {}
-                if (typeof dlog === 'function')
-                  dlog(
-                    '[Business] active 復元: Android 自動 startGPS + WakeLock (待機固定/画面消え 根治)'
-                  );
-              }
-            } catch (_) {
-              /* startGPS 失敗は致命ではない・既存 banner/業務開始 経路で復帰可能 */
-            }
-            // ★設計変更宣言 (2026-05-10): 自動 startGPS() を削除 (iOS は user gesture 必須のため)
-            //   旧: startGPS();  ← bs.active 復元時の自動発火 (全OS)
-            //   新: iOS は btnSensorPermission 押下時のみ・Android は上で自動 startGPS
-            // ★設計変更宣言 (2026-05-10): 業務復元時は iOS PWA で permission lost の
-            //   可能性が高い (タスクキルで失効) → orange banner を強制 overlay 表示し
-            //   ユーザーに「センサー再起動」の導線を明示
-            //   sessionStorage active が '1' なら同 session 内 (= GPS 稼働中) なので skip
-            try {
-              if (
-                _isIOS &&
-                window.navigator.standalone === true &&
-                sessionStorage.getItem('sensor_permission_active') !== '1'
-              ) {
-                // ★設計変更宣言 (2026-05-10): businessStart 画面では青ボタン表示・orange 抑制
-                const _bs = document.getElementById('screenBusinessStart');
-                const _onBs = _bs && _bs.style.display !== 'none';
-                if (_onBs) {
-                  const _btn = document.getElementById('btnSensorPermission');
-                  if (_btn) _btn.style.display = 'block';
-                  if (typeof dlog === 'function')
-                    dlog('[Business] active 復元: businessStart 中 → 青ボタン表示');
-                } else {
-                  const _b = document.getElementById('sensorRestoreBanner');
-                  if (_b) _b.style.display = 'block';
-                  if (typeof dlog === 'function')
-                    dlog('[Business] active 復元: orange banner 強制表示');
-                }
-              }
+              startGPS();
+              if (typeof dlog === 'function') dlog('[復元] 自動 startGPS');
             } catch (_) {}
-            if (typeof dlog === 'function') dlog('[Business] active 復元: appState=' + appState);
-          } else {
-            // ★設計変更宣言 (2026-05-14): 起動時 routing 統一・limbo (ended=true) も businessStart に route
-            //   旧: limbo → businessReport (日報) に直行・resume button が businessStart で出番なかった
-            //   新: 業務未開始 / limbo どちらも businessStart 画面に集約
-            //       limbo の場合は updateResumeFromStartVisibility が resume button を表示する
-            //       (start_time !== null && !active が limbo の判定条件)
-            //   業務終了直後の businessReport 画面は onBusinessEnd の直接遷移で見せるので維持
-            appState = 'businessStart';
-            showScreen('businessStart');
-            document.getElementById('appbarTitle').textContent = 'ダイコメ';
-            // ちらつき修正: Business.load() (L3656) は既に完了済なので state は確定
-            // updateResumeFromStartVisibility は同期実行・初期 display:none → 判定後に確定
-            updateResumeFromStartVisibility();
-            // 2026/05/01：未許可ならバナー表示（許可済みなら何もしない）
-            showSensorBannerIfNeeded();
-            // ★設計変更宣言 (2026-05-13): 旧 DataUpdateBanner.checkAndShow 呼出削除
-            //   meta.json ベース差分検知実装まで dataUpdateBanner 機能停止中 (Phase 6-5)
           }
+          // 2026/05/02：iOS PWA なら「センサー再起動」バナー表示
+          //   タスクキルで DeviceMotion/Orientation リスナーが消失してるため
+          //   司さんがボタン押下時に user gesture で全部復活させる
+          const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+          if (isIOS && window.navigator.standalone === true) {
+            // ★設計変更宣言 (2026-05-10): businessStart 画面では青ボタンを表示・orange banner のみ抑制
+            const _bs = document.getElementById('screenBusinessStart');
+            const _onBsScreen = _bs && _bs.style.display !== 'none';
+            if (_onBsScreen) {
+              const _btn = document.getElementById('btnSensorPermission');
+              if (_btn) _btn.style.display = 'block';
+              if (typeof dlog === 'function')
+                dlog('[復元] businessStart 中 → 青ボタン表示・orange 抑制');
+            } else {
+              const sensorBanner = document.getElementById('sensorRestoreBanner');
+              if (sensorBanner) sensorBanner.style.display = 'block';
+              if (typeof dlog === 'function') dlog('[復元] センサー再起動バナー表示');
+            }
+          }
+        } catch (e) {
+          console.error('[復元] エラー:', e);
+          localStorage.removeItem('daikou_driving_state');
         }
-      } catch (e) {
-        console.error('[Business] init error:', e);
       }
 

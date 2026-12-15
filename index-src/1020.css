@@ -1,21 +1,22 @@
-      /* ★設計変更宣言 (2026-05-20 司さん指示・続ける↔終了 間隔 40px):
-         旧: margin-top 0 で 続けると密着 (= 押し間違いリスク)
-         新: margin-top 40px で十分な余白確保 (= 業務報告以外の主要画面と同等の安全間隔) */
-      .btn-business-confirm {
-        width: calc(100% - 32px);
-        margin: 16px 16px 8px;
-        padding: 15px;
-        background: #fff;
-        border: 1.5px solid #ff3b30;
-        border-radius: 12px;
-        color: #ff3b30;
-        font-size: 18px;
-        font-weight: 700;
-        letter-spacing: 3px;
-        font-family: 'Noto Sans JP', sans-serif;
-        cursor: pointer;
+      /* ★設計変更宣言 (2026-12-13・コンサル 止め1・見た目だけ):
+         旧: センサー未許可でも はじめの設定・今日の車・OBD が 出て 280x600 で 溢れ、札が 字の 途中で 切れた。
+             縦の 開始画面は 下の 固定の帯(btn-area)が 空のまま 98px 残っていた。
+         新: 未許可(青の 許可ボタンが 見えている間)は 2026-05-14 の 2状態の 決め通り 許可ボタンだけ
+             (bs-mikyoka は 許可ボタンの 見え方に JS で 合わせる)。許可後は 今まで通り 全部 出る。
+             縦の 開始画面は 空の 帯(線つき)を 出さず、同じ 高さの 余白を 巻く箱の 外に 持たせる
+             (Android の 下の バーに 業務開始が 隠れない 床 72px は そのまま)。 */
+      #screenBusinessStart.bs-mikyoka > #setupGuide,
+      #screenBusinessStart.bs-mikyoka > #bizCarSelect,
+      #screenBusinessStart.bs-mikyoka > #bizObdConnect {
+        display: none !important;
       }
-      .btn-business-confirm:active {
-        background: #fff0f0;
-        transform: scale(0.97);
+      @media (orientation: portrait) {
+        body.screen-businessstart .btn-area {
+          display: none !important;
+        }
+        body.screen-businessstart #screenBusinessStart {
+          /* 箱の 外の 余白(margin)＝巻く 字が 業務開始の 下に 透けない */
+          margin-bottom: max(72px, calc(40px + env(safe-area-inset-bottom))) !important;
+        }
       }
+

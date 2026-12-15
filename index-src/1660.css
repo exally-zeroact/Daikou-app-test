@@ -1,0 +1,45 @@
+      /* ★2026-12-15 B 司さん（ア）［PayPayで精算］★ 精算の 画面だけ・［← 走行に戻る］と［精算終了］の 間。
+         押すと 精算終了と 同じ 道で 終わり、その 代行は 電子決済（PayPay）。料金・距離は 変えない。
+         箱は 行の 高さと 余白で 決める（字体・字の 大きさで 変わらない）＝縦 62px（精算終了と 同じ）・横 46px。
+         色は アプリに 在る 色（確定の 緑 #15803d）＝両隣（戻る 赤・精算終了 青）と 違う 役の 色。
+         横：戻る との 間は 誤って 押さない 様に 32px（今の 決まり）・精算終了 との 間は 列の 間 16px。
+         縦：精算終了 との 間は 16px。 */
+      .btn-paypay {
+        display: none;
+        width: 100%;
+        padding: 18px 8px;
+        margin-bottom: 8px;
+        background: #15803d;
+        border: none;
+        border-radius: 12px;
+        color: #fff;
+        font-size: 15px;
+        font-weight: 900;
+        line-height: 26px;
+        letter-spacing: 1px;
+        white-space: nowrap;
+        font-family: 'Noto Sans JP', sans-serif;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .btn-paypay.show {
+        display: block;
+      }
+      .btn-paypay:active {
+        filter: brightness(0.88);
+      }
+      @media (orientation: landscape) {
+        .btn-paypay {
+          padding: 14px 0; /* 箱 49＝精算終了と 同じ（12-15 測った：46 では 字が 枠に 付いた） */
+          margin-bottom: 0;
+          line-height: 21px;
+          font-size: 13px;
+          letter-spacing: 0;
+        }
+        .btn-back-landscape.show ~ .btn-paypay.show {
+          margin-top: 32px;
+        }
+        .btn-paypay.show ~ .btn-main.show {
+          margin-top: 0 !important;
+        }
+      }

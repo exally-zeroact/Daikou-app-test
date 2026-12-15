@@ -1,262 +1,267 @@
-      window._updateInvoiceBtn = _updateInvoiceBtn;
+      // 起動（H-1: 失敗しても自動再起動が回るので例外で止めない）
+      _setupMmWorker('init');
 
-      // ─── 代行キャンセル (取消: 距離も料金も加算しない・2026-07-25 司さん要望) ───
-      //   代行中に押すと、現在のtripを記録せず破棄して空車へ戻る (Business.onTripEnd を呼ばない)。
-      function onCancelTrip() {
-        // ★センサーの許可は要求しない (2026-08-07・司さん指摘)★
-        //   iPhoneは一度アプリを離れると許可が切れる。終わらせる操作で止めると詰む。
-        if (appState !== 'driving' && appState !== 'fare') return;
-        if (!confirm('この代行を取消します。距離も料金も加算されません。よろしいですか？')) return;
-        // メーター停止+trip reset (distance_m/料金を破棄) ・記録(onTripEnd)はしない
+      // ★設計変更宣言 (2026-05-13・大改修 C10): 新パイプライン稼働
+      //   MMDataPipeline で全データロード + GPS + MM warmup を段階的に制御
+      //   旧 _autoLoadNearbyRoads 起動 kick は並行で残置 (C11 で削除予定)
+      //   warmup() は fire-and-forget で起動・結果は ready フラグで参照
+      // ★設計変更宣言 (2026-05-13・Phase 4 / C12): dlOverlay 流用 ローディング UI
+      //   新パイプライン (MMDataPipeline) の進捗を dlOverlay に反映。
+      //   Phase 進行表現 (2026-05-13・Phase D/E は warmup から除外で再配分):
+      //     Phase A (global):       0% →  20%  "全国共通データ読込中... X/20"
+      //     Phase B (roads):       20% →  50%  "X/47 県完了"
+      //     Phase C (aux-*):       50% → 100%  "補助データ読込中... X/282"
+      //     ※ GPS / MM warmup は「業務開始」ボタンで startGPS() 呼出後に発生する
+      //       通常フローに任せる (仕様: index.html:2739 参照)
+      function _updatePipelineProgressUI(p) {
         try {
-          Meter.stop();
+          const fill = document.getElementById('dlProgressFill');
+          const text = document.getElementById('dlProgressText');
+          if (!fill || !text) return;
+          let phaseLabel = '';
+          let phaseStart = 0;
+          let phaseRange = 0;
+          if (p.phase === 'global') {
+            phaseLabel = '全国共通データ読込中... ' + p.current + '/' + p.total;
+            phaseStart = 0;
+            phaseRange = 20;
+          } else if (p.phase === 'roads') {
+            phaseLabel = p.current + '/' + p.total + ' 県完了';
+            phaseStart = 20;
+            phaseRange = 30;
+          } else if (p.phase && p.phase.indexOf('aux-') === 0) {
+            // ★設計変更宣言 (2026-05-13・Phase C 累計化):
+            //   旧: 種別 (tunnels/bridges/...) ごとに 1/47 → 47/47 でリセット表示
+            //   新: 6 種 × 47 = 282 件の全体累計を smooth に表示
+            //   stats.auxOk は各 kind 完了後に 47 ずつ加算 → 現在 kind 内は stagnant
+            //   stats.auxOk + p.current で正確な累計 (1→282) を算出
+            //   Phase D/E を warmup から外したので Phase C を 50% → 100% に再配分。
+            const _auxOk =
+              window._mmPipeline && window._mmPipeline.stats ? window._mmPipeline.stats.auxOk : 0;
+            const _cum = _auxOk + p.current;
+            const _TOTAL_AUX = 282; // 47 県 × 6 種
+            phaseLabel = '補助データ読込中... ' + _cum + '/' + _TOTAL_AUX;
+            phaseStart = 50;
+            phaseRange = 50;
+            const _auxPct = phaseStart + (_cum / _TOTAL_AUX) * phaseRange;
+            fill.style.width = Math.min(100, Math.max(5, _auxPct)).toFixed(1) + '%';
+            text.textContent = phaseLabel;
+            return;
+          } else {
+            phaseLabel = p.phase + ' ' + p.current + '/' + p.total;
+          }
+          const phasePct = phaseStart + (p.total > 0 ? (p.current / p.total) * phaseRange : 0);
+          fill.style.width = Math.min(100, Math.max(5, phasePct)).toFixed(1) + '%';
+          text.textContent = phaseLabel;
         } catch (_) {}
-        if (uiTimer) {
-          clearInterval(uiTimer);
-          uiTimer = null;
-        }
-        if (typeof stopRafDisplay === 'function') stopRafDisplay();
-        appState = 'idle';
-        extras = [];
-        discounts = [];
-        surchargeOn = false;
-        histSaved = false;
-        try {
-          Meter.reset();
-        } catch (_) {}
-        localStorage.removeItem('daikou_driving_state');
-        const _rb = document.getElementById('restoreBanner');
-        if (_rb) _rb.classList.remove('show');
-        try {
-          FB.setIdle();
-        } catch (_) {}
-        showScreen('idle');
-        try {
-          updateBusinessDashboard();
-        } catch (_) {}
-        const _title = document.getElementById('appbarTitle');
-        if (_title) _title.textContent = '空　車';
-        const _si = document.getElementById('surchargeInfo');
-        if (_si) _si.style.display = 'none';
-        if (typeof updateSurchargeBadge === 'function') updateSurchargeBadge();
-        if (typeof showToast === 'function') showToast('代行を取消しました');
       }
 
-      // ─── 画面切替 ───
-      // 2026/05/01 仕様：画面ごとに表示するボタンを show クラスで制御
-      //   業務未開始(businessStart) : 専用画面・[業務開始] のみ
-      //   業務終了画面(businessReport) : 日報 + [続ける]/[終了]
-      //   待機(idle)   : btn-main [代行開始]
-      //   実車(driving): btn-row [追加料金][確定]
-      //   支払(fare)   : btn-back-portrait（縦画面）+ btn-back-landscape（横画面）+ btn-main [精算終了]
-      function showScreen(name) {
-        document.getElementById('screenIdle').style.display = name === 'idle' ? 'flex' : 'none';
-        document.getElementById('screenDriving').style.display =
-          name === 'driving' ? 'block' : 'none';
-        document.getElementById('screenFare').style.display = name === 'fare' ? 'block' : 'none';
-        // 2026/05/01追加：業務管理画面
-        const elBStart = document.getElementById('screenBusinessStart');
-        const elBReport = document.getElementById('screenBusinessReport');
-        if (elBStart) elBStart.style.display = name === 'businessStart' ? 'flex' : 'none';
-        if (elBReport) elBReport.style.display = name === 'businessReport' ? 'flex' : 'none';
-        // ★今日の車 選択ストリップを更新(業務開始画面を出す時)★
-        if (name === 'businessStart' && typeof window._updateBizCarSelect === 'function')
-          window._updateBizCarSelect();
-        if (typeof window._updateCalibGate === 'function') window._updateCalibGate(); // ★代行開始の較正ゲート表示更新★
-        if (typeof window._updateSetupGuide === 'function') window._updateSetupGuide(); // ★初回オンボーディング誘導更新★
+      try {
+        if (typeof MMDataPipeline === 'function' && typeof DataLoader !== 'undefined') {
+          window._mmPipeline = new MMDataPipeline({
+            worker: _mmWorker,
+            loader: DataLoader,
+            onProgress: function (p) {
+              if (typeof dlog === 'function') {
+                dlog(
+                  '[Pipeline] ' + p.phase + ' ' + p.current + '/' + p.total + ' ' + (p.label || '')
+                );
+              }
+              _updatePipelineProgressUI(p);
+              // ★設計変更宣言 (2026-05-13・Phase C 早期 hide 撤去):
+              //   旧: aux 282/282 で 500ms 後 hide → Phase D (GPS) / Phase E (MM warmup)
+              //       完了前に業務画面が見える矛盾 (ユーザー指摘の根本原因)
+              //   新: hide は warmup().then の Phase E 完了後のみ
+              //   ユーザー指示「データ揃ってから業務画面」を厳格に履行
+            },
+          });
+          setTimeout(function () {
+            const _isStandalone =
+              window.navigator.standalone === true ||
+              (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
 
-        // ★設計変更宣言 (2026-05-24・横画面サイドレール + grid・iOS Safari :has() bug 回避):
-        //   body.classList で screen 状態を class detection 化。既存 :has() rule は・触らず並記。
-        //   理由: iOS Safari の :has() + style 属性 selector mutation 後 再評価されない既知 bug
-        //         (= L2685 既存コメント根拠) を・class mutation 経由で・安全に・回避。
-        //   - body.screen-idle / body.screen-businessstart 横画面 → サイドレール 64px 表示
-        //   - body.screen-businessstart 横画面 → grid-template-columns: 1fr (= 大ボタン中央配置確保)
-        //   - body.screen-driving / body.screen-fare → サイドレール非表示維持 (= 運転中ナビ不要)
-        const _body = document.body;
-        if (_body && _body.classList) {
-          _body.classList.toggle('screen-idle', name === 'idle');
-          _body.classList.toggle('screen-driving', name === 'driving');
-          _body.classList.toggle('screen-fare', name === 'fare');
-          _body.classList.toggle('screen-businessstart', name === 'businessStart');
-          _body.classList.toggle('screen-businessreport', name === 'businessReport');
+            // ★ helper: dlOverlay を即 hide
+            const _hideOverlay = function () {
+              try {
+                const _ov = document.getElementById('dlOverlay');
+                if (_ov) {
+                  _ov.style.display = 'none';
+                  _ov.classList.remove('show');
+                }
+              } catch (_) {}
+            };
+
+            // ★設計変更宣言 (2026-05-13・非 PWA は即 hide):
+            //   ブラウザ閲覧 (非 PWA) では overlay を出さず即 hide。warmup も skip。
+            if (!_isStandalone) {
+              _hideOverlay();
+              if (typeof dlog === 'function')
+                dlog('[Pipeline] 非 standalone・warmup skip + overlay 即 hide');
+              return;
+            }
+
+            // ★設計変更宣言 (2026-05-13・warmup 完了マーカー check):
+            //   旧: 毎回 overlay 表示 + warmup 全実行 → 履歴→戻るで毎回チラつき
+            //   新: localStorage 'daikome_warmup_v1' を確認・version 一致なら
+            //       overlay 即 hide + warmup を bg で実行 (cache 復元・SW 経由)
+            //   無 or 旧 version: overlay 表示 + warmup blocking → 完了で hide + マーカー更新
+            //   bg warmup 中も loadFromCache は ms 単位なので業務に影響なし。
+            let _markerOk = false;
+            try {
+              const _m = localStorage.getItem('daikome_warmup_v1');
+              if (_m) {
+                const _p = JSON.parse(_m);
+                const _expected = (window.DataRegistry && window.DataRegistry.VERSION) || '0';
+                _markerOk = _p && _p.version === _expected;
+                if (typeof dlog === 'function') {
+                  dlog(
+                    '[Pipeline] マーカー確認 version=' +
+                      (_p && _p.version) +
+                      ' expected=' +
+                      _expected +
+                      ' overlay=' +
+                      (_markerOk ? 'skip' : 'show')
+                  );
+                }
+              } else {
+                if (typeof dlog === 'function') dlog('[Pipeline] マーカー無 (初回) overlay=show');
+              }
+            } catch (_) {}
+
+            if (_markerOk) {
+              // 完了済 → overlay 即 hide + warmup bg (cache 復元目的)
+              _hideOverlay();
+              try {
+                window._mmPipeline.warmup().catch(function (e) {
+                  console.warn('[Pipeline] warmup error (bg):', e && e.message);
+                });
+              } catch (e) {
+                console.warn('[Pipeline] warmup throw (bg):', e && e.message);
+              }
+              return;
+            }
+
+            // 初回 or 旧 version: overlay 維持 + warmup blocking
+            try {
+              const _loading = document.getElementById('dlStateLoading');
+              if (_loading) _loading.classList.add('show');
+              const _complete = document.getElementById('dlStateComplete');
+              if (_complete) _complete.classList.remove('show');
+              const _text0 = document.getElementById('dlProgressText');
+              if (_text0) _text0.textContent = '全国地図データを準備中...';
+              const _fill0 = document.getElementById('dlProgressFill');
+              if (_fill0) _fill0.style.width = '5%';
+            } catch (_) {}
+            try {
+              window._mmPipeline
+                .warmup()
+                .then(function () {
+                  // ★起動計測ログ Phase 0 (2026-05-25): MMDataPipeline warmup 完了 mark (= read-only)
+                  try {
+                    if (
+                      typeof performance !== 'undefined' &&
+                      typeof performance.mark === 'function'
+                    ) {
+                      performance.mark('mm-warmup-done');
+                    }
+                  } catch (_) {
+                    /* 業務影響ゼロ・graceful skip */
+                  }
+                  // ★ warmup 完了で進捗を 100% に固定 + 完了文言
+                  try {
+                    const fill = document.getElementById('dlProgressFill');
+                    const text = document.getElementById('dlProgressText');
+                    if (fill) fill.style.width = '100%';
+                    if (text) text.textContent = '準備完了';
+                  } catch (_) {}
+                  if (typeof dlog === 'function') dlog('[Pipeline] UI 完了表示');
+                  setTimeout(function () {
+                    _hideOverlay();
+                    // ★設計変更宣言 (2026-05-13): warmup 完了直後に許可/業務開始ボタンを切替
+                    //   未許可なら許可ボタンのみ・許可済なら業務開始ボタンのみ表示
+                    try {
+                      if (typeof updateStartButtonsGate === 'function') updateStartButtonsGate();
+                    } catch (_) {}
+                  }, 800);
+                })
+                .catch(function (e) {
+                  console.warn('[Pipeline] warmup error:', e && e.message);
+                });
+            } catch (e) {
+              console.warn('[Pipeline] warmup throw:', e && e.message);
+            }
+          }, 0);
+        } else {
+          if (typeof dlog === 'function')
+            dlog('[Pipeline] 依存未満で起動 skip (MMDataPipeline or DataLoader 未定義)');
         }
-
-        // 全ボタンのリセット
-        const btnMain = document.getElementById('btnMain');
-        const btnRow = document.getElementById('btnRow');
-        const btnBackP = document.getElementById('btnBackPortrait');
-        const btnBackL = document.getElementById('btnBackLandscape');
-        const btnResumeL = document.getElementById('btnResumeLandscape');
-        const btnConfirmL = document.getElementById('btnConfirmLandscape');
-        if (btnMain) btnMain.classList.remove('show');
-        if (btnRow) btnRow.classList.remove('show');
-        if (btnBackP) btnBackP.classList.remove('show');
-        if (btnBackL) btnBackL.classList.remove('show');
-        if (btnResumeL) btnResumeL.classList.remove('show');
-        if (btnConfirmL) btnConfirmL.classList.remove('show');
-        const _bdcReset = document.getElementById('btnDrivingConfirm');
-        if (_bdcReset) _bdcReset.classList.remove('show');
-
-        // 画面ごとの表示
-        if (name === 'idle') {
-          if (btnMain) {
-            btnMain.textContent = '代行開始';
-            btnMain.classList.add('show');
-          }
-        } else if (name === 'driving') {
-          if (btnRow) btnRow.classList.add('show');
-          const _bdc = document.getElementById('btnDrivingConfirm');
-          if (_bdc) _bdc.classList.add('show');
-        } else if (name === 'fare') {
-          if (btnMain) {
-            btnMain.textContent = '精算終了';
-            btnMain.classList.add('show');
-          }
-          if (btnBackP) btnBackP.classList.add('show');
-          if (btnBackL) btnBackL.classList.add('show');
-        } else if (name === 'businessReport') {
-          // 2026/05/01：横画面では右側 btn-area に[続ける]/[終了]を表示
-          //    縦画面では screenBusinessReport 内のボタンが既に表示される
-          if (btnResumeL) btnResumeL.classList.add('show');
-          if (btnConfirmL) btnConfirmL.classList.add('show');
-        }
-        // businessStart は btn-area のボタン全部非表示（リセットだけ）
+      } catch (e) {
+        console.warn('[Pipeline] init err:', e && e.message);
       }
-      // 起動直後の初期状態にも上記表示制御を即適用
-      // ★設計変更宣言 (2026-05-10): btnMain (代行開始) を無条件で .show する処理を削除
-      //   旧: 起動時に btnMain.classList.add('show') を呼ぶ
-      //       → businessStart 画面表示中も 代行開始 ボタンが見えてしまうバグ
-      //   新: btnMain の表示制御は showScreen('idle') のみが管理
-      //       (showScreen は Business init で適切な画面に対して必ず呼ばれる)
-      //   row/back ボタンの reset は initial state として残す
-      (function _initBtnVisibility() {
-        const btnMain = document.getElementById('btnMain');
-        const btnRow = document.getElementById('btnRow');
-        const btnBackP = document.getElementById('btnBackPortrait');
-        const btnBackL = document.getElementById('btnBackLandscape');
-        if (btnRow) btnRow.classList.remove('show');
-        if (btnBackP) btnBackP.classList.remove('show');
-        if (btnBackL) btnBackL.classList.remove('show');
-        // 念のため btnMain のテキストを「代行開始」に揃え・.show は付与しない
-        if (btnMain) {
-          btnMain.textContent = '代行開始';
-          btnMain.classList.remove('show');
-        }
-      })();
 
-      // ─── VisibilityChange：裏に回った瞬間を確実に保存（層2） ───
+      // ★設計変更宣言 (2026-05-13・大改修 C11): boot-fast IIFE を全削除
+      //   last_gps ベースの roads warm-up は MMDataPipeline (C10) で代替。
+      //   起動時に全 47 県を新パイプラインがロードするため、位置依存の
+      //   早期 warm-up は不要。_bootRaw / _bootLat / _bootLng 等の関連
+      //   変数も全廃。
+
+      // ─── M-3: Page Visibility 復帰時 Worker B 生存確認 ───
+      // document.visibilityState が visible になったら ping を送り、
+      // 一定時間（3 秒）応答がなければ Worker を再起動する。
+      // (2026-05-10) _mmHealthPongAt / _mmHealthPingAt / _MM_HEALTH_TIMEOUT_MS は
+      // script 先頭に移動済 (TDZ 対策)
+      function _mmHealthCheck() {
+        if (!_mmWorker) {
+          if (typeof dlog === 'function') dlog('[MM] visibility 復帰: worker 不在 → 再起動');
+          if (_mmWorkerRestartTimer) {
+            clearTimeout(_mmWorkerRestartTimer);
+            _mmWorkerRestartTimer = null;
+          }
+          _setupMmWorker('visibility-recover');
+          return;
+        }
+        _mmHealthPingAt = Date.now();
+        try {
+          _mmWorker.postMessage({ type: 'getMm7Stats' });
+        } catch (e) {}
+        setTimeout(function () {
+          if (_mmHealthPongAt < _mmHealthPingAt) {
+            // pong 未着 → worker が応答不能と判断して再起動
+            if (typeof dlog === 'function') dlog('[MM] visibility ping 応答なし → worker 再起動');
+            try {
+              if (_mmWorker) _mmWorker.terminate();
+            } catch (e) {}
+            _mmWorker = null;
+            window._mmWorker = null;
+            if (typeof Meter !== 'undefined' && Meter.setMapMatcher) {
+              Meter.setMapMatcher(null);
+            }
+            _setupMmWorker('visibility-timeout');
+          }
+        }, _MM_HEALTH_TIMEOUT_MS);
+      }
       document.addEventListener('visibilitychange', function () {
-        if (document.hidden && appState === 'driving') {
+        if (document.visibilityState === 'visible') {
+          _mmHealthCheck();
+          // P7 (2026-05-09): iOS PWA backgrounded → resume race 短縮
+          //   visibility 復帰で last GPS から roads 再 warm を発火
+          //   Worker が kill されてた場合は _setupMmWorker 経由で _forwardedPrefs.clear→
+          //   全ROADS_<PREF> 再 forward が動くが、新規 pref が必要なら _autoLoadNearbyRoads
+          //   が補完
           try {
-            const s = Meter.getState();
-            const ms = Meter.getState();
-            let fare = s.fare_yen;
-            if (surchargeOn) fare = Math.round(fare * surchargeRate);
-            const extraTotal = extras.reduce((a, b) => a + b.amount, 0);
-            const total = Math.max(0, fare + extraTotal - _discountTotal());
-            const mmStats2 = typeof Meter.getMMStats === 'function' ? Meter.getMMStats() : null;
-            localStorage.setItem(
-              'daikou_driving_state',
-              JSON.stringify({
-                distance_m: s.distance_m,
-                fare_yen: total,
-                saved_at: Date.now(),
-                last_lat: ms.last_gps ? ms.last_gps.lat : null,
-                last_lng: ms.last_gps ? ms.last_gps.lng : null,
-                last_altitude: ms.last_gps ? ms.last_gps.altitude : null,
-                last_speed_kmh: ms.last_speed_kmh || 0,
-                last_gps_at: ms.last_timestamp || null,
-                // F2: MM stats 同時保存
-                mm_distance_m: mmStats2 ? mmStats2.mm_distance_m : 0,
-                distance_source: mmStats2 ? mmStats2.distance_source : null,
-                mm_snap_rate: mmStats2 ? mmStats2.snap_rate : 0,
-              })
-            );
-            dlog('[復元] 裏に回った瞬間を保存');
-          } catch (e) {
-            console.error('[復元] visibilitychange保存エラー:', e);
-          }
-        }
-        // 業務状態を保存（裏回し時・タスクキル前の最後のチャンス）
-        // 2026/05/04 夜・追加：司さん指摘「タスクキルしたら総走行距離が0に戻る」
-        // 1秒throttle save（onGps内）の取りこぼし対策・確実に永続化する
-        if (
-          document.hidden &&
-          typeof Business !== 'undefined' &&
-          typeof Business.save === 'function'
-        ) {
-          try {
-            Business.save();
-            if (typeof dlog === 'function') dlog('[Business] visibilitychange save');
-          } catch (e) {
-            console.error('[Business] visibilitychange save エラー:', e);
-          }
+            const lastDriving = localStorage.getItem('daikou_driving_state');
+            if (lastDriving) {
+              const d = JSON.parse(lastDriving);
+              if (
+                d &&
+                typeof d.last_lat === 'number' &&
+                typeof d.last_lng === 'number' &&
+                typeof _autoLoadNearbyRoads === 'function'
+              ) {
+                _autoLoadNearbyRoads(d.last_lat, d.last_lng);
+              }
+            }
+          } catch (e) {}
         }
       });
-
-      // ─── Phase A-1 (2026-05-20): Page Lifecycle API 初期化 ───
-      // 既存 visibilitychange handler を補完して pagehide / freeze / resume / pageshow を捕捉。
-      // pagehide / freeze は bfcache 直前の最終チャンス・既存 daikou_driving_state + Business.save を呼ぶ。
-      // 復元は既存 Business.load + drivingState restore 経路に任せる (= 新規復元経路なし)。
-      try {
-        if (typeof PageLifecycle !== 'undefined' && typeof PageLifecycle.init === 'function') {
-          PageLifecycle.init();
-        }
-      } catch (e) {
-        console.error('[page-lifecycle] init error:', e);
-      }
-
-      // 起動時センサーバナー表示は「センサー未許可バナー（PWA起動時）」ロジックに統合（2026/04/30）
-      // drivingState の有無に関係なく、未許可なら起動のたびにバナー表示
-
-      // ★設計変更宣言 (2026-05-10): loadSettings() を try/catch で防御
-      //   旧: 素裸で呼出・JSON.parse 失敗等で script 全体が halt
-      //       → 後続 const (_isIOS 等) が TDZ → onBusinessStart で ReferenceError
-      //   新: try/catch で守り、上流 halt を防止
-      try {
-        loadSettings();
-      } catch (e) {
-        console.error('[loadSettings] error:', e && e.message, e && e.stack);
-      }
-      try {
-        FB.setIdle();
-      } catch (e) {
-        console.error('FB setIdle error:', e);
-      }
-
-      // ─── ★メーターの控え（端末に覚える）2026-08-04★ ───────────────
-      //   司さん「オフラインで走って ★画面を閉じて★ 家で業務終了」→ 距離が0で上がった。
-      //   meter.js は距離も料金も端末に保存していない（localStorage 参照3件は全部 車両プロファイル）。
-      //   ここで控えて、起動時に戻す。★距離・料金の計算そのものには触っていない★。
-      function _meterCtx() {
-        let bs = null;
-        try {
-          const s = Business.getState();
-          bs = s && s.start_time ? s.start_time : null;
-        } catch (_) {
-          bs = null;
-        }
-        let ts = null;
-        try {
-          const t = Business.getCurrentTrip && Business.getCurrentTrip();
-          ts = t && typeof t.start_time === 'number' ? t.start_time : null;
-        } catch (_) {
-          ts = null;
-        }
-        return { businessStart: bs, tripStart: ts, now: Date.now() };
-      }
-
-      function _saveMeterSnapshot() {
-        // 取った値を返す＝経由の記録（js/keiyu-kiroku.js）が getState をもう1回呼ばずに同じ値を写す (2026-11-13)
-        //   控えの書きで throw しても、取れていた値は返す（記録の数を落とさない）
-        let st = null;
-        try {
-          if (typeof MeterPersist === 'undefined' || typeof Meter === 'undefined') return null;
-          st = Meter.getState();
-          MeterPersist.save(null, st, _meterCtx());
-        } catch (_) {
-          /* ★控えが書けなくても業務は止めない★ */
-        }
-        return st;
-      }
 

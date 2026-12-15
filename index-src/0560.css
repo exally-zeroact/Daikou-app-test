@@ -115,6 +115,35 @@
       .te-add:active {
         opacity: 0.7;
       }
+      /* 支払（現金／PayPay）2026-12-15 B5：16px の 字＝高さ 44（全アプリの 決まり） */
+      .te-pay {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .te-pay-btn {
+        flex: 1 1 0;
+        min-width: 0;
+        height: 44px;
+        border: none;
+        border-radius: 8px;
+        font-size: 16px;
+        font-weight: 700;
+        color: #1c1c1e;
+        background: #e5e5ea;
+      }
+      .te-pay-btn.on {
+        color: #fff;
+        background: #0040dd;
+      }
+      .te-pay-btn:disabled {
+        opacity: 0.4;
+      }
+      .te-pay-note {
+        flex-basis: 100%;
+        font-size: 13px;
+        color: #636366;
+      }
       .te-list:empty::before {
         content: 'なし';
         font-size: 13px;

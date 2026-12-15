@@ -1,409 +1,343 @@
-      // ============================================================
-      // ★あとから代行を直す（追加料金・値引き・請求書）★ 2026-08-05
-      //
-      //   司さん「その業務押したら追加料金や値引きや請求書などちゃんと編集できな
-      //           忘れとる時があると思うから」
-      //
-      //   ▼絶対にやらないこと
-      //     ・距離を触る            … distance_m は読むだけ
-      //     ・走った分の料金を作り直す … meter_fare をそのまま持ち回る
-      //     ・走行中の extras/discounts を書き換える … ここは履歴専用の変数で閉じる
-      //   ▼金額の計算・保存は js/trip-edit.js（テスト済み）に任せる。ここは画面だけ。
-      // ============================================================
-      (function () {
-        let _cur = null; // { rideKey, tripKey, ride, extras, discounts, customer, before }
-        let _pickMode = null;
+      // 乗車の 記録の 保存に 失敗した 知らせを 1回だけ 出す 印（成功で・新しい 乗車で 戻す）
+      var _histHozonShippaiShirase = false; // var＝描き直しが この行より 先に 走っても 落ちない
+      var _kyouMiHozon = false; // 履歴は 書けて 今日の 合計だけ 書けていない
 
-        const _esc = (s) =>
-          String(s == null ? '' : s).replace(
-            /[&<>"']/g,
-            (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
+      // ★今日の 合計を 書く★（書けたら true）
+      function _kyouWoKaku(ls, dist, count, fare, total) {
+        try {
+          ls.setItem(
+            'daikou_today',
+            JSON.stringify({
+              date: new Date().toDateString(),
+              dist: dist,
+              count: count,
+              fare: fare,
+              total: total, // ★総走行距離の命綱も残す★
+            })
           );
-        const _yen = (n) => '¥' + Math.round(Number(n) || 0).toLocaleString();
-        const _readJson = (k, d) => {
-          try {
-            const raw = localStorage.getItem(k);
-            return raw ? JSON.parse(raw) : d;
-          } catch (_) {
-            return d;
-          }
-        };
-
-        function _findRide(rideKey, tripKey) {
-          const list = _readJson(rideKey, []);
-          if (!Array.isArray(list)) return null;
-          return list.find((r) => r && Number(r.trip_key) === Number(tripKey)) || null;
+          return true;
+        } catch (_) {
+          return false;
         }
+      }
 
-        // ★直せるか（その日の 営業だけ・2026-10-22）★ 控えは Business から 読む（倉庫の 字は 古い 事が 在る）
-        window._te_naoseru = function (tripKey) {
-          if (typeof TripEdit === 'undefined' || typeof TripEdit.naoseru !== 'function')
-            return { ok: false, reason: 'eigyou_owari' };
-          let st = null;
-          try {
-            st = typeof Business !== 'undefined' && Business.getState ? Business.getState() : null;
-          } catch (_) {
-            st = null;
-          }
-          return TripEdit.naoseru({
-            tripKey: tripKey,
-            state: st,
-            history: _readJson('daikou_business_history', []),
-            now: Date.now(),
-            readOnly: !!window._tabReadOnly,
-          });
-        };
-        function _te_naosenai(reason) {
-          if (typeof window._showToast === 'function')
-            window._showToast(TripEdit.naosenaiBun(reason));
+      // ★乗車の 記録を 保存する★（10-11）
+      //   前は 今日の 合計を 先に 書き・履歴を 後に 書き・受け皿が 無かった＝空きが 足りないと
+      //   今日の 合計だけ 増えて 履歴の 1件が 残らず・書き直しも されず・運転手に 何も 出なかった。
+      //   ①履歴を 先に 書く。転んだら 何も 変えずに histSaved を 戻す（次の 描き直しで 全部 もう一度）。
+      //   ②履歴が 書けたら 手元の 合計は 進める（履歴に 在る 乗車は 合計に 入れる＝次の 描き直しは 同じ 乗車の 上書きで 差分 0）。
+      //   ③今日の 合計で 転んだら kyouMiHozon を 立てて 合計だけ 書き直す。
+      //   返す：{ kekka: 'ok'|'rireki-dame'|'kyou-dame', susumeru, histSaved, kyouMiHozon }
+      function _jouShaKirokuHozon(ls, histKey, r, total) {
+        try {
+          ls.setItem(histKey, JSON.stringify(r.hist));
+        } catch (_) {
+          return { kekka: 'rireki-dame', susumeru: false, histSaved: false, kyouMiHozon: false };
         }
-
-        window._te_open = function (rideKey, tripKey) {
-          if (typeof TripEdit === 'undefined') return;
-          const nao = window._te_naoseru(tripKey);
-          if (!nao.ok) return _te_naosenai(nao.reason);
-          const ride = _findRide(rideKey, tripKey);
-          if (!ride) {
-            if (typeof window._showToast === 'function')
-              window._showToast('この代行が見つかりません');
-            return;
-          }
-          // ★行に 請求先が 無ければ 送る側の 同じ 代行から 出す★ 2026-12-03 K6
-          //   （古い 履歴は 請求先が いつも 空だった＝宛名が 空で 開き、押していないと 思われた）
-          let c0 = ride.customer_id
-            ? {
-                customer_id: ride.customer_id,
-                customer_name: ride.customer_name || null,
-                customer_note: ride.customer_note || null,
-              }
-            : null;
-          if (!c0 && typeof TripEdit.customerOfTrip === 'function') {
-            let st = null;
-            try {
-              st =
-                typeof Business !== 'undefined' && Business.getState ? Business.getState() : null;
-            } catch (_) {
-              st = null;
-            }
-            c0 = TripEdit.customerOfTrip(tripKey, st, _readJson('daikou_business_history', []));
-          }
-          _cur = {
-            rideKey: rideKey,
-            tripKey: tripKey,
-            ride: ride,
-            customerTouched: false, // ★請求先を 触った 時だけ 保存で 渡す★（K6）
-            before: Number(ride.fare) || 0,
-            extras: Array.isArray(ride.extras) ? ride.extras.slice() : [],
-            discounts: Array.isArray(ride.discounts) ? ride.discounts.slice() : [],
-            customer: c0
-              ? { customer_id: c0.customer_id, customer_name: c0.customer_name || '' }
-              : null,
-            customerNote: (c0 && c0.customer_note) || null, // 誰が乗ったか
-          };
-          // 直せない所（見せるだけ）
-          const km = ((ride.distance_m || 0) / 1000).toFixed(2);
-          document.getElementById('teDist').textContent = km + ' km';
-          document.getElementById('teBase').textContent = _yen(TripEdit.meterFareOf(ride));
-          const when =
-            (ride.start_time
-              ? new Date(ride.start_time).toLocaleString('ja-JP', {
-                  month: 'numeric',
-                  day: 'numeric',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })
-              : ride.time || '') + ' の代行';
-          document.getElementById('teTitle').textContent = when;
-          const route = [ride.start_address, ride.end_address]
-            .filter(Boolean)
-            .map(_esc)
-            .join(' → ');
-          document.getElementById('teRoute').innerHTML = route;
-          _te_render();
-          document.getElementById('tripEditOverlay').classList.add('show');
+        const ok = _kyouWoKaku(ls, r.today.dist, r.today.count, r.today.fareYen, total);
+        return {
+          kekka: ok ? 'ok' : 'kyou-dame',
+          susumeru: true,
+          histSaved: true,
+          kyouMiHozon: !ok,
         };
+      }
 
-        window._te_close = function () {
-          document.getElementById('tripEditOverlay').classList.remove('show');
-          _cur = null;
+      // ★設計変更宣言 (2026-05-23・履歴3個重複バグ修正・pure helper 関数):
+      //   hist 保存 logic を・pure function に抽出・冪等化を集約。
+      //   引数:
+      //     prevHist        ・既存 localStorage hist 配列 (= 読み込み済)
+      //     newEntry        ・今回確定の・新 entry (= trip_key 付き)
+      //     prevTodayState  ・{dist, count, fareYen} (= 既存 todayDist 等)
+      //     distanceM       ・s.distance_m (= float・差分計算用)
+      //     fare            ・total (= 整数・差分計算用)
+      //   戻り値:
+      //     { hist: newHist, today: {dist, count, fareYen}, isReConfirm: bool, action: 'push'|'update' }
+      //   挙動:
+      //     ・直前 entry が・同 trip_key & trip_key != null → 上書き update (= 反復確定の最新値)
+      //       todayDist += distanceM - prev.distance_m  (= 差分のみ)
+      //       todayFareYen += fare - prev.fare           (= 差分のみ)
+      //       todayCount は・変えない (= 同 trip = 1 回)
+      //     ・違えば・新規 push (= 既存挙動・後方互換)
+      //       todayDist / todayCount / todayFareYen は・全加算
+      //   distance_m / calcFare / Meter / Worker B には・1 byte も触れない。
+      //   window._historyDedupeUpsert として export (= vitest test 用)。
+      function _historyDedupeUpsert(prevHist, newEntry, prevTodayState, distanceM, fare) {
+        const tripKey = newEntry && newEntry.trip_key;
+        const last = prevHist && prevHist.length > 0 ? prevHist[prevHist.length - 1] : null;
+        const isReConfirm = !!(last && tripKey != null && last.trip_key === tripKey);
+        const newHist = prevHist ? prevHist.slice() : [];
+        let nextDist = (prevTodayState && prevTodayState.dist) || 0;
+        let nextCount = (prevTodayState && prevTodayState.count) || 0;
+        let nextFareYen = (prevTodayState && prevTodayState.fareYen) || 0;
+        if (isReConfirm) {
+          nextDist += distanceM - (last.distance_m || 0);
+          nextFareYen += fare - (last.fare || 0);
+          // count は不変
+          newHist[newHist.length - 1] = newEntry;
+        } else {
+          nextDist += distanceM;
+          nextCount += 1;
+          nextFareYen += fare;
+          newHist.push(newEntry);
+        }
+        return {
+          hist: newHist,
+          today: { dist: nextDist, count: nextCount, fareYen: nextFareYen },
+          isReConfirm,
+          action: isReConfirm ? 'update' : 'push',
         };
+      }
+      if (typeof window !== 'undefined') {
+        // test 用 export (= 本番動作には影響なし・read-only attach)
+        window._historyDedupeUpsert = _historyDedupeUpsert;
+      }
 
-        function _te_render() {
-          if (!_cur) return;
-          const rows = (list, minus) =>
-            list
-              .map(
-                (x, i) =>
-                  '<div class="te-row"><span>' +
-                  _esc(x.name) +
-                  '</span><span class="te-amt' +
-                  (minus ? ' minus' : '') +
-                  '">' +
-                  (minus ? '-' : '+') +
-                  _yen(x.amount) +
-                  '</span><span class="te-x" onclick="_te_del(\'' +
-                  (minus ? 'discount' : 'extra') +
-                  "'," +
-                  i +
-                  ')">✕</span></div>'
-              )
-              .join('');
-          document.getElementById('teExtras').innerHTML = rows(_cur.extras, false);
-          document.getElementById('teDiscounts').innerHTML = rows(_cur.discounts, true);
-          // ★誰が乗ったか(会長/社長/専務など)も出す (2026-08-05)★
-          //   聞く会社なのに未選択なら赤く「誰？」と出す。押せばその場で選べる。
-          let noteHtml = '';
-          if (_cur.customer) {
-            const g = _te_noteGroupsOf(_cur.customer.customer_id);
-            if (g.length) {
-              noteHtml = _cur.customerNote
-                ? '<span class="te-note-pick" onclick="_te_pick(\'note\')" style="margin-left:8px;color:#007aff;font-weight:700;">' +
-                  _esc(_cur.customerNote) +
-                  '</span>'
-                : '<span class="te-note-pick" onclick="_te_pick(\'note\')" style="margin-left:8px;color:#ff3b30;font-weight:700;">誰？</span>';
-            }
-          }
-          document.getElementById('teCustomer').innerHTML = _cur.customer
-            ? '<div class="te-row"><span>' +
-              _esc(_cur.customer.customer_name) +
-              noteHtml +
-              '</span><span class="te-x" onclick="_te_del(\'customer\',0)">✕</span></div>'
-            : '';
+      function row(lbl, val, cls = '') {
+        return `<div class="breakdown-row"><span class="lbl">${lbl}</span><span class="val ${cls}">${val}</span></div>`;
+      }
 
-          const total = TripEdit.totalOf(
-            TripEdit.meterFareOf(_cur.ride),
-            _cur.extras,
-            _cur.discounts
+      // ─── ［PayPayで精算］（2026-12-15 B・司さん ア）───
+      //   精算終了と 同じ 道で 終える（onIdle）。印は 引数で 渡すだけ＝残る 旗に しない。
+      //   ・精算の 画面（appState==='fare'）の 時だけ 動く＝2度押し・空車で 押しても 何もしない（B4）
+      //   ・請求先を 選んで いても PayPay が 勝つ＝もう 書いた 履歴の 行も 請求先を 外す（B3）
+      //   ・料金・距離は 1円も 変えない
+      function onPayPaySeisan() {
+        if (appState !== 'fare') return;
+        let hadCust = false;
+        try {
+          hadCust = !!(
+            typeof Business !== 'undefined' &&
+            Business.getTripCustomer &&
+            Business.getTripCustomer()
           );
-          document.getElementById('teTotal').textContent = _yen(total);
-          const d = total - _cur.before;
-          document.getElementById('teDiff').textContent =
-            d === 0 ? '' : d > 0 ? '直す前より +' + _yen(d) : '直す前より -' + _yen(-d);
+        } catch (_) {
+          hadCust = false;
         }
-
-        window._te_del = function (kind, i) {
-          if (!_cur) return;
-          if (kind === 'customer') {
-            _cur.customer = null;
-            _cur.customerTouched = true;
-            _cur.customerNote = null; // 現金に戻すなら誰が乗ったかも消す
-          } else if (kind === 'discount') _cur.discounts.splice(i, 1);
-          else _cur.extras.splice(i, 1);
-          _te_render();
-        };
-
-        // その会社が「誰が乗ったか」を聞く会社かどうか（聞かない会社は空配列）
-        function _te_noteGroupsOf(customerId) {
-          try {
-            const c = _readJson('dk_customers_cache', []).filter(function (x) {
-              return x && x.customer_id === customerId;
-            })[0];
-            return c && Array.isArray(c.note_groups) ? c.note_groups : [];
-          } catch (_) {
-            return [];
+        try {
+          _rirekiWoPayPayNi();
+        } catch (_) {
+          /* 履歴の 写しが 直せなくても 精算は 止めない（送る 記録は Business の 方） */
+        }
+        onIdle({ pay: 'denshi' });
+        showToast(hadCust ? '請求先を外して PayPay で精算しました' : 'PayPay で精算しました');
+      }
+      // 履歴（daikou_history_*）の 今の 代行の 行を PayPay に する（請求先は 外す）
+      function _rirekiWoPayPayNi() {
+        if (typeof Business === 'undefined' || !Business.getCurrentTrip) return;
+        const tr = Business.getCurrentTrip();
+        const key = tr && tr.start_time ? tr.start_time : null;
+        if (!key) return;
+        let bs = null;
+        try {
+          bs = Business.getState ? Business.getState().start_time : null;
+        } catch (_) {
+          bs = null;
+        }
+        const d = typeof bs === 'number' && bs > 0 ? new Date(bs) : new Date();
+        const k = 'daikou_history_' + d.toDateString();
+        let hist = null;
+        try {
+          hist = JSON.parse(localStorage.getItem(k) || '[]');
+        } catch (_) {
+          return;
+        }
+        if (!Array.isArray(hist)) return;
+        let ch = false;
+        hist.forEach(function (r) {
+          if (r && r.trip_key === key) {
+            r.customer_id = null;
+            r.customer_name = null;
+            r.customer_note = null;
+            r.payment_type = 'denshi';
+            ch = true;
           }
-        }
+        });
+        if (ch) localStorage.setItem(k, JSON.stringify(hist));
+      }
+      if (typeof window !== 'undefined') window.onPayPaySeisan = onPayPaySeisan;
 
-        // ─── 選ぶ画面（追加料金／値引き／請求先／誰が乗ったか で使い回す）───
-        window._te_pick = function (mode) {
-          if (!_cur) return;
-          _pickMode = mode;
-          const el = document.getElementById('tePickItems');
-          const custom = document.getElementById('tePickCustom');
-          let html = '';
-          if (mode === 'note') {
-            document.getElementById('tePickTitle').textContent = '誰が乗った？';
-            custom.style.display = 'none';
-            const groups = _cur.customer ? _te_noteGroupsOf(_cur.customer.customer_id) : [];
-            _pickList = groups.map(function (g) {
-              return { name: g };
-            });
-            html = _pickList.length
-              ? _pickList
-                  .map(
-                    (x, i) =>
-                      '<div class="modal-item" onclick="_te_pickItem(' +
-                      i +
-                      ')"><span class="modal-item-name">' +
-                      _esc(x.name) +
-                      '</span><span class="modal-item-price">' +
-                      (_cur.customerNote === x.name ? '選択中' : '') +
-                      '</span></div>'
-                  )
-                  .join('')
-              : '<div class="modal-item" style="justify-content:center;color:#6e6e73">分け方が登録されていません</div>';
-          } else if (mode === 'customer') {
-            document.getElementById('tePickTitle').textContent = '請求書の会社を選ぶ';
-            custom.style.display = 'none';
-            let list = _readJson('dk_customers_cache', []).filter(
-              (c) => c && c.name && c.active !== false
+      // ─── 空車ボタン ───
+      function onIdle(opt) {
+        const _payDenshi = !!(opt && opt.pay === 'denshi');
+        // ★センサーの許可は要求しない (2026-08-07・司さん指摘)★
+        //   iPhoneは一度アプリを離れると許可が切れる。終わらせる操作で止めると詰む。
+        if (appState === 'driving') {
+          // 走行中は空車に戻れない
+          showToast('先に「確定」を押してください');
+          return;
+        }
+        // 空車成立時の補正用データを取得（reset前に）
+        let correctionDistanceM = 0;
+        let correctionTotal = 0;
+        // 業務管理連携用（Step 5・2026/05/01追加）
+        let tripDistanceM = 0;
+        let tripFareYen = 0;
+        let tripStartTime = null;
+        if (appState === 'fare') {
+          // ★履歴が 書けていないまま 精算終了＝その 乗車は 履歴に 残らない★ことを 知らせる（10-11）
+          //   事務所へ 送る 業務の 記録（Business の trips）は 履歴とは 別の 道なので 止めない（止めると 詰む）。
+          //   ただし Business の 保存も 空き不足を 黙って 飲む（js/business.js の save）＝「送ります」とは 約束しない
+          if (!histSaved)
+            showToastLong(
+              'この 乗車は 履歴に 残せませんでした（端末の 空きが 足りない 等）。\n事務所へ 送る 業務の 記録は、履歴とは 別です。'
             );
-            // ★最後に 使った 順★ 2026-12-12 N2（実車中の 窓と 同じ 並べ方を 使う・無ければ 控えの 並びの まま）
-            try {
-              if (window.CustomerMaster && typeof window.CustomerMaster.order === 'function')
-                list = window.CustomerMaster.order(list);
-            } catch (_) {
-              /* 並びだけ＝窓は 出す */
-            }
-            html = list.length
-              ? list
-                  .map(
-                    (c, i) =>
-                      '<div class="modal-item" onclick="_te_pickItem(' +
-                      i +
-                      ')"><span class="modal-item-name">' +
-                      _esc(c.name) +
-                      '</span><span class="modal-item-price">' +
-                      (_cur.customer && _cur.customer.customer_id === c.customer_id
-                        ? '選択中'
-                        : '') +
-                      '</span></div>'
-                  )
-                  .join('')
-              : '<div class="modal-item" style="justify-content:center;color:#6e6e73">請求書の会社が登録されていません</div>';
-            _pickList = list;
-          } else {
-            const isD = mode === 'discount';
-            document.getElementById('tePickTitle').textContent = isD
-              ? '値引きを選ぶ'
-              : '追加料金を選ぶ';
-            custom.style.display = '';
-            document.getElementById('tePickAmount').value = '';
-            const items = _readJson(isD ? 'daikou_discounts' : 'daikou_extras', []);
-            _pickList = Array.isArray(items) ? items : [];
-            html = _pickList.length
-              ? _pickList
-                  .map(
-                    (x, i) =>
-                      '<div class="modal-item" onclick="_te_pickItem(' +
-                      i +
-                      ')"><span class="modal-item-name">' +
-                      _esc(x.name) +
-                      '</span><span class="modal-item-price">' +
-                      // 前に 保存した 負の 見本も 効く 額で 出す（値引きは 大きさ・マイナスの 追加料金は「使えません」）
-                      (isD
-                        ? _yen(Math.abs(Number(x.amount) || 0))
-                        : Number(x.amount) < 0
-                          ? '使えません（値引きで登録）'
-                          : _yen(Number(x.amount) || 0)) +
-                      '</span></div>'
-                  )
-                  .join('')
-              : '<div class="modal-item" style="justify-content:center;color:#6e6e73">登録がありません（下の任意入力で足せます）</div>';
-          }
-          el.innerHTML = html;
-          document.getElementById('tePickOverlay').classList.add('show');
-        };
-        let _pickList = [];
+          const s = Meter.getState();
+          correctionDistanceM = s.distance_m;
+          let fare = s.fare_yen;
+          if (surchargeOn) fare = Math.round(fare * surchargeRate);
+          correctionTotal = Math.max(
+            0,
+            fare + extras.reduce((a, b) => a + b.amount, 0) - _discountTotal()
+          );
+          // 業務管理連携用に保持（reset前に）★値引き反映済みの実請求額を記録★
+          tripDistanceM = s.distance_m;
+          tripFareYen = correctionTotal;
+          // 仕事開始時刻を取得
+          const lastStart = parseInt(localStorage.getItem('daikou_last_start') || '0');
+          tripStartTime = lastStart > 0 ? lastStart : null;
+          // TestMode 走行終了記録は H-3 対応で削除済
 
-        window._te_pickClose = function () {
-          document.getElementById('tePickOverlay').classList.remove('show');
-        };
-
-        window._te_pickItem = function (i) {
-          if (!_cur) return;
-          const x = _pickList[i];
-          if (!x) return;
-          if (_pickMode === 'note') {
-            _cur.customerNote = x.name;
-          } else if (_pickMode === 'customer') {
-            _cur.customer = { customer_id: x.customer_id, customer_name: x.name };
-            _cur.customerTouched = true;
-            _cur.customerNote = null; // 会社を変えたら誰が乗ったかは消す（前の客のが残ったら事故）
-            // ★履歴で 押しても 先頭へ★ 2026-12-12 N2（司さん 12-06：実車中の 窓と 同じ「最後に 押した 順」）
-            //   開いて いる 窓の 行は _pickList の 写しを 使う＝押した 指の 下で 並びは 変わらない（次に 開いた 時から）
-            try {
-              if (window.CustomerMaster && typeof window.CustomerMaster.touch === 'function')
-                window.CustomerMaster.touch(x.customer_id);
-            } catch (_) {
-              /* 並びだけ＝直しは 止めない */
-            }
-          } else if (_pickMode === 'discount') {
-            // ★値引きは 必ず 下げる・追加料金は 下げない★（10-11）
-            _cur.discounts.push({ name: x.name, amount: Math.abs(Number(x.amount) || 0) });
-          } else {
-            if ((Number(x.amount) || 0) < 0) {
-              if (typeof showToast === 'function')
-                showToast('マイナスの 追加料金は 使えません（値引きで 登録してください）');
-              return;
-            }
-            _cur.extras.push({ name: x.name, amount: Number(x.amount) || 0 });
-          }
-          window._te_pickClose();
-          _te_render();
-        };
-
-        window._te_pickCustom = function () {
-          if (!_cur) return;
-          const v = Math.round(Number(document.getElementById('tePickAmount').value) || 0);
-          if (v <= 0) return;
-          if (_pickMode === 'discount') _cur.discounts.push({ name: '値引き', amount: v });
-          else _cur.extras.push({ name: '追加料金', amount: v });
-          window._te_pickClose();
-          _te_render();
-        };
-
-        // ─── 直す（保存）───
-        window._te_save = function () {
-          if (!_cur || typeof TripEdit === 'undefined') return;
-          // ★開いて いる 間に 業務終了・正午を 越えた 時は 保存しない（2026-10-22）★
-          const nao = window._te_naoseru(_cur.tripKey);
-          if (!nao.ok) {
-            window._te_close();
-            return _te_naosenai(nao.reason);
-          }
-          let r = null;
+          // ─── 走行サマリートースト（5秒表示）───
+          // ★設計変更宣言 (2026-05-14・サマリートーストを距離課金の機能内訳表示に変更):
+          //   旧: hasPosData=false ハードコード → 常に「座標: 未取得⚠️」と嘘表示・gap fill 1 行のみ
+          //   新: 距離計上に貢献した全機能 (MM / GPS補完 / 圏外補完 / 待機・値>0 のもののみ) を行表示
+          //        + GPS 精度 + センサー有無 を表示・dead code 撤去
           try {
-            r = TripEdit.apply({
-              rideKey: _cur.rideKey,
-              tripKey: _cur.tripKey,
-              edit: {
-                extras: _cur.extras,
-                discounts: _cur.discounts,
-                // ★触って いない 時は 渡さない＝請求先（現金か 請求書か）を 変えない★（K6）
-                customer: _cur.customerTouched ? _cur.customer : undefined,
-                customerNote: _cur.customerNote || null, // 誰が乗ったか
-                now: Date.now(),
-              },
-              readOnly: !!window._tabReadOnly,
-            });
-          } catch (_) {
-            r = null; // 書けない（空きが 無い 等）＝知らせて 抜ける
-          }
-          if (
-            r &&
-            !r.ok &&
-            r.reason &&
-            r.reason !== 'hozon_dekinai' &&
-            r.reason !== 'ride_not_found' &&
-            r.reason !== 'bad_key'
-          ) {
-            window._te_close();
-            return _te_naosenai(r.reason);
-          }
-          if (!r || !r.ok) {
-            if (typeof window._showToast === 'function') window._showToast('直せませんでした');
-            return;
-          }
-          window._te_close();
-          try {
-            if (typeof window._hist_render === 'function') window._hist_render();
-          } catch (_) {}
-          // 今の業務を直したなら、待機画面の集計も合わせる
-          try {
-            if (typeof updateBusinessDashboard === 'function') updateBusinessDashboard();
-          } catch (_) {}
-          // ★直しを事務所へ届ける★（送信済みの印は TripEdit が外している）
-          let msg = '直しました　' + _yen(r.total);
-          if (r.resend) {
-            msg += '　事務所へ送り直します';
+            const _lines = [
+              `✅ ${(correctionDistanceM / 1000).toFixed(2)}km ¥${correctionTotal.toLocaleString()}`,
+            ];
+            // MM 距離 (mm_distance_m > 0 のみ・道路距離経由の主経路)
+            if (s.mm_distance_m && s.mm_distance_m > 0) {
+              _lines.push(`MM: ${(s.mm_distance_m / 1000).toFixed(2)}km`);
+            }
+            // GPS 補完 (gap_fill_count > 0 のみ・5 秒以上空白の速度×時間補完)
+            if (s.gap_fill_count && s.gap_fill_count > 0) {
+              _lines.push(`GPS補完: ${s.gap_fill_count}回 ${Math.round(s.gap_fill_total_m || 0)}m`);
+            }
+            // 圏外補完 (offroad_count > 0 のみ・snap 5 回連続失敗で Kalman GPS 累積)
+            if (s.offroad_count && s.offroad_count > 0) {
+              _lines.push(
+                `圏外補完: ${s.offroad_count}回 ${Math.round(s.offroad_distance_m || 0)}m`
+              );
+            }
+            // 待機時間 (>=60s のみ・課金は wait.enabled+freeMins 超えで calcFare に反映)
+            if ((s.wait_sec || 0) >= 60) {
+              _lines.push(`待機: ${Math.floor(s.wait_sec / 60)}分`);
+            }
+            // GPS 精度 (#gpsDot の data-acc から取得・表示は「GPS」固定にしたので dot data 属性が真値源)
             try {
-              if (window.JobSync && typeof JobSync.sync === 'function') JobSync.sync();
+              const _dot = document.getElementById('gpsDot');
+              const _acc = _dot ? _dot.dataset.acc : '';
+              if (_acc) {
+                _lines.push(`GPS精度: ${_acc}m`);
+              }
             } catch (_) {}
-          } else if (!r.linkedToShift) {
-            msg += '（この画面だけ）';
+            // センサー有無 (常時表示・compass + motion 両方許可で「あり」)
+            _lines.push(
+              `センサー: ${window._compassGranted && window._motionGranted ? 'あり' : 'なし'}`
+            );
+            // ★司さん要望2026-06-27: トリップ終了の黒いサマリートーストは不要→非表示★
+            //   (距離/料金は画面と履歴で見える・GPS精度/センサー等のデバッグ表示も邪魔)
+            // showToastLong(_lines.join('\n'));  // 無効化
+          } catch (e) {
+            /* サマリー表示エラーは無視 */
           }
-          if (typeof window._showToast === 'function') window._showToast(msg);
-        };
-      })();
+
+          // 確定画面からのみ空車に戻れる
+          Meter.stop();
+          if (uiTimer) {
+            clearInterval(uiTimer);
+            uiTimer = null;
+          }
+          // ★設計変更宣言 (2026-05-24・案 B・rAF 描画ループ stop):
+          //   uiTimer stop と・同じタイミングで・rAF も停止 (= 待機画面で・無駄 frame 抑制)
+          stopRafDisplay();
+        }
+        appState = 'idle';
+        extras = [];
+        discounts = [];
+        surchargeOn = false;
+        Meter.reset();
+        // リロード復元データ削除・バナー非表示
+        localStorage.removeItem('daikou_driving_state');
+        document.getElementById('restoreBanner').classList.remove('show');
+        try {
+          FB.setIdle();
+        } catch (e) {}
+
+        // ─── 業務管理連携（Step 5・2026/05/01追加）───
+        // 実車終了を Business に通知して累計加算（実車距離・売上・営業回数）
+        // ✅ 修正済み 2026-05-05：tripDistanceM > 0（距離0は誤タップ扱い）
+        try {
+          if (
+            typeof Business !== 'undefined' &&
+            tripDistanceM > 0 &&
+            appState === 'idle' /* fareから来た時のみ */
+          ) {
+            // appState は既に 'idle' に書き換わってるので、tripStartTime を使って fare から来たか判定
+            // tripStartTime は fare 経由の時のみセットされる
+            if (tripStartTime !== null) {
+              // ★設計変更宣言 (2026-05-14): 診断 dlog 追加・state.active が false なら理由表示
+              //   onTripEnd の internal !state.active gate で ignored される事象を可視化
+              if (typeof dlog === 'function') {
+                const _bsBefore = Business.getState();
+                dlog(
+                  '[Business] preTripEnd: active=' +
+                    _bsBefore.active +
+                    ' start_time=' +
+                    (_bsBefore.start_time ? 'set' : 'null') +
+                    ' ended=' +
+                    _bsBefore.ended +
+                    ' tripDist=' +
+                    Math.round(tripDistanceM) +
+                    ' tripFare=' +
+                    tripFareYen
+                );
+              }
+              const _ok = Business.onTripEnd(
+                tripDistanceM,
+                tripFareYen,
+                tripStartTime,
+                _payDenshi ? { payment: 'denshi' } : undefined
+              );
+              if (typeof dlog === 'function')
+                dlog('[Business] onTripEnd result=' + _ok + ' (active gate ignored?=' + !_ok + ')');
+            }
+          }
+        } catch (e) {
+          console.error('[Business] onTripEnd error:', e);
+        }
+
+        // 旧仕様の today 表示はBusiness連携後にダッシュボード更新で上書きされる
+        document.getElementById('todayDist').textContent = (todayDist / 1000).toFixed(2);
+        document.getElementById('todayCount').textContent = todayCount;
+        showScreen('idle');
+        // 業務管理ダッシュボード即時更新（Step 5・2026/05/01追加）
+        try {
+          updateBusinessDashboard();
+        } catch (e) {
+          console.error('[Dashboard] update error:', e);
+        }
+        document.getElementById('appbarTitle').textContent = '空　車';
+        document.getElementById('surchargeInfo').style.display = 'none';
+        updateSurchargeBadge();
+        // 空車5時間後に画面暗転（NoSleepは継続・タイマーのみリセット）
+        if (dimTimer) {
+          clearTimeout(dimTimer);
+          dimTimer = null;
+        }
+        dimTimer = setTimeout(
+          function () {
+            document.documentElement.style.filter = 'brightness(0)';
+          },
+          DIM_MINUTES * 60 * 1000
+        );
+
+        // OSRM削除済（2026/04/26）：GPS+IMU融合エンジンへ移行
+      }
+
+      // ★設計変更宣言 (2026-05-15・修正1): onMenuClick() 削除済。
+      //   旧 ≡ ハンバーガーメニューボタン (menuBtn) からのみ呼び出されていた関数で、
+      //   bottom-nav 設定タブの showOverlay('settings') に役割を完全に吸収済のため不要。
 

@@ -1,21 +1,11 @@
-      /* ★設計変更宣言 (2026-05-14): box-sizing:border-box で border 含めた寸法を統一・どんな border 設定でも .btn-business-resume-start と完全同サイズになる */
-      .btn-business-start {
-        box-sizing: border-box;
-        width: 80%;
-        max-width: 300px;
-        padding: 14px;
-        background: #0040dd;
-        border: none;
-        border-radius: 12px;
-        color: #fff;
-        font-size: 15px;
-        font-weight: 700;
-        letter-spacing: 2px;
-        font-family: 'Noto Sans JP', sans-serif;
-        cursor: pointer;
-        -webkit-tap-highlight-color: transparent;
+      /* ★設計変更宣言 (2026-05-20 司さん指示・横画面右カラム復元):
+         landscape 空車専用 履歴/業務終了 ボタン (= btn-area 内)。
+         portrait では default display: none で完全非表示・landscape @media + body:has(#screenIdle) で
+         block 表示制御 (= 該当 rule は L2620 周辺 @media (orientation: landscape) 内に定義)。 */
+      .btn-history-landscape-idle,
+      .btn-business-end-landscape-idle {
+        display: none;
       }
-      .btn-business-start:active {
-        transform: scale(0.98);
-        filter: brightness(0.9);
-      }
+
+      /* 業務開始ボタン（業務未開始画面・中央配置） */
+      /* 2026/05/01：[続きから再開]と同サイズに統一（司さん指示） */

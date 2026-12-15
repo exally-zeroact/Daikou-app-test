@@ -1,252 +1,254 @@
-      // ─── 確定ボタン（旧Send）───
-      function onSend() {
-        // ★センサーの許可は要求しない (2026-08-07・司さん指摘)★
-        //   iPhoneは一度アプリを離れると許可が切れる。終わらせる操作で止めると詰む。
-        if (appState === 'driving') {
-          // Driving中に確定を押したら → 確定画面へ（カウントは継続）
-          appState = 'fare';
-          histSaved = false;
-          _histHozonShippaiShirase = false; // 新しい 乗車＝保存の 失敗の 知らせを もう一度 出せる
-          _kyouMiHozon = false;
-          // ★支払タイミング latch (2026-05-30・司さん方針「支払時点 メーター=実距離=料金 厳密一致」)★:
-          //   確定画面の料金は calcFare(display) で算出する。catch-up 途中だと display<実距離
-          //   (= 過少方向・過大請求は出ないが厳密一致せず)。確定の瞬間に display=distance_m へ latch し
-          //   メーター=実距離=料金 を一致させる。distance_m/calcFare 式は不変 (display 層のみ)。
-          // ★2026-07-23 過大請求根治★: 確定後もメーターが動き続けて総額が伸びる問題を根治。
-          //   freezeBilling で display latch に加えて distance_m の加算も停止(精算終了/走行に戻るまで)。
-          if (typeof Meter.freezeBilling === 'function') Meter.freezeBilling();
-          else if (typeof Meter.latchDisplay === 'function') Meter.latchDisplay();
-          _saveMeterSnapshot(); // ★確定を すぐ 控えに 書く★（10-12・次の GPS の 前に 落ちても 確定が 戻る）
-          const s = Meter.getState();
-          // ★設計変更宣言 (2026-05-16・Step2・renderFare 計算式を startUiTimer と統一):
-          //   旧: let fare = s.fare_yen (= state.fare_yen ・Tier 1 commit ベース)
-          //   新: let fare = Meter.calcFare(distance_m + tier2_pending_m) (= 走行中表示と同一式)
-          //   効果: 確定画面の合計料金が走行中表示と一致・「走行中 ¥1,800 → 確定時 ¥1,700」
-          //         の乖離を解消。
-          //   絶対ルール準拠:
-          //     ・state.fare_yen / state.distance_m は完全不変
-          //     ・「課金確定値」は依然 state.fare_yen に保持されている (= 確定時に変わらない)
-          //     ・本変更は確定画面の「表示金額」だけ統一する
-          //     ・FB.endSession へ送る total は本表示値ベース (= 客に見える金額 = サーバー送信値)
-          // ★ Phase 3: display_distance_m を採用
-          let fare = Meter.calcFare(s.display_distance_m || s.distance_m || 0);
-          if (surchargeOn) fare = Math.round(fare * surchargeRate);
-          let extraTotal = extras.reduce((a, b) => a + b.amount, 0);
-          let total = Math.max(0, fare + extraTotal - _discountTotal());
-          // ★設計変更宣言 (2026-05-15・経由地点 + 住所表示機能):
-          //   確定ボタン押下時に到着地住所を取得し current_trip.end_address に保持する。
-          //   renderFare が getCurrentTrip 経由で経路カードを描画する直前に呼ぶ必要がある。
-          //   絶対ルール準拠: 住所取得失敗 (null) でも renderFare は実行され料金画面は表示される。
-          try {
-            if (typeof Business !== 'undefined' && typeof Business.setEndAddress === 'function') {
-              const _lat = s.last_gps && typeof s.last_gps.lat === 'number' ? s.last_gps.lat : null;
-              const _lng = s.last_gps && typeof s.last_gps.lng === 'number' ? s.last_gps.lng : null;
-              Business.setEndAddress(_lat, _lng, null);
-            }
-          } catch (e) {
-            console.error('Business setEndAddress error:', e);
-          }
-          // Firebaseにfinished送信（サブ機に料金表示）
-          try {
-            FB.endSession({
-              distance_m: s.distance_m,
-              fare_yen: total,
-              elapsed_sec: s.elapsed_sec,
-            });
-            FB.updateVehicle({
-              status: 'finished',
-              session: {
-                distance_m: Math.round(s.distance_m),
-                fare_yen: total,
-                elapsed_sec: s.elapsed_sec,
-              },
-            });
-          } catch (e) {
-            console.error(e);
-          }
-          renderFare(s, fare, extraTotal, total);
-          showScreen('fare');
-          document.getElementById('appbarTitle').textContent = '料　金';
-        } else if (appState === 'fare') {
-          // 確定画面で再押し → 何もしない（キャンセルで戻るだけ）
-        }
-      }
-
-      // OSRM補正関数は削除（2026/04/26）
-      // 理由：公開API依存ゼロ化・スケール無制限化・将来1000社規模でも安定
-      // 代替：GPS + IMU融合エンジン（imu.js）で精度を保つ
-
-      // ─── 画面暗転解除 ───
-      function wakeScreen() {
-        if (document.documentElement.style.filter === 'brightness(0)') {
-          document.documentElement.style.filter = '';
-          // タイマーリセット（もう5時間）
-          if (dimTimer) {
-            clearTimeout(dimTimer);
-            dimTimer = null;
-          }
-          dimTimer = setTimeout(
-            function () {
-              document.documentElement.style.filter = 'brightness(0)';
-            },
-            DIM_MINUTES * 60 * 1000
-          );
-          // 走行中・確定中なら復帰補正を発火
-          // ★設計変更宣言 (2026-05-23・Phase 1・page resume 時 単独 show 撤去・お節介ルール適用):
-          //   旧: page resume 時に・「✅ 走行データを復元しました」単独 show + textContent
-          //   新: _restoreDistanceM / _restoreFareYen は・保持 (= GPS 再取得後 補完検知に・必要)・
-          //       banner show は・行わず・補完検知時 (= addedM > 0) のみ・初めて show する。
-          if (appState === 'driving' || appState === 'fare') {
-            const s = Meter.getState();
-            window._restoreDistanceM = s.distance_m;
-            window._restoreFareYen = s.fare_yen;
-          }
-        }
-      }
-
-      // ─── トースト通知 ───
-      let _toastTimer = null; // ★単一#toast共有タイマー(重なり時の途中消え防止・対立監査P1)★
-      function showToast(msg) {
-        const t = document.getElementById('toast');
-        // ★style初期化: showToastLong の左寄せ/13px/行間1.8 の残留を毎回クリア(対立監査P1)★
-        t.style.whiteSpace = '';
-        t.style.textAlign = '';
-        t.style.fontSize = '';
-        t.style.lineHeight = '';
-        t.textContent = msg;
-        t.classList.add('show');
-        if (_toastTimer) clearTimeout(_toastTimer);
-        _toastTimer = setTimeout(() => {
-          t.classList.remove('show');
-        }, 2000);
-      }
-
-      // ─── 長めのトースト（走行サマリー用・5秒・改行対応） ───
-      function showToastLong(msg) {
-        const t = document.getElementById('toast');
-        t.style.whiteSpace = 'pre-line';
-        t.style.textAlign = 'left';
-        t.style.fontSize = '13px';
-        t.style.lineHeight = '1.8';
-        t.textContent = msg;
-        t.classList.add('show');
-        if (_toastTimer) clearTimeout(_toastTimer); // ★共有タイマー(重なり時の途中消え防止・対立監査P1)★
-        _toastTimer = setTimeout(() => {
-          t.classList.remove('show');
-          t.style.whiteSpace = '';
-          t.style.textAlign = '';
-          t.style.fontSize = '';
-          t.style.lineHeight = '';
-        }, 5000);
-      }
-
-      // ─── 確定キャンセル：Drivingに戻る（カウント継続） ───
-      function cancelFare() {
-        // 全ボタン共通：センサー未許可ならバナー表示してブロック
-        if (blockIfSensorNotGranted()) return;
-        appState = 'driving';
-        histSaved = false; // 再走行するので保存フラグリセット
-        // ★2026-07-23★: 確定で凍結した課金距離を解除し再走行分を再び計上 (running は維持のまま)
-        if (typeof Meter.unfreezeBilling === 'function') Meter.unfreezeBilling();
-        _saveMeterSnapshot(); // ★走行に 戻った 事を すぐ 控えに 書く★（10-12・古い 確定で 戻らない）
-        // Meterは止めていないのでresume不要
+      // ============================================================
+      // ★設計変更宣言 (2026-05-25・起動計測ログ Phase 0・主因確定用):
+      //   起動の「遅い」 主因 (= JS parse / 初期化 / GPS first fix / 描画) を
+      //   実機 performance API で計測・憶測実装の空振り (04bbe630) 防止のため
+      //   まず測る。read-only 計測のみ・既存処理 1 byte 不変・mark 差し込みのみ。
+      //
+      //   絶対前提 (= 1 byte 不変):
+      //     ・distance_m / 課金経路 / running gate / Worker B / isStationary 本体
+      //     ・_WATCH_OPTIONS / accelBuffer / gyroBuffer / getState 予測補間
+      //     ・巻き戻り修正 (dde124ad business.js current_trip)
+      //
+      //   Firebase 書き込み先: 既存 /debug_traces.json 配下 (= 既存 rules 内・
+      //     debug-trace.js 同 path・追加 rules 設定 不要・writeKey 共通)
+      //   schema: 既存 debug-trace.js samples 構造互換 + meta.kind='startup_metrics'
+      //
+      //   bytecode cache 仮説検証用: 起動回数を localStorage で累積記録・
+      //     初回 vs 2 回目以降の・eval 区間 ms 差異を比較可能化。
+      //
+      //   失敗時挙動: 全 try/catch・performance/sendBeacon 無い環境でも落ちない
+      //     業務挙動・課金・距離計測に・一切影響しない。
+      // ============================================================
+      (function _startupMetrics() {
+        'use strict';
+        if (typeof performance === 'undefined' || typeof performance.mark !== 'function') return;
         try {
-          FB.updateVehicle({ status: 'driving' });
-        } catch (e) {
-          console.error(e);
-        }
-        showScreen('driving');
-        document.getElementById('appbarTitle').textContent = '代行中';
-      }
-
-      // ─── 割増トグル (旧式: 単一 surchargeOn) ───
-      function toggleSurcharge() {
-        surchargeOn = !surchargeOn;
-        updateSurchargeBadge();
-      }
-      function updateSurchargeBadge() {
-        const badge = document.getElementById('surchargeBadge');
-        const appbar = document.getElementById('appbar');
-        if (!surchargeEnabled) {
-          badge.style.display = 'none';
-          // ★青バー1段: 割増バッジ非表示時は通常(読みやすい)サイズへ戻す★
-          if (appbar) appbar.classList.remove('appbar--surcharge');
+          performance.mark('inline-script-eval-start');
+        } catch (_) {
           return;
         }
-        badge.style.display = 'flex';
-        // ★割増バッジが青バーに加わる分・バーを少し詰めて1段を死守(2026-06-20)★
-        if (appbar) appbar.classList.add('appbar--surcharge');
-        // デフォルトOFF：グレー、押してON：赤。★ON/OFFは色で示し文字は「割増」のみ(青バー1段死守・2026-06-20)★
-        badge.style.background = surchargeOn ? '#FF3B30' : '#8E8E93';
-        document.getElementById('surchargeLabel').textContent = '割増';
-      }
-
-      // ─── fareConfig v2 (2026-05-10): 動的 surcharge ボタン群 ───
-      function renderSurchargeButtons() {
-        const group = document.getElementById('surchargeGroup');
-        const multEl = document.getElementById('surchargeMult');
-        if (!group || typeof Meter === 'undefined') return;
-        const cfg = typeof Meter.getFareConfig === 'function' ? Meter.getFareConfig() : null;
-        if (!cfg || !Array.isArray(cfg.surcharges) || cfg.surcharges.length === 0) {
-          group.classList.remove('show');
-          return;
+        // 起動回数 (= bytecode cache 仮説 検証用・初回/2 回目以降区別)
+        let startupCount = 1;
+        try {
+          const stored = localStorage.getItem('daikome_startup_count');
+          const parsed = stored ? parseInt(stored, 10) : 0;
+          startupCount = Number.isFinite(parsed) && parsed >= 0 ? parsed + 1 : 1;
+          localStorage.setItem('daikome_startup_count', String(startupCount));
+        } catch (_) {
+          /* localStorage 不可 → デフォルト 1 */
         }
-        // ボタンを再描画
-        // multiplier element 以外を全削除して再生成
-        const multClone = multEl;
-        group.innerHTML = '';
-        const active =
-          typeof Meter.getActiveSurcharges === 'function'
-            ? new Set(Meter.getActiveSurcharges())
-            : new Set();
-        cfg.surcharges.forEach((s) => {
-          if (!s || !s.id) return;
-          const btn = document.createElement('button');
-          btn.className = 'surcharge-btn' + (active.has(s.id) ? ' on' : '');
-          btn.textContent = (s.name || '割増') + ' ×' + s.rate;
-          if (active.has(s.id)) {
-            btn.style.background = s.color || '#007AFF';
-            btn.style.borderColor = s.color || '#007AFF';
+        const PHASES = [
+          'inline-script-eval-start',
+          'inline-script-eval-end',
+          'dom-content-loaded',
+          'mm-warmup-done',
+          'first-business-start-click',
+          'first-gps-fix',
+        ];
+        let sent = false;
+        // DOMContentLoaded mark
+        try {
+          if (document.readyState === 'loading') {
+            document.addEventListener(
+              'DOMContentLoaded',
+              function () {
+                try {
+                  performance.mark('dom-content-loaded');
+                } catch (_) {
+                  /* ignore */
+                }
+              },
+              { once: true }
+            );
+          } else {
+            performance.mark('dom-content-loaded');
           }
-          btn.onclick = function () {
-            if (typeof Meter.toggleSurcharge === 'function') Meter.toggleSurcharge(s.id);
-            renderSurchargeButtons();
-          };
-          group.appendChild(btn);
+        } catch (_) {
+          /* ignore */
+        }
+        function _collectAndSend() {
+          if (sent) return;
+          sent = true;
+          try {
+            const baseline = (performance.timeOrigin || 0) | 0;
+            const entries =
+              typeof performance.getEntriesByType === 'function'
+                ? performance.getEntriesByType('mark') || []
+                : [];
+            const phaseMs = {};
+            for (let i = 0; i < entries.length; i++) {
+              const e = entries[i];
+              if (PHASES.indexOf(e.name) >= 0 && phaseMs[e.name] == null) {
+                phaseMs[e.name] = Math.round(e.startTime * 100) / 100;
+              }
+            }
+            let firstPaintMs = null;
+            let fcpMs = null;
+            try {
+              const paint =
+                typeof performance.getEntriesByType === 'function'
+                  ? performance.getEntriesByType('paint') || []
+                  : [];
+              for (let i = 0; i < paint.length; i++) {
+                if (paint[i].name === 'first-paint') {
+                  firstPaintMs = Math.round(paint[i].startTime * 100) / 100;
+                } else if (paint[i].name === 'first-contentful-paint') {
+                  fcpMs = Math.round(paint[i].startTime * 100) / 100;
+                }
+              }
+            } catch (_) {
+              /* paint timing 未対応・skip */
+            }
+            let deviceId = '';
+            try {
+              deviceId = localStorage.getItem('DAIKOME_DEVICE_ID') || '';
+            } catch (_) {
+              /* ignore */
+            }
+            // ★★ここから 下（起動の 数字を Firebase へ 送る 所）を 外しました★★ 2026-09-02
+            //   ★司さんの 決まり★「Firebaseは 2度と 使うな＝★読む為にも★使わない」
+            //
+            //   ★外し漏れでした（2026-09-02 に 見つかった）★
+            //     2026-09-01 に Firebase の ★読み込み(script src)★は 全部 外しましたが、
+            //     ★この 画面の 中に 直接 書いてあった 送り先★が 残っていました:
+            //       https://daikou-app-c821a-…firebasedatabase.app/debug_traces.json
+            //       navigator.sendBeacon → 失敗したら fetch(POST, keepalive)
+            //   ★誰に 起きていたか★
+            //     ・新しい 端末 … 飛ばない（DAIKOME_DEVICE_ID が 作られないので）
+            //     ・★前に 一度でも trace を 入れた 端末★ … ID が 残っているので
+            //       ★起動の たびに Firebase へ 送り続けていました★
+            //   ⇒ 私の 見張りは ★読み込む ファイルしか 見ていませんでした★（穴）。
+            //     ⇒ ★画面の 中に 直接 書いた 住所も 数える★ように 直しました
+            //       （tests/unit/firebase-tsukawanai.test.js）
+            //
+            //   ★数える所（performance.mark）は 残しています★＝送り先だけ 外しました。
+            //   送り先を Supabase に 作る時は ここに 書きます。
+            return;
+          } catch (_) {
+            /* 集計失敗 → 業務影響なし・graceful skip */
+          }
+        }
+        try {
+          setTimeout(_collectAndSend, 30000);
+        } catch (_) {
+          /* ignore */
+        }
+        try {
+          document.addEventListener('visibilitychange', function () {
+            if (document.visibilityState === 'hidden') _collectAndSend();
+          });
+        } catch (_) {
+          /* ignore */
+        }
+      })();
+
+      // ★設計変更宣言 (2026-05-10): TDZ 撲滅のため全 let/const を script 先頭に集約
+      //   旧: line 1906/2254/3843/4214 等に分散・script 中盤の throw で halt すると
+      //       後続宣言が TDZ → startGPS 内 appState 参照, onBusinessStart 内 noSleep
+      //       参照, MM guard setInterval 内 _forwardedPrefs 参照で全て ReferenceError
+      //   新: script 先頭で初期化・script 中盤に halt があっても TDZ は発生しない
+      //
+      // デバイス判定
+      const _isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+      const _isAndroid = /Android/.test(navigator.userAgent);
+
+      // ─── MM-1 + H-1 修正 (2026-05-08): Map Matching Worker B 起動 + 自動再起動 ───
+      // js/map-matcher.js を Worker として起動し Meter.setMapMatcher で注入。
+      // H-1: Worker B が死んだら 5 秒後に自動再生成し state を再 forward する。
+      //      再起動中も meter.js inline fallback で state.distance_m は継続。
+      let _mmWorker = null;
+      let _mmWorkerRestartTimer = null;
+      const _MM_WORKER_RESTART_DELAY_MS = 5000;
+
+      // MM-3 health check 状態 (旧 line 1485-1487)
+      let _mmHealthPongAt = 0;
+      let _mmHealthPingAt = 0;
+      const _MM_HEALTH_TIMEOUT_MS = 3000;
+
+      // ★設計変更宣言 (2026-05-13・大改修 C11): 旧 MM forward 関連変数を全削除
+      //   _crossUserSubscribedPrefs / _forwardedPrefs / _attrsLoadedPrefs /
+      //   _attrs*ByPref / _autoRoadLoadInflight は新パイプライン (MMDataPipeline)
+      //   に置き換え。旧 _forwardRoadsToMmWorker / _autoLoadNearbyRoads /
+      //   _autoLoadNearbyAttrs が使っていた状態管理は不要。
+
+      // アプリ全体状態 (旧 line 1906-1918・startGPS / onBusinessStart 等が参照)
+      let appState = 'idle'; // idle / driving / fare
+      let histSaved = false; // 確定時の履歴保存済みフラグ
+      let noSleep = null; // NoSleepインスタンス (= iOS 16.3 以下 fallback)
+      // ★設計変更宣言 (2026-05-19・R3・Screen Wake Lock API 移行):
+      //   旧: NoSleep library 経由 (= iOS PWA で動作不安定・司さん実車「画面消える」報告)
+      //   新: navigator.wakeLock.request('screen') を主経路に・NoSleep を fallback として並行起動
+      //   サポート: iOS 16.4+ / Android Chrome 84+ / Edge 84+ / Firefox 128+ / Samsung 14+
+      //            iOS 16.3 以下は wakeLock 未定義 → NoSleep のみで動作 (= 既存挙動維持)
+      //   visibilitychange で sentinel が release されるため・visible 復帰時に再取得する仕様。
+      let wakeLockSentinel = null;
+      async function acquireWakeLock() {
+        // Wake Lock API 主経路
+        try {
+          if ('wakeLock' in navigator && typeof navigator.wakeLock.request === 'function') {
+            if (!wakeLockSentinel || wakeLockSentinel.released) {
+              wakeLockSentinel = await navigator.wakeLock.request('screen');
+              wakeLockSentinel.addEventListener('release', () => {
+                if (typeof dlog === 'function') dlog('[WakeLock] released (visibility change)');
+              });
+              if (typeof dlog === 'function') dlog('[WakeLock] acquired (Screen Wake Lock API)');
+            }
+          }
+        } catch (e) {
+          if (typeof dlog === 'function') dlog('[WakeLock] API error: ' + (e && e.message));
+        }
+        // NoSleep fallback (= iOS 16.3 以下・wakeLock 失敗時の保険)
+        try {
+          if (!noSleep) {
+            noSleep = new NoSleep();
+          }
+          noSleep.enable().catch((e) => {
+            if (typeof dlog === 'function') dlog('[NoSleep fallback] error: ' + (e && e.message));
+          });
+        } catch (e) {
+          if (typeof dlog === 'function')
+            dlog('[NoSleep fallback] init error: ' + (e && e.message));
+        }
+      }
+      function releaseWakeLock() {
+        // Wake Lock API release
+        try {
+          if (wakeLockSentinel && typeof wakeLockSentinel.release === 'function') {
+            wakeLockSentinel.release();
+            wakeLockSentinel = null;
+            if (typeof dlog === 'function') dlog('[WakeLock] released (manual)');
+          }
+        } catch (_) {}
+        // NoSleep fallback disable
+        try {
+          if (noSleep && typeof noSleep.disable === 'function') {
+            noSleep.disable();
+          }
+        } catch (_) {}
+      }
+      // visibilitychange で再取得 (= Wake Lock 仕様で visible 時のみ保持される)
+      try {
+        document.addEventListener('visibilitychange', function () {
+          if (document.visibilityState === 'visible') {
+            // 業務中 (appState !== 'businessStart') なら再取得
+            if (typeof appState !== 'undefined' && appState !== 'businessStart') {
+              acquireWakeLock();
+            }
+          }
         });
-        group.appendChild(multClone);
-        // multiplier 更新
-        const mul =
-          typeof Meter.getSurchargeMultiplier === 'function' ? Meter.getSurchargeMultiplier() : 1.0;
-        if (multClone) multClone.textContent = '×' + mul.toFixed(2);
-        // 業務中のみ表示
-        const ms = typeof Meter.getState === 'function' ? Meter.getState() : null;
-        if (ms && ms.running) group.classList.add('show');
-        else group.classList.remove('show');
-      }
-      // 業務開始/終了時に再描画
-      window.renderSurchargeButtons = renderSurchargeButtons;
-
-      // ─── 追加料金モーダル ───
-      function openExtraModal() {
-        // 全ボタン共通：センサー未許可ならバナー表示してブロック
-        if (blockIfSensorNotGranted()) return;
-        const items = JSON.parse(localStorage.getItem('daikou_extras') || '[]');
-        const el = document.getElementById('modalItems');
-        el.innerHTML = items
-          .map(
-            (item, i) =>
-              `<div class="modal-item" onclick="addExtra(${i})">
-      <span class="modal-item-name">${item.name}</span>
-      <span class="modal-item-price">${Number(item.amount) < 0 ? '使えません（値引きで登録）' : '+¥' + (Number(item.amount) || 0).toLocaleString()}</span>
-    </div>`
-          )
-          .join('');
-        document.getElementById('customAmount').value = '';
-        document.getElementById('modalOverlay').classList.add('show');
-      }
-
-      function closeExtraModal() {
-        document.getElementById('modalOverlay').classList.remove('show');
-      }
-
+      } catch (_) {}
+      let dimTimer = null; // 空車時の画面暗転タイマー
+      const DIM_MINUTES = 300; // 空車5時間(300分)で暗転
+      let surchargeOn = false;
+      let surchargeRate = 1.2;
+      let surchargeEnabled = false;
+      let extras = [];
+      let discounts = []; // ★値引き (追加料金と同型・合計から減算)★
+      let todayDist = 0;
+      let todayCount = 0;
+      // ★総走行距離の命綱 (2026-08-08)★: 実車/回数/売上 の3つには 2026-05-14 に
+      //   Math.max の命綱を付けたが、★総走行距離だけ付け忘れていた★。
+      //   getReport().total_distance_m が一瞬でも 0 を返すと、200ms ごとの更新が
+      //   画面を 0.00 に上書きし続ける（司さん報告: 1台だけ総走行距離が動かない）。
+      //   ★同じ業務の中で、一度出た正の値より下げない★。業務開始で 0 に戻す。
+      let lastGoodTotalM = 0;

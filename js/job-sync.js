@@ -303,8 +303,14 @@
         .map(function (t, i) {
           // 掛け先(請求書払い)。会社が選ばれていなければ現金。
           // 変な支払区分が来たら現金に倒す(倉庫に変な値を入れない)。
+          // ★PayPay（denshi）は 相手無しの 時だけ 運ぶ★ 2026-12-15 B6（［PayPayで精算］→事務所の 電子決済）
           const custId = typeof t.customer_id === 'string' && t.customer_id ? t.customer_id : null;
-          const payType = custId && t.payment_type === 'invoice' ? 'invoice' : 'cash';
+          const payType =
+            custId && t.payment_type === 'invoice'
+              ? 'invoice'
+              : !custId && t.payment_type === 'denshi'
+                ? 'denshi'
+                : 'cash';
           return {
             seq: i + 1, // 何件目か = 請求書の明細順を毎回同じにする
             distance_m: t.distance_m, // ★メーター確定値をそのまま★

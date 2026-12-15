@@ -384,10 +384,15 @@ function planMeisaiHazushi(opts) {
     //   ★ただし これから 外す 行の 記録は 捨てない★（taiketsu：同じ 送りで 外して 記録を 消すと
     //   戻せない 行に なり 請求が 漏れる）＝外す 側は 既に 在る 記録の 時刻を 使う（index.ts）
     const korekaraHazusu =
-      !!t && !e.deleted_at && t.payment_type === 'cash' && t.customer_id === null;
+      !!t &&
+      !e.deleted_at &&
+      (t.payment_type === 'cash' || t.payment_type === 'denshi') &&
+      t.customer_id === null;
     if (k && !onaji && !korekaraHazusu) sutekiroku.push(e.id);
     if (!t) return; // ★代行が 居ない＝分からない＝触らない★
-    const genkin = t.payment_type === 'cash' && t.customer_id === null;
+    // ★PayPay（denshi）も 請求書でない＝明細を 外す★ 2026-12-15 B7（請求書→PayPay の 直しで 2重に 請求しない）
+    const genkin =
+      (t.payment_type === 'cash' || t.payment_type === 'denshi') && t.customer_id === null;
     const seikyu =
       t.payment_type === 'invoice' &&
       typeof t.customer_id === 'string' &&
@@ -438,8 +443,34 @@ function planJimushoModoshi(opts) {
   return { bySeq, sa };
 }
 
+// ★支払の 区分★ 2026-12-15 B（［PayPayで精算］）
+//   請求書＝相手在り＋'invoice'／電子決済＝相手無し＋'denshi'／他は 全部 現金（変な 値を 倉庫に 入れない）。
+//   古い 版の 端末は 'denshi' を 送らない＝今まで通り 現金。
+function shiharaiKubun(t) {
+  const id = t && typeof t.customer_id === 'string' && t.customer_id ? t.customer_id : null;
+  if (id && t.payment_type === 'invoice') return 'invoice';
+  if (!id && t && t.payment_type === 'denshi') return 'denshi';
+  return 'cash';
+}
+
+// ★メーターで PayPay を 押した 分の 和★ 2026-12-15 B9
+//   trips＝倉庫に 入れるのと 同じ 絞り（数でない 行を 除き MAX_TRIPS で 切った）の 行。
+//   額は 倉庫に 入れるのと 同じ（事務所の 直しの 戻し bySeq を 当てた 後）。
+function denshiMeterYen(trips, bySeq) {
+  const m = bySeq || {};
+  let sum = 0;
+  (Array.isArray(trips) ? trips : []).forEach((t) => {
+    if (!t || t.payment_type !== 'denshi') return;
+    const v = m[String(t.seq)];
+    sum += typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : Math.round(t.fare_yen);
+  });
+  return sum;
+}
+
 export {
   MEISAI_COLUMNS,
+  shiharaiKubun,
+  denshiMeterYen,
   placeText,
   routeText,
   DK_TRIPS_COLUMNS,

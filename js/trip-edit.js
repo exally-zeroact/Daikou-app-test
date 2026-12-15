@@ -131,9 +131,31 @@
       out.customer_id = id;
       out.customer_name = id ? ride.customer_name || null : null;
       out.customer_note = id ? ride.customer_note || null : null; // 誰が乗ったか
-      out.payment_type = id ? 'invoice' : 'cash';
+      // 請求先を 外したら：直す 前の 代行が PayPay（denshi）なら PayPay・他は 現金（2026-12-15 B5）
+      out.payment_type = id ? 'invoice' : trip.payment_type === 'denshi' ? 'denshi' : 'cash';
     }
+    // ★支払（現金／PayPay）★ 2026-12-15 B5：触った 時だけ・請求先が 無い 時だけ 写す（請求先が 在れば 請求書が 勝つ）
+    const pay = opt && opt.payment;
+    if ((pay === 'cash' || pay === 'denshi') && !out.customer_id) out.payment_type = pay;
     return out;
+  }
+
+  // その代行の 今の 支払（'invoice'／'denshi'／'cash'）。代行に 結べない 時は null（te 窓は 支払の 行を 出さない）。
+  //   送る 所（js/job-sync.js）と 同じ 読み＝相手在り＋invoice／相手無し＋denshi／他は 現金。
+  function paymentOfTrip(tripKey, currentState, bizHistory) {
+    try {
+      const f = findShiftOf(tripKey, currentState, bizHistory);
+      if (!f) return null;
+      const trips = _arr(f.shift && f.shift.trips);
+      const t = trips[tripIndexOf(trips, tripKey)];
+      if (!t) return null;
+      const id = typeof t.customer_id === 'string' && t.customer_id ? t.customer_id : null;
+      if (id && t.payment_type === 'invoice') return 'invoice';
+      if (!id && t.payment_type === 'denshi') return 'denshi';
+      return 'cash';
+    } catch (_) {
+      return null;
+    }
   }
 
   // 業務の合計を積み直す（1件だけ足し引きせず、trips から数え直す＝ずれない）
@@ -351,7 +373,10 @@
       const c = customerOfTrip(tripKey, null, [found.shift]);
       if (c) ride0 = Object.assign({}, ride0, c);
     }
-    const custOpt = { customer: !!(o.edit && o.edit.customer !== undefined) };
+    const custOpt = {
+      customer: !!(o.edit && o.edit.customer !== undefined),
+      payment: o.edit ? o.edit.payment : undefined, // 支払（現金／PayPay）を 触った 時だけ（B5）
+    };
     const newRide = applyToRide(ride0, o.edit);
     rides[ri] = newRide;
 
@@ -360,6 +385,8 @@
       const ti = tripIndexOf(trips, tripKey);
       if (ti >= 0) {
         trips[ti] = applyToTrip(trips[ti], newRide, custOpt);
+        // 行の 支払は 見せるだけの 写し（今の 支払は 代行の 方・B5）
+        newRide.payment_type = trips[ti].payment_type || 'cash';
         const fixed = recountShift(Object.assign({}, found.shift, { trips: trips }));
         if (found.where === 'current') {
           store.setItem(o.stateKey || 'daikou_business_state', JSON.stringify(fixed));
@@ -437,6 +464,7 @@
     unmarkSynced: unmarkSynced,
     findShiftOf: findShiftOf,
     customerOfTrip: customerOfTrip,
+    paymentOfTrip: paymentOfTrip,
     tripIndexOf: tripIndexOf,
     eigyoubi: eigyoubi,
     naoseru: naoseru,

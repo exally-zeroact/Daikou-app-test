@@ -1,26 +1,12 @@
-      /* ★設計変更宣言 (2026-05-20・司さん指示・空車画面 縦横ボタン順統一):
-         portrait + landscape (= 空車表示時) 両方 screenIdle 内表示。
-         順序: 履歴 → 業務終了 → 代行開始 (= 最下部・主アクション)。
-         代行開始 と 業務終了 の間 余白 40px+ で押し間違い防止。
-         ボタン幅 calc(100% - 24px) (= 日時テキスト同等・画面 約 93%)。 */
-      .btn-main-idle-portrait {
-        display: none;
-        width: calc(100% - 24px);
-        margin: 40px 12px 4px; /* 上 40px 余白 (= 業務終了との間) */
-        padding: 14px;
-        background: #0040dd;
-        border: none;
-        border-radius: 12px;
-        color: #fff;
-        font-size: 16px;
-        font-weight: 900;
-        letter-spacing: 2px;
-        font-family: 'Noto Sans JP', sans-serif;
-        cursor: pointer;
-        -webkit-tap-highlight-color: transparent;
-        box-sizing: border-box;
+      /* ★設計変更宣言 (2026-05-23・wp-sub 「タップ」 だけ赤強調・誘目強化):
+         配色 #be123c (= rose-700・白地の上で 4.5 以上 2026-12-13・hex 直値・CSS 変数禁止ルール準拠)。
+         縦横UI: span inline 1 単語のみ・layout 影響なし。 */
+      .waypoint-card .wp-sub-tap {
+        color: #be123c;
+        font-weight: 800;
       }
-      .btn-main-idle-portrait:active {
-        transform: scale(0.98);
-        filter: brightness(0.9);
+      /* wp-title 縦画面 wrap 保障 (= 末尾「→ 📡 ○○(現在地)」 追加で 1 行超過時の・自然 wrap) */
+      .waypoint-card .wp-title {
+        word-break: break-word;
+        overflow-wrap: anywhere;
       }

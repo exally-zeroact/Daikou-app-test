@@ -1231,7 +1231,11 @@ const Business = (function () {
   // ─────────────────────────────────────────
   // 呼び出し側（index.html の支払ボタン処理）が
   // Meter.getState().distance_m と fare_yen を渡してくる
-  function onTripEnd(distanceM, fareYen, tripStartTime) {
+  //   ★opt.payment === 'denshi'＝［PayPayで精算］で 終えた★ 2026-12-15 B2
+  //     印は 残る 旗に しない（引数で 渡すだけ＝次の 代行に 残らない）。料金・距離は 1円も 変えない。
+  //     PayPay は 請求先を 外す（押した 方が 勝つ・B3）＝その 代行は 相手無しの denshi。
+  function onTripEnd(distanceM, fareYen, tripStartTime, opt) {
+    const _denshi = !!(opt && opt.payment === 'denshi');
     if (!state.active) {
       if (typeof dlog === 'function') dlog('[Business] onTripEnd ignored (not active)');
       return false;
@@ -1253,7 +1257,7 @@ const Business = (function () {
     };
     // ★掛け先(請求書払い)を代行に焼き付ける (2026-07-31)。未選択なら現金。
     //   距離/料金には一切影響しない(記録用の付箋)。
-    const _custId = currentTrip.customer_id || null;
+    const _custId = _denshi ? null : currentTrip.customer_id || null;
     state.trips.push({
       distance_m: distanceM,
       fare_yen: fareYen,
@@ -1266,7 +1270,7 @@ const Business = (function () {
       customer_name: _custId ? currentTrip.customer_name || null : null,
       // ★誰が乗ったか(会長/社長/専務など)★ 請求書の備考に入り、そこで小計が分かれる
       customer_note: _custId ? currentTrip.customer_note || null : null,
-      payment_type: _custId ? 'invoice' : 'cash',
+      payment_type: _custId ? 'invoice' : _denshi ? 'denshi' : 'cash',
     });
     // 地名の やり直しが 残って いれば 書き先を 記録へ（支払いの 後に 解けても 空の まま に しない）
     if (state.current_trip) _addrRetarget(state.current_trip, state.trips[state.trips.length - 1]);

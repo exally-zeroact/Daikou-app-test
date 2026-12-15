@@ -1,268 +1,271 @@
-      // 起動時の業務管理初期化外でも、許可済みかチェックしてバナー表示
-      // （Business 未定義の場合や、active 業務中でも未許可ならバナー出す）
-      try {
-        showSensorBannerIfNeeded();
-      } catch (e) {
-        console.error('[Sensor] init banner error:', e);
-      }
+      // ─── 復元時のセンサー再起動（2026/05/02・最適化版） ───
+      // 業務中タスクキル → 起動 → 復元 → このボタンを司さんが押す
+      // onclick イベント内で同期的に requestPermission を呼ぶことで user gesture が確実に伝わる
+      // 押した瞬間に全部復活：許可ダイアログ → リスナー再登録 → NoSleep起動
+      function onSensorRestoreTap() {
+        if (typeof dlog === 'function') dlog('[復元] センサー再起動ボタン押下');
 
-      // ★設計変更宣言 (2026-05-10): 起動時 GPS 自動起動を撤廃
-      //   旧: sessionStorage active='1' なら起動時に即 startGPS()
-      //   新: GPS は btnSensorPermission 押下経由でのみ起動する設計に統一
-      //   user gesture 経由でのみ navigator.geolocation を呼ぶ厳格化
+        // ★ R3: Wake Lock API + NoSleep fallback (= user gesture 内で発火)
+        acquireWakeLock();
 
-      // ─── PWAバナー（ホーム画面追加促進） ───
-      (function () {
-        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-        const isInstalled = window.navigator.standalone === true;
-        const isDismissed = localStorage.getItem('pwa_banner_dismissed');
-        if (isIOS && !isInstalled && !isDismissed) {
-          document.getElementById('pwaBanner').classList.add('show');
+        // DeviceOrientation 許可（同期的に呼ぶ・user gesture 必須）
+        if (
+          typeof DeviceOrientationEvent !== 'undefined' &&
+          typeof DeviceOrientationEvent.requestPermission === 'function'
+        ) {
+          DeviceOrientationEvent.requestPermission()
+            .then((state) => {
+              if (typeof dlog === 'function') dlog('[復元] コンパス許可: ' + state);
+              if (state === 'granted') {
+                window._compassGranted = true;
+                localStorage.setItem('compass_granted', '1');
+                // 2026/05/04 夜・追加：同 session 内のページ遷移で permission 維持を判定するため
+                if (window._motionGranted) {
+                  sessionStorage.setItem('sensor_permission_active', '1');
+                  // ★設計変更宣言 (2026-05-14・フラグ統一): sensorGranted も同時にセット
+                  sessionStorage.setItem('sensorGranted', '1');
+                }
+                // リスナー再登録
+                if (typeof GPS !== 'undefined' && typeof GPS.startCompass === 'function') {
+                  GPS.startCompass();
+                }
+                // 2026/05/04 夜・追加：許可完了後にバナー強制非表示（ダイアログ中の再表示対策）
+                const banner = document.getElementById('sensorRestoreBanner');
+                if (banner) banner.style.display = 'none';
+              }
+            })
+            .catch((e) => {
+              if (typeof dlog === 'function') dlog('[復元] コンパス許可エラー: ' + e.message);
+            });
         }
-      })();
 
-      function closePwaBanner() {
-        document.getElementById('pwaBanner').classList.remove('show');
-        localStorage.setItem('pwa_banner_dismissed', '1');
-      }
+        // DeviceMotion 許可（同期的に呼ぶ・user gesture 必須）
+        if (
+          typeof DeviceMotionEvent !== 'undefined' &&
+          typeof DeviceMotionEvent.requestPermission === 'function'
+        ) {
+          DeviceMotionEvent.requestPermission()
+            .then((state) => {
+              if (typeof dlog === 'function') dlog('[復元] 加速度許可: ' + state);
+              if (state === 'granted') {
+                window._motionGranted = true;
+                localStorage.setItem('motion_granted', '1');
+                // 2026/05/04 夜・追加：同 session 内のページ遷移で permission 維持を判定するため
+                if (window._compassGranted) {
+                  sessionStorage.setItem('sensor_permission_active', '1');
+                  // ★設計変更宣言 (2026-05-14・フラグ統一): sensorGranted も同時にセット
+                  sessionStorage.setItem('sensorGranted', '1');
+                }
+                // リスナー再登録
+                if (typeof GPS !== 'undefined' && typeof GPS.startMotion === 'function') {
+                  GPS.startMotion();
+                }
+                // 2026/05/04 夜・追加：許可完了後にバナー強制非表示（ダイアログ中の再表示対策）
+                const banner = document.getElementById('sensorRestoreBanner');
+                if (banner) banner.style.display = 'none';
+              }
+            })
+            .catch((e) => {
+              if (typeof dlog === 'function') dlog('[復元] 加速度許可エラー: ' + e.message);
+            });
+        }
 
-      function showPwaInstructions() {
-        alert(
-          '① 画面下の「共有」ボタン（□↑）をタップ\n② 「ホーム画面に追加」を選択\n③「追加」をタップ\n\nホーム画面のアイコンから起動するとコンパス・ジャイロが使えます！'
-        );
-      }
+        // バナー非表示
+        const banner = document.getElementById('sensorRestoreBanner');
+        if (banner) banner.style.display = 'none';
 
-      // ─── 入れてください の帯 / 入れ方 の窓 ───
-      function closeApkBanner() {
-        // ★「二度と出さない」にはしない★ 2026-08-25
-        //   前は localStorage に「もう出さない」を書いていた。
-        //   ＝一度 ✕ を押した端末は ★入っていないのに 何も出ない★ まま
-        //     業務開始だけ押せない、という一番わかりにくい形になる。
-        //   今は その場で閉じるだけ。開き直すか 業務開始を押せば また出る。
-        document.getElementById('apkBanner').classList.remove('show');
-      }
-      function showApkInstall() {
-        document.getElementById('apkModal').classList.add('show');
-      }
-      function closeApkModal() {
-        document.getElementById('apkModal').classList.remove('show');
-      }
-      // ★入っていない時に「押す物ひとつ」で入れる★ 2026-08-25（司さん指示）
-      //   ▼考え方
-      //     ・Chrome は「入れられる」と判断した時に beforeinstallprompt をくれる。
-      //       ★それを取っておいて、こちらのボタンで出す★＝メニュー（⋮）を探させない。
-      //     ・入れられない端末（iPhoneなど）は prompt が来ないので、その時だけ手順を出す。
-      //     ・★入っていない時は 閉じても また出す★（業務開始が押せない＝仕事にならない為）。
-      //       閉じたまま忘れる方が困る。
-      var _dkInstallPrompt = null;
-      function dkIsStandalone() {
+        // GPS も同時に起動（2026/05/04 夜・追加）
+        // 司さん指示：「GPSは許可はずれんって分かったんやけんコードで常に作動するようにしろや」
+        // センサー許可した瞬間から GPS も動く（業務全体で総走行距離計測のため）
         try {
-          return (
-            window.navigator.standalone === true ||
-            (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
-          );
-        } catch (_) {
-          return false;
+          startGPS();
+          if (typeof dlog === 'function') dlog('[復元] GPS 起動');
+        } catch (e) {
+          console.error('[復元] GPS起動エラー:', e);
         }
       }
-      function dkShowInstallBanner() {
+
+      // ─── 設定読み込み ───
+      function loadSettings() {
+        // ★★★代行の 距離係数は ★一番 先に★ 当てる★★★ 2026-09-06（司さん「距離が少ない」）
+        //   ★なぜ ここに 移したか（実測で 見つけた 落とし穴）★
+        //     この係数は 前は ★この関数の 終わりの方（旧7620行）★で 当てていました。
+        //     ところが 手前に ★try で 守られていない `JSON.parse`★ が 在ります
+        //     （`daikou_settings` を 読む所）。そこが 1回でも こければ
+        //       ・呼ぶ側（旧10418行）が try/catch で ★黙って 飲み込む★
+        //       ・⇒ ★この行まで 来ない★ ⇒ 係数は 既定の ★1.0 のまま★
+        //     ★1.0 のままだと 2つ 同時に 起きます★
+        //       ①代行の +0.85% が 乗らない
+        //       ②js/meter.js:137 `daikouMode: _daikouDistFactor > 1.0` が ★false★ に なり、
+        //         pipeline の OBD天井の 分位が ★p50 → p25★ に 落ちる。
+        //         ★その差は コードに 実測で 書いてある＝「実走検証で -16%判明」★
+        //         （js/pipeline-distance.js 199行）
+        //     ⇒★★合わせて 約 -17%。画面にも 記録にも 何も 出ません★★
+        //   ★だから 何より 先に 当てる★＝手前に 何が 在っても 影響を 受けない。
+        //   ★数字は 1つも 変えていません（1.0085 のまま・当てる 順番だけ）★
+        if (typeof Meter !== 'undefined' && typeof Meter.setDaikouDistanceFactor === 'function') {
+          Meter.setDaikouDistanceFactor(1.0085);
+        }
+        // ★★料金表（2026-08-30・Firebase → Supabase）★★
+        //   ①★まず 手元の 写しを 当てる（通信 0回）★＝★圏外でも 料金が 出る★
+        //   ②その後で 倉庫から 取り直す。取れなければ ①のまま（★写しは 消さない★）
         try {
-          if (dkIsStandalone()) return; // 入っている人には出さない
-          var el = document.getElementById('apkBanner');
-          if (!el) return;
-          var btn = document.getElementById('pwaInstallBtn');
-          var sub = document.getElementById('pwaBannerSub');
-          if (_dkInstallPrompt) {
-            // ★押すだけで入る★
-            if (btn) btn.textContent = '入れる';
-            if (sub) sub.textContent = '入れないと 業務開始が押せません（今は URL欄が出ています）';
-          } else {
-            // ★押すだけでは入らない端末★＝その時だけ 手順を出す
-            if (btn) btn.textContent = '入れ方';
-            if (sub) sub.textContent = '入れないと 業務開始が押せません（入れ方を見る）';
-          }
-          el.classList.add('show');
-        } catch (_) {}
-      }
-      window.addEventListener('beforeinstallprompt', function (e) {
+          Meter.setFareConfig(FareConfigStore.yomuOffline().config);
+        } catch (e) {
+          console.error('[料金表] 写しの読み込み失敗:', e);
+        }
         try {
-          e.preventDefault(); // ★Chrome任せの出し方を止めて こちらのボタンで出す★
-          _dkInstallPrompt = e;
-          dkShowInstallBanner();
-        } catch (_) {}
-      });
-      window.addEventListener('appinstalled', function () {
-        try {
-          _dkInstallPrompt = null;
-          var el = document.getElementById('apkBanner');
-          if (el) el.classList.remove('show');
-          if (typeof showToast === 'function')
-            showToast('入りました。ホーム画面のダイコメから開いてください');
-        } catch (_) {}
-      });
-      function dkInstallApp() {
-        try {
-          if (_dkInstallPrompt) {
-            _dkInstallPrompt.prompt();
-            _dkInstallPrompt.userChoice
-              .then(function () {
-                _dkInstallPrompt = null;
-              })
-              .catch(function () {
-                _dkInstallPrompt = null;
-              });
-            return;
-          }
-          showApkInstall(); // 押すだけでは入らない端末＝手順を出す
-        } catch (_) {}
-      }
-      (function () {
-        try {
-          // ★入っていなければ 出す（Androidだけに絞らない）★
-          //   iPhone も 入っていないと 業務開始が押せないので 同じように案内する。
-          if (!dkIsStandalone()) dkShowInstallBanner();
-        } catch (e) {}
-      })();
-
-      // ★設計変更宣言 (2026-05-13・Phase 6-2): DakomeDL モジュール全削除
-      //   旧 47県 DL UI 制御モジュール (DakomeDL IIFE・約 730 行)。
-      //   役割は全て新パイプライン (MMDataPipeline) に移管完了:
-      //   - 47県 DL → MMDataPipeline.warmup の Phase B
-      //   - cache 検証 → SW staleWhileRevalidate + cache.put + cachePutFailed 通知
-      //   - 欠落復旧 → _mmPipeline.enqueueRetry (Phase 1 修正1-B)
-      //   - DL 完了マーク → 不要 (新パイプラインは IndexedDB 使わず)
-      //   削除対象内訳:
-      //   - DakomeDL IIFE 全体 (~730 行)
-      //   - 内部 recovery 関数群 (Phase 6-3 該当): _verifyAndRecoverRoadsCache /
-      //     _recoverMissingPrefs / _cleanupQueriedRoadsCacheEntries / _detectCacheEviction
-      //   残置: consumer (dataUpdateBanner 等) は Phase 6-4・6-5 で書換予定
-
-      // ★設計変更宣言 (2026-05-11): データ更新バナー (businessStart 7 日経過時のみ表示)
-      //   仕様:
-      //   - 表示条件: appState='businessStart' AND iOS PWA AND oldest pref >7日前
-      //                AND snooze 24h 経過済
-      //   - WiFi 検出 (navigator.connection.type==='wifi' or downlink>5Mbps) で自動 DL
-      //   - × タップで 24h スヌーズ
-      //   - 業務開始ボタン押下で自動非表示 (snooze なし)
-      //   - 業務中 (idle/driving/fare) は絶対表示しない
-      //   - 完了で自動消滅・snooze 記録なし
-      // ★設計変更宣言 (2026-05-13・Phase 6-5): dataUpdateBanner 簡易化
-      //   旧: 7 日経過で「更新通知」バナー表示 + 全 47 県再 DL + 更新件数表示
-      //        DakomeDL.getAllPrefectures / markPrefDone / PREFECTURES に依存
-      //   新: DakomeDL 依存を全削除・「7 日経過判定 + 再 DL」機能を一時停止
-      //        meta.json ベース差分検知の実装まで checkAndShow / show は no-op
-      //        HTML (dataUpdateBannerWrap / dataUpdateBanner) は残置・hide も維持
-      //        将来 meta.json 実装時に _shouldShow / startDownload を新方式で復活可能
-      // ★設計変更宣言 (2026-05-13): DataUpdateBanner の no-op method 群を整理
-      //   機能停止中 (Phase 6-5) で show / startDownload / checkAndShow / _isOnWifi
-      //   は全て no-op だった → 全削除。close-btn が呼ぶ hide のみ残置。
-      //   visibilitychange / online listener も checkAndShow 呼出のみだったので削除。
-      //   meta.json 実装時に新方式で復活予定。
-      const DataUpdateBanner = (function () {
-        function hide() {
-          const wrap = document.getElementById('dataUpdateBannerWrap');
-          if (wrap) wrap.classList.remove('show');
-        }
-        return { hide };
-      })();
-
-      // グローバル関数として close-btn onclick から呼べるよう公開
-      function hideDataUpdateBanner() {
-        DataUpdateBanner.hide();
-      }
-
-      // ─── 月次更新トースト UI 制御 ───
-      const DakomeUpdateToast = (function () {
-        const TOAST_DURATION_MS = 2500;
-        let hideTimer = null;
-
-        function show() {
-          const t = document.getElementById('dlUpdateToast');
-          if (!t) return;
-          if (!t.classList.contains('show')) {
-            t.classList.remove('fade-out');
-            t.classList.add('show');
-          }
-          if (hideTimer) clearTimeout(hideTimer);
-          hideTimer = setTimeout(hide, TOAST_DURATION_MS);
-        }
-
-        function hide() {
-          const t = document.getElementById('dlUpdateToast');
-          if (!t) return;
-          t.classList.add('fade-out');
-          setTimeout(() => {
-            t.classList.remove('show');
-            t.classList.remove('fade-out');
-          }, 300);
-          if (hideTimer) {
-            clearTimeout(hideTimer);
-            hideTimer = null;
-          }
-        }
-
-        return { show, hide };
-      })();
-
-      function onDlToastTap() {
-        DakomeUpdateToast.hide();
-      }
-
-      // ★設計変更宣言 (2026-05-13・Phase 5): DakomeDL.init() 呼出 standalone IIFE を削除
-      //   役割は新パイプライン (MMDataPipeline.warmup) に完全移管済。
-      //   DakomeDL モジュール自体は Phase 6 で削除予定 (consumer がまだ参照しているため残置)。
-
-      // ★2026-07-23 司さん裁定「起動オンボーディングはいらない」: チュートリアル(ようこそ/センサー許可/
-      //   ホーム画面追加 の3画面)を markup/CSS/JS ごと完全撤去。センサー許可は業務開始画面の既存ブロックで要求。
-
-      // ★設計変更宣言 (2026-05-13・許可/業務開始ボタンの排他表示):
-      //   ユーザー指摘: 業務開始ボタンが先に出て押すと許可ダイアログ→再度業務開始
-      //   → 望ましいフロー: ダウンロード完了 → 許可ボタンのみ → 許可 → 業務開始のみ
-      //   集約関数 updateStartButtonsGate で permission 状態に応じて両ボタンを切替。
-      //   呼出: (1) warmup 完了時 (2) requestSensorPermission の granted callback
-      //        (3) blockIfSensorNotGranted (画面タップで再評価)
-      // ★2026-12-13 コンサル 止め1★ 許可ボタンが 見えている間だけ 開始画面に bs-mikyoka を 付ける
-      //   (許可ボタンを 出す 所が 4か所 在るので、出し方でなく 見え方に 合わせる・見た目だけ)
-      (function () {
-        function sync() {
-          const b = document.getElementById('btnSensorPermission');
-          const s = document.getElementById('screenBusinessStart');
-          if (!b || !s) return;
-          s.classList.toggle('bs-mikyoka', b.style.display !== 'none' && b.style.display !== '');
-        }
-        function init() {
-          const b = document.getElementById('btnSensorPermission');
-          if (!b) return;
-          sync();
-          new MutationObserver(sync).observe(b, { attributes: true, attributeFilter: ['style'] });
-        }
-        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-        else init();
-      })();
-      // ★2026-12-14 コンサル 後の一覧 start2★ 開始画面の 中身が 溢れて 業務開始の 後ろを 通る 間だけ bs-afure を 付ける
-      //   (付くと 0930.css が 業務開始の 上に 画面幅の 白い 帯と 線を 出す・見た目だけ)
-      (function () {
-        function sync() {
-          const s = document.getElementById('screenBusinessStart');
-          if (!s) return;
-          s.classList.toggle('bs-afure', s.scrollHeight > s.clientHeight + 1);
-        }
-        function init() {
-          const s = document.getElementById('screenBusinessStart');
-          if (!s) return;
-          sync();
-          if (window.ResizeObserver) {
-            const ro = new ResizeObserver(sync);
-            ro.observe(s);
-            for (const c of s.children) ro.observe(c);
-          }
-          new MutationObserver(sync).observe(s, {
-            attributes: true,
-            subtree: true,
-            attributeFilter: ['style', 'class'],
+          FareConfigStore.torikomu().then((r) => {
+            if (r && r.ok) Meter.setFareConfig(r.config);
           });
-          window.addEventListener('resize', sync);
+        } catch (e) {
+          console.error('[料金表] 取り直し失敗:', e);
         }
-        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-        else init();
-      })();
+
+        // ★設計変更宣言 (2026-05-10): デフォルト extras 全削除
+        //   旧: 外車/MT車/左ハンドル/深夜割増/迎車料金/キャンセル料 をプリセット
+        //   新: 空配列・ユーザーが fare.html や追加料金モーダルから自由に追加
+        if (localStorage.getItem('daikou_extras') === null) {
+          localStorage.setItem('daikou_extras', JSON.stringify([]));
+        }
+        if (localStorage.getItem('daikou_discounts') === null) {
+          localStorage.setItem('daikou_discounts', JSON.stringify([])); // ★値引きプリセット(空で開始)
+        }
+
+        // ★★ここで こけても 後ろを 止めない★★ 2026-09-06（司さん）
+        //   `daikou_settings` が 壊れていると JSON.parse が こけます。
+        //   前は それが ★関数ごと 落とし★、呼ぶ側の try/catch が 黙って 飲み込み、
+        //   後ろの 設定が まるごと 当たっていませんでした（★何も 出ない★）。
+        //   ⇒ ★ここだけで 受け止めて 先へ 進む★／★出来なかった事は 記録に 出す★
+        const s = localStorage.getItem('daikou_settings');
+        try {
+          if (s) {
+            const obj = JSON.parse(s);
+            surchargeEnabled = obj.surchargeEnabled || false;
+            surchargeRate = obj.surchargeRate || 1.2;
+            vehicleId = obj.vehicleId || 'v1';
+            // localStorageから料金設定も読み込む（Firebase未接続時の保険）
+            if (obj.baseFare) {
+              Meter.setFareConfig({
+                base_fare: obj.baseFare || 1300,
+                base_distance_m: obj.baseDistanceM || 1000,
+                add_distance_m: obj.addDistanceM || 420,
+                add_fare: obj.addFare || 100,
+              });
+            }
+          }
+        } catch (e) {
+          // ★黙って 飲み込まない★（何が こけたか 分かるように 残す）
+          console.error('[設定] daikou_settings が 読めません:', e);
+        }
+        // ★代行距離係数(現行の狙い=DM Light基準 +0.2%着地)をシステム固定値で自動適用 (2026-06-18/06-22/07-04更新)★:
+        //   距離計算式に乗算し distance_m をメーター機(随伴車DM)基準に着地→料金/表示/総走行が追従。料金には係数を掛けない。
+        //   ※現行の狙いは「DM+0.2%」(DM Light基準・過大ゼロ非拘束)。以下は逆算根拠のchangelog。
+        //   旧 1.011=メーター−0.2%(2026-06-17)。旧「0%へ」は2026-06-22時点の根拠(現行は+0.2%狙い)。
+        //   ★旧1.013★: モコ(MG33S)"factory K経路"実機(2026-06-22)で +0.2% 逆算した値。
+        //   ★2026-07-04 再較正 → 1.0085★: その後 autoCalibK(1km自動較正・学習K≒1.022)が距離の
+        //   本線になりベースが上がったため、旧1.013では実機モコで平均+0.64%(業務別 +0.39/+0.99/+0.56%・
+        //   e92a515実走trace実測)に浮いた。autoCalibK経路のベース(平均DM-0.65%相当)に合わせ 1.013→1.0085
+        //   に再較正 → projection: 0.99353×1.0085=1.00197=+0.20%(=DM Light基準ど真ん中)。下記7062の予告通り。
+        //   テストツール tests/tools/daiko-dm-target-gate.js で実画面値較正。操作者は触らない。
+        //   ★タクシー認定運用は 1.0(過大ゼロ法要件・distance_m≤真距離)へ=この行を1.0に=コード/管理者変更★。
+        //   ※注: モード変更(autoCalibK/p50等)後は実走traceのdiag+DM実測で本係数を再較正する(今回がその再較正)。
+        if (typeof Meter !== 'undefined' && typeof Meter.setDaikouDistanceFactor === 'function') {
+          Meter.setDaikouDistanceFactor(1.0085);
+        }
+        const td = localStorage.getItem('daikou_today');
+        if (td) {
+          const obj = JSON.parse(td);
+          const today = new Date().toDateString();
+          if (obj.date === today) {
+            todayDist = obj.dist || 0;
+            todayCount = obj.count || 0;
+            todayFareYen = obj.fare || 0;
+            lastGoodTotalM = obj.total || 0; // ★総走行距離の命綱も戻す★
+          }
+        }
+        // ★Firebase が 止まっても ここで 落ちない★ 2026-09-01
+        //   ★実測★… FB を 消して この行を 呼ぶと ReferenceError で 落ち、
+        //   ★この下の「今日の 距離」の 表示まで 止まりました★。
+        //   他の 12か所は 元から 守られていたので ★同じ形★に 揃えます。
+        //   （料金・距離には 影響 ありません＝FB を 消しても calcFare は 同じ 2,300円）
+        if (typeof FB !== 'undefined' && typeof FB.setVehicleId === 'function') {
+          try {
+            FB.setVehicleId(vehicleId);
+          } catch (_) {
+            /* noop - 送れなくても 業務は 続ける */
+          }
+        }
+        document.getElementById('todayDist').textContent = (todayDist / 1000).toFixed(2);
+        document.getElementById('todayCount').textContent = todayCount;
+        updateSurchargeBadge(); // ★割増バッジの表示/非表示 + 青バー1段クラスを一括同期★
+
+        // ★設計変更宣言 (2026-05-14): autoResetCheck 撤去・代行開始ボタン押下時リセットに統一
+        // リロード復元チェック
+        checkDrivingRestore();
+        // 古い日付の履歴キーを削除（今日以外は不要）
+        cleanOldHistoryKeys();
+
+        // ★設計変更宣言 (2026-05-14・MA-8): loadUserRegions() 撤去
+        //   daikou_user_regions / daikou_user_auto_region は旧 settings.html (現 redirect stub) で
+        //   書込まれていた deprecated localStorage キー。現行 UI には書込経路がなく永続的に null。
+        //   関数本体は _forwardRoadsToMmWorker (C11 大改修で削除済) を呼ぶため、もし saved が
+        //   非 null なら ReferenceError で落ちる dead code でもあった。
+        //   活動エリアロードは MMDataPipeline (C10) に完全移管済。
+
+        // P2 (2026-05-09): 起動時 last-GPS warm-up
+        //   localStorage から最後の GPS を復元 → 即時 _autoLoadNearbyRoads 発火
+        //   → センサー許可前 (= GPS 未取得) でも近隣 5 県の roads を script タグ load
+        //   → 業務開始ボタン押下時には Worker B に decoders 充填済み
+        try {
+          const lastDriving = localStorage.getItem('daikou_driving_state');
+          const lastBusiness = localStorage.getItem('daikou_business_state');
+          let lat = null,
+            lng = null;
+          if (lastDriving) {
+            const d = JSON.parse(lastDriving);
+            if (d && typeof d.last_lat === 'number' && typeof d.last_lng === 'number') {
+              lat = d.last_lat;
+              lng = d.last_lng;
+            }
+          }
+          if ((lat == null || lng == null) && lastBusiness) {
+            const b = JSON.parse(lastBusiness);
+            if (b && b.last_gps && typeof b.last_gps.lat === 'number') {
+              lat = b.last_gps.lat;
+              lng = b.last_gps.lng;
+            }
+          }
+          if (lat != null && lng != null) {
+            // ★設計変更宣言 (2026-05-10): 旧 setTimeout 500ms → 0ms に短縮
+            //   _mmWorker は line 1599 _setupMmWorker で初期化済・RegionLoader は
+            //   src 経由 load 済 → 500ms 待つ理由なし
+            //   _autoLoadNearbyRoads は _forwardedPrefs.has で重複防止しているので
+            //   line 1600 fast-path との二重呼出も safe
+            // ★設計変更宣言 (2026-05-10): iOS の場合は PWA standalone のみ実行
+            //   iOS Safari (非 PWA) では GPS 関連処理 skip
+            const _ls_isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+            const _ls_gpsAllowed = !_ls_isIOS || window.navigator.standalone === true;
+            if (_ls_gpsAllowed) {
+              setTimeout(function () {
+                if (typeof _autoLoadNearbyRoads === 'function') {
+                  _autoLoadNearbyRoads(lat, lng);
+                  if (typeof dlog === 'function')
+                    dlog(
+                      '[boot] roads warm-up at last GPS ' + lat.toFixed(4) + ',' + lng.toFixed(4)
+                    );
+                }
+              }, 0);
+            }
+          }
+        } catch (e) {
+          if (typeof dlog === 'function') dlog('[boot] warm-up error: ' + e.message);
+        }
+      }
+
+      // ★設計変更宣言 (2026-05-14・MA-8): loadUserRegions 関数定義を撤去。
+      //   daikou_user_regions / daikou_user_auto_region は旧 settings.html (現 redirect stub) で
+      //   書込まれていた deprecated localStorage キー。MMDataPipeline (C10) に役割移管済で本関数は
+      //   完全に dead code (内部の _forwardRoadsToMmWorker は C11 で削除済のため呼出時に
+      //   ReferenceError も内包していた)。
+

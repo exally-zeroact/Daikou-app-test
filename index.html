@@ -1301,6 +1301,35 @@
       .te-add:active {
         opacity: 0.7;
       }
+      /* 支払（現金／PayPay）2026-12-15 B5：16px の 字＝高さ 44（全アプリの 決まり） */
+      .te-pay {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .te-pay-btn {
+        flex: 1 1 0;
+        min-width: 0;
+        height: 44px;
+        border: none;
+        border-radius: 8px;
+        font-size: 16px;
+        font-weight: 700;
+        color: #1c1c1e;
+        background: #e5e5ea;
+      }
+      .te-pay-btn.on {
+        color: #fff;
+        background: #0040dd;
+      }
+      .te-pay-btn:disabled {
+        opacity: 0.4;
+      }
+      .te-pay-note {
+        flex-basis: 100%;
+        font-size: 13px;
+        color: #636366;
+      }
       .te-list:empty::before {
         content: 'なし';
         font-size: 13px;
@@ -4257,6 +4286,79 @@
           padding-bottom: 10px;
         }
       }
+      /* ★2026-12-15 B 司さん（ア）［PayPayで精算］★ 精算の 画面だけ・［← 走行に戻る］と［精算終了］の 間。
+         押すと 精算終了と 同じ 道で 終わり、その 代行は 電子決済（PayPay）。料金・距離は 変えない。
+         箱は 行の 高さと 余白で 決める（字体・字の 大きさで 変わらない）＝縦 62px（精算終了と 同じ）・横 46px。
+         色は アプリに 在る 色（確定の 緑 #15803d）＝両隣（戻る 赤・精算終了 青）と 違う 役の 色。
+         横：戻る との 間は 誤って 押さない 様に 32px（今の 決まり）・精算終了 との 間は 列の 間 16px。
+         縦：精算終了 との 間は 16px。 */
+      .btn-paypay {
+        display: none;
+        width: 100%;
+        padding: 18px 8px;
+        margin-bottom: 8px;
+        background: #15803d;
+        border: none;
+        border-radius: 12px;
+        color: #fff;
+        font-size: 15px;
+        font-weight: 900;
+        line-height: 26px;
+        letter-spacing: 1px;
+        white-space: nowrap;
+        font-family: 'Noto Sans JP', sans-serif;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .btn-paypay.show {
+        display: block;
+      }
+      .btn-paypay:active {
+        filter: brightness(0.88);
+      }
+      @media (orientation: landscape) {
+        .btn-paypay {
+          padding: 14px 0; /* 箱 49＝精算終了と 同じ（12-15 測った：46 では 字が 枠に 付いた） */
+          margin-bottom: 0;
+          line-height: 21px;
+          font-size: 13px;
+          letter-spacing: 0;
+        }
+        .btn-back-landscape.show ~ .btn-paypay.show {
+          margin-top: 32px;
+        }
+        .btn-paypay.show ~ .btn-main.show {
+          margin-top: 0 !important;
+        }
+      }
+      /* ★12-15 B 背の 低い 縦（高さ 660 以下＝280x600・320x568 等）★ 縦に 2段 積むと 釦の 場所が 78px 伸び、
+         上の［← 走行に戻る］が 隠れて 重なった（測った：280x600 戻る 下端 422 > PayPay 上端 388）。
+         ここだけ［PayPayで精算］（左）と［精算終了］（右）を 1行に 並べる＝釦の 場所の 高さは PayPay 前と 同じ。
+         箱の 高さ 62 は 同じ・幅は 半分ずつ（間 12）。PayPay の 字は 2行（PayPayで／精算＝別の span・字の 途中で 折らない）。
+         字の 大きさの 大きい 方は 業務中の 釦（1700.css）に 置く。 */
+      .btn-paypay > span {
+        display: inline;
+      }
+      @media (orientation: portrait) and (max-height: 660px) {
+        .btn-paypay.show {
+          width: calc(50% - 6px);
+          margin-bottom: -70px; /* 箱 62 ＋ 列の 間 8 を 戻し、精算終了を 同じ 行へ */
+          padding: 7px 4px;
+          line-height: 24px;
+          font-size: 15px;
+          letter-spacing: 0.1em;
+          text-indent: 0.1em;
+        }
+        .btn-paypay.show > span {
+          display: block;
+        }
+        .btn-paypay.show ~ .btn-main.show {
+          width: calc(50% - 6px);
+          align-self: flex-end;
+          padding-left: 0;
+          padding-right: 0;
+        }
+      }
     </style>
     <!-- 業務中の 釦（12-15）＝別の style に 分けた：e2e gyoumuchu-btn が これを 外した 時と 入れた 時の 箱を 同じ 画面で 比べる -->
     <style id="gyoumuchu-btn">
@@ -4391,6 +4493,26 @@
         }
         .btn-row.show {
           row-gap: 16px !important;
+        }
+      }
+      /* ［PayPayで精算］（12-15 B）：字は 箱の 中で 大きく・字の 間 0.1em（他の 釦と 同じ 決まり）・箱は 前と 同じ */
+      .btn-paypay {
+        font-size: min(28px, 8vw) !important;
+        letter-spacing: 0.1em !important;
+        text-indent: 0.1em !important;
+      }
+      @media (orientation: landscape) {
+        .btn-paypay {
+          font-size: 14px !important; /* 15 では 字 114 が 箱 117 に 付いた（12-15 測った） */
+        }
+      }
+      /* 背の 低い 縦で 精算終了と 1行に 並べた 時（1660.css）：半分の 幅に 収まる 大きさ */
+      @media (orientation: portrait) and (max-height: 660px) {
+        .btn-paypay.show {
+          font-size: min(20px, 6.3vw) !important;
+        }
+        .btn-paypay.show ~ .btn-main.show {
+          font-size: min(34px, 8.5vw) !important;
         }
       }
     </style>
@@ -5992,6 +6114,10 @@
       </button>
       <!-- メインボタン（idle landscape: btn-area 内で代行開始 / portrait: btn-area ごと非表示・
            fare: 精算終了 / driving: 非表示） -->
+      <!-- ［PayPayで精算］（2026-12-15 B）＝精算の 画面だけ・精算終了の 上 -->
+      <button class="btn-paypay" id="btnPayPay" onclick="onPayPaySeisan()">
+        <span>PayPayで</span><span>精算</span>
+      </button>
       <button class="btn-main" id="btnMain" onclick="onMainBtn()">代行開始</button>
     </div>
 
@@ -6105,6 +6231,11 @@
               <button class="te-add te-add-i" onclick="_te_pick('customer')">選ぶ</button>
             </div>
             <div class="te-list" id="teCustomer"></div>
+          </div>
+          <!-- 支払（現金／PayPay）2026-12-15 B5＝請求先が 無い 時だけ 押せる・代行に 結べない 行には 出さない -->
+          <div class="te-sec" id="teShiharaiSec" style="display: none">
+            <div class="te-sec-head"><span>支払</span></div>
+            <div class="te-pay" id="teShiharai"></div>
           </div>
 
           <div class="te-total"><span>合計</span><span id="teTotal">¥0</span></div>
@@ -10149,8 +10280,69 @@
         return `<div class="breakdown-row"><span class="lbl">${lbl}</span><span class="val ${cls}">${val}</span></div>`;
       }
 
+      // ─── ［PayPayで精算］（2026-12-15 B・司さん ア）───
+      //   精算終了と 同じ 道で 終える（onIdle）。印は 引数で 渡すだけ＝残る 旗に しない。
+      //   ・精算の 画面（appState==='fare'）の 時だけ 動く＝2度押し・空車で 押しても 何もしない（B4）
+      //   ・請求先を 選んで いても PayPay が 勝つ＝もう 書いた 履歴の 行も 請求先を 外す（B3）
+      //   ・料金・距離は 1円も 変えない
+      function onPayPaySeisan() {
+        if (appState !== 'fare') return;
+        let hadCust = false;
+        try {
+          hadCust = !!(
+            typeof Business !== 'undefined' &&
+            Business.getTripCustomer &&
+            Business.getTripCustomer()
+          );
+        } catch (_) {
+          hadCust = false;
+        }
+        try {
+          _rirekiWoPayPayNi();
+        } catch (_) {
+          /* 履歴の 写しが 直せなくても 精算は 止めない（送る 記録は Business の 方） */
+        }
+        onIdle({ pay: 'denshi' });
+        showToast(hadCust ? '請求先を外して PayPay で精算しました' : 'PayPay で精算しました');
+      }
+      // 履歴（daikou_history_*）の 今の 代行の 行を PayPay に する（請求先は 外す）
+      function _rirekiWoPayPayNi() {
+        if (typeof Business === 'undefined' || !Business.getCurrentTrip) return;
+        const tr = Business.getCurrentTrip();
+        const key = tr && tr.start_time ? tr.start_time : null;
+        if (!key) return;
+        let bs = null;
+        try {
+          bs = Business.getState ? Business.getState().start_time : null;
+        } catch (_) {
+          bs = null;
+        }
+        const d = typeof bs === 'number' && bs > 0 ? new Date(bs) : new Date();
+        const k = 'daikou_history_' + d.toDateString();
+        let hist = null;
+        try {
+          hist = JSON.parse(localStorage.getItem(k) || '[]');
+        } catch (_) {
+          return;
+        }
+        if (!Array.isArray(hist)) return;
+        let ch = false;
+        hist.forEach(function (r) {
+          if (r && r.trip_key === key) {
+            r.customer_id = null;
+            r.customer_name = null;
+            r.customer_note = null;
+            r.payment_type = 'denshi';
+            ch = true;
+          }
+        });
+        if (ch) localStorage.setItem(k, JSON.stringify(hist));
+      }
+      if (typeof window !== 'undefined') window.onPayPaySeisan = onPayPaySeisan;
+
       // ─── 空車ボタン ───
-      function onIdle() {
+      function onIdle(opt) {
+        const _payDenshi = !!(opt && opt.pay === 'denshi');
         // ★センサーの許可は要求しない (2026-08-07・司さん指摘)★
         //   iPhoneは一度アプリを離れると許可が切れる。終わらせる操作で止めると詰む。
         if (appState === 'driving') {
@@ -10286,7 +10478,12 @@
                     tripFareYen
                 );
               }
-              const _ok = Business.onTripEnd(tripDistanceM, tripFareYen, tripStartTime);
+              const _ok = Business.onTripEnd(
+                tripDistanceM,
+                tripFareYen,
+                tripStartTime,
+                _payDenshi ? { payment: 'denshi' } : undefined
+              );
               if (typeof dlog === 'function')
                 dlog('[Business] onTripEnd result=' + _ok + ' (active gate ignored?=' + !_ok + ')');
             }
@@ -10942,7 +11139,9 @@
         const btnBackL = document.getElementById('btnBackLandscape');
         const btnResumeL = document.getElementById('btnResumeLandscape');
         const btnConfirmL = document.getElementById('btnConfirmLandscape');
+        const btnPayPay = document.getElementById('btnPayPay');
         if (btnMain) btnMain.classList.remove('show');
+        if (btnPayPay) btnPayPay.classList.remove('show');
         if (btnRow) btnRow.classList.remove('show');
         if (btnBackP) btnBackP.classList.remove('show');
         if (btnBackL) btnBackL.classList.remove('show');
@@ -10968,6 +11167,7 @@
           }
           if (btnBackP) btnBackP.classList.add('show');
           if (btnBackL) btnBackL.classList.add('show');
+          if (btnPayPay) btnPayPay.classList.add('show'); // ［PayPayで精算］（12-15 B）
         } else if (name === 'businessReport') {
           // 2026/05/01：横画面では右側 btn-area に[続ける]/[終了]を表示
           //    縦画面では screenBusinessReport 内のボタンが既に表示される
@@ -10991,6 +11191,8 @@
         if (btnRow) btnRow.classList.remove('show');
         if (btnBackP) btnBackP.classList.remove('show');
         if (btnBackL) btnBackL.classList.remove('show');
+        const btnPayPay0 = document.getElementById('btnPayPay');
+        if (btnPayPay0) btnPayPay0.classList.remove('show');
         // 念のため btnMain のテキストを「代行開始」に揃え・.show は付与しない
         if (btnMain) {
           btnMain.textContent = '代行開始';
@@ -14126,15 +14328,25 @@
                 customer_note: ride.customer_note || null,
               }
             : null;
+          let st = null;
+          try {
+            st = typeof Business !== 'undefined' && Business.getState ? Business.getState() : null;
+          } catch (_) {
+            st = null;
+          }
           if (!c0 && typeof TripEdit.customerOfTrip === 'function') {
-            let st = null;
-            try {
-              st =
-                typeof Business !== 'undefined' && Business.getState ? Business.getState() : null;
-            } catch (_) {
-              st = null;
-            }
             c0 = TripEdit.customerOfTrip(tripKey, st, _readJson('daikou_business_history', []));
+          }
+          // ★今の 支払は 結んだ 代行から 読む★ 2026-12-15 B5（行の 値は 見せるだけの 写し）
+          //   結べない（null）＝支払の 行を 出さない
+          let pay0 = null;
+          try {
+            pay0 =
+              typeof TripEdit.paymentOfTrip === 'function'
+                ? TripEdit.paymentOfTrip(tripKey, st, _readJson('daikou_business_history', []))
+                : null;
+          } catch (_) {
+            pay0 = null;
           }
           _cur = {
             rideKey: rideKey,
@@ -14148,6 +14360,9 @@
               ? { customer_id: c0.customer_id, customer_name: c0.customer_name || '' }
               : null,
             customerNote: (c0 && c0.customer_note) || null, // 誰が乗ったか
+            pay0: pay0, // 直す 前の 支払（null＝代行に 結べない）
+            pay: pay0 === 'denshi' ? 'denshi' : 'cash', // 請求先が 無い 時の 支払（現金／PayPay）
+            payTouched: false, // ★支払を 触った 時だけ 保存で 渡す★
           };
           // 直せない所（見せるだけ）
           const km = ((ride.distance_m || 0) / 1000).toFixed(2);
@@ -14218,6 +14433,32 @@
               noteHtml +
               '</span><span class="te-x" onclick="_te_del(\'customer\',0)">✕</span></div>'
             : '';
+          // ★支払（現金／PayPay）★ 2026-12-15 B5：請求先が 無い 時だけ 押せる・代行に 結べない 行には 出さない
+          const paySec = document.getElementById('teShiharaiSec');
+          const payBox = document.getElementById('teShiharai');
+          if (paySec && payBox) {
+            if (_cur.pay0 === null) {
+              paySec.style.display = 'none';
+              payBox.innerHTML = '';
+            } else {
+              paySec.style.display = '';
+              const dis = _cur.customer ? ' disabled' : '';
+              const b = (k, label) =>
+                '<button type="button" class="te-pay-btn' +
+                (!_cur.customer && _cur.pay === k ? ' on' : '') +
+                '"' +
+                dis +
+                ' onclick="_te_pay(\'' +
+                k +
+                '\')">' +
+                label +
+                '</button>';
+              payBox.innerHTML =
+                b('cash', '現金') +
+                b('denshi', 'PayPay') +
+                (_cur.customer ? '<div class="te-pay-note">請求書の 時は 選べません</div>' : '');
+            }
+          }
 
           const total = TripEdit.totalOf(
             TripEdit.meterFareOf(_cur.ride),
@@ -14236,8 +14477,19 @@
             _cur.customer = null;
             _cur.customerTouched = true;
             _cur.customerNote = null; // 現金に戻すなら誰が乗ったかも消す
+            // 請求先を 外したら 支払は 直す 前の 代行が PayPay なら PayPay・他は 現金（触って いれば その まま）
+            if (!_cur.payTouched) _cur.pay = _cur.pay0 === 'denshi' ? 'denshi' : 'cash';
           } else if (kind === 'discount') _cur.discounts.splice(i, 1);
           else _cur.extras.splice(i, 1);
+          _te_render();
+        };
+
+        // 支払（現金／PayPay）を 押した（請求先が 在る 間は 押せない）
+        window._te_pay = function (kind) {
+          if (!_cur || _cur.customer) return;
+          if (kind !== 'cash' && kind !== 'denshi') return;
+          _cur.pay = kind;
+          _cur.payTouched = true;
           _te_render();
         };
 
@@ -14412,6 +14664,8 @@
                 // ★触って いない 時は 渡さない＝請求先（現金か 請求書か）を 変えない★（K6）
                 customer: _cur.customerTouched ? _cur.customer : undefined,
                 customerNote: _cur.customerNote || null, // 誰が乗ったか
+                // ★支払は 触った 時だけ・請求先が 無い 時だけ 渡す★（12-15 B5）
+                payment: _cur.payTouched && !_cur.customer ? _cur.pay : undefined,
                 now: Date.now(),
               },
               readOnly: !!window._tabReadOnly,

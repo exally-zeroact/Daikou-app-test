@@ -1,36 +1,90 @@
-        <!-- ★設計変更宣言 (2026-05-20・司さん指示・空車画面 ボタン順統一):
-             縦横両方とも 履歴 → 業務終了 → 代行開始 (= 最下部) で統一。
-             業務終了 と 代行開始 の間に余白 40px (= 押し間違い防止)。
-             portrait は display: contents で wrap div を透過。
-             landscape (= 空車表示時) では btn-area 非表示・screen-idle-actions と
-             btn-main-idle-portrait を content 内 縦並び表示。 -->
-        <div class="screen-idle-actions">
-          <!-- 履歴ボタン -->
-          <button class="btn-history" onclick="onHistory()">履歴</button>
-          <!-- 業務終了ボタン（履歴の下・2026/05/01追加） -->
-          <button class="btn-business-end" onclick="onBusinessEnd()">業務終了</button>
-        </div>
-        <!-- 代行開始 (= 主アクション・最下部・40px+ 余白) -->
-        <button class="btn-main-idle-portrait" type="button" onclick="onMainBtn()">代行開始</button>
-      </div>
+    </script>
 
-      <!-- BUSINESS START（業務未開始時の専用画面・2026/05/01追加） -->
-
-      <!-- 2026/05/01：画面のどこタップしても許可ダイアログ発火（未許可時）・onClick で blockIfSensorNotGranted を呼ぶ -->
+    <!-- Phase 3 (2026-05-10): 初回起動時バナー (データ収集についての注意) -->
+    <!-- 表示条件: localStorage 'daikome_training_consent' が null (= 初回 or 未consent) -->
+    <!-- OK / 閉じる いずれもデフォルト ON で開始・閉じるは「dismissed」記録のみ -->
+    <div
+      id="trainingConsentBanner"
+      style="
+        display: none;
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 9999;
+        background: #1c1c1e;
+        color: #fff;
+        padding: 16px 20px;
+        padding-bottom: max(16px, env(safe-area-inset-bottom));
+        box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.3);
+        font-family: 'Noto Sans JP', sans-serif;
+      "
+    >
       <div
-        id="screenBusinessStart"
-        onclick="blockIfSensorNotGranted()"
         style="
           display: flex;
-          flex-direction: column;
-          flex: 1;
-          min-height: 0;
-          justify-content: center;
-          align-items: center;
+          justify-content: space-between;
+          align-items: flex-start;
           gap: 12px;
-          padding: 8px 0 calc(12px + env(safe-area-inset-bottom));
-          box-sizing: border-box;
+          margin-bottom: 10px;
         "
       >
-        <!-- 日時（全画面共通） -->
-        <div class="idle-datetime-line dateTimeLine">2026年5月1日（金） 15:43</div>
+        <div style="font-size: 14px; font-weight: 700">📊 データ収集について</div>
+        <div
+          onclick="dismissTrainingBanner()"
+          style="cursor: pointer; font-size: 18px; line-height: 1; color: #b8d9ff; padding: 0 4px"
+          aria-label="閉じる"
+        >
+          ✕
+        </div>
+      </div>
+      <div style="font-size: 12px; line-height: 1.6; color: #b8d9ff; margin-bottom: 12px">
+        Map Matching の精度向上のため、加速度センサー値と速度を匿名で送信します。<br />
+        <strong style="color: #fff">送信される</strong>: 加速度・速度・匿名識別子<br />
+        <strong style="color: #fff">送信されない</strong>:
+        位置情報・出発地/目的地・お名前・連絡先<br />
+        設定画面でいつでも無効化できます。
+      </div>
+      <div style="display: flex; gap: 8px">
+        <button
+          onclick="
+            if (typeof window.showOverlay === 'function') {
+              window.showOverlay('settings');
+            } else {
+              location.href = 'settings.html#training';
+            }
+          "
+          style="
+            flex: 1;
+            padding: 10px;
+            background: transparent;
+            border: 1px solid #007aff;
+            border-radius: 8px;
+            color: #b8d9ff;
+            font-size: 13px;
+            cursor: pointer;
+            font-family: inherit;
+          "
+        >
+          詳しく見る
+        </button>
+        <button
+          onclick="agreeTrainingBanner()"
+          style="
+            flex: 1;
+            padding: 10px;
+            background: #0040dd;
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
+          "
+        >
+          OK
+        </button>
+      </div>
+    </div>
+    <script>

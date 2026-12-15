@@ -1,0 +1,28 @@
+      /* ★12-15 B 背の 低い 縦（高さ 660 以下＝280x600・320x568 等）★ 縦に 2段 積むと 釦の 場所が 78px 伸び、
+         上の［← 走行に戻る］が 隠れて 重なった（測った：280x600 戻る 下端 422 > PayPay 上端 388）。
+         ここだけ［PayPayで精算］（左）と［精算終了］（右）を 1行に 並べる＝釦の 場所の 高さは PayPay 前と 同じ。
+         箱の 高さ 62 は 同じ・幅は 半分ずつ（間 12）。PayPay の 字は 2行（PayPayで／精算＝別の span・字の 途中で 折らない）。
+         字の 大きさの 大きい 方は 業務中の 釦（1700.css）に 置く。 */
+      .btn-paypay > span {
+        display: inline;
+      }
+      @media (orientation: portrait) and (max-height: 660px) {
+        .btn-paypay.show {
+          width: calc(50% - 6px);
+          margin-bottom: -70px; /* 箱 62 ＋ 列の 間 8 を 戻し、精算終了を 同じ 行へ */
+          padding: 7px 4px;
+          line-height: 24px;
+          font-size: 15px;
+          letter-spacing: 0.1em;
+          text-indent: 0.1em;
+        }
+        .btn-paypay.show > span {
+          display: block;
+        }
+        .btn-paypay.show ~ .btn-main.show {
+          width: calc(50% - 6px);
+          align-self: flex-end;
+          padding-left: 0;
+          padding-right: 0;
+        }
+      }

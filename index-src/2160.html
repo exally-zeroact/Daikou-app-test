@@ -1,38 +1,46 @@
-          <!-- ★設計変更宣言 (2026-05-10): 初期 display:none・JS が真の異常時のみ block -->
-          <div
-            id="driveSource"
-            class="drive-source"
-            style="
-              display: none;
-              text-align: center;
-              font-size: 13px;
-              font-weight: 700;
-              letter-spacing: 1px;
-              padding: 8px 16px;
-              margin: 6px 12px 0;
-              border-radius: 8px;
-              background: #fdecea;
-              color: #c0392b;
-              line-height: 1.4;
+        <!-- ★初回オンボーディング誘導 (2026-06-27・業務開始の前に出す・司さん要望)★:
+             車登録→OBD接続→較正のチェックリスト。全部済めば自動で消える。autoCalibK時のみ。 -->
+        <div
+          id="setupGuide"
+          style="
+            display: none;
+            width: 80%;
+            max-width: 300px;
+            box-sizing: border-box;
+            padding: 13px 15px;
+            background: #fffbe6;
+            border: 1px solid #ffd666;
+            border-radius: 12px;
+            font-size: 13px;
+          "
+        >
+          <div style="font-weight: 700; margin-bottom: 8px; color: #8a5300">
+            <span style="display: inline-block">🚗 はじめの設定</span
+            ><span style="display: inline-block">（この車を</span
+            ><span style="display: inline-block">使えるように）</span>
+          </div>
+          <div id="setupSteps"></div>
+          <button
+            id="setupRegBtn"
+            type="button"
+            onclick="
+              event.stopPropagation();
+              window._openBizCarAdd && window._openBizCarAdd();
             "
-          ></div>
-          <!-- P13 (2026-05-09) 停車 5 分以上で実車終了候補バナー: 2026-05-24 お節介ルール適用・完全削除 -->
-          <!-- P11/P12 (2026-05-09): 道路属性警告バナー (schoolZone/冠水/事前/予防) -->
-          <div
-            id="roadAttrBanner"
             style="
               display: none;
-              text-align: center;
-              font-size: 13px;
+              margin-top: 8px;
+              width: 100%;
+              padding: 10px;
+              background: #0040dd;
+              color: #fff;
+              border: none;
+              border-radius: 9px;
+              font-size: 14px;
               font-weight: 700;
-              padding: 10px 14px;
-              margin: 6px 12px 0;
-              border-radius: 8px;
-              background: #fff6e6;
-              color: #7a5a12;
-              border: 1px solid #e0ac2f;
-              line-height: 1.5;
+              cursor: pointer;
             "
           >
-            <span id="roadAttrLabel">⚠ 警告</span>
-          </div>
+            車を登録する
+          </button>
+        </div>

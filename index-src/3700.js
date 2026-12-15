@@ -1,333 +1,375 @@
-      // ★設計変更宣言 (2026-05-14・MA-5 history overlay 動作 JS):
-      //   元 history.html の <script> ロジック (本日の trip を localStorage から読込・描画) を
-      //   index.html に取り込み。daikou_history_<today.toDateString()> を読み、
-      //   summary-card + ride-list を動的構築する。
-      //   公開関数は window._hist_render に attach し、showOverlay('history') 経路から
-      //   呼び出して overlay 表示時に最新データへ再描画する (session 中の onTripEnd で
-      //   localStorage 追記された分も即時反映)。
-      //   元 history.html の load() は DOMContentLoaded 直後に 1 回だけ呼ばれていたが、
-      //   overlay は表示の都度 fresh data が要るので呼出契機を「showOverlay 時」に変更。
-      (function () {
-        function _hist_render() {
-          const wrap = document.getElementById('_hist_wrap');
-          const emptyMsg = document.getElementById('_hist_emptyMsg');
-          if (!wrap || !emptyMsg) return;
-          // 既存の dynamic 追加 (date-header / summary-card / ride-list) を一旦撤去し emptyMsg だけ残す
-          Array.prototype.slice.call(wrap.children).forEach(function (ch) {
-            if (ch !== emptyMsg) wrap.removeChild(ch);
-          });
-          emptyMsg.style.display = 'flex';
-
-          // ★設計変更宣言 (2026-06-06・司さん指示「全業務記録」・日跨ぎ対応):
-          //   旧: 今日の daikou_history_<日付> キー 1 つだけ読み込み → 日付をまたぐと前夜分が見えなかった。
-          //   新: 保持中の全 daikou_history_<日付> キーをマージし、日付セクション(新しい日が上・各日内は
-          //       保存順=時系列)で表示。上部 summary は表示中の全 ride を合算。
-          const PREFIX_FOR_EDIT = 'daikou_history_'; // 直す時に使う鍵の前半
-          let buckets = [];
-          try {
-            const PREFIX = 'daikou_history_';
-            for (let i = 0; i < localStorage.length; i++) {
-              const k = localStorage.key(i);
-              if (!k || !k.startsWith(PREFIX)) continue;
-              let arr = [];
-              try {
-                arr = JSON.parse(localStorage.getItem(k) || '[]');
-              } catch (_) {
-                arr = [];
-              }
-              if (!Array.isArray(arr) || arr.length === 0) continue;
-              const ds = k.slice(PREFIX.length);
-              const t = Date.parse(ds);
-              buckets.push({ dateStr: ds, t: Number.isFinite(t) ? t : 0, rides: arr });
-            }
-          } catch (e) {
-            if (typeof dlog === 'function')
-              dlog('[History] localStorage 読込エラー: ' + (e && e.message));
-            return;
+      // 待機画面の5項目ダッシュボード更新は updateBusinessDashboard()（上で定義済）が担当
+      // 1秒ごとに自動更新中
+      // ★設計変更宣言 (2026-05-15・経由地点 + 住所表示機能・UI 関数群):
+      //   onWaypointBtn      : 経由地点ボタン押下 → Business.onWaypoint → トースト + UI 更新
+      //   updateWaypointCardUI: waypointCard の件数バッジ・recorded クラスを current_trip と同期
+      //   renderRouteCard    : screenFare の routeCard に start→waypoints→end を 「→」 連結描画
+      //   _escapeHtmlForRoute: route-body に住所文字列を入れる際の XSS 対策 (innerHTML 経路)
+      //   絶対ルール準拠: 住所取得失敗 (null) でも記録自体は実行・トーストでフィードバック・
+      //                  代行開始/確定/経由記録のいずれも例外で止めない (try/catch で吸収)。
+      function onWaypointBtn() {
+        if (typeof blockIfSensorNotGranted === 'function' && blockIfSensorNotGranted()) return;
+        if (appState !== 'driving') return;
+        if (typeof Business === 'undefined' || typeof Business.onWaypoint !== 'function') return;
+        // ★経由の前後の記録 (2026-11-13)★: 押した前後30秒を端末に残す（写すだけ・距離は触らない）
+        //   司さん 11/11「経由を押したら距離が増えた」＝再現0 → 次に起きた時の数を残す。
+        try {
+          if (window.KeiyuKiroku && typeof window.KeiyuKiroku.mark === 'function')
+            window.KeiyuKiroku.mark();
+        } catch (_) {}
+        // ★止まった印 (2026-11-13)★: 押した時に GPS が途切れた穴の中なら、この穴の合成の距離を 0 にする
+        //   （トンネル＝押さない穴は1つも変えない・OBD の穴は触らない）。
+        try {
+          if (typeof GPS !== 'undefined' && typeof GPS.stopHint === 'function') GPS.stopHint();
+        } catch (_) {}
+        let lat = null;
+        let lng = null;
+        try {
+          const ms = Meter.getState();
+          if (ms && ms.last_gps && typeof ms.last_gps.lat === 'number') {
+            lat = ms.last_gps.lat;
+            lng = ms.last_gps.lng;
           }
-          if (buckets.length === 0) return;
-          buckets.sort(function (a, b) {
-            return b.t - a.t;
-          }); // 新しい日が上
-
-          emptyMsg.style.display = 'none';
-
-          // ★行に 請求先が 無ければ 送る側の 同じ 代行から 出す★ 2026-12-13 N1
-          //   直しの 窓（3720・K6）は もう 送る側から 引いて 宛名を 出す のに、一覧は 行だけを 見ていた
-          //   ＝請求書アプリには 届いて いる 代行が 履歴の 行では「請求書: 」無しに 見えた（司さん 12-06）。
-          //   見せるだけ＝行は 書き換えない（行へ 写すのは 直して 保存した 時の TripEdit.apply）。
-          let _custSt = null;
-          let _custHist = [];
-          try {
-            _custSt =
-              typeof Business !== 'undefined' && Business.getState ? Business.getState() : null;
-          } catch (_) {
-            _custSt = null;
-          }
-          try {
-            const h = JSON.parse(localStorage.getItem('daikou_business_history') || '[]');
-            _custHist = Array.isArray(h) ? h : [];
-          } catch (_) {
-            _custHist = [];
-          }
-          function _custOf(ride) {
-            if (ride.customer_id) return ride;
-            if (
-              !ride.trip_key ||
-              typeof TripEdit === 'undefined' ||
-              typeof TripEdit.customerOfTrip !== 'function'
-            )
-              return null;
-            try {
-              return TripEdit.customerOfTrip(ride.trip_key, _custSt, _custHist);
-            } catch (_) {
-              return null; // 見せられない だけ＝一覧は 止めない
-            }
-          }
-
-          const days = ['日', '月', '火', '水', '木', '金', '土'];
-          function _fmtDateHeader(t, fallback) {
-            const d = Number.isFinite(t) && t > 0 ? new Date(t) : null;
-            if (!d) return fallback || '';
-            return (
-              d.getFullYear() +
-              '年' +
-              (d.getMonth() + 1) +
-              '月' +
-              d.getDate() +
-              '日（' +
-              days[d.getDay()] +
-              '）'
-            );
-          }
-
-          // ★2026-07-04 司さん指示: サマリー(走行回数/総距離/総売上)を「その日ごと」に★
-          //   (旧: 表示中の全 ride=30日ぶんを合算していた → 各日セクションにその日の合算を出す)。
-          function _daySummaryHtml(rides) {
-            const cnt = rides.length;
-            const dist = rides.reduce(function (a, b) {
-              return a + (b.distance_m || 0);
-            }, 0);
-            const fare = rides.reduce(function (a, b) {
-              return a + (b.fare || 0);
-            }, 0);
-            return (
-              '<div class="summary-item"><div class="summary-label">走行回数</div>' +
-              '<div class="summary-value">' +
-              cnt +
-              '<span class="summary-unit">回</span></div></div>' +
-              '<div class="summary-item"><div class="summary-label">総距離</div>' +
-              '<div class="summary-value">' +
-              (dist / 1000).toFixed(1) +
-              '<span class="summary-unit">km</span></div></div>' +
-              '<div class="summary-item"><div class="summary-label">総売上</div>' +
-              '<div class="summary-value" style="color:#111;">¥' +
-              fare.toLocaleString() +
-              '</div></div>'
-            );
-          }
-
-          // ★設計変更宣言 (2026-05-16・履歴画面 経路表示):
-          //   ride.start_address / end_address / waypoints[] が記録されている ride のみ
-          //   ride-left 内に経路行を追加表示 (「南江戸町 → 道後温泉 → 三津浜」形式)。
-          //   start/end 両方 null の古い ride は経路行を表示しない (= 既存 UI と同じ)。
-          //   null 個別項目は ⚠ 位置不明 (route-warn) でレンダリング。
-          //   XSS 対策: 住所文字列は _escapeHtmlForRoute で escape する。
-          function _histEscape(s) {
-            if (typeof _escapeHtmlForRoute === 'function') return _escapeHtmlForRoute(s);
-            return String(s).replace(/[&<>"']/g, function (c) {
-              return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-            });
-          }
-          function _buildRouteHtml(ride) {
-            const startAddr = ride && ride.start_address;
-            const endAddr = ride && ride.end_address;
-            if (!startAddr && !endAddr) return ''; // 旧 ride or 完全 miss → 経路行非表示
-            const WARN = '<span class="route-warn">⚠ 位置不明</span>';
-            const parts = [];
-            parts.push(startAddr ? _histEscape(startAddr) : WARN);
-            if (Array.isArray(ride.waypoints)) {
-              ride.waypoints.forEach(function (wp) {
-                const a = wp && wp.address;
-                parts.push(a ? _histEscape(a) : WARN);
-              });
-            }
-            parts.push(endAddr ? _histEscape(endAddr) : WARN);
-            return (
-              '<div class="ride-route">' + parts.join('<span class="route-sep">→</span>') + '</div>'
-            );
-          }
-          // ★設計変更宣言 (2026-06-20・履歴に時刻表示): 開始/経由/清算終了 の時刻行を作る。
-          //   ms → "HH:MM"。旧 entry (start_time/end_time/waypoint.timestamp 無し) は
-          //   ride.time(HH:MM・清算時刻) 1個に fallback して後方互換を保つ。
-          function _fmtClock(ms) {
-            if (!ms || !Number.isFinite(ms)) return null;
-            const d = new Date(ms);
-            return (
-              String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')
-            );
-          }
-          function _buildTimesHtml(ride) {
-            const start = _fmtClock(ride.start_time);
-            const end = _fmtClock(ride.end_time);
-            const wpTimes = Array.isArray(ride.waypoints)
-              ? ride.waypoints.map(function (w) {
-                  return _fmtClock(w && w.timestamp);
-                })
-              : [];
-            const hasWp = wpTimes.some(Boolean);
-            if (!start && !end && !hasWp) {
-              // 旧 entry: 清算時刻 (ride.time) のみ表示
-              return ride.time
-                ? '<div class="ride-times"><span class="t-seg"><span class="t-lbl">終了</span>' +
-                    _histEscape(ride.time) +
-                    '</span></div>'
-                : '';
-            }
-            const seg = function (lbl, val, cls) {
-              return (
-                '<span class="t-seg ' +
-                (cls || '') +
-                '"><span class="t-lbl">' +
-                lbl +
-                '</span>' +
-                val +
-                '</span>'
-              );
-            };
-            const segs = [];
-            if (start) segs.push(seg('開始', start, ''));
-            wpTimes.forEach(function (t) {
-              if (t) segs.push(seg('経由', t, 't-wp'));
-            });
-            if (end) segs.push(seg('終了', end, ''));
-            return (
-              '<div class="ride-times">' + segs.join('<span class="t-arrow">→</span>') + '</div>'
-            );
-          }
-          buckets.forEach(function (bucket) {
-            const dateHeader = document.createElement('div');
-            dateHeader.className = 'date-header';
-            dateHeader.textContent = _fmtDateHeader(bucket.t, bucket.dateStr);
-            wrap.appendChild(dateHeader);
-            // ★2026-07-04: その日ごとのサマリー(走行回数/総距離/総売上)を日付ヘッダ直下に★
-            const daySummary = document.createElement('div');
-            daySummary.className = 'summary-card';
-            daySummary.innerHTML = _daySummaryHtml(bucket.rides);
-            wrap.appendChild(daySummary);
-            const list = document.createElement('div');
-            list.className = 'ride-list';
-            // ★2026-07-04 並び順: 最近の乗車を1番上に (司さん指示)★。保存は時系列(古→新)なので
-            //   ★逆順で描画★=新しい乗車が上。回目(N回目)は保存順のindex(j+1)で時系列を維持(1回目=その日の最初)。
-            for (let j = bucket.rides.length - 1; j >= 0; j--) {
-              const ride = bucket.rides[j];
-              const i = j; // 回目=時系列(保存順)。表示は逆順でも回目は不変。
-              const item = document.createElement('div');
-              item.className = 'ride-item';
-              // ★押したら直せる (2026-08-05・司さん指示)★
-              //   trip_key が無い古い履歴は突き合わせられないので押せなくする
-              //   （押せてしまうと「直したのに反映されない」が起きる）。
-              // ★2026-10-22 司さん「運転手の修正はその日の営業だけ」＝業務中・その日の 代行だけ 押せる★
-              //   判じは js/trip-edit.js の naoseru 1か所（開く 時・保存の 時も 同じ 物）
-              if (
-                ride.trip_key &&
-                typeof window._te_naoseru === 'function' &&
-                window._te_naoseru(ride.trip_key).ok
-              ) {
-                item.className += ' tappable';
-                item.dataset.tripKey = String(ride.trip_key);
-                item.dataset.rideKey = PREFIX_FOR_EDIT + bucket.dateStr;
-              }
-              let extrasText = '';
-              if (ride.extras && ride.extras.length > 0) {
-                extrasText = ride.extras
-                  .map(function (e) {
-                    return _histEscape(e.name) + ' +¥' + (e.amount || 0).toLocaleString();
-                  })
-                  .join('　');
-              }
-              // ★値引き・請求先も出す (2026-08-05)★ 直せるようにした以上、見えないと直したか分からない
-              if (Array.isArray(ride.discounts) && ride.discounts.length > 0) {
-                extrasText =
-                  (extrasText ? extrasText + '　' : '') +
-                  ride.discounts
-                    .map(function (d) {
-                      return (
-                        '<span class="r-d">' +
-                        _histEscape(d.name) +
-                        ' -¥' +
-                        (d.amount || 0).toLocaleString() +
-                        '</span>'
-                      );
-                    })
-                    .join('　');
-              }
-              const cust = _custOf(ride);
-              if (cust && cust.customer_id && cust.customer_name) {
-                extrasText =
-                  (extrasText ? extrasText + '　' : '') +
-                  '<span class="r-i">請求書: ' +
-                  _histEscape(cust.customer_name) +
-                  // ★誰が乗ったか (2026-08-05)★ 出ていないと選び忘れに気づけない
-                  (cust.customer_note ? '（' + _histEscape(cust.customer_note) + '）' : '') +
-                  '</span>';
-              }
-              if (ride.surcharge) extrasText = (extrasText ? extrasText + '　' : '') + '割増あり';
-              if (ride.edited_at)
-                extrasText =
-                  (extrasText ? extrasText + '　' : '') +
-                  '<span class="ride-edited">修正済み</span>';
-              const routeHtml = _buildRouteHtml(ride);
-              const timesHtml = _buildTimesHtml(ride);
-              // ★2026-07-05 司さん指示: 走行(距離)を左下→右カラム(金額の上)へ移動=右で距離/金額を縦バランス。
-              //   左は 回目/時刻/住所 になり余白が空く→住所(.ride-route)を大きく表示(CSS側)。
-              item.innerHTML =
-                '<div class="ride-left">' +
-                '<div class="ride-num">' +
-                (i + 1) +
-                '回目</div>' +
-                timesHtml +
-                (extrasText ? '<div class="ride-extras">' + extrasText + '</div>' : '') +
-                routeHtml +
-                '</div>' +
-                '<div class="ride-right">' +
-                '<div class="ride-dist"><b>' +
-                ((ride.distance_m || 0) / 1000).toFixed(2) +
-                '</b> km</div>' +
-                '<div class="ride-fare">¥' +
-                (ride.fare || 0).toLocaleString() +
-                '</div>' +
-                '</div>';
-              list.appendChild(item);
-            }
-            wrap.appendChild(list);
-          });
-          if (typeof dlog === 'function')
-            dlog(
-              '[History] render: ' +
-                buckets.reduce(function (a, b) {
-                  return a + b.rides.length;
-                }, 0) +
-                ' rides / ' +
-                buckets.length +
-                ' days'
-            );
+        } catch (_) {}
+        let addr = null;
+        try {
+          addr = Business.onWaypoint(lat, lng, null);
+        } catch (e) {
+          console.error('[Business] onWaypoint error:', e);
         }
-        window._hist_render = _hist_render;
+        if (typeof showToast === 'function') {
+          if (addr) {
+            showToast('✓ ' + addr + ' を記録しました');
+          } else {
+            showToast('⚠ 住所を取得できませんでした');
+          }
+        }
+        try {
+          if (navigator && typeof navigator.vibrate === 'function') navigator.vibrate(10);
+        } catch (_) {}
+        updateWaypointCardUI();
+        // ★経由の前後の記録 (2026-11-13)★: 押した処理の長さ（ms）を付ける（js/keiyu-kiroku.js）
+        try {
+          if (window.KeiyuKiroku && typeof window.KeiyuKiroku.markEnd === 'function')
+            window.KeiyuKiroku.markEnd();
+        } catch (_) {}
+      }
+      function updateWaypointCardUI() {
+        // ★設計変更宣言 (2026-05-16・waypointCard 表示拡張・出発地+経由地連結):
+        //   wp-title を Business.getCurrentTrip() の start_address と waypoints から動的構築。
+        //   ・出発地未取得: 「📍 出発地取得中...」
+        //   ・経由 0 件 + 出発地あり: 「📍 ○○町 から出発」
+        //   ・経由 N 件 + 出発地あり: 「📍 ○○町 → △△町 → ... 」(矢印連結)
+        //   ・住所 null の項目は「⚠ 位置不明」と表示 (route-warn 風)
+        //   wp-sub もカウントに応じて文言を変える ("タップで経由地点を追加（N件）")。
+        //   startUiTimer (500ms) で毎回呼ばれるため retry で住所が遅延取得されても自動追従。
+        const card = document.getElementById('waypointCard');
+        const titleEl = document.getElementById('waypointTitle');
+        const badge = document.getElementById('waypointBadge');
+        const sub = document.getElementById('waypointSub');
+        if (!card) return;
+        let count = 0;
+        let startAddr = null;
+        let waypoints = [];
+        try {
+          if (typeof Business !== 'undefined' && typeof Business.getCurrentTrip === 'function') {
+            const ct = Business.getCurrentTrip();
+            if (ct) {
+              startAddr = ct.start_address;
+              if (Array.isArray(ct.waypoints)) {
+                waypoints = ct.waypoints;
+                count = waypoints.length;
+              }
+            }
+          }
+        } catch (_) {}
 
-        // ★履歴の代行を押したら直すシートを開く (2026-08-05・司さん指示)★
-        //   1件ずつに onclick を書かず、親で受ける（描き直しても効き続ける）。
-        document.addEventListener('click', function (ev) {
+        // ★設計変更宣言 (2026-05-23・住所② 現在地ライブ表示・常時表示版・作り直し):
+        //   wp-title の・末尾に・常時 「→ 📡 現在地住所(現在地)」を追記。
+        //   Business.getCurrentLiveAddress() が・3 段 fallback (= snap fresh → snap stale → raw GPS)
+        //   で・走行中も停止中も・町名レベルで・必ず返す。
+        //   重複回避は・撤去 (= 「本町 → 本町(現在地)」 も・許容・「(現在地)」 サフィックスで自然)。
+        //   出発地取得中 case は・「📍 出発地取得中... → 📡 ○○(現在地)」 と表示。
+        let liveAddr = null;
+        try {
+          if (
+            typeof Business !== 'undefined' &&
+            typeof Business.getCurrentLiveAddress === 'function'
+          ) {
+            liveAddr = Business.getCurrentLiveAddress();
+          }
+        } catch (_) {
+          // getCurrentLiveAddress 失敗・全 cache null 等 → null fallback (= 起動直後のみ)
+        }
+
+        // wp-title 構築
+        if (titleEl) {
+          const ESC = typeof _escapeHtmlForRoute === 'function' ? _escapeHtmlForRoute : String;
+          const WARN = '<span class="route-warn">⚠ 位置不明</span>';
+          const LIVE_SEP = ' <span class="route-sep">→</span> ';
+          // 常時末尾表示 (= 重複回避なし)・「(現在地)」 サフィックスで自然
+          // ★2026-07-18 司さん指示: 住所のアイコン(📍/📡)を除去
+          const liveSuffix = liveAddr
+            ? LIVE_SEP +
+              '<span class="route-live">' +
+              ESC(liveAddr) +
+              '<span class="route-live-tag">(現在地)</span></span>'
+            : '';
+          if (!startAddr && count === 0) {
+            // 代行開始直後で出発地住所がまだ取得できていない (retry 待ち)
+            if (liveAddr) {
+              titleEl.innerHTML = '出発地取得中...' + liveSuffix;
+            } else {
+              titleEl.textContent = '出発地取得中...';
+            }
+          } else if (count === 0) {
+            titleEl.innerHTML = ESC(startAddr) + ' から出発' + liveSuffix;
+          } else {
+            // 出発地 → 経由 1 → 経由 2 → ... を矢印連結 + 末尾 現在地
+            const parts = [];
+            parts.push(startAddr ? ESC(startAddr) : WARN);
+            for (const wp of waypoints) {
+              const a = wp && wp.address;
+              parts.push(a ? ESC(a) : WARN);
+            }
+            titleEl.innerHTML = parts.join(' <span class="route-sep">→</span> ') + liveSuffix;
+          }
+        }
+
+        // wp-sub / .recorded / badge
+        // ★設計変更宣言 (2026-05-23・「タップ」 だけ赤文字・誘目強化):
+        //   wp-sub 内の・先頭 カタカナ 「タップ」 を <span class="wp-sub-tap">…</span> で・赤強調。
+        //   配色: #be123c (= rose-700・hex 直値・CSS 変数禁止ルール準拠)。
+        if (count > 0) {
+          card.classList.add('recorded');
+          if (sub) {
+            sub.innerHTML =
+              '<span class="wp-kw"><span class="wp-sub-tap">タップ</span>で<wbr>経由地点を<wbr>追加<wbr>（' +
+              count +
+              '件）</span>';
+          }
+        } else {
+          card.classList.remove('recorded');
+          if (sub) {
+            sub.innerHTML =
+              '<span class="wp-kw"><span class="wp-sub-tap">タップ</span>で<wbr>現在地の<wbr>住所を<wbr>記録</span>';
+          }
+        }
+        if (badge) badge.textContent = String(count);
+      }
+      function _escapeHtmlForRoute(s) {
+        return String(s).replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+      function renderRouteCard() {
+        const card = document.getElementById('routeCard');
+        const body = document.getElementById('routeCardBody');
+        if (!card || !body) return;
+        let trip = null;
+        try {
+          if (typeof Business !== 'undefined' && typeof Business.getCurrentTrip === 'function') {
+            trip = Business.getCurrentTrip();
+          }
+        } catch (_) {}
+        if (!trip) {
+          card.style.display = 'none';
+          return;
+        }
+        const startAddr = trip.start_address;
+        const endAddr = trip.end_address;
+        // 両端 (start/end) とも null → 経路カードを非表示 (合計料金の主役を維持)
+        if (!startAddr && !endAddr) {
+          card.style.display = 'none';
+          return;
+        }
+        const parts = [];
+        parts.push(
+          startAddr ? _escapeHtmlForRoute(startAddr) : '<span class="route-warn">⚠ 位置不明</span>'
+        );
+        if (Array.isArray(trip.waypoints)) {
+          trip.waypoints.forEach((wp) => {
+            const a = wp && wp.address;
+            parts.push(a ? _escapeHtmlForRoute(a) : '<span class="route-warn">⚠ 位置不明</span>');
+          });
+        }
+        parts.push(
+          endAddr ? _escapeHtmlForRoute(endAddr) : '<span class="route-warn">⚠ 位置不明</span>'
+        );
+        body.innerHTML = parts.join('<span class="route-sep">→</span>');
+        card.style.display = 'flex';
+      }
+
+      function renderFare(s, fare, extraTotal, total) {
+        document.getElementById('fareTotalAmount').textContent = total.toLocaleString();
+        // ★設計変更宣言 (2026-05-15・経由地点 + 住所表示機能):
+        //   Business.getCurrentTrip() から経路を描画。両端 null 時は内部で非表示にする。
+        try {
+          renderRouteCard();
+        } catch (e) {
+          console.error('[RouteCard] render error:', e);
+        }
+        const cfg = Meter.getFareConfig();
+        // ★設計変更宣言 (2026-05-16・Step2・renderFare 表示値を Tier 2 込みに統一):
+        //   旧: 走行距離 = s.distance_m / 距離料金 = s.fare_yen - base_fare
+        //       (= Tier 1 のみ・走行中の driveDist / driveFare との乖離発生)
+        //   新: 走行距離 = (s.distance_m + s.tier2_pending_m)
+        //       距離料金 = calcFare(distance_for_calc) - base_fare
+        //   効果: 走行中表示と確定画面の整合性確保
+        //   絶対ルール準拠:
+        //     ・state.distance_m / state.fare_yen / calcFare は不変
+        //     ・onSend 側の fare 引数も同じ式 (Step2 で統一済)
+        //     ・「課金確定値」は state.distance_m ベースで Meter 内に保持されたまま
+        // ★ Phase 3: display_distance_m (= Reconciliation 同期値) を採用
+        const distance_for_calc = s.display_distance_m || s.distance_m || 0;
+        const rawFareForDisplay = Meter.calcFare(distance_for_calc);
+        // ★2026-07-18 司さん指示: 走行距離は合計料金の隣/下に大表示(fareDist)。内訳からは除外(重複回避)。
+        const _fd = document.getElementById('fareDist');
+        if (_fd) _fd.textContent = (distance_for_calc / 1000).toFixed(2);
+        let html = '';
+        html += row('経過時間', Math.floor(s.elapsed_sec / 60) + '分');
+        html += '<hr class="breakdown-divider">';
+        html += row('基本料金', '¥' + cfg.base_fare.toLocaleString());
+        html += row('距離料金', '¥' + (rawFareForDisplay - cfg.base_fare).toLocaleString());
+        if (surchargeOn) {
+          const diff = fare - rawFareForDisplay;
+          html += row('割増', '+¥' + diff.toLocaleString(), 'surcharge');
+        }
+        extras.forEach((e) => {
+          html += row(e.name, '+¥' + e.amount.toLocaleString(), 'extra');
+        });
+        if (Array.isArray(discounts)) {
+          discounts.forEach((d) => {
+            html += row(d.name, '-¥' + (d.amount || 0).toLocaleString(), 'discount');
+          });
+        }
+        document.getElementById('breakdown').innerHTML = html;
+
+        // 今日の実績・履歴は1回だけ保存
+        // ★設計変更宣言 (2026-05-23・履歴3個重複バグ修正・A 案 trip_key 冪等化):
+        //   旧: histSaved=false が・cancelFare で reset → 「確定 → 走行に戻る → 再確定」
+        //       反復で・hist.push が・N 回 走り・3 個重複・todayFareYen 水増し。
+        //   新: hist entry に・trip_key (= current_trip.start_time) を付与・直前 entry の
+        //       trip_key と一致なら・上書き update (= 同一 trip の・再確定 = 最新値)。
+        //       todayDist / todayCount / todayFareYen も・差分 計算で・水増し防止。
+        //   絶対ルール準拠:
+        //     ✓ distance_m / calcFare / Meter.reset / state.trips (business.js) は・1 byte も・触らない
+        //     ✓ hist (= daikou_history) の・保存 logic のみ変更
+        //     ✓ trip_key 欠落 既存 entry は・「別 trip 扱い」自然 fallback (= 後方互換)
+        //   既存 3 個重複 entry の・cleanup は・別 STOP (= 誤判定リスク回避・修正 1+2 先行)
+        if (!histSaved) {
+          // ★保存済みの 印は 書けた 時だけ 立てる★（_jouShaKirokuHozon の 返事で・先に 立てると 途中で 転んだ 時に 黙る）
+          const now = new Date();
+          // ★2026-07-04 日跨ぎ業務を割らない (司さん指示)★: 履歴の日付キーは「精算時刻」でなく
+          //   ★業務(セッション)開始日★で統一する。=業務開始〜業務終了の全乗車が同じ日セクションに入る
+          //   (旧: now.toDateString()=精算時刻の日付→深夜0時跨ぎで同一業務が前日/当日に割れていた)。
+          //   業務開始時刻 = Business.getState().start_time(business.js state.start_time)。未取得は now に fallback。
+          let _bizStartTs = null;
           try {
-            const item = ev.target && ev.target.closest && ev.target.closest('.ride-item.tappable');
-            if (!item) return;
-            if (!document.getElementById('overlayHistory').contains(item)) return;
-            if (typeof window._te_open === 'function') {
-              window._te_open(item.dataset.rideKey, Number(item.dataset.tripKey));
+            _bizStartTs =
+              typeof Business !== 'undefined' && Business.getState
+                ? Business.getState().start_time
+                : null;
+          } catch (_) {
+            _bizStartTs = null;
+          }
+          const _keyDate =
+            typeof _bizStartTs === 'number' && _bizStartTs > 0 ? new Date(_bizStartTs) : now;
+          const histKey = 'daikou_history_' + _keyDate.toDateString();
+          // ★読めない 履歴（壊れた 字・配列でない）は 書けない 時と 同じに 扱う★（黙らない・転ばない）
+          let hist = null;
+          try {
+            hist = JSON.parse(localStorage.getItem(histKey) || '[]');
+          } catch (_) {
+            hist = null;
+          }
+          if (!Array.isArray(hist)) hist = null;
+          // ★設計変更宣言 (2026-05-16・履歴画面 経路表示・hist エントリに住所追加):
+          //   Business.getCurrentTrip() から start_address / waypoints / end_address を取得し
+          //   hist エントリに保存。null フィールドは undefined のまま保存 (_hist_render が
+          //   未取得時は表示スキップ判定する)。住所取得失敗でも distance/fare は保存される
+          //   (絶対ルール: 業務継続性最優先)。
+          let _trip = null;
+          try {
+            if (typeof Business !== 'undefined' && typeof Business.getCurrentTrip === 'function') {
+              _trip = Business.getCurrentTrip();
             }
           } catch (_) {
-            /* 履歴表示は絶対に止めない */
+            // Business 未 load 等 → trip null fallback
           }
-        });
-      })();
-
+          const newEntry = {
+            time:
+              now.getHours().toString().padStart(2, '0') +
+              ':' +
+              now.getMinutes().toString().padStart(2, '0'),
+            // ★設計変更宣言 (2026-06-20・履歴に時刻表示): 開始/経由/清算終了 の時刻を保存。
+            //   start_time = 代行開始ボタン押下時刻 (onTripStart)・end_time = 清算確定時刻 (=now)。
+            //   waypoints[].timestamp = 経由地点ボタン押下時刻。旧 entry に無ければ render 側で
+            //   ride.time (HH:MM) に fallback (後方互換)。距離/課金は不可侵 (表示専用)。
+            start_time: _trip && _trip.start_time ? _trip.start_time : null,
+            end_time: now.getTime(),
+            distance_m: Math.round(s.distance_m),
+            fare: total,
+            // ★あとから直せるように、内訳を残す (2026-08-05)★
+            //   司さん「その業務押したら追加料金や値引きや請求書などちゃんと編集できな」
+            //   ★meter_fare = 走った分の料金(割増を掛けたあと)★
+            //   これが無いと、直す時に「合計から戻し計算」しか出来ず、
+            //   値引きが入っていた古い履歴で走った分を取り違える。
+            meter_fare: fare,
+            surcharge: surchargeOn,
+            extras: [...extras],
+            discounts: Array.isArray(discounts) ? [...discounts] : [], // ★今まで残していなかった★
+            // ★請求先も残す★（履歴から付け替えできるように）
+            customer_id: _trip ? _trip.customer_id || null : null,
+            customer_name: _trip ? _trip.customer_name || null : null,
+            customer_note: _trip ? _trip.customer_note || null : null, // 誰が乗ったか
+            start_address: _trip ? _trip.start_address || null : null,
+            end_address: _trip ? _trip.end_address || null : null,
+            waypoints:
+              _trip && Array.isArray(_trip.waypoints)
+                ? _trip.waypoints.map(function (w) {
+                    return {
+                      address: (w && w.address) || null,
+                      timestamp: w && w.timestamp ? w.timestamp : null,
+                    };
+                  })
+                : [],
+            // ★ trip_key: current_trip.start_time (= 1 trip の・unique id)
+            //   反復確定で・同 key → 上書き update / 別 trip → 別 key で push
+            trip_key: _trip && _trip.start_time ? _trip.start_time : null,
+          };
+          const r = hist
+            ? _historyDedupeUpsert(
+                hist,
+                newEntry,
+                { dist: todayDist, count: todayCount, fareYen: todayFareYen },
+                s.distance_m,
+                total
+              )
+            : null;
+          // ★乗車の 記録の 保存は _jouShaKirokuHozon に 任せる★（10-11・書けた 物だけ 手元の 合計に 映す）
+          const st = r
+            ? _jouShaKirokuHozon(localStorage, histKey, r, lastGoodTotalM)
+            : { kekka: 'rireki-dame', susumeru: false, histSaved: false, kyouMiHozon: false };
+          if (st.susumeru) {
+            todayDist = r.today.dist;
+            todayCount = r.today.count;
+            todayFareYen = r.today.fareYen;
+          }
+          histSaved = st.histSaved;
+          _kyouMiHozon = st.kyouMiHozon;
+          if (st.kekka === 'ok') _histHozonShippaiShirase = false;
+          else if (!_histHozonShippaiShirase) {
+            _histHozonShippaiShirase = true;
+            showToastLong(
+              st.kekka === 'rireki-dame'
+                ? 'この 乗車の 履歴が 保存できませんでした（端末の 空きが 足りない 等）。\n今日の 合計には まだ 足していません。この 画面の 間は もう一度 書きます。'
+                : '今日の 合計が 保存できませんでした（端末の 空きが 足りない 等）。\n乗車の 履歴は 残っています。この 画面の 間は もう一度 書きます。'
+            );
+          }
+        } else if (_kyouMiHozon) {
+          // 履歴は 書けて 今日の 合計だけ 転んだ＝今日の 合計だけ 書き直す
+          if (_kyouWoKaku(localStorage, todayDist, todayCount, todayFareYen, lastGoodTotalM))
+            _kyouMiHozon = false;
+        }
+      }

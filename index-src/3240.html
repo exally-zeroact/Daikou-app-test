@@ -1,5 +1,7 @@
-    <!-- ★debug-trace.js：較正用 GPS trace 収集 (2026-05-21・noise model 較正タスク用)
-         feature flag OFF default・URL ?trace=on で activate・他端末ではサイレント
-         距離機構 / 課金経路 / Worker B / map-matcher は完全不変 (= 独立 watchPosition で並行 subscribe) -->
+    <!-- ★あとから代行を直す（追加料金・値引き・請求書）(2026-08-05)★
+         司さん「その業務押したら追加料金や値引きや請求書などちゃんと編集できな
+                 忘れとる時があると思うから」
+         ★距離と走った分の料金は触らない。足し引きする物だけ差し替える。★ -->
+    <script src="js/trip-edit.js"></script>
+    <script src="js/business.js"></script>
 
-    <script>

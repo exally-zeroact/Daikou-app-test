@@ -1,36 +1,36 @@
-      /* ★設計変更宣言 (2026-05-10): 縦画面で 4 カード縦積み → 2x2 grid 化
-   旧: flex-direction:column で 1 列縦積み・スクロール必須
-   新: grid 2x2 + 各カード 2 行 (label/value) で全 4 カードが 1 画面に収まる */
-      .stat-card-large {
-        background: #f5f5f5;
-        border-radius: 12px;
-        padding: 14px 10px; /* ★2026-07-18 司さん指示: カードを少し高く(10→14) */
-        text-align: center;
+      /* ★2026-07-18 司さん指示: 縦画面は上に寄りすぎ→適度に下げてバランス(中央寄せはしない・上に余白) */
+      @media (orientation: portrait) {
+        /* ★2026-12-13: 7vh の 空きは 中身が 溢れる時だけ 縮む(低い画面で 下の ボタンを 押し出さない) */
+        #screenIdle::before {
+          content: '';
+          display: block;
+          flex: 0 1 7vh;
+          min-height: 0;
+        }
       }
-      .stat-card-large .stat-label {
-        font-size: 12px; /* ★2026-07-18 司さん指示: ラベルを濃く大きく(見にくい) */
-        color: #555;
-        font-weight: 700;
-        margin-bottom: 4px;
-        letter-spacing: 0.5px;
-        display: block;
-      }
-      .stat-card-large .stat-value {
-        font-size: 30px; /* ★2026-07-18 司さん指示: 数字を大きく(22→30・見にくい) */
-        font-weight: 900;
-        color: #111;
-        line-height: 1.05;
-        display: block;
-      }
-      .stat-card-large .stat-unit {
-        font-size: 13px;
-        color: #555;
-        margin-left: 3px;
-        font-weight: 700;
-      }
-      .stats-dashboard {
+      .stats-grid {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 12px; /* ★2026-07-18 司さん指示: カード同士の隙間をバランス(8→12) */
-        padding: 0 12px;
+        gap: 10px;
       }
+      .stat-card {
+        background: #f5f5f5;
+        border-radius: 12px;
+        padding: 14px;
+        text-align: center;
+      }
+      .stat-label {
+        font-size: 11px;
+        color: #aaa;
+        margin-bottom: 4px;
+      }
+      .stat-value {
+        font-size: 22px;
+        font-weight: 900;
+        color: #111;
+      }
+      .stat-unit {
+        font-size: 12px;
+        color: #aaa;
+      }
+      /* 業務管理ダッシュボード用カード（2026/05/01追加・2026-05-10 縦画面 2x2 グリッド化） */

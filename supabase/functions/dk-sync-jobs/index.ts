@@ -28,6 +28,8 @@ import {
   planMeisaiWrite,
   planJimushoModoshi,
   planJushoMamori,
+  shiharaiKubun,
+  denshiMeterYen,
 } from './meisai-row.js';
 
 const MAX_SHIFTS = 50; // 1リクエストの勤務上限
@@ -151,7 +153,8 @@ Deno.serve(async (req: Request) => {
           seq: isNum(t.seq) ? Math.round(t.seq) : i + 1,
           fare_yen: Math.round(t.fare_yen as number),
           customer_name: str(t.customer_name),
-          payment_type: t.customer_id && t.payment_type === 'invoice' ? 'invoice' : 'cash',
+          // ★PayPay（denshi）も 運ぶ★ 2026-12-15 B6（ここで 現金に 倒すと 電子決済に 足せない）
+          payment_type: shiharaiKubun(t),
         }));
       // ★現金に 戻した 代行の 行を 外す／請求書払いに 戻ったら 戻す（2026-10-12）★
       //   入れる・直す より 先に 走らせる（戻した 行を 下の 直しが そのまま 直せる）
@@ -222,6 +225,9 @@ Deno.serve(async (req: Request) => {
             mienai_kaisuu: isNum(s.mienai_kaisuu) ? Math.round(s.mienai_kaisuu) : null,
             mienai_byou: isNum(s.mienai_byou) ? s.mienai_byou : null,
             mienai_m: isNum(s.mienai_m) ? s.mienai_m : null,
+            // ★メーターで PayPay を 押した 分★ 2026-12-15 B9（fare_total と 同じ 1行・同じ 1回で 書く＝組が ずれない）
+            //   乗車に 入れるのと 同じ 絞り・同じ 額（事務所の 戻しを 当てた 後）。古い 端末は 0。
+            denshi_meter_yen: denshiMeterYen(tripsKiroku, modoshi.bySeq),
           },
           { onConflict: 'company_id,device_id,started_at' }
         )
@@ -248,7 +254,7 @@ Deno.serve(async (req: Request) => {
           customer_name: str(t.customer_name),
           // ★誰が乗ったか(会長/社長/専務など)★ 請求書の備考に入り、そこで小計が分かれる
           customer_note: str(t.customer_note),
-          payment_type: t.customer_id && t.payment_type === 'invoice' ? 'invoice' : 'cash',
+          payment_type: shiharaiKubun(t), // 請求書／PayPay（denshi）／他は 現金
           started_at: toIso(t.start_time),
           ended_at: toIso(t.end_time),
           start_address: str(t.start_address),

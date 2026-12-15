@@ -1,37 +1,12 @@
-        <!-- ★設計変更宣言 (2026-05-10): センサー許可明示ボタン -->
-        <!-- iOS PWA 未許可時のみ表示・押下で DeviceMotionEvent.requestPermission() を user gesture 経由で発火 -->
-        <button
-          id="btnSensorPermission"
-          onclick="
-            event.stopPropagation();
-            requestSensorPermission();
-          "
-          style="
-            display: none;
-            background: #0040dd;
-            color: #fff;
-            border: none;
-            border-radius: 10px;
-            padding: 14px 28px;
-            font-size: 16px;
-            font-weight: 700;
-            letter-spacing: 1px;
-            cursor: pointer;
-            font-family: 'Noto Sans JP', sans-serif;
-          "
-        >
-          センサーを許可する
-        </button>
-        <div
-          id="sensorPermissionNote"
-          style="
-            display: none;
-            font-size: 12px;
-            color: #8e8e93;
-            text-align: center;
-            padding: 0 24px;
-            line-height: 1.5;
-          "
-        >
-          業務開始前に位置・方位・加速度センサーの許可が必要です
+    <!-- ★設計変更宣言 (2026-06-05・ナビを青バーに統合・下フッタ/左レール撤去・rev2):
+         左: 状態(空車/代行中)チップ + GPS精度ピル + 割増。 右: 業務/使い方/設定 ナビ。
+         ナビは bottom-nav と同じ onclick(hideAllOverlays/showOverlay)。appbar の z-index を
+         overlay より上に上げ overlay は padding-top で本バーを避けるため、使い方/設定 を開いた
+         ままでもこのナビでタブ切替可能(従来 bottom-nav の役割)。代行中/料金 では誤タップ防止で非表示。 -->
+    <div class="appbar" id="appbar">
+      <div class="appbar-left">
+        <div class="appbar-title" id="appbarTitle">空　車</div>
+        <div class="gps-pill">
+          <div class="gps-dot" id="gpsDot"></div>
+          <span class="gps-acc" id="gpsAcc">GPS</span>
         </div>

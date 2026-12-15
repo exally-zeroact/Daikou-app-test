@@ -1,20 +1,11 @@
-      /* ★設計変更宣言 (2026-05-23・住所② 現在地ライブ表示・カーナビ風 青パルス):
-         waypointCard / routeCard 末尾に・「📡 現在地住所」を・青色パルスで表示。
-         updateWaypointCardUI が・500ms timer で・Business.getCurrentLiveAddress を読み・
-         末尾に・追記する。住所表示専用・距離/課金 非連動。
-         縦横UI: 既存 .wp-title / .route-body 1 行追加のみ・縦横 layout 影響なし。 */
-      .route-live {
-        color: #2196f3;
-        font-weight: 700;
-        animation: route-live-pulse 2s ease-in-out infinite;
-        white-space: nowrap;
+      /* ★司さん2026-06-27: GPS/OBDチップのドットは削除(緑on緑で見にくい)。
+         状態は背景色だけで示す=GPSチップもOBDチップと同じ見た目に統一。 */
+      #obdDot,
+      #gpsDot {
+        display: none !important;
       }
-      @keyframes route-live-pulse {
-        0%,
-        100% {
-          opacity: 1;
-        }
-        50% {
-          opacity: 0.55;
-        }
+      /* GPSピル: GPS良好(dotが.ok)のとき緑ベタ塗り = OBD接続中と同じ表現。 */
+      .appbar .gps-pill:not(.obd-chip):has(.gps-dot.ok) {
+        background: #34c759;
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35) inset;
       }

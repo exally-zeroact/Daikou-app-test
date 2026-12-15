@@ -1,507 +1,260 @@
-      // ★設計変更宣言 (2026-05-12): ライフサイクル heartbeat 実装 (P0 - iOS RAM 検証代替)
-      //   目的: Mac なし環境で iOS PWA の OOM kill / 予期せぬ終了を間接検知
-      //   仕組み:
-      //     1. 5 秒ごとに localStorage に Date.now() を書込
-      //     2. 起動時に前回の値と現在時刻を比較
-      //     3. gap が 30 秒 〜 24 時間の範囲 = 想定外終了 (OOM 疑い) と判定
-      //     4. Firebase の 'crash_reports/{sessionId}' に statistics を記録
-      //   UI 影響: なし (サイレント動作)
-      //   業務状態に関わらず常時稼働 (idle/driving/fare 全て)
-      (function _initLifecycleHeartbeat() {
-        const HEARTBEAT_KEY = 'daikou_last_alive_at';
-        const HEARTBEAT_INTERVAL_MS = 5000;
-        const GAP_MIN_MS = 30 * 1000; // 30 秒以上の gap で疑い
-        const GAP_MAX_MS = 24 * 60 * 60 * 1000; // 24 時間以上は除外 (通常の長期未起動)
-
-        // 5 秒ごと heartbeat 書込 (DOMContentLoaded を待たない・即座に開始)
-        function _writeHeartbeat() {
+      // [業務開始] 押下：Business.start() 発火 → 待機画面へ
+      // 2026/05/01 仕様変更：[業務開始] で GPS・センサー許可・NoSleep を発火
+      //   司さん仕様「業務開始から1日の総距離もほしい」に合致
+      //   業務開始 = 1日の業務スタート = 全GPS情報を取り始める
+      function onBusinessStart() {
+        // ★★OBD を ここで 繋ぐ（押す 回数を 増やさない）★★ 2026-09-08
+        //   ★司さん★「ユーザーにめんどくさいことやらすな」
+        //   ★訳★ 起動時の 自動接続は ★端末の 設定次第で 黙って 失敗する★。
+        //     すると 運転手は 毎回「OBDを接続」を 押して 一覧から 選ぶ 羽目に なる。
+        //   ⇒ ★もともと 必ず 押す この ボタンに ぶら下げる★
+        //     ・Web Bluetooth は ★人が 押した 瞬間★でないと 機械を 選べない 決まり
+        //       なので ★一番 先に★ 呼ぶ（後ろで 待つと 権利が 切れる）
+        //     ・★前に OBD を 使った 端末だけ★（使っていない 人には 何も 出さない）
+        //     ・★業務開始は 絶対に 止めない★（選ぶのを やめても そのまま 始まる）
+        try {
+          // ★★業務の 頃合いを 一度 消す★★ 2026-09-10（指示役の 監査①）
+          //   ★この 業務で 繋いだか★ を 始めに 戻す。
+          //   ⇒ 昨日の 印を 引きずって ★切れて いないのに 警告★ を 出さない。
           try {
-            localStorage.setItem(HEARTBEAT_KEY, Date.now().toString());
-          } catch (_) {}
-        }
-        setInterval(_writeHeartbeat, HEARTBEAT_INTERVAL_MS);
-        // 初回も即座に 1 回書込 (起動直後 → 5 秒以内終了でも痕跡を残す)
-        _writeHeartbeat();
-
-        // 起動時クラッシュ検知 (DOMContentLoaded 後・FB 初期化を少し待ってから記録)
-        function _checkCrashAndReport() {
-          let lastAlive = 0;
-          try {
-            lastAlive = parseInt(localStorage.getItem(HEARTBEAT_KEY) || '0', 10);
-          } catch (_) {}
-          if (!lastAlive) return;
-          const gap = Date.now() - lastAlive;
-          if (gap <= GAP_MIN_MS || gap >= GAP_MAX_MS) return;
-
-          const gapSec = Math.round(gap / 1000);
-          if (typeof dlog === 'function') {
-            dlog('[Lifecycle] 想定外の終了検知: gap=' + gapSec + 's');
+            window._obdGyoumuKaishiDeShirushiKesu();
+          } catch (_) {
+            /* 印が 消せなくても 業務は 始める */
           }
-
-          // Firebase 'crash_reports/{sessionId}' に記録 (失敗しても無視)
+          window._obdGyoumuKaishiDeTsunagu();
+        } catch (_) {
+          /* 繋げなくても 業務は 始める */
+        }
+        // ★起動計測ログ Phase 0 (2026-05-25): 業務開始 button 押下 mark (= read-only)
+        try {
+          if (typeof performance !== 'undefined' && typeof performance.mark === 'function') {
+            performance.mark('first-business-start-click');
+          }
+        } catch (_) {
+          /* 業務影響ゼロ・graceful skip */
+        }
+        // S1 (2026-05-10): 閲覧専用モードでは業務開始不可
+        if (window._tabReadOnly) {
+          showToast('別のタブで業務中です');
+          return;
+        }
+        // ★設計変更宣言 (2026-05-24・端末ライセンス台数 gate):
+        //   js/license.js の・LicenseGate で・cache 期限内 / grace 中なら・allowed
+        //   未登録 / expired 時は・showLicenseGate で・ゲート画面表示・業務開始 block
+        //   絶対ルール準拠: distance_m / 課金距離ロジックには・触れない
+        try {
+          // ★ライセンスゲート (2026-07-27・会社URL/Ed25519署名方式 STEP3配線)。
+          //   DK_LICENSE_GATE_ON==='1' の端末だけ発動(既定OFF=自社運用/未設定端末は一切ブロックしない)。
+          //   ★running(業務中/客乗せ中)は LicenseActivate 側で常に allowed=絶対止めない★。距離/課金に不触。
+          let _running_lic = false;
           try {
-            const sid =
-              typeof FB !== 'undefined' && typeof FB.getSessionId === 'function'
-                ? FB.getSessionId() || 'crash_' + Date.now()
-                : 'crash_' + Date.now();
-            if (typeof firebase !== 'undefined' && firebase.database) {
-              firebase
-                .database()
-                .ref('crash_reports/' + sid)
-                .set({
-                  timestamp: Date.now(),
-                  gap_sec: gapSec,
-                  user_agent: navigator.userAgent,
-                  device_memory: navigator.deviceMemory || 0,
-                })
-                .catch(function () {});
+            _running_lic = !!(
+              window.Meter &&
+              window.Meter.getState &&
+              window.Meter.getState().running
+            );
+          } catch (_e) {
+            /* ignore */
+          }
+          if (
+            localStorage.getItem('DK_LICENSE_GATE_ON') === '1' &&
+            typeof window.LicenseActivate !== 'undefined' &&
+            typeof window.LicenseActivate.checkBeforeBusinessStart === 'function'
+          ) {
+            const _lic = window.LicenseActivate.checkBeforeBusinessStart(_running_lic);
+            if (!_lic.allowed) {
+              if (typeof window.showLicenseGate === 'function') {
+                window.showLicenseGate(_lic);
+              } else {
+                showToast(_lic.message || 'ライセンス認証エラー');
+              }
+              if (typeof dlog === 'function')
+                dlog('[Business] start blocked: license ' + _lic.state);
+              return;
             }
-          } catch (_) {}
+          }
+        } catch (_) {
+          // License module 未 load 等の・致命傷ではない・graceful skip (= 既存挙動維持)
         }
-
-        if (document.readyState === 'loading') {
-          document.addEventListener('DOMContentLoaded', function () {
-            setTimeout(_checkCrashAndReport, 2000); // FB init 安定化を 2 秒待つ
-          });
-        } else {
-          setTimeout(_checkCrashAndReport, 2000);
-        }
-      })();
-
-      // ★設計変更宣言 (2026-05-14・MA-2 SPA overlay JS API・呼出元なし・Console テスト用):
-      //   MA-1 で追加した #overlayHistory / #overlaySettings / #overlayHelp を切替する API。
-      //   呼出元はまだ追加しない (MA-6 で bottom-nav onclick から呼ぶ時に初めて配線)。
-      //   仕様:
-      //   - showOverlay(name): 該当 overlay に .show + aria-hidden='false'・他は逆。
-      //                       bottom-nav の .nav-item.active を該当 button (index) に移動。
-      //   - hideAllOverlays(): 全 overlay の .show 削除・aria-hidden='true'・nav active を業務 (index 0) へ。
-      //   nav-item の順序: [0]業務 / [1]使い方 / [2]設定 (2026-05-23・ナビ再設計・履歴タブ削除)。
-      //   履歴 overlay は・nav slot を持たない (= screenIdle 内 .btn-history 等で到達)。
-      //   showOverlay('history') 時は・_setNavActive 呼出をスキップし、業務タブ active を維持。
-      (function () {
-        const _OVERLAYS = {
-          history: 'overlayHistory',
-          settings: 'overlaySettings',
-          help: 'overlayHelp',
-          fare: 'overlayFare',
-        };
-        // ★設計変更宣言 (2026-05-15・MA Phase D): fare overlay は bottom-nav slot を持たない
-        //   (overlaySettings 内「料金設定」リンク経由でのみ到達)・_NAV_INDEX 未登録のままで OK。
-        // ★設計変更宣言 (2026-05-23・ナビ再設計): history も・nav slot 撤廃。
-        //   showOverlay('history') / showOverlay('fare') は・_setNavActive 呼出をスキップ。
-        const _NAV_INDEX = { help: 1, settings: 2 };
-
-        function _setNavActive(idx) {
-          // ★2026-06-05: ナビを appbar に移設したため selector を .appbar-nav に変更
-          const items = document.querySelectorAll('.appbar-nav .nav-item');
-          items.forEach(function (btn, i) {
-            if (i === idx) btn.classList.add('active');
-            else btn.classList.remove('active');
-          });
-        }
-
-        window.showOverlay = function (name) {
-          const targetId = _OVERLAYS[name];
-          if (!targetId) {
-            if (typeof dlog === 'function') dlog('[SPA] showOverlay: unknown name=' + name);
+        // ★設計変更宣言 (2026-05-12): 全 OS で PWA standalone 必須化
+        //   理由: 非 PWA (iOS Safari ブラウザ・Android Chrome ブラウザ) では
+        //         道路データ DL (47県/204MB) が DakomeDL.init() 起動時の
+        //         standalone ガードにより未実行
+        //         → MM 不可・GPS 直線距離課金に劣化 → 絶対ルール
+        //         「道路ジオメトリに沿った距離で課金」違反
+        //   判定:
+        //     iOS Safari PWA      → navigator.standalone === true
+        //     Android Chrome PWA  → matchMedia('(display-mode: standalone)').matches
+        //   非 standalone → ホーム画面追加を促してブロック
+        try {
+          const _bsIsStandalone =
+            window.navigator.standalone === true ||
+            (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+          if (!_bsIsStandalone) {
+            // ★止めるだけにしない★ 2026-08-25（司さん「それやったら最初から誘導しろや」）
+            //   前は この言葉だけ＝★何をどう押すのか分からない★
+            //   → その場で ★押す物ひとつ★の案内を出す（メニューを探させない）
+            showToast('アプリとして入れてから業務開始してください（下の「入れる」を押す）');
+            try {
+              if (typeof dkShowInstallBanner === 'function') dkShowInstallBanner();
+            } catch (_) {}
+            if (typeof dlog === 'function') dlog('[Business] start blocked: not PWA standalone');
             return;
           }
-          Object.keys(_OVERLAYS).forEach(function (key) {
-            const el = document.getElementById(_OVERLAYS[key]);
-            if (!el) return;
-            if (_OVERLAYS[key] === targetId) {
-              el.classList.add('show');
-              el.setAttribute('aria-hidden', 'false');
-            } else {
-              el.classList.remove('show');
-              el.setAttribute('aria-hidden', 'true');
-            }
-          });
-          const idx = _NAV_INDEX[name];
-          if (typeof idx === 'number') _setNavActive(idx);
-          // ★設計変更宣言 (2026-05-14・MA-5): history overlay は表示の都度 fresh data に再描画。
-          //   onTripEnd で daikou_history_<today> に追記されるため、表示時点の値を反映する必要がある。
-          //   help / settings は静的 / 起動時 init で十分なので refresh hook を持たない (拡張時は同パターンで追加可能)。
-          if (name === 'history' && typeof window._hist_render === 'function') {
-            try {
-              window._hist_render();
-            } catch (e) {
-              console.error('[SPA] _hist_render error:', e);
-            }
+        } catch (_) {}
+        // 全ボタン共通：センサー未許可ならバナー表示してブロック（2026/05/01）
+        if (blockIfSensorNotGranted()) return;
+        if (typeof Business === 'undefined') {
+          console.error('[Business] not loaded');
+          showToast('業務開始に失敗しました (Business 未ロード)');
+          return;
+        }
+        try {
+          // 業務開始時は許可済み前提（blockIfSensorNotGranted で未許可は弾いてる）
+          // 念のため iOS PWA で permission 期限切れチェック
+          if (
+            _isIOS &&
+            window.navigator.standalone === true &&
+            window._compassGranted &&
+            window._motionGranted
+          ) {
+            refreshSensorPermission();
           }
-          // ★設計変更宣言 (2026-05-15・MA Phase D): fare overlay は表示の都度 fresh fareConfig を再描画。
-          //   Firebase / localStorage の fareConfig が他経路で更新されている可能性があるため
-          //   showOverlay 時に毎回 _fare_load() で再ロード + 全タブ render。
-          if (name === 'fare' && typeof window._fare_load === 'function') {
-            try {
-              window._fare_load();
-            } catch (e) {
-              console.error('[SPA] _fare_load error:', e);
-            }
+          // Business 状態を active に
+          Business.start();
+          _maeShirase(); // ★持ち越し（前の 業務が 事務所へ 未送信）を 知らせる (10-11)★
+          // ★設計変更宣言 (2026-05-14・業務リセット仕様変更):
+          //   旧: autoResetCheck (時刻ベース・12:00 等で発火) で表示値リセット
+          //   新: 代行開始ボタン押下時 (= ここ) でホーム画面の集計表示を全部 0 にリセット
+          //       Business.start() が既に state を 0 初期化済・updateBusinessDashboard が 1 秒間隔で
+          //       DOM に反映するが、ユーザーに即時感を与えるため明示的に DOM + 集計 globals を 0 化。
+          //   resume() 経由 (onResumeFromStart / onBusinessResume) はリセット対象外・前業務を引き継ぐ。
+          try {
+            todayDist = 0;
+            todayCount = 0;
+            todayFareYen = 0;
+            lastGoodTotalM = 0; // ★業務が変わったので命綱も 0 に戻す★
+            const _today = new Date().toDateString();
+            localStorage.setItem(
+              'daikou_today',
+              JSON.stringify({ date: _today, dist: 0, count: 0, fare: 0, total: 0 })
+            );
+            // ★監査MAJOR修正 (2026-06-20・深夜営業で当日履歴が消える根治):
+            //   旧: ここで removeItem('daikou_history_'+_today) し、同日2業務目の「代行開始」で
+            //       当日の全乗車履歴(午後分など)を永久削除していた。daikou_history_<date> は
+            //       履歴オーバーレイ(_hist_render)が読む唯一の乗車単位ストアで、退避先(業務単位
+            //       レポート daikou_business_history)は表示経路が dead。∴ 2026-06-06 要件
+            //       「履歴は全業務記録(20回でも30回でも)」と矛盾し、深夜跨ぎ営業でデータ消失。
+            //   新: removeItem を撤去。新業務の集計表示リセットは globals(todayDist/Count/FareYen)
+            //       + daikou_today + DOM の 0 化で完結し、乗車履歴は cleanOldHistoryKeys(30日
+            //       retention)に保持を委ねる。履歴オーバーレイは時刻順に全乗車を並べる設計のため
+            //       業務跨ぎでも乗車単位で正しく表示される。distance_m/課金は不可侵(表示リセットのみ)。
+            const _elTotal = document.getElementById('totalDist');
+            if (_elTotal) _elTotal.textContent = '0.00';
+            const _elActual = document.getElementById('todayDist');
+            if (_elActual) _elActual.textContent = '0.00';
+            const _elCount = document.getElementById('todayCount');
+            if (_elCount) _elCount.textContent = '0';
+            const _elFare = document.getElementById('fareTotalYen');
+            if (_elFare) _elFare.textContent = '0';
+            if (typeof dlog === 'function')
+              dlog('[Business] 代行開始リセット: 総走行/実車/営業/売上 → 0');
+          } catch (e) {
+            console.error('[Business] 代行開始リセットエラー:', e);
           }
-          if (typeof dlog === 'function') dlog('[SPA] showOverlay: ' + name);
-        };
+          // ★設計変更宣言 (2026-05-11): 業務開始押下でデータ更新バナーを自動非表示
+          //   snooze 記録なし (= 翌業務サイクルで再判定・古いデータ未更新を忘れさせない)
+          try {
+            if (typeof DataUpdateBanner !== 'undefined') DataUpdateBanner.hide(false);
+          } catch (_) {}
+          // ★ R3: Wake Lock API + NoSleep fallback (= 画面消灯防止・user gesture 内で発火)
+          acquireWakeLock();
+          // ★設計変更宣言 (2026-05-19・B-1・業務開始時 warmup GPS prime):
+          //   warmup で取得済の GPS を Meter.state.last_gps に prime → 業務開始直後の
+          //   最初の GPS update から haversine 加算可能 (= 業務開始ラグ最小化)。
+          //   warmup が 5 秒以上古い場合は内部で false 返却・無害。
+          try {
+            if (typeof Meter !== 'undefined' && typeof Meter.primeFromWarmup === 'function') {
+              const _primed = Meter.primeFromWarmup();
+              if (typeof dlog === 'function') {
+                dlog('[Business] warmup prime: ' + (_primed ? 'OK' : 'skip (no valid warmup)'));
+              }
+            }
+          } catch (_) {}
+          // 暗転タイマーリセット
+          if (dimTimer) {
+            clearTimeout(dimTimer);
+            dimTimer = null;
+          }
+          document.documentElement.style.filter = '';
+          // GPS 起動（業務全体で総走行距離を計測するため）
+          // ★設計変更宣言 (2026-05-13・診断): 実機で「watchPosition 開始」ログが出ない事象を可視化
+          //   startGPS が真に呼ばれていないのか / 早期 return (gpsStarted=true) で skip なのかを区別
+          if (typeof dlog === 'function')
+            dlog('[Business] startGPS 呼出前 gpsStarted=' + gpsStarted);
+          startGPS();
+          if (typeof dlog === 'function')
+            dlog('[Business] startGPS 呼出後 gpsStarted=' + gpsStarted);
+          // 画面遷移
+          appState = 'idle';
+          showScreen('idle');
+          const _appbarEl = document.getElementById('appbarTitle');
+          if (_appbarEl) _appbarEl.textContent = '空　車';
+          updateBusinessDashboard();
+          if (typeof dlog === 'function') dlog('[Business] start (GPS/NoSleep activated)');
+        } catch (e) {
+          // ★設計変更宣言 (2026-05-10): エラー詳細を Eruda に出るように改善
+          //   旧: console.error('[Business] start error:', e) → Eruda は "ReferenceError {}" のみ表示
+          //   新: e.message と e.stack を文字列で出力 → 実際の変数名/行番号が見える
+          console.error(
+            '[Business] start error:',
+            (e && e.message) || String(e),
+            (e && e.stack) || '(no stack)'
+          );
+          showToast('業務開始に失敗しました');
+        }
+      }
 
-        window.hideAllOverlays = function () {
-          Object.keys(_OVERLAYS).forEach(function (key) {
-            const el = document.getElementById(_OVERLAYS[key]);
-            if (!el) return;
-            el.classList.remove('show');
-            el.setAttribute('aria-hidden', 'true');
-          });
-          _setNavActive(0); // 業務ボタンに active を戻す
-          if (typeof dlog === 'function') dlog('[SPA] hideAllOverlays');
-        };
-
-        // ★設計変更宣言 (2026-05-24・端末ライセンス未登録ゲート画面 開閉):
-        //   spa-overlay 機構を流用 (= 既存 history/help/settings と同方式)・但し _OVERLAYS には登録しない
-        //   (= nav 連動なし・独立 overlay)。
-        //   showLicenseGate(info): info.message + device_id を表示・overlay show
-        //   hideLicenseGate(): overlay hide
-        window.showLicenseGate = function (info) {
-          const el = document.getElementById('overlayLicenseGate');
-          if (!el) return;
-          const msgEl = document.getElementById('licenseGateMessage');
-          if (msgEl && info && info.message) msgEl.textContent = info.message;
-          const idEl = document.getElementById('licenseGateDeviceId');
-          if (idEl) {
-            let _did = '';
-            try {
-              if (window.LicenseActivate && window.LicenseActivate.deviceId)
-                _did = window.LicenseActivate.deviceId();
-            } catch (_) {
-              /* ignore */
-            }
-            if (!_did) {
-              try {
-                if (window.License && window.License.getDeviceId)
-                  _did = window.License.getDeviceId();
-              } catch (_) {
-                /* ignore */
-              }
-            }
-            idEl.textContent = _did || '(不明)';
+      // [業務終了] 押下：Business.end() 発火 → 日報画面へ
+      function onBusinessEnd() {
+        // S3 (2026-05-10): 業務終了の確認 dialog (誤操作防止)
+        if (!confirm('業務を終了します。よろしいですか?')) return;
+        // ★センサーの許可は要求しない (2026-08-07・司さん指摘)★
+        //   司さん「事務所に戻るとOBDきれるのに警告のせいで業務終了が押せない」
+        //   iPhoneのアプリは★一度離れて戻るとセンサーの許可が切れる★。
+        //   その状態で業務終了を押すと、ここで止められて
+        //   「センサーを許可して」の警告が出るだけ＝★終われない★。
+        //   ★終わらせる操作に加速度センサーは要らない★（もう測った分を締めるだけ）。
+        //   許可が要るのは「これから測り始める」操作（業務開始・代行開始・再開）だけ。
+        if (typeof Business === 'undefined') return;
+        // 実車中・支払中は業務終了不可（保険・本来 screenIdle のみ表示なのでここに来ない）
+        if (appState === 'driving' || appState === 'fare') {
+          showToast('実車中・支払中は業務終了できません');
+          return;
+        }
+        try {
+          // B7 (2026-05-09): Worker B Viterbi 窓を flush して残値を distance_m に加算
+          if (typeof Meter !== 'undefined' && typeof Meter.businessEnd === 'function') {
+            Meter.businessEnd();
           }
-          el.classList.add('show');
-          el.setAttribute('aria-hidden', 'false');
-        };
-
-        window.hideLicenseGate = function () {
-          const el = document.getElementById('overlayLicenseGate');
-          if (!el) return;
-          el.classList.remove('show');
-          el.setAttribute('aria-hidden', 'true');
-        };
-
-        // 起動時・License 初期化 (= 非 block・promise・cache 更新のみ) + 設定のライセンスUI配線
-        //   ・WiFi 接続あれば・Supabase 問い合わせ・cache 更新 / オフライン時は既存cache
-        //   ・設定の #licenseCard: 端末ID表示/コピー・ゲートON/OFF・状態・再認証
-        (function () {
-          function _fmtLicState(st) {
-            const m = {
-              licensed: '✅ 有効',
-              grace: '⚠ 猶予中(期限切れ・要再認証)',
-              expired: '⛔ 期限切れ',
-              unregistered: '未登録',
-              unknown: '確認中…',
-            };
-            return m[st] || st;
-          }
-          window._updateLicenseUI = function () {
-            try {
-              if (typeof window.License === 'undefined') return;
-              const idEl = document.getElementById('licDeviceId');
-              if (idEl) idEl.textContent = window.License.getDeviceId();
-              const stEl = document.getElementById('licState');
-              if (stEl) stEl.textContent = _fmtLicState(window.License.getState().state);
-              const tg = document.getElementById('licGateToggle');
-              if (tg) tg.checked = localStorage.getItem('DK_LICENSE_GATE_ON') === '1';
-            } catch (_) {
-              /* 表示のみ */
-            }
-          };
-          function _wireLicenseUI() {
-            // ★コード活性化(2026-06-30・ドライバー端末・ログイン不要)★
-            const actBtn = document.getElementById('licActivateBtn');
-            const actMsg = document.getElementById('licActivateMsg');
-            function _setActMsg(t, ok) {
-              if (actMsg) {
-                actMsg.textContent = t || '';
-                actMsg.style.color = ok === false ? '#ff3b30' : ok ? '#34c759' : '#8e8e93';
-              }
-            }
-            if (actBtn)
-              actBtn.onclick = function () {
-                const codeEl = document.getElementById('licActivateCode');
-                const code = ((codeEl && codeEl.value) || '').trim().toUpperCase();
-                if (!code) {
-                  _setActMsg('コードを入れてください', false);
-                  return;
-                }
-                if (typeof window.License === 'undefined' || !window.License.activate) {
-                  _setActMsg('ライセンス機能が未読込', false);
-                  return;
-                }
-                _setActMsg('有効化中…');
-                window.License.activate(code).then(function (r) {
-                  if (r && r.ok) {
-                    _setActMsg('✅ 有効化しました', true);
-                    if (window._updateLicenseUI) window._updateLicenseUI();
-                    if (codeEl) codeEl.value = '';
-                  } else {
-                    const reason = r && r.reason;
-                    const msg =
-                      reason === 'full'
-                        ? '契約台数がいっぱいです（' +
-                          (r.seat_limit || '') +
-                          '台）。台数を増やしてください'
-                        : reason === 'expired'
-                          ? '契約が期限切れです'
-                          : reason === 'invalid'
-                            ? 'コードが正しくありません'
-                            : reason === 'network'
-                              ? '通信エラー（電波を確認）'
-                              : '有効化できませんでした';
-                    _setActMsg('⚠ ' + msg, false);
-                  }
-                });
-              };
-            const copyBtn = document.getElementById('licCopyBtn');
-            if (copyBtn)
-              copyBtn.onclick = function () {
-                try {
-                  const id =
-                    typeof window.License !== 'undefined' ? window.License.getDeviceId() : '';
-                  if (navigator.clipboard && navigator.clipboard.writeText) {
-                    navigator.clipboard.writeText(id).then(function () {
-                      if (typeof showToast === 'function') showToast('端末IDをコピーしました');
-                    });
-                  } else if (typeof showToast === 'function') {
-                    showToast(id);
-                  }
-                } catch (_) {
-                  /* ignore */
-                }
-              };
-            const tg = document.getElementById('licGateToggle');
-            if (tg)
-              tg.onchange = function () {
-                try {
-                  if (tg.checked) localStorage.setItem('DK_LICENSE_GATE_ON', '1');
-                  else localStorage.removeItem('DK_LICENSE_GATE_ON');
-                  if (typeof showToast === 'function')
-                    showToast('ライセンスゲート: ' + (tg.checked ? 'ON(有効)' : 'OFF'));
-                } catch (_) {
-                  /* ignore */
-                }
-              };
-            const rf = document.getElementById('licRefreshBtn');
-            if (rf)
-              rf.onclick = function () {
-                try {
-                  if (typeof showToast === 'function') showToast('オンライン確認中…');
-                  if (typeof window.License !== 'undefined' && window.License.refresh) {
-                    window.License.refresh().then(function () {
-                      window._updateLicenseUI();
-                      if (typeof showToast === 'function') showToast('再認証 完了');
-                    });
-                  }
-                } catch (_) {
-                  /* ignore */
-                }
-              };
-            // 起動時 online 認証 → UI 反映
-            if (
-              typeof window.License !== 'undefined' &&
-              typeof window.License.init === 'function'
-            ) {
-              try {
-                window.License.init().then(function () {
-                  window._updateLicenseUI();
-                });
-              } catch (_) {
-                window._updateLicenseUI();
-              }
-            }
-            // ★会社URL/Ed25519署名方式(STEP3) 起動処理★
-            _initLicenseActivate();
-          }
-          // 活性化結果の表示(客/ドライバー向け・平易)
-          function _showActivateResult(r) {
-            if (!r || typeof showToast !== 'function') return;
-            if (r.ok) showToast('✅ この端末を有効化しました');
-            else if (r.reason === 'seat_limit')
-              showToast(
-                '⚠ 契約台数(' + (r.seat_limit || '') + '台)に達しています。事務所にご確認ください'
-              );
-            else if (r.reason === 'invalid_url') showToast('⚠ 有効化リンクが正しくありません');
-            else if (r.reason === 'offline') showToast('⚠ ネットに繋がる所で開いてください');
-            else showToast('⚠ 有効化できませんでした');
-          }
-          function _initLicenseActivate() {
-            if (typeof window.LicenseActivate === 'undefined') return;
-            let _c = null;
-            try {
-              _c = new URLSearchParams(location.search).get('c');
-            } catch (_) {
-              _c = null;
-            }
-            function _after() {
-              try {
-                if (typeof window._updateLicenseBanner === 'function')
-                  window._updateLicenseBanner();
-              } catch (_) {
-                /* ignore */
-              }
-              // ★実績のクラウド送信を起動 (2026-07-31・事務所機能の土台)★
-              //   ライセンス処理の後に呼ぶ = 会社url_tokenが揃ってから送る。
-              //   裏で走るだけ・失敗しても何も起きない(次回再送)。業務は絶対に止めない。
-              try {
-                if (window.JobSync && typeof window.JobSync.init === 'function') {
-                  window.JobSync.init();
-                }
-              } catch (_) {
-                /* ignore */
-              }
-              // ★★較正の 控えを 戻す★★ 2026-09-19（司さん「今のが壊れんようにきっちりやれや」）
-              //   ★手元に 1台でも 車が 在れば 何も しません★（VehBackup が 中で 見ている）
-              //   ＝今 動いている 端末は ★1バイトも 変わらない★。
-              //   効くのは ★データを 消した／機種変した 直後の 空の 端末★ だけ。
-              //   車ごとの URL（&d=席）で 同じ席に 戻るので ★その車の 較正が 戻る★。
-              //   失敗しても 何も しない（圏外・控え無し）＝業務は 止めない。
-              try {
-                if (
-                  window.VehBackup &&
-                  window.LicenseActivate &&
-                  typeof window.LicenseActivate.companyId === 'function'
-                ) {
-                  var _co = window.LicenseActivate.companyId();
-                  if (_co) window.VehBackup.modosu(_co, window.LicenseActivate.deviceId());
-                }
-              } catch (_) {
-                /* ignore */
-              }
-              // ★請求先マスタ(請求書で選ぶ会社一覧)を取ってくる (2026-08-01)★
-              //   代行請求書アプリの companies が唯一の正。裏で取るだけ・失敗しても何も起きない。
-              try {
-                if (window.CustomerMaster && typeof window.CustomerMaster.init === 'function') {
-                  window.CustomerMaster.init();
-                }
-              } catch (_) {
-                /* ignore */
-              }
-            }
-            if (_c) {
-              // ★★車ごとの URL（&d=席の番号）を 引き継ぐ★★ 2026-09-19（司さん）
-              //   ★c（会社）が 在る 時だけ★ 受ける＝d だけ 流れてきても 乗っ取られない。
-              //   引き継ぐと 倉庫からは ★同じ 端末が 戻ってきただけ★ に 見える
-              //   ⇒ ★席は 増えない／事務所で 外す 手間が 要らない★。
-              //   ★activate より 前★ に 呼ぶ（activate が 自分の 番号を 読む 前に 差し替える）。
-              try {
-                const _d = new URLSearchParams(location.search).get('d');
-                if (_d && typeof window.LicenseActivate.adoptDeviceId === 'function') {
-                  window.LicenseActivate.adoptDeviceId(_d);
-                }
-              } catch (_) {
-                /* ignore */
-              }
-              try {
-                window.LicenseActivate.activate(_c).then(function (r) {
-                  _showActivateResult(r);
-                  _after();
-                  try {
-                    const u = new URL(location.href);
-                    u.searchParams.delete('c'); // ?c= を履歴/共有に残さない
-                    u.searchParams.delete('d'); // ★席の番号も 残さない★（人に 見せない）
-                    history.replaceState(null, '', u.pathname + u.search + u.hash);
-                  } catch (_) {
-                    /* ignore */
-                  }
-                });
-              } catch (_) {
-                /* ignore */
-              }
-            } else {
-              try {
-                window.LicenseActivate.init().then(_after);
-              } catch (_) {
-                _after();
-              }
-            }
-          }
-          // 業務開始画面の期限警告バナー(残り≤7日/期限切れ時のみ・非ブロック)
-          window._updateLicenseBanner = function () {
-            try {
-              const el = document.getElementById('licenseBanner');
-              if (!el || typeof window.LicenseActivate === 'undefined') return;
-              const gateOn = localStorage.getItem('DK_LICENSE_GATE_ON') === '1';
-              // ゲートOFF かつ 会社未登録端末は無関係 → 非表示(自社運用で邪魔しない)
-              if (!gateOn && !window.LicenseActivate.hasCompany()) {
-                el.style.display = 'none';
-                return;
-              }
-              const s = window.LicenseActivate.getState();
-              if (s.state === 'warning' || s.state === 'expired') {
-                const msgEl = document.getElementById('licenseBannerMsg');
-                if (msgEl)
-                  msgEl.textContent = s.message || 'Wi-Fiのある所でダイコメを開いてください';
-                el.style.display = 'block';
-              } else {
-                el.style.display = 'none';
-              }
-            } catch (_) {
-              /* 表示のみ */
-            }
-          };
-          function _wireLicenseBannerBtn() {
-            const btn = document.getElementById('licenseBannerSync');
-            if (!btn || typeof window.LicenseActivate === 'undefined') return;
-            btn.onclick = function () {
-              if (typeof showToast === 'function') showToast('更新中…');
-              try {
-                window.LicenseActivate.sync().then(function (r) {
-                  if (r && r.ok) {
-                    if (typeof showToast === 'function') showToast('✅ 更新しました');
-                  } else if (r && r.reason === 'offline') {
-                    if (typeof showToast === 'function')
-                      showToast('⚠ Wi-Fiのある所で押してください');
-                  } else {
-                    if (typeof showToast === 'function') showToast('⚠ 更新できませんでした');
-                  }
-                  window._updateLicenseBanner();
-                });
-              } catch (_) {
-                /* ignore */
-              }
-            };
-          }
-          const _origInitLA = _initLicenseActivate;
-          _initLicenseActivate = function () {
-            _origInitLA();
-            _wireLicenseBannerBtn();
-          };
-          if (document.readyState === 'loading')
-            document.addEventListener('DOMContentLoaded', _wireLicenseUI);
-          else _wireLicenseUI();
-        })();
-
-        // ★端末管理(管理者)の 配線は ここから 外しました★ 2026-08-31
-        //   同じ物が 事務所に 有り、端末は QR/会社URL で 入るので ログインが 要りません。
-        //   （詳しい理由は 下の 設定画面の 所に 書いてあります）
-
-        // ★設計変更宣言 (2026-05-15・Phase E・ESC ハンドラ追加):
-        //   ESC キー押下で現在 .spa-overlay.show 状態のオーバーレイを閉じる。
-        //   従来は appbar-back ボタン (overlay 内左上 ＜) か bottom-nav 業務タブのみで close 可能だった。
-        //   PC キーボードでの UX 向上。モバイルでは ESC 入力経路がない (代替手段あり) のため影響なし。
-        //   業務継続性: hideAllOverlays は overlay class 操作のみ・GPS / Meter / Worker B には無影響。
-        //   業務中 (driving) の ESC でも業務に影響なし (overlay 自体は業務継続中も普通に閉じる)。
-        document.addEventListener('keydown', function (e) {
-          if (e.key !== 'Escape') return;
-          const shown = document.querySelector('.spa-overlay.show');
-          if (shown) {
-            window.hideAllOverlays();
-            e.preventDefault();
-          }
-        });
-      })();
+          Business.end();
+          _syncAfterEnd(); // ★業務終了で送る（これが無いと上がるのは翌日）★
+          // fareConfig v2: 業務終了で surcharge ボタン群を非表示
+          try {
+            if (typeof renderSurchargeButtons === 'function') renderSurchargeButtons();
+          } catch (_) {}
+          // GPS / センサー蓄積を停止（D案・2026/05/06）
+          //   日報画面では位置・加速度・ジャイロを使わないので即停止
+          //   [続ける]で再開された時は onBusinessResume 側で startGPS() し直す
+          stopGPS();
+          appState = 'businessReport';
+          renderBusinessReport();
+          showScreen('businessReport');
+          document.getElementById('appbarTitle').textContent = '業務報告';
+          if (typeof dlog === 'function') dlog('[Business] end');
+        } catch (e) {
+          console.error('[Business] end error:', e);
+          showToast('業務終了に失敗しました');
+        }
+      }
 

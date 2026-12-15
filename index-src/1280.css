@@ -1,57 +1,20 @@
-      /* ★代行キャンセル (住所下・緑丸位置・2026-07-25)・赤背景白文字・幅は住所カードと同じ(grid stretch) */
-      .btn-cancel-trip {
-        display: block;
-        width: 100%;
-        margin: 0;
-        padding: 13px 0;
-        background: #d70015;
-        color: #fff;
-        border: none;
-        border-radius: 12px;
-        font-size: 15px;
+      /* ★設計変更宣言 (2026-05-23・住所② 現在地ライブ表示・カーナビ風 青パルス):
+         waypointCard / routeCard 末尾に・「📡 現在地住所」を・青色パルスで表示。
+         updateWaypointCardUI が・500ms timer で・Business.getCurrentLiveAddress を読み・
+         末尾に・追記する。住所表示専用・距離/課金 非連動。
+         縦横UI: 既存 .wp-title / .route-body 1 行追加のみ・縦横 layout 影響なし。 */
+      .route-live {
+        color: #2196f3;
         font-weight: 700;
-        letter-spacing: 2px;
-        font-family: 'Noto Sans JP', sans-serif;
-        cursor: pointer;
+        animation: route-live-pulse 2s ease-in-out infinite;
+        white-space: nowrap;
       }
-      .btn-cancel-trip:active {
-        filter: brightness(0.88);
-      }
-
-      /* 縦画面用 走行に戻るボタン（fare時のみ表示） */
-      .btn-back-portrait {
-        display: none;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        margin: 14px auto 0;
-        padding: 8px 14px;
-        background: #fff;
-        border: 1.5px solid #ff3b30;
-        border-radius: 8px;
-        color: #ff3b30;
-        font-size: 13px;
-        font-weight: 700;
-        font-family: 'Noto Sans JP', sans-serif;
-        cursor: pointer;
-        -webkit-tap-highlight-color: transparent;
-      }
-      .btn-back-portrait.show {
-        display: flex;
-      }
-      .btn-back-portrait:active {
-        background: #fff0f0;
-        transform: scale(0.97);
-      }
-
-      /* 横画面用 走行に戻るボタン（fare時のみ表示・横画面メディアクエリ内で詳細制御） */
-      .btn-back-landscape {
-        display: none;
-      }
-      /* 横画面用 業務報告ボタン（businessReport時のみ表示・横画面メディアクエリ内で詳細制御） */
-      .btn-resume-landscape {
-        display: none;
-      }
-      .btn-confirm-landscape {
-        display: none;
+      @keyframes route-live-pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.55;
+        }
       }
