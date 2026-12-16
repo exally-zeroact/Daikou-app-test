@@ -148,7 +148,8 @@
           //   上の 切れ目は 塊が 1行にも 入らない 長い名の時だけ 効く。(現在地) の札は 塊の外（住所＋札で 1行に 入らない時は
           //   札だけ 次の行へ＝住所の中で 折らない・WebKit は 札まで 塊に 入れると 住所の中で 折った）。
           const ADDR = (a) => {
-            const t = String(a);
+            // ★12-16 司さん「今治市いらんやろ」★ 県と 市・郡を 外して 町から（index-src/3600.js の dkMachiDake）
+            const t = typeof window.dkMachiDake === 'function' ? window.dkMachiDake(a) : String(a);
             const CUT = '都道府県市郡区町村';
             let h = '';
             let len = 0;

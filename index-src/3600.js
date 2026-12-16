@@ -53,6 +53,22 @@
         });
         // ★ライセンス期限警告バナー(業務開始画面)を1秒毎に更新(残り≤7日/期限切れ時のみ表示・非ブロック)
         if (typeof window._updateLicenseBanner === 'function') window._updateLicenseBanner();
+        // ★2026-12-16 司さん「今治市いらんやろ」★ メーターに出す地名は 県と 市・郡を 外して 町から（見せ方だけ・記録の住所は そのまま）。
+        //   四日市市・野々市市（次も 市）・市川市（頭の 市）・十日町市（町は 切らない）を 割らない。外すと 空になる時は そのまま。
+        if (typeof window.dkMachiDake !== 'function') {
+          window.dkMachiDake = function (a) {
+            const t = String(a == null ? '' : a);
+            let r = t.replace(/^(北海道|東京都|京都府|大阪府|[^\s]{2,3}?県)/, '');
+            for (let i = 1; i < r.length - 1; i++) {
+              const c = r[i];
+              if ((c === '市' || c === '郡') && '市区町村郡'.indexOf(r[i + 1]) < 0) {
+                r = r.slice(i + 1);
+                break;
+              }
+            }
+            return r.trim() ? r : t;
+          };
+        }
         // ★2026-07-23 司さん要望★: 空車画面の日時の上に現在地(町名)だけ表示。
         //   空車表示中のみ Business.getCurrentLiveAddress()(3段fallback)で更新。取得前は:empty で非表示。
         const _locEl = document.getElementById('idleLocation');
@@ -71,7 +87,7 @@
             } catch (_) {
               /* 起動直後で cache 未確立等 → 非表示のまま */
             }
-            _locEl.textContent = _addr || '';
+            _locEl.textContent = _addr ? window.dkMachiDake(_addr) : '';
           }
         }
       }
