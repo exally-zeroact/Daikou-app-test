@@ -92,7 +92,7 @@ async function open(page, w, h) {
   await page.waitForTimeout(800);
   const noto = await page.evaluate(async () => {
     const t =
-      '履歴業務終了代行開始精算確定キャンセル追加料金値引き請求書←走行に戻るまだ到着していない場合';
+      '履歴業務終了代行開始精算確定キャンセル追加料金値引き請求書←走行に戻る';
     try {
       await Promise.race([
         Promise.all([
@@ -157,6 +157,7 @@ function hakaru(page) {
         }
       }
       out[x.textContent.trim().replace(/\s+/g, ' ').slice(0, 12)] = {
+        id: x.id,
         w: r.width,
         h: r.height,
         fs: (() => {
@@ -244,8 +245,9 @@ for (const scr of SCR) {
           bad.push(
             `${key} ${nm} 箱 ${Math.round(g.w)}x${Math.round(g.h)}（前 ${Math.round(y.w)}x${Math.round(y.h)}）`
           );
-        // 縦の 走行に戻る（但し書き つき）は 幅が 字で 決まる＝字を 上げると 箱が 伸びる＝字の 大きさは 前の まま（12-15 測った）
-        const habaWaJi = /（まだ到着/.test(nm);
+        // 縦の 走行に戻るは 幅が 字で 決まる＝字を 上げると 箱が 伸びる＝字の 大きさは 前の まま（12-15 測った）
+        //   12-17 但し書きを 消した＝名前では 見分けられない（横の 釦と 同じ 字）＝id で 見る
+        const habaWaJi = g.id === 'btnBackPortrait';
         if (!habaWaJi && !(g.fs > y.fs))
           bad.push(`${key} ${nm} 字 ${g.fs}px（前 ${y.fs}px）＝大きく なっていない`);
         if (g.col !== 'rgb(255, 255, 255)') bad.push(`${key} ${nm} 字の色 ${g.col}`);

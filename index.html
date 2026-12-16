@@ -4581,19 +4581,11 @@
       .btn-back-landscape:active {
         filter: brightness(0.88);
       }
-      .btn-back-portrait > span:not(.btn-back-portrait-label) {
-        color: rgba(255, 255, 255, 0.85) !important;
-      }
       /* 縦の 走行に戻る：見出しは 字の 途中で 割らない(280〜299 幅で「戻／る」と 割れていた)。
-         前は 見出しが 2行に 割れて 箱が 56px＝今は 但し書きが 2行に なる＝但し書きの 1行を 見出しの 1行(18.66px)に 揃えて 箱を 変えない。 */
+         12-17 司さん「（）の説明文いらんやろが」＝（まだ到着していない場合）の 但し書きを 消した。 */
       .btn-back-portrait-label {
         white-space: nowrap;
         flex-shrink: 0;
-      }
-      /* 但し書きは 語の 切れ目(まだ到着／していない／場合)でだけ 折る */
-      .btn-back-portrait > span:not(.btn-back-portrait-label) {
-        word-break: keep-all;
-        line-height: 18.66px;
       }
 
       /* 12-15 夜 司さん（写真 4・6）「縦の 文字が 大きすぎる」＝縦は 箱の 高さの 6割弱に 落とす（前の 15/13px より は 大きい・白い 字・箱は 同じ）：
@@ -6234,10 +6226,7 @@
         <div class="breakdown" id="breakdown"></div>
         <!-- 縦画面用 走行に戻るボタン（fare時のみ表示） -->
         <button class="btn-back-portrait" id="btnBackPortrait" onclick="cancelFare()">
-          <span class="btn-back-portrait-label">← 走行に戻る</span
-          ><span style="font-size: 11px; color: #aaa; font-weight: 400; margin-left: 6px"
-            >（まだ到着<wbr />していない<wbr />場合）</span
-          >
+          <span class="btn-back-portrait-label">← 走行に戻る</span>
         </button>
       </div>
     </div>
