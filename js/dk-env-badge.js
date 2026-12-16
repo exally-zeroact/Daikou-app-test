@@ -149,7 +149,20 @@
         if (st.position === 'sticky' && _nakaNoHako(e)) continue;
         const t = parseFloat(st.top);
         if (!isFinite(t)) continue;
+        const mae = e.getBoundingClientRect();
+        const motoTop = e.style.top;
         e.style.top = t + h + 'px';
+        // ★★下げて 画面の 下へ はみ出た 物は 戻す★★ 2026-12-16（MIKIRE-GEAR）
+        //   下に 貼り付く物（bottom:8 の 歯車 など）も 見えている 時は 計算後の top が px で 返る
+        //   ＝下げると 帯の 分 画面の 下へ 出て 切れた（歯車が 15px 切れた・テスト版だけ）。
+        //   「帯より 下の 物は 触らない」は 駄目＝トースト（top:70）が 2行の 上の帯に 重なった。
+        //   ⇒ 下げてみて ★前は 画面の 中・今は 下へ はみ出た★物だけ 戻す
+        //   （上下に 貼る 覆い（top:0;bottom:0）は 縮むだけで 下は 動かない＝下げたまま）
+        const H = global.innerHeight || 0;
+        if (H > 0 && mae.height > 0) {
+          const ato = e.getBoundingClientRect();
+          if (mae.bottom <= H + 0.5 && ato.bottom > H + 0.5) e.style.top = motoTop;
+        }
       }
     } catch (_) {
       /* 下げられなくても 帯は 出す */

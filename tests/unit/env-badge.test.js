@@ -90,6 +90,12 @@ describe('★テスト環境の帯★', () => {
     expect(src, '★上に貼り付く物を 下げていない★').toContain('sticky');
   });
 
+  it('★下げて 画面の 下へ はみ出た 物は 戻す★（12-16 MIKIRE-GEAR：bottom:8 の 歯車が 帯の 分 下へ 出て 切れた）', () => {
+    const src = read('js/dk-env-badge.js');
+    expect(src, '★画面の 高さを 見ていない★').toContain('innerHeight');
+    expect(src, '★はみ出た 物を 戻していない★').toMatch(/ato\.bottom > H \+ 0\.5\) e\.style\.top = motoTop/);
+  });
+
   it('★帯の 高さを --dk-band に 置き・横の 箱は それを 引く★（12-15 G：横の 右の 列が 帯の 分 画面の 下へ はみ出した）', () => {
     const src = read('js/dk-env-badge.js');
     expect(src, '★--dk-band を 置いていない★').toMatch(/setProperty\(\s*'--dk-band'/);
