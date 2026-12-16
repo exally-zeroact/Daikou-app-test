@@ -76,3 +76,4 @@ tests/e2e/fonts/noto-sans-jp-900.woff2	未測定1	cf47ef83ab352d5e	公開の字�
 tests/fixtures/chimei-seikai.json	当たり1	47f018fd52c5b0c1	公の地図データ（町丁・字の 境 2020）から 作った 正解の 点の 町名・偶然の一致（2026-10-24）・10-30 市町村ごとの 1点（perShi）と 町名の 無い 区画・三方原の 点（tokubetsu）を 足した＝当たりは 前と 同じ 点だけ・丁目だけの 区画の 点（chomeDake）
 tests/gate-realdevice-doppler-rej.js	当たり2	8251c9620e14cb10	変数名の一部・偶然の一致（指示役の決め4）
 vendor/fonts/BIZUDPGothic-Regular.ttf	未測定1	0753da0963c2fa25	借り物の字体・BIZ UD
+data/address-points-ehime.js	当たり1	055fbbf767ea410d	公の地図データ・偶然の一致（2026-12-17 住所の点・当たりは 1行目の町名の表の 1つ）

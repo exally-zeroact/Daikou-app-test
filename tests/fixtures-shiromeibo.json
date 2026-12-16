@@ -38,6 +38,10 @@
       "sha256": "e05250a54df4d6842d424230f9d4430ab91f47cb9b9f8e7498f26ba28d364018",
       "kind": "実機（凍結）"
     },
+    "tests/fixtures/address-points-imabari-gou.json": {
+      "sha256": "e43eb75126448f104faed575140d8c4b9af7de969d7d3c410d42aed2b78b06e9",
+      "kind": "公"
+    },
     "tests/fixtures/bg-freeze-nagaana-11s.json": {
       "sha256": "5d44d265148f44ebb3e95dd82230ec96c5f427bffb34b93a14609cca35f6ab54",
       "kind": "合成"
