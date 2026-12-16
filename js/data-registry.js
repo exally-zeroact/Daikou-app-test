@@ -242,12 +242,28 @@
         target: 'main',
         optional: true,
       },
+      // ★住所の 点（2026-12-17・町名の 精度 v4）★ 国土地理院の 住居表示住所＋国交省の 街区・地番＋ABR の 筆の 代表点。
+      //   business.js _pointFix が 境で 決めた 町を 家の 並びで 直す（郷桜井→長沢 の 直し）。
+      //   今は 愛媛（今治市）だけ＝prefs で 県を 絞る（404 を 46本 出さない）。無い・壊れた＝今の 作りの まま。
+      //   出典: 国土地理院「住居表示住所」・国土交通省「位置参照情報」・デジタル庁「アドレス・ベース・レジストリ」（CC BY 4.0）
+      {
+        kind: 'address-points',
+        template: '/data/address-points-{pref}.js',
+        globalKeyFn: function (pref) {
+          return 'ADDRESS_POINTS_' + _prefUpper(pref);
+        },
+        target: 'main',
+        optional: true,
+        prefs: ['ehime'],
+      },
     ],
   };
 
   // ヘルパ: 47 県のエントリ展開
   function expandPerPref(perPrefDef) {
-    return PREFECTURES_47.map(function (pref) {
+    // prefs を 持つ 種は その 県だけ（住所の 点＝今は 愛媛だけ）
+    const prefs = Array.isArray(perPrefDef.prefs) ? perPrefDef.prefs : PREFECTURES_47;
+    return prefs.map(function (pref) {
       return {
         url: perPrefDef.template.replace('{pref}', pref),
         globalKey: perPrefDef.globalKeyFn(pref),

@@ -490,6 +490,8 @@ self.addEventListener('fetch', function (e) {
     req.url.includes('/data/addresses-coarse-jp.js') ||
     req.url.includes('/data/addresses-fine-jp.js') ||
     req.url.includes('/data/addresses-fine-') ||
+    // ★住所の 点（2026-12-17・町名の 精度 v4）
+    req.url.includes('/data/address-points-') ||
     // ★設計変更宣言 (2026-05-16・road-graph-backbone-jp.js を SWR 明示登録):
     //   PRECACHE 追加と対で全国共通バンドル分岐に明示登録。デフォルト「その他 JS・CSS」
     //   分岐でも SWR は効くが、明示登録で意図を明確化し他全国共通バンドルと並列の扱いに。

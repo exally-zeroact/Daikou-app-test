@@ -222,6 +222,8 @@
         //   background load + priority load (= X4 _getPrefEntries) 両経路で・配信。
         //   business.js PIP 入力 = 住所判定主経路。distance_m / Worker B 本体は不変。
         'town-polygons',
+        // ★住所の 点（2026-12-17・町名の 精度 v4）＝data-registry の prefs の 県だけ
+        'address-points',
       ];
       for (const kind of auxKinds) {
         const def = global.DataRegistry.DATA_REGISTRY.perPref.find((d) => d.kind === kind);

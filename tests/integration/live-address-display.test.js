@@ -209,7 +209,10 @@ describe('index.html: updateWaypointCardUI 配線 verify (= 作り直し版)', (
   });
 
   it('GPS callback で・Business.notifyRawGps 配線済 (= 1Hz raw GPS 配信)', () => {
-    expect(html).toMatch(/Business\.notifyRawGps\(g\.lat,\s*g\.lng\)/);
+    // 2026-12-17 精度と 合成点の 印も 渡す（止まって 押した 位置・町名の 定め v4）
+    expect(html).toMatch(
+      /Business\.notifyRawGps\(g\.lat,\s*g\.lng,\s*g\.accuracy,\s*g\.isSynthetic === true\)/
+    );
   });
 });
 
@@ -253,7 +256,9 @@ describe('wp-sub: 「タップ」 だけ赤強調 (= 誘目強化)', () => {
     expect(m[0]).toMatch(
       /sub\.classList\.add\('touroku'\);\s*sub\.innerHTML =\s*'<span class="wp-kw"><span class="wp-sub-tap">タップ<\/span>で(?:<wbr\s*\/?>)?経由地点を(?:<wbr\s*\/?>)?登録/
     );
-    expect(m[0]).toMatch(/sub\.classList\.remove\('touroku'\);\s*sub\.innerHTML =\s*'[^']*経由地点を(?:<wbr>)?追加/);
+    expect(m[0]).toMatch(
+      /sub\.classList\.remove\('touroku'\);\s*sub\.innerHTML =\s*'[^']*経由地点を(?:<wbr>)?追加/
+    );
   });
 });
 

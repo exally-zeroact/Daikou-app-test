@@ -461,10 +461,80 @@ const Business = (function () {
   //   絶対ルール準拠:
   //     ✓ distance_m / Meter / map-matcher / Worker B: 完全無関係 (= cache 更新のみ)
   //     ✓ gps.js / meter.js / gps-worker.js は・1 byte 不変
-  function notifyRawGps(lat, lng) {
+  function notifyRawGps(lat, lng, accuracy, isSynthetic) {
     if (typeof lat !== 'number' || typeof lng !== 'number') return;
     if (!isFinite(lat) || !isFinite(lng)) return;
-    _lastRawGps = { lat: lat, lng: lng, t: Date.now() };
+    const t = Date.now();
+    _lastRawGps = { lat: lat, lng: lng, t: t };
+    // ★GPS の 穴の 合成点は 輪に 入れない★（止まりの 点に 数えない・町名の 定め v4 / v3 止め2）
+    if (isSynthetic === true) return;
+    const acc = typeof accuracy === 'number' && isFinite(accuracy) ? accuracy : null;
+    _rawRing.push({ lat: lat, lng: lng, acc: acc, t: t });
+    if (_rawRing.length > _RAW_RING_MAX) _rawRing.splice(0, _rawRing.length - _RAW_RING_MAX);
+  }
+
+  // ★★止まって 押した 位置★★ 2026-12-17（司さん「住所が隣の町名の時ある・もっと厳密に」・定め v4 の 3）
+  //   出発・経由・到着を 押した 時、道に 合わせた 点（_lastMMSnap）は 道の 真ん中＝境の 道だと 向こうの 町に 落ちる。
+  //   止まって いた 間の 本物の GPS の 真ん中で 町名を 引く。保存する 座標は 今の まま（町名を 引く 点だけ）。
+  //   止まりの 点＝最後に 2m/s を 超えた 後の、1m/s 以下・精度 30m 以内の 本物の 点（3点以上）の 緯度・経度 それぞれの 真ん中
+  //   ・速さは 端末の 値を 使わず 続く 2点の 距離÷時間
+  //   ・一番 新しい 本物の 点が 5秒より 古い（穴の 中で 押した）＝作らない（null＝今の 道）
+  const _RAW_RING_MAX = 300;
+  const _STOP_FRESH_MS = 5000;
+  const _STOP_MOVE_MPS = 2;
+  const _STOP_STILL_MPS = 1;
+  const _STOP_ACC_M = 30;
+  const _STOP_MIN_PTS = 3;
+  const _rawRing = [];
+  function _ringDistM(a, b) {
+    const k = Math.cos((a.lat * Math.PI) / 180);
+    return Math.hypot(b.lat - a.lat, (b.lng - a.lng) * k) * 111320;
+  }
+  function _median(arr) {
+    const s = arr.slice().sort((x, y) => x - y);
+    const m = s.length >> 1;
+    return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+  }
+  function _stopPoint(now) {
+    const n = _rawRing.length;
+    if (!n) return null;
+    const tNow = typeof now === 'number' ? now : Date.now();
+    if (tNow - _rawRing[n - 1].t > _STOP_FRESH_MS) return null;
+    const spd = new Array(n).fill(null);
+    let lastMove = -1;
+    for (let i = 1; i < n; i++) {
+      const dt = (_rawRing[i].t - _rawRing[i - 1].t) / 1000;
+      if (!(dt > 0)) continue;
+      spd[i] = _ringDistM(_rawRing[i - 1], _rawRing[i]) / dt;
+      if (spd[i] > _STOP_MOVE_MPS) lastMove = i;
+    }
+    const lats = [];
+    const lngs = [];
+    for (let i = lastMove + 1; i < n; i++) {
+      const p = _rawRing[i];
+      if (spd[i] == null || spd[i] > _STOP_STILL_MPS) continue;
+      if (p.acc == null || p.acc > _STOP_ACC_M) continue;
+      lats.push(p.lat);
+      lngs.push(p.lng);
+    }
+    if (lats.length < _STOP_MIN_PTS) return null;
+    return { lat: _median(lats), lng: _median(lngs), n: lats.length };
+  }
+  // 押した 時の 町名：止まりの 点が 在れば それで（道に 合わせた 点を 使わない）・無い／引けない＝今の 道
+  function _addrAtPress(lat, lng, accuracy) {
+    let sp = null;
+    try {
+      sp = _stopPoint();
+    } catch (_) {
+      sp = null;
+    }
+    if (sp) {
+      const r = _chimeiAt(sp.lat, sp.lng);
+      if (typeof dlog === 'function')
+        dlog('[ADDR] stop n=' + sp.n + ' ' + (r ? r.how + ' "' + r.s + '"' : 'null'));
+      if (r) return r.s;
+    }
+    return _safeGetNearestAddress(lat, lng, accuracy);
   }
 
   // ★設計変更宣言 (2026-05-23・住所② 現在地ライブ表示・常時表示版・3 段 fallback):
@@ -836,13 +906,13 @@ const Business = (function () {
       }
     }
     // 町の 名前が 無い 区画（町字に 分かれて いない 町村）は 市町村の 名前だけ
-    if (hit) return { s: (hit.c || '') + _cutChomeSuffix(hit.n || ''), how: 'pip' };
+    if (hit) return _pointFix(lat, lng, (hit.c || '') + _cutChomeSuffix(hit.n || ''), 'pip');
     let near = null;
     for (let i = 0; i < bundles.length; i++) {
       const r = _nearestTown(lat, lng, bundles[i], near ? near.m : _TOWN_NEAR_M);
       if (r && (!near || r.m < near.m)) near = r;
     }
-    if (near) return { s: (near.c || '') + _cutChomeSuffix(near.n || ''), how: 'near' };
+    if (near) return _pointFix(lat, lng, (near.c || '') + _cutChomeSuffix(near.n || ''), 'near');
     // 町の 束が この 辺りを 覆って いる のに 当たらない＝海の 上 等（細かい 点で 言い切らない）
     if (_townCovers(bundles, lat, lng)) return null;
     const f = _nearestFine(lat, lng);
@@ -901,6 +971,100 @@ const Business = (function () {
       }
     }
     return best;
+  }
+
+  // ★★住所の 点で 町名を 直す★★ 2026-12-17（司さん「郷桜井の 家が 長沢に なる（司さんの 例）」・定め v4 の 2）
+  //   境の データ（2020 の 国勢調査の 区画・5m で 削った 形）は 家の 並びと ずれる 所が ある。
+  //   T＝境で 決めた 町。N＝15m 以内の 一番 近い 国土地理院の 号の 点の 町（距離 d）。
+  //   ・T が この データに 載って いない 町（隣の 市 等）＝T（v2 止めA）
+  //   ・N が 無い／N＝T ＝T
+  //   ・T の 点（号＋国交省＋筆）が d+40m 以内に 1つでも 在る ＝T（境の 向こうの 点を 拾わない）
+  //   ・それ 以外 ＝N（例の 家の 前は 一番 近い 長沢の 点が 123m 先）
+  //   データが 無い・壊れて いる ＝T（null を 増やさない）
+  const _PT_CAND_M = 15;
+  const _PT_MARGIN_M = 40;
+  const _PT_MAX_NUMS = 3000000; // これより 大きい 束は 読まない（壊れた データ）
+  const _ptCache = typeof WeakMap === 'function' ? new WeakMap() : null;
+  const _ptNorm = (s) => String(s || '').replace(/ヶ/g, 'ケ');
+  function _ptIndex(b) {
+    if (!b || typeof b !== 'object') return null;
+    if (_ptCache && _ptCache.has(b)) return _ptCache.get(b);
+    let idx = null;
+    try {
+      const sc = b.precision || 100000;
+      if (b.v === 1 && Array.isArray(b.towns) && Array.isArray(b.g) && Array.isArray(b.e)) {
+        const nums = b.g.length + b.e.length;
+        if (b.g.length % 3 === 0 && b.e.length % 3 === 0 && nums <= _PT_MAX_NUMS) {
+          const towns = b.towns.map(_ptNorm);
+          const cells = {};
+          let ok = true;
+          const put = (arr, isG) => {
+            let la = 0;
+            let ln = 0;
+            for (let i = 0; i < arr.length; i += 3) {
+              const t = arr[i];
+              la += arr[i + 1];
+              ln += arr[i + 2];
+              if (!(t >= 0 && t < towns.length) || !isFinite(la) || !isFinite(ln)) {
+                ok = false;
+                return;
+              }
+              const lat = la / sc;
+              const lng = ln / sc;
+              const key = Math.floor(lat * 1000) + '_' + Math.floor(lng * 1000);
+              (cells[key] = cells[key] || []).push({ t: t, lat: lat, lng: lng, g: isG });
+            }
+          };
+          put(b.g, true);
+          if (ok) put(b.e, false);
+          if (ok) idx = { names: b.towns, towns: towns, townSet: new Set(towns), cells: cells };
+        }
+      }
+    } catch (_) {
+      idx = null;
+    }
+    if (_ptCache) _ptCache.set(b, idx);
+    return idx;
+  }
+  function _pointFix(lat, lng, T, how) {
+    const keep = { s: T, how: how };
+    try {
+      if (typeof window === 'undefined' || !T) return keep;
+      const tn = _ptNorm(T);
+      const keys = Object.keys(window);
+      for (let ki = 0; ki < keys.length; ki++) {
+        if (keys[ki].indexOf('ADDRESS_POINTS_') !== 0) continue;
+        const idx = _ptIndex(window[keys[ki]]);
+        if (!idx || !idx.townSet.has(tn)) continue;
+        const k = Math.cos((lat * Math.PI) / 180);
+        const a = Math.floor(lat * 1000);
+        const c = Math.floor(lng * 1000);
+        const near = [];
+        for (let x = a - 1; x <= a + 1; x++)
+          for (let y = c - 1; y <= c + 1; y++) {
+            const cell = idx.cells[x + '_' + y];
+            if (!cell) continue;
+            for (let i = 0; i < cell.length; i++) {
+              const p = cell[i];
+              const d = Math.hypot(p.lat - lat, (p.lng - lng) * k) * 111320;
+              if (d <= _PT_CAND_M + _PT_MARGIN_M) near.push({ d: d, p: p });
+            }
+          }
+        let best = null;
+        for (let i = 0; i < near.length; i++)
+          if (near[i].p.g && near[i].d <= _PT_CAND_M && (!best || near[i].d < best.d))
+            best = near[i];
+        if (!best) return keep;
+        const N = idx.names[best.p.t];
+        if (idx.towns[best.p.t] === tn) return keep;
+        for (let i = 0; i < near.length; i++)
+          if (near[i].d <= best.d + _PT_MARGIN_M && idx.towns[near[i].p.t] === tn) return keep;
+        return { s: N, how: 'pt' };
+      }
+    } catch (_) {
+      return keep;
+    }
+    return keep;
   }
 
   function _safeGetNearestAddress(lat, lng, _accuracy) {
@@ -1135,7 +1299,7 @@ const Business = (function () {
 
   // 代行開始時の出発地住所取得 + current_trip 初期化
   function onTripStart(lat, lng, accuracy) {
-    const startAddr = _safeGetNearestAddress(lat, lng, accuracy);
+    const startAddr = _addrAtPress(lat, lng, accuracy);
     state.current_trip = {
       start_time: Date.now(),
       start_address: startAddr,
@@ -1169,7 +1333,7 @@ const Business = (function () {
       // trip 進行中でない場合は記録対象なし (絶対ルール: 業務継続性のため例外は投げない)
       return null;
     }
-    const addr = _safeGetNearestAddress(lat, lng, accuracy);
+    const addr = _addrAtPress(lat, lng, accuracy);
     state.current_trip.waypoints.push({
       address: addr,
       timestamp: Date.now(),
@@ -1199,7 +1363,7 @@ const Business = (function () {
   // 確定ボタン押下時の到着地住所取得 (renderFare 直前に呼ぶ・current_trip に保持)
   function setEndAddress(lat, lng, accuracy) {
     if (!state.current_trip) return null;
-    const endAddr = _safeGetNearestAddress(lat, lng, accuracy);
+    const endAddr = _addrAtPress(lat, lng, accuracy);
     state.current_trip.end_address = endAddr;
     save();
     if (typeof dlog === 'function') {
@@ -1822,6 +1986,12 @@ const Business = (function () {
       },
       resetLastMMSnap: function () {
         _lastMMSnap = null;
+      },
+      pointFix: _pointFix,
+      ptIndex: _ptIndex,
+      stopPoint: _stopPoint,
+      resetRawRing: function () {
+        _rawRing.length = 0;
       },
       getLastRawGps: function () {
         return _lastRawGps;

@@ -270,7 +270,7 @@
               //   表示専用 (= distance_m / Meter / Worker B 完全無関係)。
               if (typeof Business !== 'undefined' && typeof Business.notifyRawGps === 'function') {
                 try {
-                  Business.notifyRawGps(g.lat, g.lng);
+                  Business.notifyRawGps(g.lat, g.lng, g.accuracy, g.isSynthetic === true);
                 } catch (_) {
                   // Business 未 load・notifyRawGps 未実装 等 → graceful skip
                 }
