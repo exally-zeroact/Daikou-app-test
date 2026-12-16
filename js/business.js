@@ -479,8 +479,11 @@ const Business = (function () {
   //   止まりの 点＝最後に 2m/s を 超えた 後の、1m/s 以下・精度 30m 以内の 本物の 点（3点以上）の 緯度・経度 それぞれの 真ん中
   //   ・速さは 端末の 値を 使わず 続く 2点の 距離÷時間
   //   ・一番 新しい 本物の 点が 5秒より 古い（穴の 中で 押した）＝作らない（null＝今の 道）
+  //   ・続く 2点の 間が 10秒を 超えた（画面を 伏せて GPS が 切れた まま 移った かも）＝動いた 時と 同じく そこから 数え直す
+  //     （本番前 taiketsu 止め 12-17：8時間 空いて 別の 町で 押すと 前の 所の 町名に なった）
   const _RAW_RING_MAX = 300;
   const _STOP_FRESH_MS = 5000;
+  const _STOP_GAP_MS = 10000;
   const _STOP_MOVE_MPS = 2;
   const _STOP_STILL_MPS = 1;
   const _STOP_ACC_M = 30;
@@ -504,6 +507,10 @@ const Business = (function () {
     let lastMove = -1;
     for (let i = 1; i < n; i++) {
       const dt = (_rawRing[i].t - _rawRing[i - 1].t) / 1000;
+      if (dt * 1000 > _STOP_GAP_MS) {
+        lastMove = i; // 間が 空いた 後の 1点目は 速さが 出ない＝次から 数える
+        continue;
+      }
       if (!(dt > 0)) continue;
       spd[i] = _ringDistM(_rawRing[i - 1], _rawRing[i]) / dt;
       if (spd[i] > _STOP_MOVE_MPS) lastMove = i;

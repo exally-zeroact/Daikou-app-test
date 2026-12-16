@@ -344,6 +344,45 @@ describe('止まって 押した 位置で 町名を 引く', () => {
     expect(B.__addressFormatter.stopPoint()).toBeNull();
   });
 
+  // 本番前 taiketsu 止め（12-17）：点どうしの 間が 空いた（画面を 伏せて GPS が 切れた まま 移った）＝前の 所を 数えない
+  for (const [name, gapMs] of [['8時間', 8 * 3600e3], ['30分', 30 * 60e3], ['11秒', 11e3]]) {
+    it('前の 所で ' + name + ' 空いて 別の 所で 押す ＝ 押した 所の 町（前の 所の 町に しない）', () => {
+      vi.useFakeTimers();
+      const B = setup(false);
+      let t = 1e12;
+      for (let i = 0; i < 296; i++) {
+        vi.setSystemTime(t);
+        B.notifyRawGps(HOUSE.lat + (((i % 3) - 1) * 0.3) / M, HOUSE.lng, 5, false);
+        t += 1000;
+      }
+      t += gapMs;
+      for (let i = 0; i < 4; i++) {
+        vi.setSystemTime(t);
+        B.notifyRawGps(NAGASAWA.lat + (((i % 3) - 1) * 0.3) / M, NAGASAWA.lng, 5, false);
+        t += 1000;
+      }
+      vi.setSystemTime(t - 1000);
+      const sp = B.__addressFormatter.stopPoint();
+      expect(sp && sp.n).toBe(3);
+      expect(Math.abs(sp.lat - NAGASAWA.lat) * M).toBeLessThan(1);
+      expect(B.onTripStart(NAGASAWA.lat, NAGASAWA.lng, 5)).toBe('今治市長沢');
+    });
+  }
+
+  it('点どうしの 間が 10秒 までなら 続けて 数える（1Hz の 揺れ）', () => {
+    vi.useFakeTimers();
+    const B = setup(false);
+    let t = 1e12;
+    for (let i = 0; i < 5; i++) {
+      vi.setSystemTime(t);
+      B.notifyRawGps(HOUSE.lat, HOUSE.lng, 5, false);
+      t += i === 2 ? 10000 : 1000;
+    }
+    vi.setSystemTime(t - 1000);
+    const sp = B.__addressFormatter.stopPoint();
+    expect(sp && sp.n).toBe(4);
+  });
+
   it('精度が 無い／30m より 悪い 点・2点 だけ ＝ 止まりの 点を 作らない', () => {
     vi.useFakeTimers();
     const B = setup(false);
