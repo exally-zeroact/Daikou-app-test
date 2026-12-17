@@ -29,6 +29,8 @@ export const WEBKIT_KUMI = [
   // 走行画面が どの大きさでも 切れない・経由地の札の字が 言葉の途中で 折れない（2026-12-12・コンサル赤は iPhone の 絵）
   'driving-mikire-nai.spec.js',
   'driving-wp-oreme.spec.js',
+  // 精算の 画面が どの大きさでも 切れない・全部 押せる（2026-12-18 FARE-FIT）
+  'fare-mikire-nai.spec.js',
   'gyoumu-chuu-yomi-naosanai.spec.js',
   'shuryo-tsuzukeru-okuru.spec.js',
   'okuru-sw-keiyu.spec.js',
