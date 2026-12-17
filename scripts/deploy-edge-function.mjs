@@ -13,6 +13,7 @@
 //     node scripts/deploy-edge-function.mjs --probe dk-sync-jobs   … 今の版を 見るだけ
 //     node scripts/deploy-edge-function.mjs dk-sync-jobs           … 配る（テストの 倉庫）
 //     node scripts/deploy-edge-function.mjs --honban dk-sync-jobs  … 本番に 配る（本番の 手元で）
+//     node scripts/deploy-edge-function.mjs --atarashii dk-stop-side … まだ 無い 関数を 新しく 作る（verify_jwt=true）
 //   ★本番の 止め★ 2026-10-17（前は --honban の 字が 0件＝本番の 手元で 打つと そのまま 本番の 関数を 配った・対立役）
 //     判じは scripts/honban-tome.mjs の 1か所。倉庫に 届く 前に 止める（--probe は 読むだけなので 止めない）
 //
@@ -84,7 +85,18 @@ async function main() {
     process.exit(3);
   }
 
-  const mae = await ima(token, ref, slug);
+  // ★新しい 関数（まだ 倉庫に 無い）★ 2026-12-17（RSLOG の dk-stop-side）
+  //   前は 今の 設定を 読めないと 止まる＝新しい 関数を 配る 口が 無かった。
+  //   --atarashii の 時だけ、404 なら 版0・verify_jwt=true（端末は anon の 鍵を 付けて 呼ぶ）で 配る。
+  //   既に 在る 関数に --atarashii を 付けても 今の 設定を 引き継ぐ（勝手に 開けない／閉じない は 変えない）。
+  let mae;
+  try {
+    mae = await ima(token, ref, slug);
+  } catch (e) {
+    if (!(args.includes('--atarashii') && /^404 /.test(e.message))) throw e;
+    mae = { version: 0, updated_at: 0, verify_jwt: true };
+    console.log(`★${slug} は まだ 倉庫に 無い★ 新しく 作る（verify_jwt=true）`);
+  }
   console.log(
     `いまの ${slug}: 版=${mae.version}  更新=${new Date(mae.updated_at).toISOString().slice(0, 16)}  verify_jwt=${mae.verify_jwt}`
   );

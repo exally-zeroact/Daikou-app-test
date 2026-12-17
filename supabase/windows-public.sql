@@ -268,3 +268,18 @@ SELECT company_id,
     updated_at
    FROM daikome.dk_expense_kinds;
 alter view public.dk_expense_kinds set (security_invoker = true);
+
+-- ★止まった側の数え（RSLOG・一度きりの測り）★ 2026-12-17
+--   ★中身を 当てたのは supabase/apply-dk-stop-side.sql★／RLS 入・policy 無し＝anon・authenticated は 0行。
+--   ★RSLOG-X で 外す★（他社へ 売る前に 必ず）
+create or replace view public.dk_stop_side as
+SELECT id,
+    day,
+    d_hash,
+    press,
+    kind,
+    off,
+    diff,
+    ver
+   FROM daikome.dk_stop_side;
+alter view public.dk_stop_side set (security_invoker = true);
