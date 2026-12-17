@@ -206,6 +206,10 @@
     },
     "tests/replay-mm-worker/fixtures/y-fork.json": {
       "kind": "合成（中身は道具が更新）"
+    },
+    "tests/fixtures/stop-side-addr-20.json": {
+      "sha256": "d0bf30259f84509992a11892e1a851e833c3a4102a7440490434862291151b2a",
+      "kind": "合成"
     }
   }
 }

@@ -1,0 +1,102 @@
+[
+ {
+  "name": "向き0・所0",
+  "press": "start",
+  "addr": "今治市長沢"
+ },
+ {
+  "name": "向き45・所1",
+  "press": "way",
+  "addr": "今治市郷桜井"
+ },
+ {
+  "name": "向き90・所2",
+  "press": "end",
+  "addr": "今治市長沢"
+ },
+ {
+  "name": "向き135・所3",
+  "press": "start",
+  "addr": "今治市長沢"
+ },
+ {
+  "name": "向き180・所4",
+  "press": "way",
+  "addr": "今治市郷桜井"
+ },
+ {
+  "name": "向き225・所0",
+  "press": "end",
+  "addr": "今治市長沢"
+ },
+ {
+  "name": "向き270・所1",
+  "press": "start",
+  "addr": "今治市郷桜井"
+ },
+ {
+  "name": "向き315・所2",
+  "press": "way",
+  "addr": "今治市長沢"
+ },
+ {
+  "name": "止まり 2点＝点が 足りない",
+  "press": "start",
+  "addr": "今治市郷桜井"
+ },
+ {
+  "name": "精度 50m",
+  "press": "way",
+  "addr": "今治市郷桜井"
+ },
+ {
+  "name": "合成点だけ",
+  "press": "end",
+  "addr": "今治市長沢"
+ },
+ {
+  "name": "止まる 前に 30秒 穴",
+  "press": "start",
+  "addr": "今治市長沢"
+ },
+ {
+  "name": "道に 合わせた 点が 無い",
+  "press": "way",
+  "addr": "今治市郷桜井"
+ },
+ {
+  "name": "道に 合わせた 点が 90秒 古い",
+  "press": "end",
+  "addr": "今治市長沢"
+ },
+ {
+  "name": "最後の 点が 8秒 古い",
+  "press": "start",
+  "addr": "今治市郷桜井"
+ },
+ {
+  "name": "点 無し",
+  "press": "way",
+  "addr": "今治市長沢"
+ },
+ {
+  "name": "遠い 道（80m 北）",
+  "press": "end",
+  "addr": "今治市郷桜井"
+ },
+ {
+  "name": "遠い 道（60m 西）",
+  "press": "start",
+  "addr": "今治市長沢"
+ },
+ {
+  "name": "止まり 長い（30点）",
+  "press": "way",
+  "addr": "今治市長沢"
+ },
+ {
+  "name": "揺れ 大（精度 25m）",
+  "press": "end",
+  "addr": "今治市長沢"
+ }
+]
