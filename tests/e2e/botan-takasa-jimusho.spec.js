@@ -309,6 +309,7 @@ const SONOTA = [
   '/commerce.html',
   '/privacy.html',
   '/terms.html',
+  '/shutten.html',
 ];
 for (const url of SONOTA) {
   test('その他 ' + url, async ({ page, browserName }) => {

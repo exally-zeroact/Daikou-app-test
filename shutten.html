@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#007AFF" />
+    <title>出典（データの出どころ） | ダイコメ</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      body {
+        font-family: 'Noto Sans JP', sans-serif;
+        background: #f5f5f5;
+        color: #1c1c1e;
+        min-height: 100vh;
+        line-height: 1.7;
+      }
+
+      .appbar {
+        background: #007aff;
+        padding: 12px 16px;
+        padding-top: max(12px, env(safe-area-inset-top));
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .appbar-back {
+        color: #fff;
+        font-size: 16px;
+        cursor: pointer;
+        padding: 4px 8px;
+        text-decoration: none;
+        background: none;
+        border: none;
+        font-family: inherit;
+      }
+
+      .appbar-title {
+        font-size: 17px;
+        font-weight: 700;
+        color: #fff;
+      }
+
+      .wrap {
+        max-width: 640px;
+        margin: 0 auto;
+        padding: 16px 16px 40px;
+      }
+
+      .back-link {
+        display: inline-block;
+        color: #007aff;
+        text-decoration: none;
+        font-size: 14px;
+        padding: 8px 0;
+        margin-bottom: 8px;
+        background: none;
+        border: none;
+        cursor: pointer;
+        font-family: inherit;
+      }
+
+      .back-link:hover {
+        text-decoration: underline;
+      }
+
+      h1 {
+        font-size: 22px;
+        font-weight: 900;
+        color: #0056b3;
+        margin: 12px 0 20px;
+        letter-spacing: 0.5px;
+      }
+
+      h2 {
+        font-size: 15px;
+        font-weight: 700;
+        color: #0056b3;
+        margin: 20px 0 6px;
+        padding: 8px 12px;
+        background: #e8f4fd;
+        border-left: 4px solid #007aff;
+        border-radius: 4px;
+      }
+
+      p,
+      dd {
+        font-size: 14px;
+        color: #1c1c1e;
+        margin: 6px 0;
+      }
+
+      dl {
+        margin: 6px 0 6px 4px;
+      }
+
+      dt {
+        display: none;
+      }
+
+      dd {
+        margin-left: 0;
+        padding: 4px 0;
+      }
+
+      .sub {
+        font-size: 12px;
+        color: #6c6c70;
+        margin-top: 2px;
+      }
+
+      .note {
+        font-size: 12px;
+        color: #8e8e93;
+        margin-top: 20px;
+        padding: 12px;
+        background: #fff;
+        border-radius: 8px;
+        border: 1px solid #b8d9ff;
+      }
+
+      /* ★★ボタン・入力枠の 見える 高さ＝字×2.75（13・14px→36・15px→40・16px→44／主ボタン data-takasa="shu" は 字×3＝16px→48）★★ 2026-12-13
+         司さん 11-19「どのアプリでも 小さい ボタンで 縦幅と 文字の 大きさが 合ってない」（決まり feedback_botan_no_takasa_wa_ji_ni_awaseru）
+         ★名前で 決めない★＝見える ボタン・入力枠 全部に 効かせる。外す 物は HTML の data-takasa-soto="訳" だけ。
+         押す所 44 は 見えない ::after で 縦に 広げる（見える 箱は 大きくしない）。試験＝tests/e2e/botan-takasa-jimusho.spec.js */
+      :is(button, input[type='button'], input[type='submit'], [role='button'], summary):not(
+        [data-takasa-soto],
+        [data-takasa-soto] *
+      ) {
+        box-sizing: border-box !important;
+        min-height: 2.75em !important;
+        height: auto !important;
+        line-height: 1.25 !important;
+        padding-top: calc(0.75em - 1px) !important;
+        padding-bottom: calc(0.75em - 1px) !important;
+      }
+
+      :is(
+          button,
+          input[type='button'],
+          input[type='submit'],
+          [role='button'],
+          summary
+        )[data-takasa='shu']:not([data-takasa-soto], [data-takasa-soto] *) {
+        min-height: 3em !important;
+        padding-top: calc(0.875em - 1px) !important;
+        padding-bottom: calc(0.875em - 1px) !important;
+      }
+
+      /* 位置は 弱く（:where＝その頁が absolute 等を 決めて いれば そちらが 勝つ） */
+      :where(button, input[type='button'], input[type='submit'], [role='button'], summary):not(
+        [data-takasa-soto],
+        [data-takasa-soto] *
+      ) {
+        position: relative;
+      }
+
+      :where(button, input[type='button'], input[type='submit'], [role='button'], summary):not(
+          [data-takasa-soto],
+          [data-takasa-soto] *,
+          :has(button, input, select, textarea, a, [role='button'])
+        )::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 50%;
+        height: 44px;
+        transform: translateY(-50%);
+      }
+
+      :is(
+        select,
+        input:not([type]),
+        input[type='text'],
+        input[type='number'],
+        input[type='date'],
+        input[type='month'],
+        input[type='time'],
+        input[type='tel'],
+        input[type='email'],
+        input[type='password'],
+        input[type='search'],
+        input[type='url']
+      ):not([data-takasa-soto], [data-takasa-soto] *) {
+        box-sizing: border-box !important;
+        height: 2.75em !important;
+        min-height: 0 !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ★出典の 頁★ 2026-12-17（コンサル・司さん「売る時に違法にあたるものはないか」）
+         配る 地図・住所の データの 出どころ・利用規約・加工した 事を 全部 並べる。
+         データを 足した・入れ替えた 時は ここも 直す（試験 tests/unit/shutten-zenbu.test.js が data/ の 出典の 行と 突き合わせる）。
+         地番（土地の 番号）は 配らない・画面に 出さない（法務省：個人の 情報に なり得る）。 -->
+    <div class="appbar">
+      <button class="appbar-back" onclick="history.back()" aria-label="戻る">＜</button>
+      <div class="appbar-title">出典</div>
+    </div>
+
+    <div class="wrap">
+      <button class="back-link" onclick="history.back()">← 戻る</button>
+      <h1>出典（データの出どころ）</h1>
+      <p>
+        ダイコメの地図・住所・道路などのデータは、次の公開データを合同会社ZEROactが編集・加工して作成したものです。各機関が作成したそのままのデータではありません。
+      </p>
+
+      <h2>住所（町名）</h2>
+      <p>
+        「令和2年国勢調査町丁・字等別境界データ」（総務省統計局・政府統計の総合窓口 e-Stat）をもとに
+        NII が加工した境界データ（NII Geoshape・CODH、CC BY 4.0）を加工して作成
+      </p>
+      <p class="sub">https://www.e-stat.go.jp/ ／ https://geoshape.ex.nii.ac.jp/</p>
+      <p>「電子国土基本図（地名情報）住居表示住所」（国土地理院）を加工して作成</p>
+      <p class="sub">https://www.gsi.go.jp/</p>
+      <p>「街区レベル位置参照情報　国土交通省」を加工して作成</p>
+      <p class="sub">https://nlftp.mlit.go.jp/isj/</p>
+      <p>
+        「アドレス・ベース・レジストリ」（デジタル庁）を加工して作成（公共データ利用規約
+        第1.0版・PDL1.0）
+      </p>
+      <p class="sub">
+        https://www.digital.go.jp/policies/base_registry_address_tos ／
+        https://www.digital.go.jp/resources/open_data/public_data_license_v1.0
+      </p>
+      <p>
+        出典：「登記所備付地図データ 今治市」（法務省）（アドレス・ベース・レジストリ
+        地番マスター位置参照）を加工して作成
+      </p>
+      <p class="sub">
+        地番（土地の番号）は使っていません。町名を決める位置の手がかりにだけ使っています。
+      </p>
+
+      <h2>道路・施設・地形</h2>
+      <p>
+        © OpenStreetMap contributors（Open Database
+        License・ODbL）を加工して作成：道路・トンネル・橋・施設・川・鉄道・海岸線・山・登山道・崖など
+      </p>
+      <p class="sub">https://www.openstreetmap.org/copyright</p>
+      <p>
+        「国土数値情報」（国土交通省）を加工して作成：行政区域・空港・高速道路・道の駅・医療機関・港湾・避難施設・鉄道・緊急輸送道路
+      </p>
+      <p class="sub">https://nlftp.mlit.go.jp/ksj/</p>
+      <p>「標高タイル」「重ねるハザードマップ」（国土地理院）を加工して作成</p>
+      <p class="sub">
+        https://maps.gsi.go.jp/development/ichiran.html ／ https://disaportal.gsi.go.jp/
+      </p>
+      <p>「活断層データベース」（産業技術総合研究所）を加工して作成（政府標準利用規約 第2.0版）</p>
+      <p>「広域災害救急医療情報システム（EMIS）」（厚生労働省）を加工して作成</p>
+      <p>警察庁・消防庁・気象庁（活火山一覧）・内閣府（国民の祝日）の公開情報を加工して作成</p>
+
+      <div class="note">
+        これらのデータは、地図証明書・公共測量・各種証明の代わりには使えません。データの更新の時期や加工により、実際と異なる場合があります。
+      </div>
+    </div>
+  </body>
+</html>
