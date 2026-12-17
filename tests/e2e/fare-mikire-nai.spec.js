@@ -7,6 +7,10 @@
 //     横スクロールは 出ない・内訳の 字が 行から はみ出ない。
 //   場面＝一番 長い 形：割増＋追加2＋値引き1＋長い 経路＋長い 数字（¥1,234,567・1234.56km）を、請求書 無し／在り（誰？）で。
 //   答え（正解）は「画面の 物が 押せる 所に 在るか」＝作り方（CSS の 数）から 作らない。
+//   ★わざと壊して 赤に なった 記録（2026-12-18）★
+//     ①直しの CSS（#screenFare の 縦スクロール・高さ700以下の 詰め）を 外した 木＝赤5（280x600・320x568・360x640・375x667・390x844）・横8は 緑
+//     ②詰めを 入れる 前の 木で「ふだんの 形」＝赤3（+36・+39・+55）
+//     ③始めの 形は overflow:hidden の 箱も scrollIntoView で 動かして 13 全部 緑（空回り）だった＝指で 動かせない 箱を 0 に 戻して 数える 形に 直して ①の 赤を 見た
 /* eslint-disable no-undef */
 import { test, expect } from '@playwright/test';
 
@@ -217,9 +221,7 @@ for (const [w, h] of SIZES) {
       await seisanGamen(page, seikyu);
       const r = await kazoeru(page);
       if (seikyu) {
-        const ari = await page.evaluate(
-          () => !!document.querySelector('#breakdown .seikyu-saki, #breakdown .breakdown-row')
-        );
+        const ari = await page.evaluate(() => !!document.querySelector('#breakdown .seikyu-saki'));
         expect(ari).toBe(true);
       }
       for (const x of r) bad.push(`${seikyu ? '請求書 在り' : '請求書 無し'}: ${x}`);

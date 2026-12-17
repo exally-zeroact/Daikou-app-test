@@ -1,0 +1,67 @@
+      /* ★精算の 画面も 同じ（2026-12-18 FARE-FIT）★ 縦 280x600〜390x844 で 内訳の 下と［走行に戻る］が
+         .content(overflow:hidden) で 切れて 押せなかった（請求書の 行が 在ると もう1行）＝縦にも 中の スクロールを 付ける。
+         横は 下の @media(landscape) が 既に overflow-y:auto。見張り＝tests/e2e/fare-mikire-nai.spec.js */
+      #screenFare {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-y: contain;
+        touch-action: pan-y pinch-zoom;
+      }
+      /* 背の 低い 縦（〜700）は 合計・距離の 札を 詰めて、ふだんの 形（内訳 数行）は 動かさずに［走行に戻る］まで 出す */
+      /*   測った（12-18・320x568・請求書 在り・追加 無し）：日時 50・合計＋距離 140・内訳 145・戻る 37＋上 14 で 55px 足りなかった */
+      @media (orientation: portrait) and (max-height: 700px) {
+        #screenFare .dateTimeLine {
+          padding-top: 2px;
+          padding-bottom: 2px;
+        }
+        #screenFare .fare-total {
+          padding: 0;
+        }
+        #screenFare .fare-total-label {
+          margin-bottom: 0;
+        }
+        #screenFare .fare-total-grid {
+          gap: 2px;
+        }
+        #screenFare .fare-total-amount {
+          font-size: 36px;
+        }
+        #screenFare .breakdown {
+          padding-top: 8px;
+          padding-bottom: 8px;
+        }
+        #screenFare .btn-back-portrait {
+          margin-top: 8px;
+        }
+      }
+      /* 履歴スクロールボックス（screenIdle 内ネスト）にも同等の対策。
+   親 screenIdle が contain 済みでも、内側の history-box から overscroll が
+   親に bubble して二重スクロール状態になるのを防ぐ。 */
+      .history-box {
+        overscroll-behavior-y: contain;
+        touch-action: pan-y pinch-zoom;
+      }
+
+      /* AppBar */
+      .appbar {
+        background: #007aff;
+        padding: 6px 12px;
+        /* ★横画面ノッチ対策: 左右も safe-area を確保 (OBDチップ/ナビが切れない) */
+        padding-left: max(12px, env(safe-area-inset-left));
+        padding-right: max(12px, env(safe-area-inset-right));
+        padding-top: max(6px, env(safe-area-inset-top));
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        /* ★1段死守 (2026-06-20)★: 主要実機幅(360〜430)で 状態/GPS/OBD + ナビ が必ず1行に収まるよう
+           gap/font/padding を最小化。320px 未満の極小端末のみ安全弁として折り返す(重なり防止)。 */
+        flex-wrap: wrap;
+        gap: 4px 6px;
+        flex-shrink: 0;
+        position: sticky;
+        top: 0;
+        /* ★2026-06-05: ナビ統合・overlay(z80) より上に出して 使い方/設定 表示中もタブ切替可能に */
+        z-index: 120;
+      }
