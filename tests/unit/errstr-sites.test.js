@@ -108,6 +108,7 @@ const SOTO = [
   ['js/kyuryo.js', /^\s*return m;$/, 'yakuMap の m（字でない）'],
   ['js/kyuryo.js', /YAKU_NAOSHI_WAKE\[j\.reason\]/, '表の 日本語'],
   ['js/kyuryo.js', /見本の e\.message に 当たる/, '注'],
+  ['js/job-sync.js', /SS_GIVEUP\.indexOf\(j\.reason\)/, '止まった側の 送りを 諦める 判定だけ（画面に 出さない・RSLOG-B）'],
 ];
 // kyuryo.html は 殻（中身は js/kyuryo.js＝上の walk で 見る）
 const JIMUSHO = ['ryokinhyou.html', 'shukei.html', 'uriage.html', 'daikome-admin.html'];
