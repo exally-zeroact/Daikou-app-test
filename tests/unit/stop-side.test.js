@@ -52,6 +52,7 @@ afterEach(() => {
   delete globalThis.DK_SW_CACHE;
   delete globalThis.fetch;
   delete globalThis.JobSync;
+  delete globalThis.DKConfig; // 途中で 落ちても 本物の 設定を 次の 試験に 残さない
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
@@ -250,7 +251,6 @@ describe('(e) fetch が 投げても 固まっても sync() は 不変', () => {
     // 10秒で 切れて 控えは 残る
     await vi.advanceTimersByTimeAsync(10001);
     expect(q().length).toBe(1);
-    delete globalThis.DKConfig;
   });
   it('投げても sync の 答えは 同じ・not_activated は 送らない', async () => {
     const JS = loadJS({ dk_license_company: 'tok' });
