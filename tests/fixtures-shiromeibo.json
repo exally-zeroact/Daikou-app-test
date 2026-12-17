@@ -77,6 +77,14 @@
       "sha256": "5121bb9c92c6718fcc33761abb1b242712d844586e85b05588718c7d6566b7a5",
       "kind": "公"
     },
+    "tests/fixtures/jusho-machi-taiou.json": {
+      "sha256": "019bea7dd03f9127609fbb500f42f640421598babcec7fb7344994748a31e30b",
+      "kind": "合成"
+    },
+    "tests/fixtures/jusho-ten-kuroda.json": {
+      "sha256": "069cfcded5bbb219c1e779ce3dfba4013d9e7d35b714367f1527dbd80386297a",
+      "kind": "公"
+    },
     "tests/fixtures/kyuryo-mae-b21023ab5/daiko-payroll.js": {
       "sha256": "e1deac5e2fbc0bd82caab755af475ca272a8b4bea808555cb4550cb8d4b9e0ca",
       "kind": "公"
@@ -88,6 +96,14 @@
     "tests/fixtures/meter-MAE-2026-08-31.js": {
       "sha256": "626170999d0c2ee3812c4332b20f0953433757c60f916dbfd71ebe533da5d439",
       "kind": "合成"
+    },
+    "tests/fixtures/mlit-mini-sjis.csv": {
+      "sha256": "73abe4a22949544ca560b264b79f84e96be8c94a2d431cc916fa4437a574d69a",
+      "kind": "公"
+    },
+    "tests/fixtures/mt_town_382027.csv": {
+      "sha256": "79358a228f4c6db3ed95ae4c4c78e5c20073d4bdbca1842b3bd979c5b8771150",
+      "kind": "公"
     },
     "tests/fixtures/real-trace-iphone13-8.39km-tire.json": {
       "sha256": "539b0881d1cd7ccfd23695b7d6475d2e89ffee1b7547532f8528af80d9061580",
