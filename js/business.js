@@ -527,14 +527,108 @@ const Business = (function () {
     if (lats.length < _STOP_MIN_PTS) return null;
     return { lat: _median(lats), lng: _median(lngs), n: lats.length };
   }
+  // ★★止まった 側の 数え（RSLOG-B）★★ 2026-12-17・定め reports/daikome_rslog_B_2026-12-17.md
+  //   押した 時に 町名に 使った sp・道に 合わせた 点の 写し・本物の 点の 最後の 30点の 写しを 同期で 取り、
+  //   計算は setTimeout(0) で 後に 回す（町名の 答えは 1字も 変えない＝試験 g）。
+  //   送る 物は 鍵6つ {v,press,kind,off,diff,ver} だけ＝座標・時刻・町名は 外へ 出さない。
+  //   活性化・控え・送りは job-sync.js（JobSync.stopSideOn / stopSideAdd）＝ここに 鍵の 名前を 書かない。
+  //   ★一度きりの 測り★＝決めが 済んだら RSLOG-X で 外す。
+  const _SS_RING_N = 30;
+  const _SS_SNAP_OLD_MS = 60000;
+  const _SS_FAR_M = 50;
+  const _SS_HEAD_M = 15;
+  const _SS_ON_M = 6;
+  function _ssBand(m) {
+    if (!(m >= _SS_ON_M)) return '<6';
+    if (m < 10) return '6-10';
+    if (m < 20) return '10-20';
+    return '20+';
+  }
+  // 進む 向き＝穴（_STOP_GAP_MS 超）より 後の 点で、最後に 2m/s を 超えた 点と その 15m 以上 前の 点（無い＝null）
+  function _ssHeading(ring) {
+    let s = 0;
+    for (let i = 1; i < ring.length; i++) if (ring[i].t - ring[i - 1].t > _STOP_GAP_MS) s = i;
+    const p = ring.slice(s);
+    let e = -1;
+    for (let i = p.length - 1; i >= 1; i--) {
+      const dt = (p[i].t - p[i - 1].t) / 1000;
+      if (dt > 0 && _ringDistM(p[i - 1], p[i]) / dt > _STOP_MOVE_MPS) {
+        e = i;
+        break;
+      }
+    }
+    if (e < 1) return null;
+    for (let j = e - 1; j >= 0; j--)
+      if (_ringDistM(p[j], p[e]) >= _SS_HEAD_M) return { a: p[j], b: p[e] };
+    return null;
+  }
+  // 1件の 印を 作る（純粋・試験の 口）。o＝{press, sp, snap, ring, now}
+  function _stopSideFlag(o) {
+    const sp = o.sp;
+    const snap = o.snap;
+    const both = !!(sp && snap);
+    const far = both ? _ringDistM(snap, sp) : null;
+    let diff = false;
+    if (both) {
+      try {
+        const a = _chimeiAt(sp.lat, sp.lng);
+        const b = _chimeiAt(snap.lat, snap.lng);
+        diff = (a ? a.s : null) !== (b ? b.s : null);
+      } catch (_) {
+        diff = false;
+      }
+    }
+    const out = function (kind, off) {
+      return { v: 1, press: o.press, kind: kind, off: off, diff: diff };
+    };
+    if (!both || !(o.now - snap.t <= _SS_SNAP_OLD_MS) || far > _SS_FAR_M)
+      return out('nomatch', both ? _ssBand(far) : '<6');
+    const h = _ssHeading(o.ring || []);
+    if (!h) return out('nohead', _ssBand(far));
+    const k = Math.cos((h.b.lat * Math.PI) / 180);
+    const tx = (h.b.lng - h.a.lng) * k;
+    const ty = h.b.lat - h.a.lat;
+    const tl = Math.hypot(tx, ty);
+    const dx = (sp.lng - snap.lng) * k;
+    const dy = sp.lat - snap.lat;
+    const cross = ((tx * dy - ty * dx) / tl) * 111320; // 正＝進む 向きの 左
+    const side = Math.abs(cross);
+    if (side < _SS_ON_M) return out('onroad', '<6');
+    return out(cross > 0 ? 'offroad-L' : 'offroad-R', _ssBand(side));
+  }
+  function _stopSideCapture(press, sp) {
+    try {
+      const JS = typeof window !== 'undefined' ? window.JobSync : null;
+      if (!JS || typeof JS.stopSideOn !== 'function' || !JS.stopSideOn()) return;
+      const o = {
+        press: press,
+        sp: sp ? { lat: sp.lat, lng: sp.lng } : null,
+        snap: _lastMMSnap ? { lat: _lastMMSnap.lat, lng: _lastMMSnap.lng, t: _lastMMSnap.t } : null,
+        ring: _rawRing.slice(-_SS_RING_N).map(function (p) {
+          return { lat: p.lat, lng: p.lng, t: p.t };
+        }),
+        now: Date.now(),
+      };
+      setTimeout(function () {
+        try {
+          JS.stopSideAdd(_stopSideFlag(o));
+        } catch (_) {
+          /* 黙る */
+        }
+      }, 0);
+    } catch (_) {
+      /* 黙る＝町名・業務を 止めない */
+    }
+  }
   // 押した 時の 町名：止まりの 点が 在れば それで（道に 合わせた 点を 使わない）・無い／引けない＝今の 道
-  function _addrAtPress(lat, lng, accuracy) {
+  function _addrAtPress(lat, lng, accuracy, press) {
     let sp = null;
     try {
       sp = _stopPoint();
     } catch (_) {
       sp = null;
     }
+    _stopSideCapture(press, sp);
     if (sp) {
       const r = _chimeiAt(sp.lat, sp.lng);
       if (typeof dlog === 'function')
@@ -1306,7 +1400,7 @@ const Business = (function () {
 
   // 代行開始時の出発地住所取得 + current_trip 初期化
   function onTripStart(lat, lng, accuracy) {
-    const startAddr = _addrAtPress(lat, lng, accuracy);
+    const startAddr = _addrAtPress(lat, lng, accuracy, 'start');
     state.current_trip = {
       start_time: Date.now(),
       start_address: startAddr,
@@ -1340,7 +1434,7 @@ const Business = (function () {
       // trip 進行中でない場合は記録対象なし (絶対ルール: 業務継続性のため例外は投げない)
       return null;
     }
-    const addr = _addrAtPress(lat, lng, accuracy);
+    const addr = _addrAtPress(lat, lng, accuracy, 'way');
     state.current_trip.waypoints.push({
       address: addr,
       timestamp: Date.now(),
@@ -1370,7 +1464,7 @@ const Business = (function () {
   // 確定ボタン押下時の到着地住所取得 (renderFare 直前に呼ぶ・current_trip に保持)
   function setEndAddress(lat, lng, accuracy) {
     if (!state.current_trip) return null;
-    const endAddr = _addrAtPress(lat, lng, accuracy);
+    const endAddr = _addrAtPress(lat, lng, accuracy, 'end');
     state.current_trip.end_address = endAddr;
     save();
     if (typeof dlog === 'function') {
@@ -1997,6 +2091,7 @@ const Business = (function () {
       pointFix: _pointFix,
       ptIndex: _ptIndex,
       stopPoint: _stopPoint,
+      stopSideFlag: _stopSideFlag,
       resetRawRing: function () {
         _rawRing.length = 0;
       },

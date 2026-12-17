@@ -591,7 +591,199 @@
         }
       }
     });
+    // ★RSLOG-B★ 業務の 送りが 返った 後に、錠の 外で 待たずに 止まった 側の 印を 送る（結果は 変えない）
+    _ugoiteru.then(
+      function (r) {
+        if (r && r.ok === true) _ssKick();
+      },
+      function () {}
+    );
     return _ugoiteru;
+  }
+
+  // ─── 止まった 側の 数え（RSLOG-B・2026-12-17）────────────────
+  //   定め reports/daikome_rslog_B_2026-12-17.md。数えるのは 会社URLで 活性化した 端末だけ（同意の 値に 関わらない）。
+  //   控え dk_stopside_q＝[{i,b}]（i＝端末の 中だけの 印・b＝送る 物 {v,press,kind,off,diff,ver}）。最大200・壊れた控え＝空。
+  //   送りは 頭50件・{ok:true}＝覚えた i だけ 消す・{off:true}＝空＋24時間 数えない・{done:true}＝空＋この版では もう 数えない。
+  //   too_many・invalid_url・unknown_device（何度 送っても 通らない）＝空＋24時間 数えない（送り続けない）。
+  //   それ以外の 失敗・投げた・固まった＝消さない・黙る。★一度きりの 測り★＝決めが 済んだら RSLOG-X で 外す。
+  const K_SS_Q = 'dk_stopside_q';
+  const K_SS_OFF = 'dk_stopside_off_until';
+  const K_SS_DONE = 'dk_stopside_done';
+  const SS_MAX = 200;
+  const SS_BATCH = 50;
+  const SS_TIMEOUT_MS = 10000;
+  const SS_OFF_MS = 24 * 60 * 60 * 1000;
+  const SS_GIVEUP = ['too_many', 'invalid_url', 'unknown_device'];
+  const SS_VER_RE = /^[\w.-]{1,40}$/;
+  let _ssVerVal = null;
+  let _ssVerP = null;
+  let _ssBusy = false;
+  let _ssSeq = 0;
+
+  // 版名＝配っている sw.js の CACHE_NAME（版が 上がれば 変わる）。取れない＝'unknown'（次に また 取りに 行く）
+  function _ssVer() {
+    if (_ssVerVal) return Promise.resolve(_ssVerVal);
+    if (_ssVerP) return _ssVerP;
+    _ssVerP = new Promise(function (resolve) {
+      let fin = false;
+      const done = function (v) {
+        if (fin) return;
+        fin = true;
+        const ok = typeof v === 'string' && SS_VER_RE.test(v);
+        if (ok) _ssVerVal = v;
+        _ssVerP = null;
+        resolve(ok ? v : 'unknown');
+      };
+      try {
+        if (global && typeof global.DK_SW_CACHE === 'string') return done(global.DK_SW_CACHE);
+        const sw = typeof navigator !== 'undefined' && navigator.serviceWorker;
+        if (!sw || !sw.controller || typeof MessageChannel === 'undefined') return done(null);
+        const ch = new MessageChannel();
+        ch.port1.onmessage = function (ev) {
+          done(ev && ev.data && ev.data.type === 'CACHE_NAME' ? ev.data.value : null);
+        };
+        sw.controller.postMessage({ type: 'GET_CACHE_NAME' }, [ch.port2]);
+        setTimeout(function () {
+          done(null);
+        }, 2000);
+      } catch (_) {
+        done(null);
+      }
+    });
+    return _ssVerP;
+  }
+
+  function _ssQ() {
+    try {
+      const v = JSON.parse(_get(K_SS_Q) || '[]');
+      if (!Array.isArray(v)) return [];
+      return v.filter(function (x) {
+        return x && typeof x.i === 'string' && x.b && typeof x.b === 'object';
+      });
+    } catch (_) {
+      return [];
+    }
+  }
+  function _ssSave(q) {
+    _set(K_SS_Q, JSON.stringify(q));
+  }
+  function _ssStop(ms) {
+    _ssSave([]);
+    _set(K_SS_OFF, String(Date.now() + ms));
+  }
+
+  // 数えて よいか（同期・business.js が 計算の 前に 聞く）
+  function stopSideOn() {
+    try {
+      if (!_get(K_COMPANY) || !_deviceId()) return false;
+      const until = Number(_get(K_SS_OFF));
+      if (isFinite(until) && until > Date.now()) return false;
+      if (_ssVerVal && _get(K_SS_DONE) === _ssVerVal) return false;
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  // 1件 控えに 足す（f＝{v,press,kind,off,diff}・ver は ここで 付ける）。投げない。
+  async function stopSideAdd(f) {
+    try {
+      if (!f || !stopSideOn()) return false;
+      const ver = await _ssVer();
+      if (!stopSideOn() || _get(K_SS_DONE) === ver) return false;
+      const b = { v: 1, press: f.press, kind: f.kind, off: f.off, diff: f.diff === true, ver: ver };
+      const q = _ssQ();
+      _ssSeq = (_ssSeq + 1) % 1000000;
+      q.push({ i: Date.now().toString(36) + '.' + _ssSeq.toString(36), b: b });
+      if (q.length > SS_MAX) q.splice(0, q.length - SS_MAX);
+      _ssSave(q);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function _ssKick() {
+    try {
+      const p = stopSideSend();
+      if (p && typeof p.catch === 'function') p.catch(function () {});
+    } catch (_) {
+      /* 黙る */
+    }
+  }
+
+  // 送る（同時に 1本・10秒で 切る・投げない）。返り値は 試験の ための 様子の 字。
+  async function stopSideSend() {
+    if (_ssBusy) return 'busy';
+    _ssBusy = true;
+    let timer = null;
+    try {
+      if (!stopSideOn()) return 'off';
+      if (!_online()) return 'offline';
+      const cfg = _cfg();
+      if (!cfg) return 'no_config';
+      const head = _ssQ().slice(0, SS_BATCH);
+      if (!head.length) return 'empty';
+      const ids = {};
+      head.forEach(function (x) {
+        ids[x.i] = true;
+      });
+      const ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const res = await Promise.race([
+        fetch(cfg.fn('dk-stop-side'), {
+          method: 'POST',
+          headers: cfg.headers(),
+          body: JSON.stringify({
+            url_token: _get(K_COMPANY),
+            device_id: _deviceId(),
+            items: head.map(function (x) {
+              return x.b;
+            }),
+          }),
+          signal: ac ? ac.signal : undefined,
+        }),
+        new Promise(function (_, reject) {
+          timer = setTimeout(function () {
+            try {
+              if (ac) ac.abort();
+            } catch (_) {
+              /* ignore */
+            }
+            reject(new Error('timeout'));
+          }, SS_TIMEOUT_MS);
+        }),
+      ]);
+      const j = await res.json();
+      if (j && j.ok === true && j.done === true) {
+        const ver = await _ssVer();
+        _ssSave([]);
+        _set(K_SS_DONE, ver);
+        return 'done';
+      }
+      if (j && j.ok === true && j.off === true) {
+        _ssStop(SS_OFF_MS);
+        return 'off24';
+      }
+      if (j && j.ok === true) {
+        _ssSave(
+          _ssQ().filter(function (x) {
+            return !ids[x.i];
+          })
+        );
+        return 'sent';
+      }
+      if (j && SS_GIVEUP.indexOf(j.reason) >= 0) {
+        _ssStop(SS_OFF_MS);
+        return 'giveup';
+      }
+      return 'kept';
+    } catch (_) {
+      return 'kept';
+    } finally {
+      if (timer) clearTimeout(timer);
+      _ssBusy = false;
+    }
   }
 
   async function _sync() {
@@ -761,6 +953,13 @@
     // 実行
     sync: sync,
     init: init,
+    // 止まった 側の 数え（RSLOG-B）
+    stopSideOn: stopSideOn,
+    stopSideAdd: stopSideAdd,
+    stopSideSend: stopSideSend,
+    K_SS_Q: K_SS_Q,
+    K_SS_OFF: K_SS_OFF,
+    K_SS_DONE: K_SS_DONE,
     // 定数
     MAX_BATCH: MAX_BATCH,
     MAX_WAYPOINTS: MAX_WAYPOINTS,
