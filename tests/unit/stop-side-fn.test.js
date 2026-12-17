@@ -163,3 +163,46 @@ describe('★読み出し（数だけ・鍵が 要る）★', () => {
     expect(C.wilson(0, 0)).toBeNull();
   });
 });
+
+describe('★読み出しは 1000 行で 切れない（本番前 taiketsu 止め）★', () => {
+  // 倉庫と 同じく 1回に 1000 行までしか 返さない 偽の 倉庫
+  const kura = (n, failAt = -1) => {
+    const all = Array.from({ length: n }, (_, i) => ({ kind: i % 10 < 7 ? 'offroad-L' : 'offroad-R', off: '6-10', diff: false }));
+    const calls = [];
+    const f = async (from, to) => {
+      calls.push([from, to]);
+      if (calls.length - 1 === failAt) return { data: null, error: { message: 'x' } };
+      return { data: all.slice(from, Math.min(to + 1, from + 1000)), error: null };
+    };
+    return { f, calls };
+  };
+  it('2500 行＝全部 数える（L 1750・R 750・done）', async () => {
+    const { f, calls } = kura(2500);
+    const { rows, error } = await C.readAllPages(f);
+    expect(error).toBeNull();
+    const g = C.aggregate(rows);
+    expect(g.total).toBe(2500);
+    expect(g.offroad).toMatchObject({ L: 1750, R: 750, n: 2500 });
+    expect(g.done).toBe(true);
+    expect(calls).toEqual([[0, 999], [1000, 1999], [2000, 2999]]);
+  });
+  it('ちょうど 1000 行＝次の 頁を 読んで 0 で 終わる・0 行＝1回で 終わる', async () => {
+    const a = kura(1000);
+    expect((await C.readAllPages(a.f)).rows.length).toBe(1000);
+    expect(a.calls.length).toBe(2);
+    const b = kura(0);
+    expect((await C.readAllPages(b.f)).rows).toEqual([]);
+    expect(b.calls.length).toBe(1);
+  });
+  it('途中の 頁で 失敗＝削れた 数を 返さず 失敗', async () => {
+    const { f } = kura(2500, 1);
+    const r = await C.readAllPages(f);
+    expect(r.rows).toBeNull();
+    expect(r.error).toBeTruthy();
+  });
+  it('関数の 読み出しは readAllPages を id の 順の range で 使う（limit で 読まない）', () => {
+    expect(INDEX).toMatch(/readAllPages\(/);
+    expect(INDEX).toMatch(/\.order\('id'\)\.range\(from, to\)/);
+    expect(INDEX).not.toMatch(/\.limit\(200000\)/);
+  });
+});

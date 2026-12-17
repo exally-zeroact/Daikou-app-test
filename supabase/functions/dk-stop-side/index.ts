@@ -15,6 +15,7 @@ import {
   MAX_BATCH,
   KEEP_DAYS,
   aggregate,
+  readAllPages,
   companyList,
   dHash,
   dayMinus,
@@ -41,9 +42,11 @@ async function yomi(req: Request): Promise<Response> {
     return json({ ok: false, reason: 'unauthorized' }, 401);
   }
   const sb = sbAdmin();
-  const { data, error } = await sb.from('dk_stop_side').select('kind, off, diff').limit(200000);
-  if (error) return json({ ok: false, reason: 'db_error' }, 500);
-  return json({ ok: true, ...aggregate(data || []) });
+  const { rows, error } = await readAllPages((from: number, to: number) =>
+    sb.from('dk_stop_side').select('kind, off, diff').order('id').range(from, to)
+  );
+  if (error || !rows) return json({ ok: false, reason: 'db_error' }, 500);
+  return json({ ok: true, ...aggregate(rows) });
 }
 
 Deno.serve(async (req: Request) => {

@@ -109,6 +109,23 @@ export function wilson(k, n) {
   return { lo: (mid - half) / den, hi: (mid + half) / den };
 }
 
+// ★全部の 行を 読む★（倉庫は 1回に 1000 行までしか 返さない＝limit を 大きくしても 黙って 切れる・本番前 taiketsu 止め）
+//   id の 順に PAGE 行ずつ 読み、PAGE より 少ない 頁が 来たら 終わり。途中の 失敗は 失敗の まま 返す（削れた 数で 決めない）。
+//   fetchPage(from, to) → { data, error }（to は 含む）。MAX_PAGES を 超えたら 失敗（終わらない 読みを しない）。
+export const PAGE = 1000;
+export const MAX_PAGES = 1000;
+export async function readAllPages(fetchPage) {
+  const rows = [];
+  for (let i = 0; i < MAX_PAGES; i++) {
+    const { data, error } = await fetchPage(i * PAGE, i * PAGE + PAGE - 1);
+    if (error) return { rows: null, error };
+    const d = data || [];
+    rows.push(...d);
+    if (d.length < PAGE) return { rows, error: null };
+  }
+  return { rows: null, error: 'too_many_pages' };
+}
+
 // 数だけに まとめる（行・d_hash・日ごとは 返さない）
 export function aggregate(rows) {
   const counts = {};
