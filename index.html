@@ -10317,6 +10317,28 @@
         const _fd = document.getElementById('fareDist');
         if (_fd) _fd.textContent = (distance_for_calc / 1000).toFixed(2);
         let html = '';
+        // ★掛け先が 在れば 一番上に「請求書｜会社名」(2026-12-18 SEIKYU-CARRY R6)★
+        //   選んである 事を 精算の 時に 見せる＝現金で 取る・取り忘れるを 防ぐ。選び直しは［走行に戻る］から。
+        try {
+          const cur =
+            (window.Business && Business.getTripCustomer && Business.getTripCustomer()) || null;
+          if (cur) {
+            let v = String(cur.customer_name || '').replace(/[<>&]/g, '') || '会社名なし';
+            const c =
+              typeof _invoiceCustomers === 'function'
+                ? _invoiceCustomers().filter(function (x) {
+                    return x.customer_id === cur.customer_id;
+                  })[0]
+                : null;
+            if (c && Array.isArray(c.note_groups) && c.note_groups.length) {
+              const n = String(cur.customer_note || '').replace(/[<>&]/g, '');
+              v += n ? ' ' + n : ' <span style="color:#ff3b30;font-weight:700;">誰？</span>';
+            }
+            html += row('請求書', v, 'seikyu-saki');
+          }
+        } catch (_) {
+          /* 出せなくても 精算は 止めない */
+        }
         html += row('経過時間', Math.floor(s.elapsed_sec / 60) + '分');
         html += '<hr class="breakdown-divider">';
         html += row('基本料金', '¥' + cfg.base_fare.toLocaleString());
@@ -11301,7 +11323,7 @@
             return;
           }
           if (lbl) lbl.style.display = 'block';
-          const name = String(cur.customer_name || '').replace(/[<>&]/g, '');
+          const name = String(cur.customer_name || '').replace(/[<>&]/g, '') || '会社名なし';
           // ★誰が乗ったかも一緒に出す (2026-08-05)★
           //   出ていないと、選び忘れたことに気づけない（＝請求書で仕分けから外れる）。
           //   聞く会社なのに未選択なら「誰？」と赤く出して、押せば選び直せる。
@@ -11737,6 +11759,46 @@
               '業務の 記録が 端末に 保存できませんでした（アプリの 保存場所が 一杯 等）。\nアプリを 閉じると 今の 業務の 記録が 消えます。事務所へ 連絡してください。'
             );
           });
+      } catch (_) {
+        /* 登録できなくても 業務は 止めない */
+      }
+
+      // ★掛け先が 変わったら メーターの［請求書］の 印と 一覧を 描き直す (2026-12-18 SEIKYU-CARRY)★
+      //   新しい business.js＝保存/読み直しの 出口から 知らせが 来る。
+      //   古い business.js が 残る 日（onKakesakiHenka が 無い）＝掛け先を 変える 公開の 関数を 包んで 描く。
+      try {
+        if (typeof Business !== 'undefined' && Business) {
+          if (typeof Business.onKakesakiHenka === 'function') {
+            Business.onKakesakiHenka(function () {
+              if (typeof window._updateInvoiceBtn === 'function') window._updateInvoiceBtn();
+            });
+          } else {
+            [
+              'load',
+              'start',
+              'abandon',
+              'restoreFromHistory',
+              'onTripStart',
+              'onTripEnd',
+              'setTripCustomer',
+              'setTripCustomerNote',
+            ].forEach(function (k) {
+              const moto = Business[k];
+              if (typeof moto !== 'function') return;
+              Business[k] = function () {
+                try {
+                  return moto.apply(this, arguments);
+                } finally {
+                  try {
+                    if (typeof window._updateInvoiceBtn === 'function') window._updateInvoiceBtn();
+                  } catch (_) {
+                    /* 描き直しで 転んでも 業務は 止めない */
+                  }
+                }
+              };
+            });
+          }
+        }
       } catch (_) {
         /* 登録できなくても 業務は 止めない */
       }

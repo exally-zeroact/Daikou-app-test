@@ -1,3 +1,153 @@
+      (function () {
+        try {
+          // ★入っていなければ 出す（Androidだけに絞らない）★
+          //   iPhone も 入っていないと 業務開始が押せないので 同じように案内する。
+          if (!dkIsStandalone()) dkShowInstallBanner();
+        } catch (e) {}
+      })();
+
+      // ★設計変更宣言 (2026-05-13・Phase 6-2): DakomeDL モジュール全削除
+      //   旧 47県 DL UI 制御モジュール (DakomeDL IIFE・約 730 行)。
+      //   役割は全て新パイプライン (MMDataPipeline) に移管完了:
+      //   - 47県 DL → MMDataPipeline.warmup の Phase B
+      //   - cache 検証 → SW staleWhileRevalidate + cache.put + cachePutFailed 通知
+      //   - 欠落復旧 → _mmPipeline.enqueueRetry (Phase 1 修正1-B)
+      //   - DL 完了マーク → 不要 (新パイプラインは IndexedDB 使わず)
+      //   削除対象内訳:
+      //   - DakomeDL IIFE 全体 (~730 行)
+      //   - 内部 recovery 関数群 (Phase 6-3 該当): _verifyAndRecoverRoadsCache /
+      //     _recoverMissingPrefs / _cleanupQueriedRoadsCacheEntries / _detectCacheEviction
+      //   残置: consumer (dataUpdateBanner 等) は Phase 6-4・6-5 で書換予定
+
+      // ★設計変更宣言 (2026-05-11): データ更新バナー (businessStart 7 日経過時のみ表示)
+      //   仕様:
+      //   - 表示条件: appState='businessStart' AND iOS PWA AND oldest pref >7日前
+      //                AND snooze 24h 経過済
+      //   - WiFi 検出 (navigator.connection.type==='wifi' or downlink>5Mbps) で自動 DL
+      //   - × タップで 24h スヌーズ
+      //   - 業務開始ボタン押下で自動非表示 (snooze なし)
+      //   - 業務中 (idle/driving/fare) は絶対表示しない
+      //   - 完了で自動消滅・snooze 記録なし
+      // ★設計変更宣言 (2026-05-13・Phase 6-5): dataUpdateBanner 簡易化
+      //   旧: 7 日経過で「更新通知」バナー表示 + 全 47 県再 DL + 更新件数表示
+      //        DakomeDL.getAllPrefectures / markPrefDone / PREFECTURES に依存
+      //   新: DakomeDL 依存を全削除・「7 日経過判定 + 再 DL」機能を一時停止
+      //        meta.json ベース差分検知の実装まで checkAndShow / show は no-op
+      //        HTML (dataUpdateBannerWrap / dataUpdateBanner) は残置・hide も維持
+      //        将来 meta.json 実装時に _shouldShow / startDownload を新方式で復活可能
+      // ★設計変更宣言 (2026-05-13): DataUpdateBanner の no-op method 群を整理
+      //   機能停止中 (Phase 6-5) で show / startDownload / checkAndShow / _isOnWifi
+      //   は全て no-op だった → 全削除。close-btn が呼ぶ hide のみ残置。
+      //   visibilitychange / online listener も checkAndShow 呼出のみだったので削除。
+      //   meta.json 実装時に新方式で復活予定。
+      const DataUpdateBanner = (function () {
+        function hide() {
+          const wrap = document.getElementById('dataUpdateBannerWrap');
+          if (wrap) wrap.classList.remove('show');
+        }
+        return { hide };
+      })();
+
+      // グローバル関数として close-btn onclick から呼べるよう公開
+      function hideDataUpdateBanner() {
+        DataUpdateBanner.hide();
+      }
+
+      // ─── 月次更新トースト UI 制御 ───
+      const DakomeUpdateToast = (function () {
+        const TOAST_DURATION_MS = 2500;
+        let hideTimer = null;
+
+        function show() {
+          const t = document.getElementById('dlUpdateToast');
+          if (!t) return;
+          if (!t.classList.contains('show')) {
+            t.classList.remove('fade-out');
+            t.classList.add('show');
+          }
+          if (hideTimer) clearTimeout(hideTimer);
+          hideTimer = setTimeout(hide, TOAST_DURATION_MS);
+        }
+
+        function hide() {
+          const t = document.getElementById('dlUpdateToast');
+          if (!t) return;
+          t.classList.add('fade-out');
+          setTimeout(() => {
+            t.classList.remove('show');
+            t.classList.remove('fade-out');
+          }, 300);
+          if (hideTimer) {
+            clearTimeout(hideTimer);
+            hideTimer = null;
+          }
+        }
+
+        return { show, hide };
+      })();
+
+      function onDlToastTap() {
+        DakomeUpdateToast.hide();
+      }
+
+      // ★設計変更宣言 (2026-05-13・Phase 5): DakomeDL.init() 呼出 standalone IIFE を削除
+      //   役割は新パイプライン (MMDataPipeline.warmup) に完全移管済。
+      //   DakomeDL モジュール自体は Phase 6 で削除予定 (consumer がまだ参照しているため残置)。
+
+      // ★2026-07-23 司さん裁定「起動オンボーディングはいらない」: チュートリアル(ようこそ/センサー許可/
+      //   ホーム画面追加 の3画面)を markup/CSS/JS ごと完全撤去。センサー許可は業務開始画面の既存ブロックで要求。
+
+      // ★設計変更宣言 (2026-05-13・許可/業務開始ボタンの排他表示):
+      //   ユーザー指摘: 業務開始ボタンが先に出て押すと許可ダイアログ→再度業務開始
+      //   → 望ましいフロー: ダウンロード完了 → 許可ボタンのみ → 許可 → 業務開始のみ
+      //   集約関数 updateStartButtonsGate で permission 状態に応じて両ボタンを切替。
+      //   呼出: (1) warmup 完了時 (2) requestSensorPermission の granted callback
+      //        (3) blockIfSensorNotGranted (画面タップで再評価)
+      // ★2026-12-13 コンサル 止め1★ 許可ボタンが 見えている間だけ 開始画面に bs-mikyoka を 付ける
+      //   (許可ボタンを 出す 所が 4か所 在るので、出し方でなく 見え方に 合わせる・見た目だけ)
+      (function () {
+        function sync() {
+          const b = document.getElementById('btnSensorPermission');
+          const s = document.getElementById('screenBusinessStart');
+          if (!b || !s) return;
+          s.classList.toggle('bs-mikyoka', b.style.display !== 'none' && b.style.display !== '');
+        }
+        function init() {
+          const b = document.getElementById('btnSensorPermission');
+          if (!b) return;
+          sync();
+          new MutationObserver(sync).observe(b, { attributes: true, attributeFilter: ['style'] });
+        }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+        else init();
+      })();
+      // ★2026-12-14 コンサル 後の一覧 start2★ 開始画面の 中身が 溢れて 業務開始の 後ろを 通る 間だけ bs-afure を 付ける
+      //   (付くと 0930.css が 業務開始の 上に 画面幅の 白い 帯と 線を 出す・見た目だけ)
+      (function () {
+        function sync() {
+          const s = document.getElementById('screenBusinessStart');
+          if (!s) return;
+          s.classList.toggle('bs-afure', s.scrollHeight > s.clientHeight + 1);
+        }
+        function init() {
+          const s = document.getElementById('screenBusinessStart');
+          if (!s) return;
+          sync();
+          if (window.ResizeObserver) {
+            const ro = new ResizeObserver(sync);
+            ro.observe(s);
+            for (const c of s.children) ro.observe(c);
+          }
+          new MutationObserver(sync).observe(s, {
+            attributes: true,
+            subtree: true,
+            attributeFilter: ['style', 'class'],
+          });
+          window.addEventListener('resize', sync);
+        }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+        else init();
+      })();
       function updateStartButtonsGate() {
         // ★設計変更宣言 (2026-05-14・sessionStorage 'sensorGranted' フラグ管理に変更):
         //   旧: needs (DeviceOrientation 必要) + sensor_permission_active / compass_granted / motion_granted
@@ -156,112 +306,4 @@
           }
         });
       }
-
-      // ─── 第1層：センサー permission 再確認（2026/04/30追加） ───
-      // iOSのPWAでpermissionが切れる現象をカバー
-      // 既に許可済みなら即grantedが返る（ダイアログ出ない・ユーザー体験変わらず）
-      // 期限切れの場合は自動でダイアログ → ユーザー許可でセンサー復活
-      function refreshSensorPermission() {
-        // コンパス permission 再確認
-        if (
-          typeof DeviceOrientationEvent !== 'undefined' &&
-          typeof DeviceOrientationEvent.requestPermission === 'function'
-        ) {
-          DeviceOrientationEvent.requestPermission()
-            .then((state) => {
-              if (state === 'granted') {
-                dlog('[GPS] コンパス permission 再確認OK:', state);
-              } else {
-                // permission切れ → フラグもクリア
-                window._compassGranted = false;
-                localStorage.removeItem('compass_granted');
-                dlog('[GPS] コンパス permission 期限切れ検知:', state);
-              }
-            })
-            .catch((e) => dlog('[GPS] コンパス permission 再確認エラー:', e.message));
-        }
-        // 加速度 permission 再確認
-        if (
-          typeof DeviceMotionEvent !== 'undefined' &&
-          typeof DeviceMotionEvent.requestPermission === 'function'
-        ) {
-          DeviceMotionEvent.requestPermission()
-            .then((state) => {
-              if (state === 'granted') {
-                dlog('[GPS] 加速度 permission 再確認OK:', state);
-              } else {
-                window._motionGranted = false;
-                localStorage.removeItem('motion_granted');
-                dlog('[GPS] 加速度 permission 期限切れ検知:', state);
-              }
-            })
-            .catch((e) => dlog('[GPS] 加速度 permission 再確認エラー:', e.message));
-        }
-      }
-
-      // ─── デバイス判定 ───
-      // (2026-05-10) const _isIOS / _isAndroid は script 先頭に移動済 (TDZ 対策)
-
-      // 2026/05/02：confirmAndroidSensor 削除（バナーから呼出ボタン削除済み・未使用関数）
-
-      // ─── センサー未許可バナー（起動時・未許可なら毎回表示） ───
-      // 2026/04/30 修正：standalone チェック削除（PWA・Safari どちらでも動作）
-      //                 drivingState ロジックを統合（重複削除）
-      (function () {
-        // PC（iOS でも Android でもない）はスキップ
-        if (!_isIOS && !_isAndroid) return;
-
-        if (_isAndroid) {
-          // Android：自動許可済み
-          window._compassGranted = true;
-          window._motionGranted = true;
-          localStorage.setItem('compass_granted', '1');
-          localStorage.setItem('motion_granted', '1');
-          // 2026/05/02：confirmAndroidSensor 関数削除に伴い・初回バナー表示時に自動フラグセット
-          if (!localStorage.getItem('android_sensor_confirmed')) {
-            localStorage.setItem('android_sensor_confirmed', '1');
-            // 初回のみバナー表示（一度きり・10秒で自動非表示）
-            const banner = document.getElementById('sensorRestoreBanner');
-            if (banner) {
-              banner.style.display = 'block';
-              setTimeout(() => {
-                banner.style.display = 'none';
-              }, 10000);
-            }
-          }
-          return;
-        }
-
-        if (_isIOS && window.navigator.standalone === true) {
-          // ★設計変更宣言 (2026-05-10): standalone === true 条件を追加し iOS PWA 限定化
-          //   旧: if(_isIOS) のみで Safari 通常モードでも banner 出ていた
-          //   新: PWA standalone のみで banner 表示・Safari 通常モードは出さない
-          //   本番 (Daikou-app) と同じシンプル仕様に統一
-          //   fresh load 判定 + sensor_permission_active のクリアは script 先頭で
-          //   済んでいる (showSensorBannerIfNeeded より早く実行する必要があるため)
-          if (sessionStorage.getItem('sensor_permission_active') === '1') {
-            // 同 session 内 (設定画面遷移後など)：バナー出さない
-            return;
-          }
-          // ★設計変更宣言 (2026-05-10): DL 中 / DL 完了直後は orange banner を出さない
-          //   - dl-overlay が表示中 (display:flex) なら DL UI が前面・banner 出すと醜悪
-          //   - sessionStorage.dl_just_completed='1' (showCompleteBanner 直後) なら
-          //     businessStart 画面遷移後でも一旦 banner 抑制 (許可後にクリアされる)
-          const _dlO = document.getElementById('dlOverlay');
-          if (_dlO && _dlO.style.display === 'flex') return;
-          if (sessionStorage.getItem('dl_just_completed') === '1') return;
-          // ★設計変更宣言 (2026-05-10): businessStart 画面では青ボタンを表示・orange のみ抑制
-          const _bs = document.getElementById('screenBusinessStart');
-          if (_bs && _bs.style.display !== 'none') {
-            const _btn = document.getElementById('btnSensorPermission');
-            if (_btn) _btn.style.display = 'block';
-            return;
-          }
-          document.getElementById('sensorRestoreBanner').style.display = 'block';
-          return;
-        }
-
-        // PC：バナー非表示・ブロックなし
-        dlog('[GPS] PC：センサースキップ');
-      })();
 

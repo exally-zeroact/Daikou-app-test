@@ -206,3 +206,95 @@ describe('job-sync が掛け先も運ぶ', () => {
     expect(p.trips[0].payment_type).toBe('cash');
   });
 });
+
+// ★掛け先が 変わったら 画面へ 知らせる（2026-12-18 SEIKYU-CARRY・onKakesakiHenka）★
+//   次の 代行の 開始で 前の 会社の 印が 残る（A3）・読み直しで 印が 消える（C1）を 直した 口。
+describe('onKakesakiHenka（掛け先が 変わった 時だけ 知らせる）', () => {
+  let Business;
+  let localStorage; // business.js の 箱の 中の 控え
+  beforeEach(() => {
+    const ls = makeLocalStorage();
+    const meter = makeMeterMock();
+    const sandbox = { console };
+    sandbox.window = sandbox;
+    Business = new Function(
+      'window',
+      'Meter',
+      'localStorage',
+      'dlog',
+      'console',
+      BUSINESS_JS_SOURCE + '\n;return window.Business;'
+    )(sandbox, meter, ls, () => {}, console);
+    localStorage = ls;
+    Business.start();
+    Business.onTripStart(33.8, 132.7, 10);
+  });
+
+  it('登録した 時に 今の 印で 1回 呼ぶ', () => {
+    let n = 0;
+    Business.onKakesakiHenka(() => n++);
+    expect(n).toBe(1);
+  });
+
+  it('変わった 時だけ 呼ぶ（同じ 会社を 選び直しても 呼ばない）', () => {
+    let n = 0;
+    Business.onKakesakiHenka(() => n++);
+    Business.setTripCustomer('cust-1', '○○商事');
+    expect(n).toBe(2);
+    Business.setTripCustomer('cust-1', '○○商事');
+    expect(n).toBe(2);
+    Business.setTripCustomerNote('社長');
+    expect(n).toBe(3);
+    Business.onTripEnd(3000, 4500); // 精算で 掛け先が 外れる
+    expect(n).toBe(4);
+    expect(Business.getTripCustomer()).toBeNull();
+    Business.onTripStart(33.8, 132.7, 10); // 次の 開始＝null のまま
+    expect(n).toBe(4);
+  });
+
+  it('読み直し（load）で 掛け先が 変われば 呼ぶ', () => {
+    Business.setTripCustomer('cust-1', '○○商事');
+    let n = 0;
+    Business.onKakesakiHenka(() => n++);
+    expect(n).toBe(1);
+    const st = JSON.parse(JSON.stringify(Business.getState()));
+    st.current_trip.customer_id = 'cust-2';
+    st.current_trip.customer_name = '△△建設';
+    localStorage.setItem('daikou_business_state', JSON.stringify(st));
+    expect(Business.load()).toBe(true);
+    expect(n).toBe(2);
+    expect(Business.getTripCustomer().customer_id).toBe('cust-2');
+  });
+
+  it('未登録・throw の 時は 印を 進めない（次の 出口で もう一度 呼ぶ）', () => {
+    Business.setTripCustomer('cust-1', '○○商事'); // 未登録＝何も 起きない
+    let n = 0;
+    let nageru = true;
+    Business.onKakesakiHenka(() => {
+      n++;
+      if (nageru) throw new Error('boom');
+    });
+    expect(n).toBe(1);
+    expect(Business.save()).toBe(true); // throw は 外へ 出ない・戻り値 不変
+    expect(n).toBe(2); // 印が 進んでいない＝同じ 掛け先でも もう一度 呼ぶ
+    nageru = false;
+    Business.save();
+    expect(n).toBe(3);
+    Business.save();
+    expect(n).toBe(3); // 届いた 後は 変わるまで 呼ばない
+  });
+
+  it('save/load の 戻り値と 保存の 中身は 変わらない（知らせが throw しても）', () => {
+    Business.onKakesakiHenka(() => {
+      throw new Error('boom');
+    });
+    Business.setTripCustomer('cust-1', '○○商事');
+    const mae = localStorage.getItem('daikou_business_state');
+    expect(JSON.parse(mae).current_trip.customer_id).toBe('cust-1');
+    expect(Business.save()).toBe(true);
+    expect(localStorage.getItem('daikou_business_state')).toBe(mae);
+    expect(Business.load()).toBe(true);
+    localStorage.removeItem('daikou_business_state');
+    expect(Business.load()).toBe(false);
+  });
+});

@@ -368,6 +368,31 @@ const Business = (function () {
   //   save() は 1秒ごとに 呼ばれるので、知らせるのは ★1つの 業務で 1回だけ★（start() で 戻す）。
   //   前は 空き不足を dlog だけで 飲み、アプリを 閉じると 今の 業務が 黙って 消えた。
   let _hozonShippaiFn = null;
+  // ★掛け先が 変わったら 画面へ 知らせる (2026-12-18 SEIKYU-CARRY)★
+  //   current_trip の 書き手は 全部 save()/load() を 通る＝その 出口で 印を 比べ、変わった 時だけ 呼ぶ。
+  //   未登録・throw の 時は 印を 進めない（次の 出口で もう一度 呼ぶ）。
+  let _kakesakiFn = null;
+  let _kakesakiShirushi; // undefined＝まだ 1度も 知らせていない
+  function _kakesakiNow() {
+    const c = getTripCustomer();
+    return c ? JSON.stringify([c.customer_id, c.customer_name, c.customer_note]) : 'null';
+  }
+  function _kakesakiShirase() {
+    try {
+      if (typeof _kakesakiFn !== 'function') return;
+      const now = _kakesakiNow();
+      if (now === _kakesakiShirushi) return;
+      _kakesakiFn();
+      _kakesakiShirushi = now;
+    } catch (_) {
+      /* 描き直しで 転んでも 業務は 止めない（印は 進めない） */
+    }
+  }
+  function onKakesakiHenka(fn) {
+    _kakesakiFn = typeof fn === 'function' ? fn : null;
+    _kakesakiShirushi = undefined;
+    _kakesakiShirase();
+  }
   let _hozonShippaiShiraseta = false;
   const GPS_SAVE_INTERVAL_MS = 1000;
   let _lastDebugLogAt = 0;
@@ -1663,6 +1688,13 @@ const Business = (function () {
   // ─────────────────────────────────────────
   function save() {
     try {
+      return _saveHontai();
+    } finally {
+      _kakesakiShirase();
+    }
+  }
+  function _saveHontai() {
+    try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       return true;
     } catch (e) {
@@ -1745,6 +1777,13 @@ const Business = (function () {
   }
 
   function load() {
+    try {
+      return _loadHontai();
+    } finally {
+      _kakesakiShirase();
+    }
+  }
+  function _loadHontai() {
     // 持ち越しは state と 別に 戻す（state が 無くても）
     // ★業務中の load()（便の 直し js/trip-edit.js）で 手元にしか 無い 持ち越しを 消さない★（10-11）
     //   書けて いない 手元の 分は 残して 読んだ 分と 足し合わせ、印は 書けた 結果でしか 下ろさない。
@@ -2061,6 +2100,7 @@ const Business = (function () {
     getReport,
     save,
     onHozonShippai,
+    onKakesakiHenka,
     load,
     restoreFromHistory,
     // ★試験が「画面と同じ関数」を呼べるように出す (2026-09-26)★

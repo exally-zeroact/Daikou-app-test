@@ -1,3 +1,140 @@
+      // ─── 業務管理スーパー機能の初期化（2026/05/01追加） ───
+      // 永続化された業務状態を復元 + 3時間経過チェック（自動 abandon）
+      // Business.load() 内で checkAutoAbandon() も呼ばれるが、保険で明示呼出
+      try {
+        // ★設計変更宣言 (2026-05-10): Business 未定義/未初期化でも screenBusinessStart に必ず遷移
+        //   旧: Business 未定義時は何も起こらず screenIdle (初期 display:flex) のまま → 業務開始ボタンが見えないバグ
+        //   新: Business 未定義 fallback で showScreen('businessStart') を呼ぶ
+        if (typeof Business === 'undefined') {
+          appState = 'businessStart';
+          if (typeof showScreen === 'function') showScreen('businessStart');
+        }
+        if (typeof Business !== 'undefined') {
+          Business.load();
+          // ★前の日の業務が開きっぱなしなら気づかせる (2026-08-05)★
+          //   業務終了を押し忘れると★業務開始が効かない★（active なら return false）ので、
+          //   前の日の業務がそのまま続き、2晩ぶんが1つにまとまって日付がずれる。
+          //   ★勝手に締めない★ ─ 締めた時刻までの距離しか残らず、そのあと走った分が飛ぶため。
+          _askCarryOver();
+
+          // ★メーターの控えを戻す (2026-08-04)★
+          //   ★Business.load() の直後・起動時に1回だけ★（何度も呼ぶと足し込まれる恐れがある）。
+          //   戻すのは「同じ業務」の時だけ。時間の長さでは切らない
+          //   （18時→翌9時=15時間の夜勤で消えるのが一番まずいため）。
+          _restoreMeterSnapshot();
+          if (typeof dlog === 'function') {
+            const s = Business.getState();
+            dlog(
+              '[Business] init state: active=' +
+                s.active +
+                ' ended=' +
+                s.ended +
+                ' trips=' +
+                s.trip_count
+            );
+          }
+          // 起動時の画面分岐：
+          //   active=true  → 業務中の待機画面（screenIdle）
+          //   ended=true   → 業務終了済み・3時間以内なら日報画面（screenBusinessReport）で再開可
+          //   active=false かつ ended=false → 業務未開始（screenBusinessStart）
+          //     ※ 直前の履歴が3時間以内なら「続きから再開」ボタン表示
+          const bs = Business.getState();
+          if (bs.active) {
+            // ★設計変更宣言 (2026-05-10): 業務中タスクキルからの復元フロー
+            //   旧: appState ロジック委ね だけで showScreen 呼ばず
+            //       → screenIdle (display:none) のまま businessStart (display:flex) が
+            //         残って「業務中なのにセンサー許可画面」と表示されるバグ
+            //   新: appState が driving/fare に既に復元されてなければ idle に遷移
+            //       (driving/fare は checkDrivingRestore (loadSettings 内) で先に復元される)
+            //       sensor 未許可なら orange banner で許可導線 (画面は idle のまま)
+            updateBusinessDashboard();
+            if (appState !== 'driving' && appState !== 'fare') {
+              appState = 'idle';
+              showScreen('idle');
+              const _t = document.getElementById('appbarTitle');
+              if (_t) _t.textContent = '空　車';
+            }
+            // ★Android GPS「待機中」固定 根治 (2026-06-05・司さん報告)★:
+            //   業務 active 復元時、iOS は下の sensor banner / btnSensorPermission 経由で GPS が
+            //   起動するが、★Android はセンサー許可バナー自体が出ない設計★のため startGPS が永久に
+            //   呼ばれず GPS が「待機中」で固定される (司さん: 毎回「業務終了→最初→業務開始」で復帰
+            //   させる手間が発生)。Android(非iOS)は geolocation/sensor 権限が永続かつ user gesture
+            //   不要なので、業務 active 復元時に ★自動で startGPS()★ する。
+            //   ・gpsStarted guard で二重起動防止 ・iOS は従来通り banner 経由 (挙動不変)
+            //   ・driving/fare は checkDrivingRestore が既に startGPS 済 (二重は guard で無害)
+            try {
+              const _isIOSrestore = /iPad|iPhone|iPod/.test(navigator.userAgent);
+              if (!_isIOSrestore) {
+                startGPS();
+                // ★画面が暗くなる/消える 根治 (2026-06-05・司さん報告)★:
+                //   業務中タスクキル→コールド再起動では visibilitychange の hidden→visible 遷移が
+                //   起きないため L5271 の WakeLock 再取得が発火せず、★画面が OS のタイムアウトで消える★。
+                //   (dimTimer は空車5時間なので別)。Android は user gesture 不要で WakeLock 取得可能なので
+                //   復元時に即 acquireWakeLock() し、業務中の画面常時 ON を復活させる。
+                try {
+                  acquireWakeLock();
+                } catch (_) {}
+                if (typeof dlog === 'function')
+                  dlog(
+                    '[Business] active 復元: Android 自動 startGPS + WakeLock (待機固定/画面消え 根治)'
+                  );
+              }
+            } catch (_) {
+              /* startGPS 失敗は致命ではない・既存 banner/業務開始 経路で復帰可能 */
+            }
+            // ★設計変更宣言 (2026-05-10): 自動 startGPS() を削除 (iOS は user gesture 必須のため)
+            //   旧: startGPS();  ← bs.active 復元時の自動発火 (全OS)
+            //   新: iOS は btnSensorPermission 押下時のみ・Android は上で自動 startGPS
+            // ★設計変更宣言 (2026-05-10): 業務復元時は iOS PWA で permission lost の
+            //   可能性が高い (タスクキルで失効) → orange banner を強制 overlay 表示し
+            //   ユーザーに「センサー再起動」の導線を明示
+            //   sessionStorage active が '1' なら同 session 内 (= GPS 稼働中) なので skip
+            try {
+              if (
+                _isIOS &&
+                window.navigator.standalone === true &&
+                sessionStorage.getItem('sensor_permission_active') !== '1'
+              ) {
+                // ★設計変更宣言 (2026-05-10): businessStart 画面では青ボタン表示・orange 抑制
+                const _bs = document.getElementById('screenBusinessStart');
+                const _onBs = _bs && _bs.style.display !== 'none';
+                if (_onBs) {
+                  const _btn = document.getElementById('btnSensorPermission');
+                  if (_btn) _btn.style.display = 'block';
+                  if (typeof dlog === 'function')
+                    dlog('[Business] active 復元: businessStart 中 → 青ボタン表示');
+                } else {
+                  const _b = document.getElementById('sensorRestoreBanner');
+                  if (_b) _b.style.display = 'block';
+                  if (typeof dlog === 'function')
+                    dlog('[Business] active 復元: orange banner 強制表示');
+                }
+              }
+            } catch (_) {}
+            if (typeof dlog === 'function') dlog('[Business] active 復元: appState=' + appState);
+          } else {
+            // ★設計変更宣言 (2026-05-14): 起動時 routing 統一・limbo (ended=true) も businessStart に route
+            //   旧: limbo → businessReport (日報) に直行・resume button が businessStart で出番なかった
+            //   新: 業務未開始 / limbo どちらも businessStart 画面に集約
+            //       limbo の場合は updateResumeFromStartVisibility が resume button を表示する
+            //       (start_time !== null && !active が limbo の判定条件)
+            //   業務終了直後の businessReport 画面は onBusinessEnd の直接遷移で見せるので維持
+            appState = 'businessStart';
+            showScreen('businessStart');
+            document.getElementById('appbarTitle').textContent = 'ダイコメ';
+            // ちらつき修正: Business.load() (L3656) は既に完了済なので state は確定
+            // updateResumeFromStartVisibility は同期実行・初期 display:none → 判定後に確定
+            updateResumeFromStartVisibility();
+            // 2026/05/01：未許可ならバナー表示（許可済みなら何もしない）
+            showSensorBannerIfNeeded();
+            // ★設計変更宣言 (2026-05-13): 旧 DataUpdateBanner.checkAndShow 呼出削除
+            //   meta.json ベース差分検知実装まで dataUpdateBanner 機能停止中 (Phase 6-5)
+          }
+        }
+      } catch (e) {
+        console.error('[Business] init error:', e);
+      }
+
       // 起動時の業務管理初期化外でも、許可済みかチェックしてバナー表示
       // （Business 未定義の場合や、active 業務中でも未許可ならバナー出す）
       try {
@@ -116,153 +253,3 @@
           showApkInstall(); // 押すだけでは入らない端末＝手順を出す
         } catch (_) {}
       }
-      (function () {
-        try {
-          // ★入っていなければ 出す（Androidだけに絞らない）★
-          //   iPhone も 入っていないと 業務開始が押せないので 同じように案内する。
-          if (!dkIsStandalone()) dkShowInstallBanner();
-        } catch (e) {}
-      })();
-
-      // ★設計変更宣言 (2026-05-13・Phase 6-2): DakomeDL モジュール全削除
-      //   旧 47県 DL UI 制御モジュール (DakomeDL IIFE・約 730 行)。
-      //   役割は全て新パイプライン (MMDataPipeline) に移管完了:
-      //   - 47県 DL → MMDataPipeline.warmup の Phase B
-      //   - cache 検証 → SW staleWhileRevalidate + cache.put + cachePutFailed 通知
-      //   - 欠落復旧 → _mmPipeline.enqueueRetry (Phase 1 修正1-B)
-      //   - DL 完了マーク → 不要 (新パイプラインは IndexedDB 使わず)
-      //   削除対象内訳:
-      //   - DakomeDL IIFE 全体 (~730 行)
-      //   - 内部 recovery 関数群 (Phase 6-3 該当): _verifyAndRecoverRoadsCache /
-      //     _recoverMissingPrefs / _cleanupQueriedRoadsCacheEntries / _detectCacheEviction
-      //   残置: consumer (dataUpdateBanner 等) は Phase 6-4・6-5 で書換予定
-
-      // ★設計変更宣言 (2026-05-11): データ更新バナー (businessStart 7 日経過時のみ表示)
-      //   仕様:
-      //   - 表示条件: appState='businessStart' AND iOS PWA AND oldest pref >7日前
-      //                AND snooze 24h 経過済
-      //   - WiFi 検出 (navigator.connection.type==='wifi' or downlink>5Mbps) で自動 DL
-      //   - × タップで 24h スヌーズ
-      //   - 業務開始ボタン押下で自動非表示 (snooze なし)
-      //   - 業務中 (idle/driving/fare) は絶対表示しない
-      //   - 完了で自動消滅・snooze 記録なし
-      // ★設計変更宣言 (2026-05-13・Phase 6-5): dataUpdateBanner 簡易化
-      //   旧: 7 日経過で「更新通知」バナー表示 + 全 47 県再 DL + 更新件数表示
-      //        DakomeDL.getAllPrefectures / markPrefDone / PREFECTURES に依存
-      //   新: DakomeDL 依存を全削除・「7 日経過判定 + 再 DL」機能を一時停止
-      //        meta.json ベース差分検知の実装まで checkAndShow / show は no-op
-      //        HTML (dataUpdateBannerWrap / dataUpdateBanner) は残置・hide も維持
-      //        将来 meta.json 実装時に _shouldShow / startDownload を新方式で復活可能
-      // ★設計変更宣言 (2026-05-13): DataUpdateBanner の no-op method 群を整理
-      //   機能停止中 (Phase 6-5) で show / startDownload / checkAndShow / _isOnWifi
-      //   は全て no-op だった → 全削除。close-btn が呼ぶ hide のみ残置。
-      //   visibilitychange / online listener も checkAndShow 呼出のみだったので削除。
-      //   meta.json 実装時に新方式で復活予定。
-      const DataUpdateBanner = (function () {
-        function hide() {
-          const wrap = document.getElementById('dataUpdateBannerWrap');
-          if (wrap) wrap.classList.remove('show');
-        }
-        return { hide };
-      })();
-
-      // グローバル関数として close-btn onclick から呼べるよう公開
-      function hideDataUpdateBanner() {
-        DataUpdateBanner.hide();
-      }
-
-      // ─── 月次更新トースト UI 制御 ───
-      const DakomeUpdateToast = (function () {
-        const TOAST_DURATION_MS = 2500;
-        let hideTimer = null;
-
-        function show() {
-          const t = document.getElementById('dlUpdateToast');
-          if (!t) return;
-          if (!t.classList.contains('show')) {
-            t.classList.remove('fade-out');
-            t.classList.add('show');
-          }
-          if (hideTimer) clearTimeout(hideTimer);
-          hideTimer = setTimeout(hide, TOAST_DURATION_MS);
-        }
-
-        function hide() {
-          const t = document.getElementById('dlUpdateToast');
-          if (!t) return;
-          t.classList.add('fade-out');
-          setTimeout(() => {
-            t.classList.remove('show');
-            t.classList.remove('fade-out');
-          }, 300);
-          if (hideTimer) {
-            clearTimeout(hideTimer);
-            hideTimer = null;
-          }
-        }
-
-        return { show, hide };
-      })();
-
-      function onDlToastTap() {
-        DakomeUpdateToast.hide();
-      }
-
-      // ★設計変更宣言 (2026-05-13・Phase 5): DakomeDL.init() 呼出 standalone IIFE を削除
-      //   役割は新パイプライン (MMDataPipeline.warmup) に完全移管済。
-      //   DakomeDL モジュール自体は Phase 6 で削除予定 (consumer がまだ参照しているため残置)。
-
-      // ★2026-07-23 司さん裁定「起動オンボーディングはいらない」: チュートリアル(ようこそ/センサー許可/
-      //   ホーム画面追加 の3画面)を markup/CSS/JS ごと完全撤去。センサー許可は業務開始画面の既存ブロックで要求。
-
-      // ★設計変更宣言 (2026-05-13・許可/業務開始ボタンの排他表示):
-      //   ユーザー指摘: 業務開始ボタンが先に出て押すと許可ダイアログ→再度業務開始
-      //   → 望ましいフロー: ダウンロード完了 → 許可ボタンのみ → 許可 → 業務開始のみ
-      //   集約関数 updateStartButtonsGate で permission 状態に応じて両ボタンを切替。
-      //   呼出: (1) warmup 完了時 (2) requestSensorPermission の granted callback
-      //        (3) blockIfSensorNotGranted (画面タップで再評価)
-      // ★2026-12-13 コンサル 止め1★ 許可ボタンが 見えている間だけ 開始画面に bs-mikyoka を 付ける
-      //   (許可ボタンを 出す 所が 4か所 在るので、出し方でなく 見え方に 合わせる・見た目だけ)
-      (function () {
-        function sync() {
-          const b = document.getElementById('btnSensorPermission');
-          const s = document.getElementById('screenBusinessStart');
-          if (!b || !s) return;
-          s.classList.toggle('bs-mikyoka', b.style.display !== 'none' && b.style.display !== '');
-        }
-        function init() {
-          const b = document.getElementById('btnSensorPermission');
-          if (!b) return;
-          sync();
-          new MutationObserver(sync).observe(b, { attributes: true, attributeFilter: ['style'] });
-        }
-        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-        else init();
-      })();
-      // ★2026-12-14 コンサル 後の一覧 start2★ 開始画面の 中身が 溢れて 業務開始の 後ろを 通る 間だけ bs-afure を 付ける
-      //   (付くと 0930.css が 業務開始の 上に 画面幅の 白い 帯と 線を 出す・見た目だけ)
-      (function () {
-        function sync() {
-          const s = document.getElementById('screenBusinessStart');
-          if (!s) return;
-          s.classList.toggle('bs-afure', s.scrollHeight > s.clientHeight + 1);
-        }
-        function init() {
-          const s = document.getElementById('screenBusinessStart');
-          if (!s) return;
-          sync();
-          if (window.ResizeObserver) {
-            const ro = new ResizeObserver(sync);
-            ro.observe(s);
-            for (const c of s.children) ro.observe(c);
-          }
-          new MutationObserver(sync).observe(s, {
-            attributes: true,
-            subtree: true,
-            attributeFilter: ['style', 'class'],
-          });
-          window.addEventListener('resize', sync);
-        }
-        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-        else init();
-      })();

@@ -38,6 +38,8 @@ export const WEBKIT_KUMI = [
   // 請求先が 履歴の 行に 出る（実車中に 選ぶ 道・履歴から 直す 道・N1 司さん 12-06 iPhone）
   'rireki-seikyusaki-kaku.spec.js',
   'rireki-naoshi-seikyusaki-hyouji.spec.js',
+  // 請求先の 印が 次の 代行に 残らない・読み直しで 消えない・精算の 画面に 出る（12-18 SEIKYU-CARRY）
+  'seikyu-tsugi.spec.js',
   'haguruma-sheet-kakusu.spec.js',
   'appbar-single-row.spec.js',
   // ボタン・入力枠の 高さ＝字×2.75（select は WebKit だけ 高さが 違う・2026-12-13 司さん 11-19）

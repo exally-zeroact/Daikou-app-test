@@ -241,7 +241,7 @@
             return;
           }
           if (lbl) lbl.style.display = 'block';
-          const name = String(cur.customer_name || '').replace(/[<>&]/g, '');
+          const name = String(cur.customer_name || '').replace(/[<>&]/g, '') || '会社名なし';
           // ★誰が乗ったかも一緒に出す (2026-08-05)★
           //   出ていないと、選び忘れたことに気づけない（＝請求書で仕分けから外れる）。
           //   聞く会社なのに未選択なら「誰？」と赤く出して、押せば選び直せる。

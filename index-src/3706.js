@@ -25,6 +25,28 @@
         const _fd = document.getElementById('fareDist');
         if (_fd) _fd.textContent = (distance_for_calc / 1000).toFixed(2);
         let html = '';
+        // ★掛け先が 在れば 一番上に「請求書｜会社名」(2026-12-18 SEIKYU-CARRY R6)★
+        //   選んである 事を 精算の 時に 見せる＝現金で 取る・取り忘れるを 防ぐ。選び直しは［走行に戻る］から。
+        try {
+          const cur =
+            (window.Business && Business.getTripCustomer && Business.getTripCustomer()) || null;
+          if (cur) {
+            let v = String(cur.customer_name || '').replace(/[<>&]/g, '') || '会社名なし';
+            const c =
+              typeof _invoiceCustomers === 'function'
+                ? _invoiceCustomers().filter(function (x) {
+                    return x.customer_id === cur.customer_id;
+                  })[0]
+                : null;
+            if (c && Array.isArray(c.note_groups) && c.note_groups.length) {
+              const n = String(cur.customer_note || '').replace(/[<>&]/g, '');
+              v += n ? ' ' + n : ' <span style="color:#ff3b30;font-weight:700;">誰？</span>';
+            }
+            html += row('請求書', v, 'seikyu-saki');
+          }
+        } catch (_) {
+          /* 出せなくても 精算は 止めない */
+        }
         html += row('経過時間', Math.floor(s.elapsed_sec / 60) + '分');
         html += '<hr class="breakdown-divider">';
         html += row('基本料金', '¥' + cfg.base_fare.toLocaleString());

@@ -1,57 +1,3 @@
-      // P6 (2026-05-09): idle 画面 MM 準備状況インジケータ 1Hz 更新
-      //   _forwardedPrefs Set のサイズを業務開始ボタン下に表示
-      //   5 県以上 forward 済 + 直近 mmResult あれば「準備完了」緑表示
-      //
-      // ★設計変更宣言 (2026-05-10): MM データ読込前の業務開始ガード追加
-      //   businessStart 画面で _forwardedPrefs.size === 0 の間は
-      //   業務開始ボタンを disabled にして「データ読み込み中です (X/5県)」表示。
-      //   1 県以上 forward 済になり次第 enabled に戻す。
-      //   理由: MM 道路データが 0 件のまま業務開始すると、Worker B に snap 候補が
-      //         無く inline fallback (= GPS 直線距離禁止ルールの境界) に依存してしまう。
-      //         絶対ルール「道路距離課金」を担保するため、最低 1 県の forward を待つ。
-      setInterval(function () {
-        const ind = document.getElementById('mmReadyIndicator');
-        if (!ind) return;
-        // ★設計変更宣言 (2026-05-10): mmReadyIndicator も全面見直し
-        //   旧: MM 準備完了 / 準備中 / 0/5 等を常時表示
-        //   新: 通常時は完全非表示・「⚠ 位置情報の精度が低下しています」のみ
-        //       表示条件: forwarded === 0 が 30 秒継続のとき
-        //   「課金」ワードは UX 不安要因のため全削除
-        if (appState !== 'idle' && appState !== 'businessStart') {
-          ind.style.display = 'none';
-          return;
-        }
-        // ★設計変更宣言 (2026-05-13・gate 修正): 旧 _forwardedPrefs.size から
-        //   新パイプライン参照に書換 (mmReadyIndicator + business start button)
-        const forwarded =
-          window._mmPipeline && window._mmPipeline.stats ? window._mmPipeline.stats.roadsOk : 0;
-        const now = Date.now();
-        if (forwarded > 0) {
-          window._mmReadyZeroSince = null;
-          ind.style.display = 'none';
-        } else {
-          if (window._mmReadyZeroSince == null) window._mmReadyZeroSince = now;
-          if (now - window._mmReadyZeroSince >= 30000) {
-            ind.textContent = '⚠ 位置情報の精度が低下しています';
-            ind.style.background = '#FDECEA';
-            ind.style.color = '#C0392B';
-            ind.style.display = 'block';
-          } else {
-            ind.style.display = 'none';
-          }
-        }
-        // ★設計変更宣言 (2026-05-14): 業務開始ボタンの enable/disable (グレーアウト) 撤去
-        //   絶対ルール準拠は meter.js の inline snap miss 据え置きで担保・本 gate は不要
-      }, 1000);
-
-      // ★設計変更宣言 (2026-05-10): _preloadRoadsForBusinessStart を全削除
-      //   旧: businessStart 画面遷移時に getCurrentPosition() を自動発火して
-      //       MM データを先読み
-      //   新: 自動 GPS 発火を全廃する設計に従い getCurrentPosition 経路を撤廃
-      //       (btnSensorPermission 押下経由でのみ navigator.geolocation を呼ぶ)
-      //   先読み機能は失われるが、btnSensorPermission → startGPS → GPS callback
-      //   → _autoLoadNearbyRoads という従来 path で MM データ load される
-
       // ─── ストレージ永続化（2026/04/30追加：オフライン業務でデータ消失防止） ───
       // iOS のキャッシュ自動削除を防ぐ・道路データ等を永続的に保持
       if (navigator.storage && navigator.storage.persist) {
@@ -256,4 +202,74 @@
           }
         } catch (_) {}
       });
+
+      // ★設計変更宣言 (2026-05-12): ライフサイクル heartbeat 実装 (P0 - iOS RAM 検証代替)
+      //   目的: Mac なし環境で iOS PWA の OOM kill / 予期せぬ終了を間接検知
+      //   仕組み:
+      //     1. 5 秒ごとに localStorage に Date.now() を書込
+      //     2. 起動時に前回の値と現在時刻を比較
+      //     3. gap が 30 秒 〜 24 時間の範囲 = 想定外終了 (OOM 疑い) と判定
+      //     4. Firebase の 'crash_reports/{sessionId}' に statistics を記録
+      //   UI 影響: なし (サイレント動作)
+      //   業務状態に関わらず常時稼働 (idle/driving/fare 全て)
+      (function _initLifecycleHeartbeat() {
+        const HEARTBEAT_KEY = 'daikou_last_alive_at';
+        const HEARTBEAT_INTERVAL_MS = 5000;
+        const GAP_MIN_MS = 30 * 1000; // 30 秒以上の gap で疑い
+        const GAP_MAX_MS = 24 * 60 * 60 * 1000; // 24 時間以上は除外 (通常の長期未起動)
+
+        // 5 秒ごと heartbeat 書込 (DOMContentLoaded を待たない・即座に開始)
+        function _writeHeartbeat() {
+          try {
+            localStorage.setItem(HEARTBEAT_KEY, Date.now().toString());
+          } catch (_) {}
+        }
+        setInterval(_writeHeartbeat, HEARTBEAT_INTERVAL_MS);
+        // 初回も即座に 1 回書込 (起動直後 → 5 秒以内終了でも痕跡を残す)
+        _writeHeartbeat();
+
+        // 起動時クラッシュ検知 (DOMContentLoaded 後・FB 初期化を少し待ってから記録)
+        function _checkCrashAndReport() {
+          let lastAlive = 0;
+          try {
+            lastAlive = parseInt(localStorage.getItem(HEARTBEAT_KEY) || '0', 10);
+          } catch (_) {}
+          if (!lastAlive) return;
+          const gap = Date.now() - lastAlive;
+          if (gap <= GAP_MIN_MS || gap >= GAP_MAX_MS) return;
+
+          const gapSec = Math.round(gap / 1000);
+          if (typeof dlog === 'function') {
+            dlog('[Lifecycle] 想定外の終了検知: gap=' + gapSec + 's');
+          }
+
+          // Firebase 'crash_reports/{sessionId}' に記録 (失敗しても無視)
+          try {
+            const sid =
+              typeof FB !== 'undefined' && typeof FB.getSessionId === 'function'
+                ? FB.getSessionId() || 'crash_' + Date.now()
+                : 'crash_' + Date.now();
+            if (typeof firebase !== 'undefined' && firebase.database) {
+              firebase
+                .database()
+                .ref('crash_reports/' + sid)
+                .set({
+                  timestamp: Date.now(),
+                  gap_sec: gapSec,
+                  user_agent: navigator.userAgent,
+                  device_memory: navigator.deviceMemory || 0,
+                })
+                .catch(function () {});
+            }
+          } catch (_) {}
+        }
+
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', function () {
+            setTimeout(_checkCrashAndReport, 2000); // FB init 安定化を 2 秒待つ
+          });
+        } else {
+          setTimeout(_checkCrashAndReport, 2000);
+        }
+      })();
 
