@@ -34,16 +34,19 @@ async function hiraku(page, furui) {
       await route.fulfill({ response: res, body });
     });
   }
-  await page.addInitScript((k) => {
-    sessionStorage.setItem('sensor_permission_active', '1');
-    sessionStorage.setItem('sensorGranted', '1');
-    sessionStorage.setItem('dl_just_completed', '1');
-    localStorage.setItem('daikome_training_consent', 'dismissed');
-    localStorage.setItem('pwa_banner_dismissed', '1');
-    localStorage.setItem('apk_banner_dismissed', '1');
-    localStorage.setItem('tutorial_done', '1');
-    localStorage.setItem('dk_customers_cache', JSON.stringify(k));
-  }, [K, N]);
+  await page.addInitScript(
+    (k) => {
+      sessionStorage.setItem('sensor_permission_active', '1');
+      sessionStorage.setItem('sensorGranted', '1');
+      sessionStorage.setItem('dl_just_completed', '1');
+      localStorage.setItem('daikome_training_consent', 'dismissed');
+      localStorage.setItem('pwa_banner_dismissed', '1');
+      localStorage.setItem('apk_banner_dismissed', '1');
+      localStorage.setItem('tutorial_done', '1');
+      localStorage.setItem('dk_customers_cache', JSON.stringify(k));
+    },
+    [K, N]
+  );
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await tsuita(page, furui);
 }
@@ -228,7 +231,7 @@ for (const kumi of ['atarashii', 'furui']) {
       await kurabe(page, 'F3 現金', { ...NASHI, kiroku: ['null/cash'] });
     });
 
-    test('G 距離0で 精算（記録されない）→次の 開始', async ({ page }) => {
+    test('G 距離0で 精算（KYORI0＝記録1件・請求書払い）→次の 開始', async ({ page }) => {
       await hiraku(page, furui);
       await kaishi(page, true);
       await erabu(page);
@@ -236,12 +239,13 @@ for (const kumi of ['atarashii', 'furui']) {
       await kakutei(page);
       await kurabe(page, 'G1 精算の 画面', { fareRow: NAME });
       const mae = await seisan(page);
-      expect(await tripsKazu(page), '距離0は 記録されない（KYORI0 の 前の 今の 動き）').toBe(mae);
+      expect(await tripsKazu(page), '★KYORI0 距離0 でも 精算したら 記録1件★').toBe(mae + 1);
+      await kurabe(page, 'G1b 精算の 後', { ...NASHI, kiroku: ['901/invoice'] });
       await kaishi(page, false);
-      await kurabe(page, 'G2 次の 開始', { ...NASHI, kiroku: [] });
+      await kurabe(page, 'G2 次の 開始', { ...NASHI, kiroku: ['901/invoice'] });
       await kakutei(page);
       await seisan(page);
-      await kurabe(page, 'G3 現金', { ...NASHI, kiroku: ['null/cash'] });
+      await kurabe(page, 'G3 現金', { ...NASHI, kiroku: ['901/invoice', 'null/cash'] });
     });
 
     test('P 選んで PayPay で 精算→次の 開始', async ({ page }) => {
@@ -269,7 +273,11 @@ for (const kumi of ['atarashii', 'furui']) {
       await page.evaluate(() => cancelFare());
       await page.waitForTimeout(200);
       await page.evaluate(() => Business.setTripCustomerNote('社長'));
-      await kurabe(page, 'N3 誰を 選んだ', { shirushi: true, ichiran: '験模建設社長', tochuu: '902' });
+      await kurabe(page, 'N3 誰を 選んだ', {
+        shirushi: true,
+        ichiran: '験模建設社長',
+        tochuu: '902',
+      });
       await kakutei(page);
       await kurabe(page, 'N4 精算の 画面（社長）', { fareRow: '験模建設 社長' });
     });

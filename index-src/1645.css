@@ -2,7 +2,8 @@
          280x600・320x568（テスト版は 上の帯 23px ぶん 更に 低い）で 3〜25px 隠れていた＝
          外枠（.content）の 上下 16px と 料金・距離の 札の 上下を 詰める（札は 後ろの 1650.css が 同じ形で 6px に 戻すので body.screen-driving で 強める）（数字・字の 大きさは そのまま・［キャンセル］の 高さも そのまま）。
          横 568x320 も 現在地つきで 8px 隠れていた＝外枠の 上下 12px を 詰める。経由地点つきの 重い 札は 下へ 送れば 届く（測る＝reach）。 */
-      @media (orientation: portrait) and (max-height: 700px), (orientation: portrait) and (max-width: 320px) {
+      @media (orientation: portrait) and (max-height: 700px),
+        (orientation: portrait) and (max-width: 320px) {
         body.screen-driving .content {
           padding-top: 4px;
           padding-bottom: 4px;

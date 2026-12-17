@@ -4411,7 +4411,8 @@
          280x600・320x568（テスト版は 上の帯 23px ぶん 更に 低い）で 3〜25px 隠れていた＝
          外枠（.content）の 上下 16px と 料金・距離の 札の 上下を 詰める（札は 後ろの 1650.css が 同じ形で 6px に 戻すので body.screen-driving で 強める）（数字・字の 大きさは そのまま・［キャンセル］の 高さも そのまま）。
          横 568x320 も 現在地つきで 8px 隠れていた＝外枠の 上下 12px を 詰める。経由地点つきの 重い 札は 下へ 送れば 届く（測る＝reach）。 */
-      @media (orientation: portrait) and (max-height: 700px), (orientation: portrait) and (max-width: 320px) {
+      @media (orientation: portrait) and (max-height: 700px),
+        (orientation: portrait) and (max-width: 320px) {
         body.screen-driving .content {
           padding-top: 4px;
           padding-bottom: 4px;
@@ -4484,7 +4485,8 @@
       /* 280x600・320x568 は まだ［キャンセル］が 下の釦に隠れる＝隙間だけ もう一段 詰める（数字の大きさは そのまま）
          ★2026-12-15 F（見切れ①）★ 幅 320 以下の縦も 同じ（住所を 言葉の切れ目で 折る様にして 札が 1〜2行 高くなる＝
          走り出しの 現在地つきで 280x640 は 34px 隠れていた）。高さ 700 以下の縦（360x640・375x667 等）も 経由地点つきで 16〜17px 隠れていた＝620→700。 */
-      @media (orientation: portrait) and (max-height: 700px), (orientation: portrait) and (max-width: 320px) {
+      @media (orientation: portrait) and (max-height: 700px),
+        (orientation: portrait) and (max-width: 320px) {
         #screenDriving .dateTimeLine {
           padding-top: 2px;
           padding-bottom: 2px;
@@ -6135,8 +6137,7 @@
                 </div>
                 <div class="wp-sub touroku" id="waypointSub">
                   <span class="wp-kw"
-                    ><span class="wp-sub-tap">タップ</span
-                    >で<wbr />経由地点を登録</span
+                    ><span class="wp-sub-tap">タップ</span>で<wbr />経由地点を登録</span
                   >
                 </div>
               </div>
@@ -10249,7 +10250,8 @@
               titleEl.textContent = '出発地取得中...';
             }
           } else if (count === 0) {
-            titleEl.innerHTML = ADDR(startAddr) + ' <span class="wp-nb">から出発</span>' + liveSuffix;
+            titleEl.innerHTML =
+              ADDR(startAddr) + ' <span class="wp-nb">から出発</span>' + liveSuffix;
           } else {
             // 出発地 → 経由 1 → 経由 2 → ... を矢印連結 + 末尾 現在地
             const parts = [];
@@ -10793,11 +10795,14 @@
 
         // ─── 業務管理連携（Step 5・2026/05/01追加）───
         // 実車終了を Business に通知して累計加算（実車距離・売上・営業回数）
-        // ✅ 修正済み 2026-05-05：tripDistanceM > 0（距離0は誤タップ扱い）
+        // ★KYORI0 2026-12-18 司さん＝精算まで 進んだ 乗車は 距離0 でも 全部 記録（05-05 の 距離0 止めは 外した）★
+        //   誤タップは［キャンセル］で 消す。NaN・Infinity（壊れた 値）は 今と 同じく 記録しない
         try {
           if (
             typeof Business !== 'undefined' &&
-            tripDistanceM > 0 &&
+            Number.isFinite(tripDistanceM) &&
+            tripDistanceM >= 0 &&
+            Number.isFinite(tripFareYen) &&
             appState === 'idle' /* fareから来た時のみ */
           ) {
             // appState は既に 'idle' に書き換わってるので、tripStartTime を使って fare から来たか判定

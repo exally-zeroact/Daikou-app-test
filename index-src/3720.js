@@ -178,11 +178,14 @@
 
         // ─── 業務管理連携（Step 5・2026/05/01追加）───
         // 実車終了を Business に通知して累計加算（実車距離・売上・営業回数）
-        // ✅ 修正済み 2026-05-05：tripDistanceM > 0（距離0は誤タップ扱い）
+        // ★KYORI0 2026-12-18 司さん＝精算まで 進んだ 乗車は 距離0 でも 全部 記録（05-05 の 距離0 止めは 外した）★
+        //   誤タップは［キャンセル］で 消す。NaN・Infinity（壊れた 値）は 今と 同じく 記録しない
         try {
           if (
             typeof Business !== 'undefined' &&
-            tripDistanceM > 0 &&
+            Number.isFinite(tripDistanceM) &&
+            tripDistanceM >= 0 &&
+            Number.isFinite(tripFareYen) &&
             appState === 'idle' /* fareから来た時のみ */
           ) {
             // appState は既に 'idle' に書き換わってるので、tripStartTime を使って fare から来たか判定

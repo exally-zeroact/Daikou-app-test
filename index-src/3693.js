@@ -181,7 +181,8 @@
               titleEl.textContent = '出発地取得中...';
             }
           } else if (count === 0) {
-            titleEl.innerHTML = ADDR(startAddr) + ' <span class="wp-nb">から出発</span>' + liveSuffix;
+            titleEl.innerHTML =
+              ADDR(startAddr) + ' <span class="wp-nb">から出発</span>' + liveSuffix;
           } else {
             // 出発地 → 経由 1 → 経由 2 → ... を矢印連結 + 末尾 現在地
             const parts = [];
