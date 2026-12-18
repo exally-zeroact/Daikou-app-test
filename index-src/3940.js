@@ -70,6 +70,28 @@
           } catch (_) {
             _custHist = [];
           }
+          // ★取り消した 代行は 灰色で「取消」・合計から 外す★ 2026-12-18 TORIKESHI 件4 §3
+          //   行は 消さない（跡）。名簿（daikou_torikeshi）と 行の 鍵を TripEdit.torikeshiOf（件3 と 同じ 突き合わせ）で 見る。
+          //   日付で 見ない（夜中・業務の 始まりの 日を 跨いでも 同じ）。名簿は 1回の 描きで 1回 読む。読めない＝[]
+          let _tkList = [];
+          try {
+            if (typeof TripEdit !== 'undefined' && TripEdit.torikeshiParse)
+              _tkList = TripEdit.torikeshiParse(localStorage.getItem('daikou_torikeshi')).list;
+          } catch (_) {
+            _tkList = [];
+          }
+          function _kesareta(ride) {
+            try {
+              return !!(
+                ride &&
+                ride.trip_key &&
+                _tkList.length &&
+                TripEdit.torikeshiOf(_tkList, ride.trip_key)
+              );
+            } catch (_) {
+              return false;
+            }
+          }
           function _custOf(ride) {
             if (ride.customer_id) return ride;
             if (
@@ -103,7 +125,10 @@
 
           // ★2026-07-04 司さん指示: サマリー(走行回数/総距離/総売上)を「その日ごと」に★
           //   (旧: 表示中の全 ride=30日ぶんを合算していた → 各日セクションにその日の合算を出す)。
-          function _daySummaryHtml(rides) {
+          function _daySummaryHtml(rides0) {
+            const rides = rides0.filter(function (r) {
+              return !_kesareta(r); // 取消は 合計に 入れない（件4 §3）
+            });
             const cnt = rides.length;
             const dist = rides.reduce(function (a, b) {
               return a + (b.distance_m || 0);
@@ -224,6 +249,8 @@
               const i = j; // 回目=時系列(保存順)。表示は逆順でも回目は不変。
               const item = document.createElement('div');
               item.className = 'ride-item';
+              const kesareta = _kesareta(ride);
+              if (kesareta) item.className += ' ride-torikeshi'; // 灰色・押せない（件4 §3）
               // ★押したら直せる (2026-08-05・司さん指示)★
               //   trip_key が無い古い履歴は突き合わせられないので押せなくする
               //   （押せてしまうと「直したのに反映されない」が起きる）。
@@ -238,6 +265,8 @@
                 item.dataset.tripKey = String(ride.trip_key);
                 item.dataset.rideKey = PREFIX_FOR_EDIT + bucket.dateStr;
               }
+              // 取り消した 代行は 押せない（件4 §3・開いても _te_open が「取消済み」で 止める）
+              if (kesareta) item.className = item.className.replace(' tappable', '');
               let extrasText = '';
               if (ride.extras && ride.extras.length > 0) {
                 extrasText = ride.extras
@@ -277,6 +306,10 @@
                 extrasText =
                   (extrasText ? extrasText + '　' : '') +
                   '<span class="ride-edited">修正済み</span>';
+              if (kesareta)
+                extrasText =
+                  '<span class="ride-torikeshi-in">取消</span>' +
+                  (extrasText ? '　' + extrasText : '');
               const routeHtml = _buildRouteHtml(ride);
               const timesHtml = _buildTimesHtml(ride);
               // ★2026-07-05 司さん指示: 走行(距離)を左下→右カラム(金額の上)へ移動=右で距離/金額を縦バランス。

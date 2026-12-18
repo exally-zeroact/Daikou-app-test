@@ -101,6 +101,20 @@
         if (typeof Business === 'undefined') return;
         try {
           const r = Business.getReport();
+          // ★取り消した 代行を 今日の 値から 外す★ 2026-12-18 TORIKESHI 件4 §2（reports/daikome_torikeshi_v8_4kyou.md）
+          //   ★何も 書かない★＝見せる 時に 名簿（daikou_torikeshi）から 出す（決めは js/trip-edit.js kyouNoHiku）。
+          //   Business の 値は 取消を 除いている・命綱 today は 含む＝today から 今の 業務の 札の 合計 C を 引いて max。
+          //   名簿は 1回の 描きで 1回だけ 読む・読めない／TripEdit が 無い＝C 0（今まで 通り・★throw しない★）
+          let _c = { m: 0, n: 0, yen: 0 };
+          try {
+            if (typeof TripEdit !== 'undefined' && TripEdit.kyouNoHiku && TripEdit.torikeshiParse)
+              _c = TripEdit.kyouNoHiku(
+                TripEdit.torikeshiParse(localStorage.getItem('daikou_torikeshi')).list,
+                r && r.start_time
+              );
+          } catch (_) {
+            _c = { m: 0, n: 0, yen: 0 };
+          }
           const elTotal = document.getElementById('totalDist');
           const elActual = document.getElementById('todayDist');
           const elCount = document.getElementById('todayCount');
@@ -114,18 +128,18 @@
           //   絶対ルール準拠: 集計値の "正値" を残す方向 (誤って 0 に戻さない) ・課金本体は無影響
           const actualM = Math.max(
             r.actual_total_m || 0,
-            typeof todayDist === 'number' ? todayDist : 0
+            typeof todayDist === 'number' ? Math.max(0, todayDist - _c.m) : 0
           );
           const tripN = Math.max(
             r.trip_count || 0,
-            typeof todayCount === 'number' ? todayCount : 0
+            typeof todayCount === 'number' ? Math.max(0, todayCount - _c.n) : 0
           );
           // ★設計変更宣言 (2026-05-14・本日売上にも global fallback 追加):
           //   旧: elFare は r.fare_total_yen のみ → onTripEnd 失敗時に ¥0 で固まる
           //   新: Math.max(r.fare_total_yen, todayFareYen) で renderFare 蓄積値を fallback (dist/count と同パターン)
           const fareYen = Math.max(
             r.fare_total_yen || 0,
-            typeof todayFareYen === 'number' ? todayFareYen : 0
+            typeof todayFareYen === 'number' ? Math.max(0, todayFareYen - _c.yen) : 0
           );
           // ★総走行距離にも他の3つと同じ命綱を付ける (2026-08-08)★
           //   0 に落ちても、同じ業務の中で一度出た正の値より下げない。

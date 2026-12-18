@@ -223,8 +223,25 @@
         }
 
         // 旧仕様の today 表示はBusiness連携後にダッシュボード更新で上書きされる
-        document.getElementById('todayDist').textContent = (todayDist / 1000).toFixed(2);
-        document.getElementById('todayCount').textContent = todayCount;
+        //   ★取消は 名簿から 引いて 出す（件4 §2・ダッシュボードと 同じ TripEdit.kyouNoHiku）★
+        let _cT = { m: 0, n: 0 };
+        try {
+          if (
+            typeof TripEdit !== 'undefined' &&
+            TripEdit.kyouNoHiku &&
+            typeof Business !== 'undefined'
+          )
+            _cT = TripEdit.kyouNoHiku(
+              TripEdit.torikeshiParse(localStorage.getItem('daikou_torikeshi')).list,
+              Business.getReport().start_time
+            );
+        } catch (_) {
+          _cT = { m: 0, n: 0 };
+        }
+        document.getElementById('todayDist').textContent = (
+          Math.max(0, todayDist - _cT.m) / 1000
+        ).toFixed(2);
+        document.getElementById('todayCount').textContent = Math.max(0, todayCount - _cT.n);
         showScreen('idle');
         // 業務管理ダッシュボード即時更新（Step 5・2026/05/01追加）
         try {

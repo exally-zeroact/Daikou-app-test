@@ -1258,6 +1258,29 @@
         color: #c93400;
         font-weight: 700;
       }
+      /* 取り消した 代行（2026-12-18 TORIKESHI 件4）＝灰色・押せない・行は 跡として 残す */
+      #overlayHistory .ride-item.ride-torikeshi {
+        color: #8e8e93;
+        background: #f2f2f7;
+      }
+      #overlayHistory .ride-item.ride-torikeshi .ride-dist,
+      #overlayHistory .ride-item.ride-torikeshi .ride-dist b,
+      #overlayHistory .ride-item.ride-torikeshi .ride-fare,
+      #overlayHistory .ride-item.ride-torikeshi .ride-times,
+      #overlayHistory .ride-item.ride-torikeshi .ride-num {
+        color: #8e8e93;
+      }
+      #overlayHistory .ride-item.ride-torikeshi .ride-fare {
+        text-decoration: line-through;
+      }
+      #overlayHistory .ride-torikeshi-in {
+        font-size: 13px;
+        font-weight: 700;
+        color: #fff;
+        background: #8e8e93;
+        border-radius: 4px;
+        padding: 1px 6px;
+      }
       /* 値引きは紫・追加料金はオレンジ（走行中の画面と同じ色使い） */
       #overlayHistory .ride-extras .r-d {
         color: #5856d6;
@@ -1433,6 +1456,21 @@
       }
       .te-save:active {
         opacity: 0.8;
+      }
+      /* ［取消］2026-12-18 TORIKESHI 件4 §7＝字 16px・高さ 44（字に 合わせる 決まり） */
+      .te-torikeshi {
+        width: 100%;
+        height: 44px;
+        margin-top: 10px;
+        border: 1px solid #d70015;
+        border-radius: 12px;
+        font-size: 16px;
+        font-weight: 700;
+        color: #d70015;
+        background: #fff;
+      }
+      .te-torikeshi:active {
+        opacity: 0.7;
       }
       #overlayHistory .ride-left {
         display: flex;
@@ -6459,6 +6497,8 @@
         </div>
         <div class="te-actions">
           <button class="te-save" onclick="_te_save()">この内容で直す</button>
+          <!-- ［取消］2026-12-18 TORIKESHI 件4 §7＝売上・回数から 外す（行は 灰色で 残る） -->
+          <button class="te-torikeshi" onclick="_te_torikesu()">取消</button>
         </div>
       </div>
     </div>
@@ -8661,6 +8701,20 @@
         if (typeof Business === 'undefined') return;
         try {
           const r = Business.getReport();
+          // ★取り消した 代行を 今日の 値から 外す★ 2026-12-18 TORIKESHI 件4 §2（reports/daikome_torikeshi_v8_4kyou.md）
+          //   ★何も 書かない★＝見せる 時に 名簿（daikou_torikeshi）から 出す（決めは js/trip-edit.js kyouNoHiku）。
+          //   Business の 値は 取消を 除いている・命綱 today は 含む＝today から 今の 業務の 札の 合計 C を 引いて max。
+          //   名簿は 1回の 描きで 1回だけ 読む・読めない／TripEdit が 無い＝C 0（今まで 通り・★throw しない★）
+          let _c = { m: 0, n: 0, yen: 0 };
+          try {
+            if (typeof TripEdit !== 'undefined' && TripEdit.kyouNoHiku && TripEdit.torikeshiParse)
+              _c = TripEdit.kyouNoHiku(
+                TripEdit.torikeshiParse(localStorage.getItem('daikou_torikeshi')).list,
+                r && r.start_time
+              );
+          } catch (_) {
+            _c = { m: 0, n: 0, yen: 0 };
+          }
           const elTotal = document.getElementById('totalDist');
           const elActual = document.getElementById('todayDist');
           const elCount = document.getElementById('todayCount');
@@ -8674,18 +8728,18 @@
           //   絶対ルール準拠: 集計値の "正値" を残す方向 (誤って 0 に戻さない) ・課金本体は無影響
           const actualM = Math.max(
             r.actual_total_m || 0,
-            typeof todayDist === 'number' ? todayDist : 0
+            typeof todayDist === 'number' ? Math.max(0, todayDist - _c.m) : 0
           );
           const tripN = Math.max(
             r.trip_count || 0,
-            typeof todayCount === 'number' ? todayCount : 0
+            typeof todayCount === 'number' ? Math.max(0, todayCount - _c.n) : 0
           );
           // ★設計変更宣言 (2026-05-14・本日売上にも global fallback 追加):
           //   旧: elFare は r.fare_total_yen のみ → onTripEnd 失敗時に ¥0 で固まる
           //   新: Math.max(r.fare_total_yen, todayFareYen) で renderFare 蓄積値を fallback (dist/count と同パターン)
           const fareYen = Math.max(
             r.fare_total_yen || 0,
-            typeof todayFareYen === 'number' ? todayFareYen : 0
+            typeof todayFareYen === 'number' ? Math.max(0, todayFareYen - _c.yen) : 0
           );
           // ★総走行距離にも他の3つと同じ命綱を付ける (2026-08-08)★
           //   0 に落ちても、同じ業務の中で一度出た正の値より下げない。
@@ -10855,8 +10909,25 @@
         }
 
         // 旧仕様の today 表示はBusiness連携後にダッシュボード更新で上書きされる
-        document.getElementById('todayDist').textContent = (todayDist / 1000).toFixed(2);
-        document.getElementById('todayCount').textContent = todayCount;
+        //   ★取消は 名簿から 引いて 出す（件4 §2・ダッシュボードと 同じ TripEdit.kyouNoHiku）★
+        let _cT = { m: 0, n: 0 };
+        try {
+          if (
+            typeof TripEdit !== 'undefined' &&
+            TripEdit.kyouNoHiku &&
+            typeof Business !== 'undefined'
+          )
+            _cT = TripEdit.kyouNoHiku(
+              TripEdit.torikeshiParse(localStorage.getItem('daikou_torikeshi')).list,
+              Business.getReport().start_time
+            );
+        } catch (_) {
+          _cT = { m: 0, n: 0 };
+        }
+        document.getElementById('todayDist').textContent = (
+          Math.max(0, todayDist - _cT.m) / 1000
+        ).toFixed(2);
+        document.getElementById('todayCount').textContent = Math.max(0, todayCount - _cT.n);
         showScreen('idle');
         // 業務管理ダッシュボード即時更新（Step 5・2026/05/01追加）
         try {
@@ -14390,6 +14461,28 @@
           } catch (_) {
             _custHist = [];
           }
+          // ★取り消した 代行は 灰色で「取消」・合計から 外す★ 2026-12-18 TORIKESHI 件4 §3
+          //   行は 消さない（跡）。名簿（daikou_torikeshi）と 行の 鍵を TripEdit.torikeshiOf（件3 と 同じ 突き合わせ）で 見る。
+          //   日付で 見ない（夜中・業務の 始まりの 日を 跨いでも 同じ）。名簿は 1回の 描きで 1回 読む。読めない＝[]
+          let _tkList = [];
+          try {
+            if (typeof TripEdit !== 'undefined' && TripEdit.torikeshiParse)
+              _tkList = TripEdit.torikeshiParse(localStorage.getItem('daikou_torikeshi')).list;
+          } catch (_) {
+            _tkList = [];
+          }
+          function _kesareta(ride) {
+            try {
+              return !!(
+                ride &&
+                ride.trip_key &&
+                _tkList.length &&
+                TripEdit.torikeshiOf(_tkList, ride.trip_key)
+              );
+            } catch (_) {
+              return false;
+            }
+          }
           function _custOf(ride) {
             if (ride.customer_id) return ride;
             if (
@@ -14423,7 +14516,10 @@
 
           // ★2026-07-04 司さん指示: サマリー(走行回数/総距離/総売上)を「その日ごと」に★
           //   (旧: 表示中の全 ride=30日ぶんを合算していた → 各日セクションにその日の合算を出す)。
-          function _daySummaryHtml(rides) {
+          function _daySummaryHtml(rides0) {
+            const rides = rides0.filter(function (r) {
+              return !_kesareta(r); // 取消は 合計に 入れない（件4 §3）
+            });
             const cnt = rides.length;
             const dist = rides.reduce(function (a, b) {
               return a + (b.distance_m || 0);
@@ -14544,6 +14640,8 @@
               const i = j; // 回目=時系列(保存順)。表示は逆順でも回目は不変。
               const item = document.createElement('div');
               item.className = 'ride-item';
+              const kesareta = _kesareta(ride);
+              if (kesareta) item.className += ' ride-torikeshi'; // 灰色・押せない（件4 §3）
               // ★押したら直せる (2026-08-05・司さん指示)★
               //   trip_key が無い古い履歴は突き合わせられないので押せなくする
               //   （押せてしまうと「直したのに反映されない」が起きる）。
@@ -14558,6 +14656,8 @@
                 item.dataset.tripKey = String(ride.trip_key);
                 item.dataset.rideKey = PREFIX_FOR_EDIT + bucket.dateStr;
               }
+              // 取り消した 代行は 押せない（件4 §3・開いても _te_open が「取消済み」で 止める）
+              if (kesareta) item.className = item.className.replace(' tappable', '');
               let extrasText = '';
               if (ride.extras && ride.extras.length > 0) {
                 extrasText = ride.extras
@@ -14597,6 +14697,10 @@
                 extrasText =
                   (extrasText ? extrasText + '　' : '') +
                   '<span class="ride-edited">修正済み</span>';
+              if (kesareta)
+                extrasText =
+                  '<span class="ride-torikeshi-in">取消</span>' +
+                  (extrasText ? '　' + extrasText : '');
               const routeHtml = _buildRouteHtml(ride);
               const timesHtml = _buildTimesHtml(ride);
               // ★2026-07-05 司さん指示: 走行(距離)を左下→右カラム(金額の上)へ移動=右で距離/金額を縦バランス。
@@ -14713,6 +14817,21 @@
 
         window._te_open = function (rideKey, tripKey) {
           if (typeof TripEdit === 'undefined') return;
+          // ★取り消した 代行は 開かない（件4 §3）★
+          try {
+            if (
+              TripEdit.torikeshiOf &&
+              TripEdit.torikeshiOf(
+                TripEdit.torikeshiParse(localStorage.getItem('daikou_torikeshi')).list,
+                tripKey
+              )
+            ) {
+              if (typeof window._showToast === 'function') window._showToast('取消済み');
+              return;
+            }
+          } catch (_) {
+            /* 読めない＝下の 窓の 判じへ */
+          }
           const nao = window._te_naoseru(tripKey);
           if (!nao.ok) return _te_naosenai(nao.reason);
           const ride = _findRide(rideKey, tripKey);
@@ -15109,6 +15228,39 @@
             msg += '（この画面だけ）';
           }
           if (typeof window._showToast === 'function') window._showToast(msg);
+        };
+
+        // ─── ［取消］2026-12-18 TORIKESHI 件4 §7（決めと 書くのは js/trip-edit.js torikesu・件3）───
+        window._te_torikesu = function () {
+          if (!_cur || typeof TripEdit === 'undefined' || typeof TripEdit.torikesu !== 'function')
+            return;
+          if (!confirm('この代行を取消します。売上・回数から外れます')) return;
+          let r = null;
+          try {
+            r = TripEdit.torikesu({
+              rowKey: _cur.tripKey,
+              now: Date.now(),
+              readOnly: !!window._tabReadOnly,
+            });
+          } catch (_) {
+            r = null;
+          }
+          if (!r || !r.ok) {
+            if (typeof window._showToast === 'function')
+              window._showToast('取消できませんでした。事務所に 連絡してください');
+            return;
+          }
+          window._te_close();
+          if (typeof window._showToast === 'function') window._showToast('取消しました');
+          try {
+            if (typeof window._hist_render === 'function') window._hist_render();
+          } catch (_) {}
+          try {
+            if (typeof updateBusinessDashboard === 'function') updateBusinessDashboard();
+          } catch (_) {}
+          try {
+            if (window.JobSync && typeof JobSync.sync === 'function') JobSync.sync();
+          } catch (_) {}
         };
       })();
 

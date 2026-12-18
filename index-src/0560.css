@@ -34,6 +34,29 @@
         color: #c93400;
         font-weight: 700;
       }
+      /* 取り消した 代行（2026-12-18 TORIKESHI 件4）＝灰色・押せない・行は 跡として 残す */
+      #overlayHistory .ride-item.ride-torikeshi {
+        color: #8e8e93;
+        background: #f2f2f7;
+      }
+      #overlayHistory .ride-item.ride-torikeshi .ride-dist,
+      #overlayHistory .ride-item.ride-torikeshi .ride-dist b,
+      #overlayHistory .ride-item.ride-torikeshi .ride-fare,
+      #overlayHistory .ride-item.ride-torikeshi .ride-times,
+      #overlayHistory .ride-item.ride-torikeshi .ride-num {
+        color: #8e8e93;
+      }
+      #overlayHistory .ride-item.ride-torikeshi .ride-fare {
+        text-decoration: line-through;
+      }
+      #overlayHistory .ride-torikeshi-in {
+        font-size: 13px;
+        font-weight: 700;
+        color: #fff;
+        background: #8e8e93;
+        border-radius: 4px;
+        padding: 1px 6px;
+      }
       /* 値引きは紫・追加料金はオレンジ（走行中の画面と同じ色使い） */
       #overlayHistory .ride-extras .r-d {
         color: #5856d6;
@@ -209,6 +232,21 @@
       }
       .te-save:active {
         opacity: 0.8;
+      }
+      /* ［取消］2026-12-18 TORIKESHI 件4 §7＝字 16px・高さ 44（字に 合わせる 決まり） */
+      .te-torikeshi {
+        width: 100%;
+        height: 44px;
+        margin-top: 10px;
+        border: 1px solid #d70015;
+        border-radius: 12px;
+        font-size: 16px;
+        font-weight: 700;
+        color: #d70015;
+        background: #fff;
+      }
+      .te-torikeshi:active {
+        opacity: 0.7;
       }
       #overlayHistory .ride-left {
         display: flex;

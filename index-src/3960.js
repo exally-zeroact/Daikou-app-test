@@ -60,6 +60,21 @@
 
         window._te_open = function (rideKey, tripKey) {
           if (typeof TripEdit === 'undefined') return;
+          // ★取り消した 代行は 開かない（件4 §3）★
+          try {
+            if (
+              TripEdit.torikeshiOf &&
+              TripEdit.torikeshiOf(
+                TripEdit.torikeshiParse(localStorage.getItem('daikou_torikeshi')).list,
+                tripKey
+              )
+            ) {
+              if (typeof window._showToast === 'function') window._showToast('取消済み');
+              return;
+            }
+          } catch (_) {
+            /* 読めない＝下の 窓の 判じへ */
+          }
           const nao = window._te_naoseru(tripKey);
           if (!nao.ok) return _te_naosenai(nao.reason);
           const ride = _findRide(rideKey, tripKey);
@@ -456,6 +471,39 @@
             msg += '（この画面だけ）';
           }
           if (typeof window._showToast === 'function') window._showToast(msg);
+        };
+
+        // ─── ［取消］2026-12-18 TORIKESHI 件4 §7（決めと 書くのは js/trip-edit.js torikesu・件3）───
+        window._te_torikesu = function () {
+          if (!_cur || typeof TripEdit === 'undefined' || typeof TripEdit.torikesu !== 'function')
+            return;
+          if (!confirm('この代行を取消します。売上・回数から外れます')) return;
+          let r = null;
+          try {
+            r = TripEdit.torikesu({
+              rowKey: _cur.tripKey,
+              now: Date.now(),
+              readOnly: !!window._tabReadOnly,
+            });
+          } catch (_) {
+            r = null;
+          }
+          if (!r || !r.ok) {
+            if (typeof window._showToast === 'function')
+              window._showToast('取消できませんでした。事務所に 連絡してください');
+            return;
+          }
+          window._te_close();
+          if (typeof window._showToast === 'function') window._showToast('取消しました');
+          try {
+            if (typeof window._hist_render === 'function') window._hist_render();
+          } catch (_) {}
+          try {
+            if (typeof updateBusinessDashboard === 'function') updateBusinessDashboard();
+          } catch (_) {}
+          try {
+            if (window.JobSync && typeof JobSync.sync === 'function') JobSync.sync();
+          } catch (_) {}
         };
       })();
 

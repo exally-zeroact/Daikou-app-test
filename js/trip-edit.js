@@ -541,6 +541,23 @@
     });
   }
 
+  // ★今日の 値から 引く 分 C★ 2026-12-18 TORIKESHI 件4 §2（reports/daikome_torikeshi_v8_4kyou.md）
+  //   ★何も 書かない★＝表示の 時に 名簿から 出す。Business の 値は もう 取消を 除いている（件3 ateru）が、
+  //   画面の 命綱 today（todayDist／todayCount／todayFareYen）は 取消を 含む＝今の 業務の 札の 合計を 引く。
+  //   C は 業務ごと（shiftStart＝r.start_time）＝日付は 見ない。shiftStart 無し＝0（今まで 通り）
+  function kyouNoHiku(list, shiftStart) {
+    const c = { m: 0, n: 0, yen: 0 };
+    const ss = _num(shiftStart);
+    if (!ss) return c;
+    _arr(list).forEach((e) => {
+      if (!_isObj(e) || _num(e.shift_start) !== ss) return;
+      c.m += _num(e.distance_m);
+      c.n += 1;
+      c.yen += _num(e.fare_yen);
+    });
+    return c;
+  }
+
   // 名簿を 今の 業務（Business の 控え＋保存）と 履歴の 業務に 当てる。履歴が 書けなくても 送る 所（toPayload）が 当てる
   function ateruAll(opts) {
     const o = opts || {};
@@ -682,6 +699,7 @@
     torikeshiParse: torikeshiParse,
     torikeshiOf: torikeshiOf,
     ateru: ateru,
+    kyouNoHiku: kyouNoHiku,
     // 実行
     apply: apply,
     torikesu: torikesu,
