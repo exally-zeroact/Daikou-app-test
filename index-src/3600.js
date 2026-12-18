@@ -98,6 +98,10 @@
       // screenIdle の5項目（総走行距離・実車総距離・営業回数・売上）を Business から表示
       // 業務未開始時はゼロ表示・業務中はリアルタイム集計値を表示
       function updateBusinessDashboard() {
+        // ★今日の 合計が 書けていない 時は 空車でも 書き直す★ 2026-12-18 CAND1（reports/daikome_cand1_cancel_kyou_v2.md）
+        //   前は 精算画面の 中（renderFare）でしか 書き直さず、開き直すと 古い 合計が 戻った。精算画面は renderFare が 書く
+        //   （この 関数だけを 切り出して 回す 試験では 無い＝在る 時だけ 呼ぶ）
+        if (typeof _kyouKakinaoshi === 'function') _kyouKakinaoshi();
         if (typeof Business === 'undefined') return;
         try {
           const r = Business.getReport();

@@ -1,3 +1,40 @@
+      // ★設計変更宣言 (2026-05-10): loadSettings() を try/catch で防御
+      //   旧: 素裸で呼出・JSON.parse 失敗等で script 全体が halt
+      //       → 後続 const (_isIOS 等) が TDZ → onBusinessStart で ReferenceError
+      //   新: try/catch で守り、上流 halt を防止
+      try {
+        loadSettings();
+      } catch (e) {
+        console.error('[loadSettings] error:', e && e.message, e && e.stack);
+      }
+      try {
+        FB.setIdle();
+      } catch (e) {
+        console.error('FB setIdle error:', e);
+      }
+
+      // ─── ★メーターの控え（端末に覚える）2026-08-04★ ───────────────
+      //   司さん「オフラインで走って ★画面を閉じて★ 家で業務終了」→ 距離が0で上がった。
+      //   meter.js は距離も料金も端末に保存していない（localStorage 参照3件は全部 車両プロファイル）。
+      //   ここで控えて、起動時に戻す。★距離・料金の計算そのものには触っていない★。
+      function _meterCtx() {
+        let bs = null;
+        try {
+          const s = Business.getState();
+          bs = s && s.start_time ? s.start_time : null;
+        } catch (_) {
+          bs = null;
+        }
+        let ts = null;
+        try {
+          const t = Business.getCurrentTrip && Business.getCurrentTrip();
+          ts = t && typeof t.start_time === 'number' ? t.start_time : null;
+        } catch (_) {
+          ts = null;
+        }
+        return { businessStart: bs, tripStart: ts, now: Date.now() };
+      }
+
       function _saveMeterSnapshot() {
         // 取った値を返す＝経由の記録（js/keiyu-kiroku.js）が getState をもう1回呼ばずに同じ値を写す (2026-11-13)
         //   控えの書きで throw しても、取れていた値は返す（記録の数を落とさない）
@@ -236,16 +273,5 @@
         } catch (_) {
           /* ★送れなくても業務は絶対に止めない★ */
         }
-      }
-
-      // ★画面が隠れた瞬間に書く（今回の穴はここ）★
-      //   閉じる・ホームに戻る・タスクキル・電池切れの直前を拾う。
-      try {
-        document.addEventListener('visibilitychange', function () {
-          if (document.visibilityState === 'hidden') _saveMeterSnapshot();
-        });
-        window.addEventListener('pagehide', _saveMeterSnapshot);
-      } catch (_) {
-        /* 付けられなくても業務は止めない */
       }
 

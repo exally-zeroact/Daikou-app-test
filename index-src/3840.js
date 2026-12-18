@@ -1,3 +1,19 @@
+      function dkInstallApp() {
+        try {
+          if (_dkInstallPrompt) {
+            _dkInstallPrompt.prompt();
+            _dkInstallPrompt.userChoice
+              .then(function () {
+                _dkInstallPrompt = null;
+              })
+              .catch(function () {
+                _dkInstallPrompt = null;
+              });
+            return;
+          }
+          showApkInstall(); // 押すだけでは入らない端末＝手順を出す
+        } catch (_) {}
+      }
       (function () {
         try {
           // ★入っていなければ 出す（Androidだけに絞らない）★

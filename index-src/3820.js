@@ -1,3 +1,14 @@
+      // ★画面が隠れた瞬間に書く（今回の穴はここ）★
+      //   閉じる・ホームに戻る・タスクキル・電池切れの直前を拾う。
+      try {
+        document.addEventListener('visibilitychange', function () {
+          if (document.visibilityState === 'hidden') _saveMeterSnapshot();
+        });
+        window.addEventListener('pagehide', _saveMeterSnapshot);
+      } catch (_) {
+        /* 付けられなくても業務は止めない */
+      }
+
       // ─── 業務管理スーパー機能の初期化（2026/05/01追加） ───
       // 永続化された業務状態を復元 + 3時間経過チェック（自動 abandon）
       // Business.load() 内で checkAutoAbandon() も呼ばれるが、保険で明示呼出
@@ -237,19 +248,3 @@
             showToast('入りました。ホーム画面のダイコメから開いてください');
         } catch (_) {}
       });
-      function dkInstallApp() {
-        try {
-          if (_dkInstallPrompt) {
-            _dkInstallPrompt.prompt();
-            _dkInstallPrompt.userChoice
-              .then(function () {
-                _dkInstallPrompt = null;
-              })
-              .catch(function () {
-                _dkInstallPrompt = null;
-              });
-            return;
-          }
-          showApkInstall(); // 押すだけでは入らない端末＝手順を出す
-        } catch (_) {}
-      }

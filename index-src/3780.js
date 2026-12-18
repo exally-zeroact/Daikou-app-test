@@ -7,6 +7,46 @@
         //   iPhoneは一度アプリを離れると許可が切れる。終わらせる操作で止めると詰む。
         if (appState !== 'driving' && appState !== 'fare') return;
         if (!confirm('この代行を取消します。距離も料金も加算されません。よろしいですか？')) return;
+        // ★精算画面で 足した 行と 今日の 合計を 戻す★ 2026-12-18 CAND1（Meter を 捨てる 前に 鍵を 読む）
+        try {
+          let _ck = null;
+          let _bs = null;
+          try {
+            const _ct = Business.getCurrentTrip ? Business.getCurrentTrip() : null;
+            _ck = _ct ? _ct.start_time : null;
+            _bs = Business.getState ? Business.getState().start_time : null;
+          } catch (_) {
+            _ck = null;
+          }
+          const _kd = typeof _bs === 'number' && _bs > 0 ? new Date(_bs) : new Date();
+          const _cr = _kyanseruNoModoshi(
+            localStorage,
+            'daikou_history_' + _kd.toDateString(),
+            _ck,
+            {
+              dist: todayDist,
+              count: todayCount,
+              fareYen: todayFareYen,
+              total: lastGoodTotalM,
+            }
+          );
+          if (_cr.kekka === 'ok' || _cr.kekka === 'kyou-dame') {
+            todayDist = _cr.today.dist;
+            todayCount = _cr.today.count;
+            todayFareYen = _cr.today.fareYen;
+          }
+          if (_cr.kekka === 'kyou-dame') {
+            _kyouMiHozon = true;
+            if (typeof showToastLong === 'function')
+              showToastLong(
+                '今日の 合計が 保存できませんでした（端末の 空きが 足りない 等）。\nもう一度 書きます。'
+              );
+          } else if (_cr.kekka === 'rireki-dame' && typeof showToastLong === 'function') {
+            showToastLong('取消の 記録を 直せませんでした（端末の 空きが 足りない 等）。');
+          }
+        } catch (_) {
+          /* 戻せなくても 取消は 進める（今までと 同じ） */
+        }
         // メーター停止+trip reset (distance_m/料金を破棄) ・記録(onTripEnd)はしない
         try {
           Meter.stop();
@@ -213,41 +253,4 @@
 
       // 起動時センサーバナー表示は「センサー未許可バナー（PWA起動時）」ロジックに統合（2026/04/30）
       // drivingState の有無に関係なく、未許可なら起動のたびにバナー表示
-
-      // ★設計変更宣言 (2026-05-10): loadSettings() を try/catch で防御
-      //   旧: 素裸で呼出・JSON.parse 失敗等で script 全体が halt
-      //       → 後続 const (_isIOS 等) が TDZ → onBusinessStart で ReferenceError
-      //   新: try/catch で守り、上流 halt を防止
-      try {
-        loadSettings();
-      } catch (e) {
-        console.error('[loadSettings] error:', e && e.message, e && e.stack);
-      }
-      try {
-        FB.setIdle();
-      } catch (e) {
-        console.error('FB setIdle error:', e);
-      }
-
-      // ─── ★メーターの控え（端末に覚える）2026-08-04★ ───────────────
-      //   司さん「オフラインで走って ★画面を閉じて★ 家で業務終了」→ 距離が0で上がった。
-      //   meter.js は距離も料金も端末に保存していない（localStorage 参照3件は全部 車両プロファイル）。
-      //   ここで控えて、起動時に戻す。★距離・料金の計算そのものには触っていない★。
-      function _meterCtx() {
-        let bs = null;
-        try {
-          const s = Business.getState();
-          bs = s && s.start_time ? s.start_time : null;
-        } catch (_) {
-          bs = null;
-        }
-        let ts = null;
-        try {
-          const t = Business.getCurrentTrip && Business.getCurrentTrip();
-          ts = t && typeof t.start_time === 'number' ? t.start_time : null;
-        } catch (_) {
-          ts = null;
-        }
-        return { businessStart: bs, tripStart: ts, now: Date.now() };
-      }
 

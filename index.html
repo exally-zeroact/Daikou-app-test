@@ -8750,6 +8750,10 @@
       // screenIdle の5項目（総走行距離・実車総距離・営業回数・売上）を Business から表示
       // 業務未開始時はゼロ表示・業務中はリアルタイム集計値を表示
       function updateBusinessDashboard() {
+        // ★今日の 合計が 書けていない 時は 空車でも 書き直す★ 2026-12-18 CAND1（reports/daikome_cand1_cancel_kyou_v2.md）
+        //   前は 精算画面の 中（renderFare）でしか 書き直さず、開き直すと 古い 合計が 戻った。精算画面は renderFare が 書く
+        //   （この 関数だけを 切り出して 回す 試験では 無い＝在る 時だけ 呼ぶ）
+        if (typeof _kyouKakinaoshi === 'function') _kyouKakinaoshi();
         if (typeof Business === 'undefined') return;
         try {
           const r = Business.getReport();
@@ -10651,6 +10655,51 @@
       var _kyouMiHozon = false; // 履歴は 書けて 今日の 合計だけ 書けていない
 
       // ★今日の 合計を 書く★（書けたら true）
+      // 今日の 合計が 書けていない 印が 在る 時だけ 書き直す（精算画面の 外）2026-12-18 CAND1
+      function _kyouKakinaoshi() {
+        if (!_kyouMiHozon || appState === 'fare') return;
+        if (_kyouWoKaku(localStorage, todayDist, todayCount, todayFareYen, lastGoodTotalM))
+          _kyouMiHozon = false;
+      }
+      // ★★精算の 前に［キャンセル］した 代行の 行と 今日の 合計を 戻す★★ 2026-12-18 CAND1（司さん「直せ」）
+      //   reports/daikome_cand1_cancel_kyou_v2.md。精算画面を 出した 時に 行と 今日の 合計を 足している（renderFare）。
+      //   事務所へは まだ 何も 出ていない（onTripEnd の 前）＝行は 消す・今日の 合計から 引く。
+      //   距離の 取り方（Meter・distance_m・calcFare）には 触らない＝足した 値を 引くだけ。
+      //   返す：{ kekka: 'nashi'|'ok'|'rireki-dame'|'kyou-dame', today }（nashi＝鍵が 無い・読めない・行が 無い＝何も 書かない）
+      function _kyanseruNoModoshi(ls, histKey, key, today) {
+        const nashi = { kekka: 'nashi', today: today };
+        if (typeof key !== 'number' || !isFinite(key) || !histKey) return nashi;
+        let hist = null;
+        try {
+          hist = JSON.parse(ls.getItem(histKey) || '[]');
+        } catch (_) {
+          return nashi;
+        }
+        if (!Array.isArray(hist)) return nashi;
+        let m = 0;
+        let n = 0;
+        let yen = 0;
+        const nokori = hist.filter(function (e) {
+          if (!e || e.trip_key !== key) return true;
+          m += Number(e.distance_m) || 0;
+          n += 1;
+          yen += Number(e.fare) || 0;
+          return false;
+        });
+        if (n === 0) return nashi;
+        try {
+          ls.setItem(histKey, JSON.stringify(nokori));
+        } catch (_) {
+          return { kekka: 'rireki-dame', today: today };
+        }
+        const t = {
+          dist: Math.max(0, (today.dist || 0) - m),
+          count: Math.max(0, (today.count || 0) - n),
+          fareYen: Math.max(0, (today.fareYen || 0) - yen),
+        };
+        const ok = _kyouWoKaku(ls, t.dist, t.count, t.fareYen, today.total);
+        return { kekka: ok ? 'ok' : 'kyou-dame', today: t };
+      }
       function _kyouWoKaku(ls, dist, count, fare, total) {
         try {
           ls.setItem(
@@ -11543,6 +11592,46 @@
         //   iPhoneは一度アプリを離れると許可が切れる。終わらせる操作で止めると詰む。
         if (appState !== 'driving' && appState !== 'fare') return;
         if (!confirm('この代行を取消します。距離も料金も加算されません。よろしいですか？')) return;
+        // ★精算画面で 足した 行と 今日の 合計を 戻す★ 2026-12-18 CAND1（Meter を 捨てる 前に 鍵を 読む）
+        try {
+          let _ck = null;
+          let _bs = null;
+          try {
+            const _ct = Business.getCurrentTrip ? Business.getCurrentTrip() : null;
+            _ck = _ct ? _ct.start_time : null;
+            _bs = Business.getState ? Business.getState().start_time : null;
+          } catch (_) {
+            _ck = null;
+          }
+          const _kd = typeof _bs === 'number' && _bs > 0 ? new Date(_bs) : new Date();
+          const _cr = _kyanseruNoModoshi(
+            localStorage,
+            'daikou_history_' + _kd.toDateString(),
+            _ck,
+            {
+              dist: todayDist,
+              count: todayCount,
+              fareYen: todayFareYen,
+              total: lastGoodTotalM,
+            }
+          );
+          if (_cr.kekka === 'ok' || _cr.kekka === 'kyou-dame') {
+            todayDist = _cr.today.dist;
+            todayCount = _cr.today.count;
+            todayFareYen = _cr.today.fareYen;
+          }
+          if (_cr.kekka === 'kyou-dame') {
+            _kyouMiHozon = true;
+            if (typeof showToastLong === 'function')
+              showToastLong(
+                '今日の 合計が 保存できませんでした（端末の 空きが 足りない 等）。\nもう一度 書きます。'
+              );
+          } else if (_cr.kekka === 'rireki-dame' && typeof showToastLong === 'function') {
+            showToastLong('取消の 記録を 直せませんでした（端末の 空きが 足りない 等）。');
+          }
+        } catch (_) {
+          /* 戻せなくても 取消は 進める（今までと 同じ） */
+        }
         // メーター停止+trip reset (distance_m/料金を破棄) ・記録(onTripEnd)はしない
         try {
           Meter.stop();
