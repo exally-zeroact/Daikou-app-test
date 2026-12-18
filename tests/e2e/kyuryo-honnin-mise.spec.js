@@ -156,19 +156,43 @@ test('⑥ 幅を 変えても 絵は 作り直さず 縮め直す だけ（右�
   await page.setViewportSize({ width: 1280, height: 900 });
   await hiraku(page);
   await page.evaluate(() => (window.__maeCv = document.querySelector('#hnKami canvas')));
-  await page.setViewportSize({ width: 360, height: 800 });
-  await page.waitForTimeout(300);
-  const m = await page.evaluate(() => {
-    const out = document.getElementById('hnKami');
-    const cv = document.querySelector('#hnKami canvas');
-    return {
-      onaji: cv === window.__maeCv,
-      migi: Math.round(cv.getBoundingClientRect().right - out.getBoundingClientRect().right),
-      page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    };
+  // ★決まった 300ms で なく 縮むまで 待つ（上限 5秒）★ 2026-12-19（本番 CI webkit(2) で migi=396 の 赤・2回続けて）
+  //   測った：WebKit は resize の 合図を 次の 描きの 時に 出す＝手元 CPU 負荷 60回で 幅を 変えてから 最大 617ms 遅れ
+  //   （300ms 超え 16回・縮まないまま 0回・縮めは 合図の 直後）。CI で 赤なら 合図の 届いた 時刻を 訳に 出す（rz）
+  await page.evaluate(() => {
+    window.__rz = [];
+    const t0 = performance.now();
+    window.addEventListener('resize', () =>
+      window.__rz.push(['w', Math.round(performance.now() - t0), innerWidth])
+    );
+    if (window.visualViewport)
+      visualViewport.addEventListener('resize', () =>
+        window.__rz.push(['vv', Math.round(performance.now() - t0)])
+      );
   });
+  await page.setViewportSize({ width: 360, height: 800 });
+  const miru = () =>
+    page.evaluate(() => {
+      const out = document.getElementById('hnKami');
+      const cv = document.querySelector('#hnKami canvas');
+      const inner = document.querySelector('#hnKami .inv-scale-inner');
+      return {
+        onaji: cv === window.__maeCv,
+        migi: Math.round(cv.getBoundingClientRect().right - out.getBoundingClientRect().right),
+        page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        iw: innerWidth,
+        cw: out.clientWidth,
+        tr: inner ? inner.style.transform : null,
+        rz: window.__rz,
+      };
+    });
+  let m = await miru();
+  for (let i = 0; i < 50 && m.migi > 1; i++) {
+    await page.waitForTimeout(100);
+    m = await miru();
+  }
   expect(m.onaji, '★幅を 変えたら 絵を 作り直した★').toBe(true);
-  expect(m.migi, '★右が 切れた★').toBeLessThanOrEqual(1);
+  expect(m.migi, '★右が 切れた★ ' + JSON.stringify(m)).toBeLessThanOrEqual(1);
   expect(m.page, '★ページが 横に 送られる★').toBeLessThanOrEqual(0);
 });
 
