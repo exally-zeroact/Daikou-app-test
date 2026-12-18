@@ -50,7 +50,10 @@ test('[終了]→送信→[続ける]→[終了] で 続きの 代行が 事務�
 
   // ★出て行く 通信を 横取りする（アプリの 本物の fetch が 通る）★
   const okutta = [];
-  await page.route('**/dk-sync-jobs**', async (route) => {
+  // ★横取りは Edge の 口だけ（2026-12-18 TORIKESHI 件3）★ '**/dk-sync-jobs**' だと 画面が 読む
+  //   supabase/functions/dk-sync-jobs/meisai-row.js（席の 決め・Edge と 同じ 1本）まで 掴み、
+  //   JSON を 返して 読み込みを 壊し・送信 1回に 数えていた（アプリ側に この 字で 掴む 所は 0）。
+  await page.route('**/functions/v1/dk-sync-jobs**', async (route) => {
     let body = {};
     try {
       body = JSON.parse(route.request().postData() || '{}');
