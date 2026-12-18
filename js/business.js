@@ -34,6 +34,9 @@ const Business = (function () {
 
     // 履歴
     trips: [], // [{distance_m, fare_yen, start_time, end_time}]
+    // ★取り消した 代行（2026-12-18 TORIKESHI 件3）★ 名簿 daikou_torikeshi から 当てて 移した 物。
+    //   ★保存・復元・初期化・報告の 全部に 通すこと★（job-sync が shift.torikeshi_trips として 送る）
+    torikeshi_trips: [],
 
     // 2026-05-09 設計変更 (P1/F1/F4 絶対ルール準拠):
     //   total_distance_m は Meter.getState().distance_m を信源とする
@@ -163,6 +166,7 @@ const Business = (function () {
       fare_total_yen: 0,
       trip_count: 0,
       trips: [],
+      torikeshi_trips: [],
       last_meter_distance_m: 0,
       // 経由地点 + 住所表示機能 (2026-05-15・業務開始時は trip 未開始のため null)
       current_trip: null,
@@ -330,6 +334,7 @@ const Business = (function () {
       fare_total_yen: 0,
       trip_count: 0,
       trips: [],
+      torikeshi_trips: [],
       last_meter_distance_m: 0,
       // 経由地点 + 住所表示機能 (2026-05-15・abandon で trip 進行中なら破棄)
       current_trip: null,
@@ -1679,6 +1684,7 @@ const Business = (function () {
       mienai_m: _mie.m,
 
       trips: [...state.trips],
+      torikeshi_trips: Array.isArray(state.torikeshi_trips) ? [...state.torikeshi_trips] : [],
     };
   }
 
@@ -1686,6 +1692,55 @@ const Business = (function () {
   // ─────────────────────────────────────────
   // 永続化
   // ─────────────────────────────────────────
+  // ─── 取消の 名簿（2026-12-18 TORIKESHI 件3・決めは js/trip-edit.js の ateru／torikeshiParse） ───
+  const TORIKESHI_KEY = 'daikou_torikeshi';
+  /* global TripEdit */
+  function _te() {
+    try {
+      if (typeof TripEdit !== 'undefined' && TripEdit && typeof TripEdit.ateru === 'function')
+        return TripEdit;
+    } catch (_) {
+      /* 下へ */
+    }
+    try {
+      if (typeof window !== 'undefined' && window.TripEdit && window.TripEdit.ateru)
+        return window.TripEdit;
+    } catch (_) {
+      /* 無い */
+    }
+    return null;
+  }
+  // 名簿を 読む。読めない 字は 'daikou_torikeshi_kowareta_…' へ 1回 退けて（消さない）[]。退けられない＝null
+  function torikeshiYomu() {
+    const T = _te();
+    if (!T) return [];
+    let raw = null;
+    try {
+      raw = localStorage.getItem(TORIKESHI_KEY);
+    } catch (_) {
+      return [];
+    }
+    const p = T.torikeshiParse(raw);
+    if (!p.kowareta) return p.list;
+    try {
+      _kowaretaWoNokosu(TORIKESHI_KEY + '_kowareta', raw);
+      return [];
+    } catch (_) {
+      return null;
+    }
+  }
+  function _torikeshiAteru() {
+    try {
+      const T = _te();
+      if (!T || !state || !state.start_time) return;
+      const list = torikeshiYomu();
+      if (!list || !list.length) return;
+      state = T.ateru(state, list);
+    } catch (_) {
+      /* 当てられなくても 保存は 止めない（送る 所が 当てる） */
+    }
+  }
+
   function save() {
     try {
       return _saveHontai();
@@ -1695,6 +1750,8 @@ const Business = (function () {
   }
   function _saveHontai() {
     try {
+      // ★書く 前に 取消の 名簿を 当てる★（どの タブの 古い 控えも 取り消した 代行を 生き返らせない・件3 §2c）
+      _torikeshiAteru();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       return true;
     } catch (e) {
@@ -1815,6 +1872,8 @@ const Business = (function () {
         fare_total_yen: parsed.fare_total_yen || 0,
         trip_count: parsed.trip_count || 0,
         trips: Array.isArray(parsed.trips) ? parsed.trips : [],
+        // ★2026-12-18★ 取り消した 代行（無い・配列で ない＝[]）
+        torikeshi_trips: Array.isArray(parsed.torikeshi_trips) ? parsed.torikeshi_trips : [],
         last_meter_distance_m: parsed.last_meter_distance_m || 0,
         // ★設計変更宣言 (2026-05-25・既存バグ修正・load() current_trip 復元漏れ):
         //   2026-05-15 (41ada48a9・current_trip 機能追加 commit) から・load 復元側に・配線漏れ。
@@ -1829,6 +1888,8 @@ const Business = (function () {
         //   ★業務開始からの 差が 出せなくなる★（積み上がった数を そのまま 入れてしまう）
         mienai_base: parsed.mienai_base || null,
       };
+      // 名簿を 当て直す（名簿を 書いた 直後に 落ちた 端末も 開き直しで 揃う・件3 net c）
+      _torikeshiAteru();
       // ★設計変更宣言 (2026-05-14): ロード後の自動 abandon (checkAutoAbandon) は撤去。
       //   limbo (ended=true / start_time!=null) はそのまま維持・代行開始時に abandon() で履歴 push。
       // ★設計変更宣言 (2026-05-14・business_distance_m 復元):
@@ -2046,6 +2107,7 @@ const Business = (function () {
       fare_total_yen: history.fare_total_yen || 0,
       trip_count: history.trip_count || 0,
       trips: Array.isArray(history.trips) ? [...history.trips] : [],
+      torikeshi_trips: Array.isArray(history.torikeshi_trips) ? [...history.torikeshi_trips] : [],
       last_meter_distance_m: 0, // Meter は再起動するためクリア
     };
     // ★設計変更宣言 (2026-05-14・restoreFromHistory でも Meter.business_distance_m を逆流):
@@ -2103,6 +2165,7 @@ const Business = (function () {
     onKakesakiHenka,
     load,
     restoreFromHistory,
+    torikeshiYomu,
     // ★試験が「画面と同じ関数」を呼べるように出す (2026-09-26)★
     //   真似て書いた写しを測っても、本物が直っている証しにならない。
     __unsealSynced: _unsealSynced,

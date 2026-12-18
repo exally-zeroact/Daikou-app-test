@@ -155,6 +155,8 @@ const CORE_CODE_FILES = [
   '/js/license-v2.js',
   '/js/license-activate.js',
   '/js/job-sync.js',
+  // ★取消の 席の 決め（Edge と 同じ 1本・index.html の module が 読む）2026-12-18 TORIKESHI 件3
+  '/supabase/functions/dk-sync-jobs/meisai-row.js',
   '/js/customer-master.js',
   '/js/trace-outbox.js',
   // ★2026-08-05 入れ忘れていた3本を追加★

@@ -453,6 +453,216 @@
     };
   }
 
+  // ─────────────────────────────────────────
+  // ★★代行の 取消（精算の 後）★★ 2026-12-18 TORIKESHI 件3（reports/daikome_torikeshi_v8_3tanmatsu.md）
+  //   司さん「キャンセルできるようにしとけよ」。直せる 窓は naoseru と 同じ（その日の 営業だけ）。
+  //   ★取消の 正は 1つの 名簿★ localStorage 'daikou_torikeshi'＝[{trip_key, shift_start, distance_m, fare_yen,
+  //   customer_id, customer_name, payment_type, torikeshi_at}]（足すだけ・trip_key＋shift_start で 1つ）。
+  //   業務の 中身は 名簿から 当て直す（ateru＝同じ 入力→同じ 出力）。保存・読み直し・送る 時に 毎回 当てる
+  //   ＝古い 控えが 保存しても 取り消した 代行は 生き返らない。画面の 行（daikou_history_*）は 消さない（件4 が 灰色で 見せる）。
+  //   売上・回数・実車距離から 外し、距離は 空車へ（司さん 12-18）。
+  // ─────────────────────────────────────────
+  const K_TORIKESHI = 'daikou_torikeshi';
+  const K_TORIKESHI_OKUTTA = 'daikou_torikeshi_okutta'; // 事務所が 受け取った 取消（shift_start:trip_key）
+  const _isObj = (v) => !!v && typeof v === 'object';
+
+  // 名簿の 字を 読む。null・空・"null"＝[]／読めない・配列で ない＝kowareta（呼び手が 字を 退けて から 空で 使う）
+  function torikeshiParse(raw) {
+    if (raw === null || raw === undefined || raw === '') return { list: [], kowareta: false };
+    try {
+      const v = JSON.parse(raw);
+      if (v === null) return { list: [], kowareta: false };
+      if (Array.isArray(v)) return { list: v.filter(_isObj), kowareta: false };
+    } catch (_) {
+      /* 下で kowareta */
+    }
+    return { list: [], kowareta: true };
+  }
+
+  // 行の 鍵（または 代行の 鍵）に 当たる 名簿の 札。突き合わせは tripIndexOf と 同じ（ぴったり→前 3秒の 片側）
+  //   shiftStart を 渡すと その 業務の 札だけ。無い・読めない 時は null（★throw しない★）
+  function torikeshiOf(list, key, shiftStart) {
+    try {
+      const ss = shiftStart === undefined || shiftStart === null ? null : _num(shiftStart);
+      const cand = _arr(list).filter(
+        (e) => _isObj(e) && (ss === null || _num(e.shift_start) === ss)
+      );
+      const i = tripIndexOf(
+        cand.map((e) => ({ start_time: _num(e.trip_key) })),
+        key
+      );
+      return i >= 0 ? cand[i] : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // 業務に 名簿を 当てる（純）。名簿に 在る 鍵の 代行を 全部 torikeshi_trips へ 移し（1つずつ・まとめない・
+  //   同じ start_time＋end_time が もう 在れば 足さない）、売上・回数・実車距離から 引き、空車距離に 足す。
+  //   何も 動かない 時は 同じ 物を 返す（呼び手が 書き直すかを === で 決める）
+  function ateru(shift, list) {
+    if (!_isObj(shift)) return shift;
+    const ss = _num(shift.start_time);
+    if (!ss) return shift;
+    const at = Object.create(null); // trip_key → torikeshi_at
+    _arr(list).forEach((e) => {
+      if (!_isObj(e) || _num(e.shift_start) !== ss || !_num(e.trip_key)) return;
+      const k = String(_num(e.trip_key));
+      if (!(k in at)) at[k] = _num(e.torikeshi_at) || null;
+    });
+    const nokoru = [];
+    const ugoku = [];
+    _arr(shift.trips).forEach((t) => {
+      const st = _num(t && t.start_time);
+      if (st && String(st) in at) ugoku.push(t);
+      else nokoru.push(t);
+    });
+    if (!ugoku.length) return shift;
+    const kiroku = _arr(shift.torikeshi_trips).filter(_isObj);
+    ugoku.forEach((t) => {
+      const dup = kiroku.some(
+        (x) => _num(x.start_time) === _num(t.start_time) && _num(x.end_time) === _num(t.end_time)
+      );
+      if (!dup) kiroku.push(Object.assign({}, t, { torikeshi_at: at[String(_num(t.start_time))] }));
+    });
+    const fare = ugoku.reduce((a, t) => a + _num(t && t.fare_yen), 0);
+    const m = ugoku.reduce((a, t) => a + _num(t && t.distance_m), 0);
+    const hiku = (v, d) => (typeof v === 'number' && isFinite(v) ? Math.max(0, v - d) : v);
+    const kuusha = shift.empty_distance_m;
+    // 空車距離は 持っている 業務（履歴の 報告）だけ 足す。Business の 控えは getReport が 総−実車 で 出す
+    const kuushaNi =
+      typeof kuusha === 'number' && isFinite(kuusha) ? { empty_distance_m: kuusha + m } : {};
+    return Object.assign({}, shift, kuushaNi, {
+      trips: nokoru,
+      torikeshi_trips: kiroku,
+      fare_total_yen: hiku(shift.fare_total_yen, fare),
+      trip_count: hiku(shift.trip_count, ugoku.length),
+      actual_total_m: hiku(shift.actual_total_m, m),
+    });
+  }
+
+  // 名簿を 今の 業務（Business の 控え＋保存）と 履歴の 業務に 当てる。履歴が 書けなくても 送る 所（toPayload）が 当てる
+  function ateruAll(opts) {
+    const o = opts || {};
+    const store = o.store || (typeof localStorage !== 'undefined' ? localStorage : null);
+    const biz =
+      o.business !== undefined ? o.business : typeof Business !== 'undefined' ? Business : null;
+    let list = [];
+    try {
+      list = torikeshiParse(store ? store.getItem(K_TORIKESHI) : null).list;
+    } catch (_) {
+      list = [];
+    }
+    try {
+      if (biz && typeof biz.save === 'function') biz.save(); // 保存の 中で 当てる（business.js _saveHontai）
+    } catch (_) {
+      /* 送る 所が 当てる */
+    }
+    try {
+      const hist = JSON.parse((store && store.getItem(K_BIZ_HISTORY)) || '[]');
+      if (Array.isArray(hist)) {
+        let kawatta = false;
+        const next = hist.map((s) => {
+          const a = ateru(s, list);
+          if (a !== s) kawatta = true;
+          return a;
+        });
+        if (kawatta) store.setItem(K_BIZ_HISTORY, JSON.stringify(next));
+      }
+    } catch (_) {
+      /* 書けなくても 送る 所（toPayload）が 当てる */
+    }
+  }
+
+  // ［取消］ o = { rowKey（行の 鍵＝trip_key）, store, business, now, readOnly }
+  //   返り＝{ ok, already?, reason? }。ok:true は 名簿に 書けた（または もう 在った）時だけ
+  function torikesu(opts) {
+    try {
+      const o = opts || {};
+      const store = o.store || (typeof localStorage !== 'undefined' ? localStorage : null);
+      if (!store) return { ok: false, reason: 'no_store' };
+      const rowKey = _num(o.rowKey !== undefined ? o.rowKey : o.tripKey);
+      if (!rowKey) return { ok: false, reason: 'bad_key' };
+      const biz =
+        o.business !== undefined ? o.business : typeof Business !== 'undefined' ? Business : null;
+
+      // 名簿を 読む（読めない 字は 退けて から 空で 使う。退けられない＝書かない）
+      let list = null;
+      if (biz && typeof biz.torikeshiYomu === 'function') {
+        list = biz.torikeshiYomu();
+      } else {
+        const p = torikeshiParse(store.getItem(K_TORIKESHI));
+        list = p.kowareta ? null : p.list;
+      }
+      if (!Array.isArray(list)) return { ok: false, reason: 'kowareta' };
+
+      // もう 取り消して ある＝成功（2回 押し）
+      if (torikeshiOf(list, rowKey)) {
+        ateruAll({ store: store, business: biz });
+        return { ok: true, already: true };
+      }
+
+      // 窓（その日の 営業だけ）
+      let hist = [];
+      try {
+        hist = _arr(JSON.parse(store.getItem(K_BIZ_HISTORY) || '[]'));
+      } catch (_) {
+        hist = [];
+      }
+      let st0 = null;
+      try {
+        st0 =
+          biz && typeof biz.getState === 'function'
+            ? biz.getState()
+            : JSON.parse(store.getItem('daikou_business_state') || 'null');
+      } catch (_) {
+        st0 = null;
+      }
+      const nao = naoseru({
+        tripKey: rowKey,
+        state: st0,
+        history: hist,
+        now: o.now,
+        readOnly: !!o.readOnly,
+      });
+      if (!nao.ok) return { ok: false, reason: nao.reason };
+      try {
+        if (biz && typeof biz.save === 'function' && biz.save() === false)
+          return { ok: false, reason: 'hozon_dekinai' };
+      } catch (_) {
+        return { ok: false, reason: 'hozon_dekinai' };
+      }
+      const trips = _arr(st0 && st0.trips);
+      const t = trips[tripIndexOf(trips, rowKey)];
+      if (!t || !_num(t.start_time)) return { ok: false, reason: 'trip_nai' };
+      const tripKey = _num(t.start_time);
+      const shiftStart = _num(st0.start_time);
+      const now = o.now === undefined ? Date.now() : _num(o.now);
+      const fuda = {
+        trip_key: tripKey,
+        shift_start: shiftStart,
+        distance_m: _num(t.distance_m),
+        fare_yen: _num(t.fare_yen),
+        customer_id: t.customer_id || null,
+        customer_name: t.customer_id ? t.customer_name || null : null,
+        payment_type: t.payment_type || 'cash',
+        torikeshi_at: now,
+      };
+      const next = list
+        .filter((e) => !(_num(e.trip_key) === tripKey && _num(e.shift_start) === shiftStart))
+        .concat([fuda]);
+      try {
+        store.setItem(K_TORIKESHI, JSON.stringify(next)); // ★書くのは ここ 1回★
+      } catch (_) {
+        return { ok: false, reason: 'kakenai' };
+      }
+      ateruAll({ store: store, business: biz });
+      return { ok: true, already: false, fuda: fuda };
+    } catch (_) {
+      return { ok: false, reason: 'error' };
+    }
+  }
+
   const api = {
     // 純ロジック
     meterFareOf: meterFareOf,
@@ -469,9 +679,16 @@
     eigyoubi: eigyoubi,
     naoseru: naoseru,
     naosenaiBun: naosenaiBun,
+    torikeshiParse: torikeshiParse,
+    torikeshiOf: torikeshiOf,
+    ateru: ateru,
     // 実行
     apply: apply,
+    torikesu: torikesu,
+    ateruAll: ateruAll,
     // 定数
+    K_TORIKESHI: K_TORIKESHI,
+    K_TORIKESHI_OKUTTA: K_TORIKESHI_OKUTTA,
     RIDE_PREFIX: RIDE_PREFIX,
     K_SYNCED: K_SYNCED,
     K_BIZ_HISTORY: K_BIZ_HISTORY,

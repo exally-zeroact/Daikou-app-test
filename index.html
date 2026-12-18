@@ -6886,6 +6886,21 @@
          後から読んでクラウドへ送るだけの独立部品。business.js / 距離コア / 業務の流れには一切触らない。
          会社URLで活性化していない端末(自社運用)は何も送らない。送信失敗は次回再送(業務は絶対止めない)。 -->
     <script src="js/job-sync.js"></script>
+    <!-- ★取消の 席（seq）は Edge と 同じ 1本（2026-12-18 TORIKESHI 件3）★
+         meisai-row.js（Edge の 部品・ES module）の torikeshiZaseki を そのまま 読んで window.DKMeisaiRow に 置く。
+         写しを 作らない＝端末の 送る 形（job-sync toPayload）と 受け口（dk-sync-jobs）が 同じ 席を 振る。
+         読めない 間は job-sync が 生きた 代行だけの 番号で 送る（取消が 在る 勤務の 席は Edge が 決め直す）。
+         src の 行＝配る 物として 名指し（字の 見張り tests/tools/hoshi-kazoeru.js の 範囲に 入る）・同じ URL は 1回しか 読まれない。 -->
+    <script type="module" src="supabase/functions/dk-sync-jobs/meisai-row.js"></script>
+    <script>
+      import('./supabase/functions/dk-sync-jobs/meisai-row.js')
+        .then(function (m) {
+          window.DKMeisaiRow = { torikeshiZaseki: m.torikeshiZaseki };
+        })
+        .catch(function () {
+          /* 読めない＝job-sync が 生きた 代行だけの 番号で 送る */
+        });
+    </script>
     <!-- ★customer-master.js (2026-08-01): 実車中の「請求書」で選ぶ会社一覧を端末に持ってくる。
          マスタの唯一の正は代行請求書アプリの companies(ダイコメ側に別マスタを作らない)。
          オフラインでも前回の一覧で選べる。通信失敗でキャッシュは消さない。 -->

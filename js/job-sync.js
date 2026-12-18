@@ -38,6 +38,10 @@
   const K_SEAL_OTHER_CO = 'dk_seal_other_co';
   // ★取り戻しを 1回だけ 走らせる 印 (2026-09-26)★
   const K_RESEND_ONCE = 'dk_resend_once_v1';
+  // ★取り消した 代行（2026-12-18 TORIKESHI 件3）★ 名簿と「事務所が 受け取った 取消」の 印（どちらも 読む・印だけ 書く）
+  //   決め（当てる・突き合わせ）は js/trip-edit.js、席（seq）は Edge と 同じ meisai-row.js の torikeshiZaseki。
+  const K_TORIKESHI = 'daikou_torikeshi';
+  const K_TORIKESHI_OKUTTA = 'daikou_torikeshi_okutta';
 
   const MAX_BATCH = 20; // 1回に送る勤務の上限
   const MAX_WAYPOINTS = 50; // 代行1件あたりの経由地の上限
@@ -70,6 +74,54 @@
       /* ignore */
     }
     return null;
+  }
+
+  // 取消の 決め（js/trip-edit.js）。画面では window.TripEdit、試験では require
+  function _te() {
+    try {
+      if (global && global.TripEdit && typeof global.TripEdit.ateru === 'function')
+        return global.TripEdit;
+    } catch (_) {
+      /* ignore */
+    }
+    try {
+      if (typeof require === 'function') {
+        // eslint-disable-next-line no-undef, global-require
+        return require('./trip-edit.js');
+      }
+    } catch (_) {
+      /* ignore */
+    }
+    return null;
+  }
+  // ★席（seq）の 決めは Edge と 同じ 1本★ supabase/functions/dk-sync-jobs/meisai-row.js の torikeshiZaseki
+  //   画面は index.html の <script type="module"> が window.DKMeisaiRow に 置く（写しを 作らない）。
+  //   まだ 無い 時は 生きた 代行だけの 番号で 送る（取消が 在る 勤務の 席は Edge が 同じ 関数で 決め直す）。
+  function _mr() {
+    try {
+      if (global && global.DKMeisaiRow && typeof global.DKMeisaiRow.torikeshiZaseki === 'function')
+        return global.DKMeisaiRow;
+    } catch (_) {
+      /* ignore */
+    }
+    try {
+      if (typeof require === 'function') {
+        // eslint-disable-next-line no-undef, global-require
+        return require('../supabase/functions/dk-sync-jobs/meisai-row.js');
+      }
+    } catch (_) {
+      /* ignore */
+    }
+    return null;
+  }
+  function _torikeshiList() {
+    const T = _te();
+    if (!T) return [];
+    try {
+      return T.torikeshiParse(_get(K_TORIKESHI)).list; // 読めない＝[]（退けるのは business.js）
+    } catch (_) {
+      return [];
+    }
   }
 
   function _ls() {
@@ -132,7 +184,10 @@
   //     ＝2026-08-03 に 塞いだ 事故の 再発。
   //   ★直し方の 選び方★ 外す 側を 3本とも 直すのでは なく ★送る 直前で 弾く★。
   //     外す 道は これからも 増えるので、★最後の 門を 1か所★ に した方が 落ちない。
-  function selectUnsynced(history, syncedKeys, okuranai) {
+  //
+  // ★★2026-12-18 TORIKESHI 件3★★ okuranai の 門の ★後で★、送信済みでも 名簿に まだ 事務所へ 届いていない
+  //   取消（shift_start:trip_key が okutta に 無い）が 在り、その 代行が 勤務の 中に 在る 時は 送る。
+  function selectUnsynced(history, syncedKeys, okuranai, torikeshi, okutta) {
     try {
       const done = {};
       _arr(syncedKeys).forEach(function (k) {
@@ -142,12 +197,29 @@
       _arr(okuranai).forEach(function (k) {
         dame[String(k)] = true;
       });
+      const todoita = {};
+      _arr(okutta).forEach(function (k) {
+        todoita[String(k)] = true;
+      });
+      const mada = function (s, key) {
+        return _arr(torikeshi).some(function (e) {
+          if (!e || String(e.shift_start) !== key) return false;
+          const tk = e.trip_key;
+          if (todoita[key + ':' + String(tk)]) return false;
+          // ★勤務の 中に その 代行が 在る 時だけ★（無い 鍵で 送り続けない）
+          return _arr(s.trips)
+            .concat(_arr(s.torikeshi_trips))
+            .some(function (t) {
+              return t && _isNum(t.start_time) && t.start_time === tk;
+            });
+        });
+      };
       const out = [];
       _arr(history).forEach(function (s) {
         const key = shiftKey(s);
         if (!key) return; // 識別できない = 送れない
         if (dame[key]) return; // ★前の会社の物＝絶対に 送らない★
-        if (done[key]) return; // 送信済み
+        if (done[key] && !mada(s, key)) return; // 送信済み（届いていない 取消が 無い）
         out.push(s);
       });
       out.sort(function (a, b) {
@@ -286,9 +358,14 @@
   }
 
   // 送信する形に整える。★値は作らない・変えない★。派生値(比率/平均)は載せない。
-  function toPayload(shift) {
+  //   ★2026-12-18 TORIKESHI 件3★ 名簿（torikeshi・省くと 倉庫から 読む）を 当ててから 作る:
+  //   trips[]＝生きている 代行だけ・取消は 別の 欄 torikeshi_trips（Edge 件2 §2）。取消が 無い 勤務は 今までと 同じ 形。
+  function toPayload(shift, torikeshi) {
     try {
       if (!shift || !_isNum(shift.start_time)) return null;
+      const T = _te();
+      const tkList = torikeshi === undefined ? _torikeshiList() : _arr(torikeshi);
+      if (T && tkList.length) shift = T.ateru(shift, tkList);
 
       const trips = _arr(shift.trips)
         .filter(function (t) {
@@ -337,7 +414,42 @@
           };
         });
 
-      return {
+      // ★取り消した 代行（件3 §3）★ 鍵（始めの 時刻）が 無い 物は 送れない（Edge も 落とす）
+      const kesu = _arr(shift.torikeshi_trips)
+        .filter(function (t) {
+          return t && _isNum(t.start_time);
+        })
+        .slice()
+        .sort(function (a, b) {
+          return a.start_time - b.start_time;
+        })
+        .map(function (t) {
+          const custId = typeof t.customer_id === 'string' && t.customer_id ? t.customer_id : null;
+          return {
+            trip_start_ms: t.start_time,
+            distance_m: _isNum(t.distance_m) ? t.distance_m : null,
+            fare_yen: _isNum(t.fare_yen) ? t.fare_yen : null,
+            customer_name: custId ? _str(t.customer_name) : '',
+            payment_type:
+              custId && t.payment_type === 'invoice'
+                ? 'invoice'
+                : !custId && t.payment_type === 'denshi'
+                  ? 'denshi'
+                  : 'cash',
+            torikeshi_at: _isNum(t.torikeshi_at) ? t.torikeshi_at : null,
+          };
+        });
+      if (kesu.length) {
+        // 席＝Edge と 同じ 関数（MERGE RULE）。生きた 代行と 取消を 鍵の 順に 並べ seq を 振る
+        const MR = _mr();
+        if (MR) {
+          MR.torikeshiZaseki({ trips: trips, torikeshi: kesu }).forEach(function (z) {
+            z.item.seq = z.seq;
+          });
+        }
+      }
+
+      const out = {
         start_time: shift.start_time,
         end_time: _isNum(shift.end_time) ? shift.end_time : null,
         elapsed_sec: _isNum(shift.elapsed_sec) ? shift.elapsed_sec : null,
@@ -359,6 +471,8 @@
         mienai_m: _isNum(shift.mienai_m) ? shift.mienai_m : null,
         trips: trips,
       };
+      if (kesu.length) out.torikeshi_trips = kesu;
+      return out;
     } catch (_) {
       return null;
     }
@@ -806,10 +920,21 @@
       const synced = _getJson(K_SYNCED, []);
       // ★最後の門★ 前の会社の物は 何が あっても 送らない（上の selectUnsynced の 注記を 見る）
       const okuranai = _getJson(K_SEAL_OTHER_CO, []);
-      const targets = selectUnsynced(history, synced, okuranai);
+      const tkList = _torikeshiList();
+      const targets = selectUnsynced(
+        history,
+        synced,
+        okuranai,
+        tkList,
+        _getJson(K_TORIKESHI_OKUTTA, [])
+      );
       if (!targets.length) return { ok: true, sent: 0, reason: 'nothing_to_send' };
 
-      const shifts = targets.map(toPayload).filter(Boolean);
+      const shifts = targets
+        .map(function (s) {
+          return toPayload(s, tkList);
+        })
+        .filter(Boolean);
       if (!shifts.length) return { ok: true, sent: 0, reason: 'nothing_valid' };
 
       let res, j;
@@ -841,8 +966,9 @@
       //      直した 額が 二度と 送られない。
       //   ⇒ 印は 書く 直前に 読み直し、中身が 送った 時と 同じ 勤務だけ 送信済みに する。
       const imaNoRireki = {};
+      const tkIma = _torikeshiList();
       _arr(_getJson(HISTORY_KEY, [])).forEach(function (s) {
-        const p = toPayload(s);
+        const p = toPayload(s, tkIma);
         if (p) imaNoRireki[String(p.start_time)] = JSON.stringify(p);
       });
       const okutta = {};
@@ -854,6 +980,28 @@
       });
       if (kawaranai.length) {
         _set(K_SYNCED, JSON.stringify(mergeSynced(_getJson(K_SYNCED, []), kawaranai)));
+        // ★届いた 取消の 印（件3 §3）★ 受け取られた 中身に 在った 取消の 鍵だけ（読めない 印は [] から）
+        const uketa = {};
+        kawaranai.forEach(function (k) {
+          uketa[String(k)] = true;
+        });
+        const mae = _arr(_getJson(K_TORIKESHI_OKUTTA, [])).map(String);
+        const aru = {};
+        mae.forEach(function (k) {
+          aru[k] = true;
+        });
+        const tasu = [];
+        shifts.forEach(function (p) {
+          if (!uketa[String(p.start_time)]) return;
+          _arr(p.torikeshi_trips).forEach(function (t) {
+            const k = String(p.start_time) + ':' + String(t.trip_start_ms);
+            if (!aru[k]) {
+              aru[k] = true;
+              tasu.push(k);
+            }
+          });
+        });
+        if (tasu.length) _set(K_TORIKESHI_OKUTTA, JSON.stringify(mae.concat(tasu)));
       }
       if (kawaranai.length < acceptedKeys.length) _mataYobareta = true; // 直った 中身を すぐ 送る
       return {
@@ -968,6 +1116,8 @@
     K_SYNCED: K_SYNCED,
     K_SEAL_OTHER_CO: K_SEAL_OTHER_CO,
     K_RESEND_ONCE: K_RESEND_ONCE,
+    K_TORIKESHI: K_TORIKESHI,
+    K_TORIKESHI_OKUTTA: K_TORIKESHI_OKUTTA,
   };
 
   if (global) global.JobSync = api;
