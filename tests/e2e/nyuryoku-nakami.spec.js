@@ -123,7 +123,8 @@ test('★★② 会社が 足した 名前が 欄に 出る★★', async ({ pag
       .filter(
         (x) =>
           !/^(売上|時数|乗った人|回数|実車距離|総走行距離)/.test(x) &&
-          x !== '電子決済' &&
+          // 12-18 PAYPAY-DISP メーターの 車は 電子決済が 2行（見せる 行＋打つ 欄）
+          !/^電子決済(（メーター）|（それ以外）)?$/.test(x) &&
           x !== '請求書'
       ),
     ran: [...document.querySelectorAll('#shaList [data-sid]')].filter(
