@@ -127,21 +127,24 @@ test('精算画面で 追加1,000・割増 → 落ちる → 開き直す で �
     Meter.setDistance(3000);
     if (typeof startUiTimer === 'function') startUiTimer();
     onSend(); // 確定（精算画面）
+    // アプリと 同じ 道：精算画面で ［追加］と 割増を 押す（額は 刻み startUiTimer が 入れ直す・onSend は 2回 押さない）
     extras.push({ name: '高速代', amount: 1000 });
     surchargeOn = true;
     updateSurchargeBadge();
-    onSend(); // 精算画面の 額を 入れ直す
-    _saveMeterSnapshot();
-    Business.save();
-    return {
-      appState,
-      total: document.getElementById('fareTotalAmount').textContent,
-      kihon: Meter.getState().fare_yen,
-    };
+    return { appState, kihon: Meter.getState().fare_yen };
   });
   expect(mae.appState).toBe('fare');
   // 手で 書いた 額：基本×1.2 ＋1,000
-  expect(mae.total).toBe((Math.round(mae.kihon * 1.2) + 1000).toLocaleString());
+  mae.total = (Math.round(mae.kihon * 1.2) + 1000).toLocaleString();
+  await page.waitForFunction(
+    (t) => document.getElementById('fareTotalAmount').textContent === t,
+    mae.total,
+    { timeout: 3000 }
+  );
+  await page.evaluate(() => {
+    _saveMeterSnapshot();
+    Business.save();
+  });
   await page.waitForTimeout(300); // 刻みが daikou_driving_state を 書く
 
   await page.reload({ waitUntil: 'load' });
