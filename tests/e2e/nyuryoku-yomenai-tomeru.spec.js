@@ -106,6 +106,9 @@ function stub(yomenai) {
     S.pickCompany = () => ({ mode: 'one', company: co });
     S.myCompanies = () => Promise.resolve(kotae(true, 200, [co]));
     S.rest = (s, p, o) => {
+      // DENSHI1 2026-12-19：この 試験は 電子決済の 打つ 列が 無い 線（2欄）を 見る＝測りに 400＋42703
+      if (String(p).indexOf('select=denshi_uchi_yen&limit=1') >= 0)
+        return Promise.resolve(kotae(false, 400, { code: '42703' }));
       const m = (o && o.method) || 'GET';
       if (m !== 'GET') {
         const b = o && o.body ? JSON.parse(o.body) : null;

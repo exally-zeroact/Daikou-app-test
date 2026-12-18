@@ -75,7 +75,7 @@ function soukoJs(F, o) {
     'function cmpv(a,b,k){if(k==="started_at"){return tm(a)-tm(b);}a=String(a==null?"":a);b=String(b);return a<b?-1:a>b?1:0;}' +
     'function hit(r,ps){return ps.every(function(kv){var k=kv[0],v=kv[1];if(["select","order","limit","offset","on_conflict"].indexOf(k)>=0)return true;var i=v.indexOf(".");var op=v.slice(0,i),val=v.slice(i+1);' +
     'if(op==="eq")return String(r[k]==null?"":r[k]).slice(0,val.length===10&&/date/.test(k)?10:undefined)===val;if(op==="gte")return cmpv(r[k],val,k)>=0;if(op==="lt")return cmpv(r[k],val,k)<0;if(op==="lte")return cmpv(r[k],val,k)<=0;' +
-    'if(op==="not"&&val==="is.true")return r[k]!==true;return true;});}' +
+    'if(op==="not"&&val==="is.true")return r[k]!==true;if(op==="not"&&val==="is.null")return r[k]!=null;return true;});}' +
     // 会社の 壁（本物の 倉庫の RLS と 同じ＝別の 会社の 行は 見えない）
     'function rows(p){var t=tb(p);if(!t)return [];var ps=prm(p);var a=(F[T[t]]||[]).filter(function(r){return (!r.company_id||r.company_id===co.company_id)&&hit(r,ps);});' +
     'var sel=ps.filter(function(x){return x[0]==="select";})[0];if(sel&&sel[1]!=="*"){var c=sel[1].split(",");a=a.map(function(r){var o={};c.forEach(function(k){if(k in r)o[k]=r[k];});return o;});}' +
@@ -93,7 +93,16 @@ function soukoJs(F, o) {
     'function henji(ok,st,j){return {ok:ok,status:st,text:function(){return Promise.resolve("");},json:function(){return Promise.resolve(j);}};}' +
     // OPT.yomiDame＝[道の 頭]（その 読みを 500 で 断る＝通信で 読めない 形）2026-10-25
     //   OPT.yomiSt＝その 断り方（数＝その status で 返す・"throw"＝通信が 切れて fetch が 投げる 形）
-    'S.rest=function(s,p,o){var m=(o&&o.method)||"GET";if(m==="GET"&&(OPT.yomiDame||[]).some(function(x){return String(p).indexOf(x)===0;})){if(OPT.yomiSt==="throw")return Promise.reject(new Error("Failed to fetch"));return Promise.resolve(henji(false,OPT.yomiSt||500,{}));}if(m==="GET")return Promise.resolve(henji(true,200,rows(p)));' +
+    // DENSHI1 2026-12-19：電子決済の 打つ 列の 測り＝既定は 無い 線（400＋42703・2欄）。OPT.denshiSen＝"aru"（在る）／"yomenai"（500）
+    //   口 rpc/dk_denshi_uchi_mita＝倉庫と 同じ：その 車日の 全部の 回の 印（ochi_at）・kieta を null・印が 在れば 保存した 回 以外の 打った 額も null
+    //   OPT.mitaDame＝口が 転ぶ（500）
+    'function mita(sid){var sh=F.shifts||[];var me=sh.filter(function(x){return x.shift_id===sid;})[0];if(!me)return {ok:false};var hi=new Date(tm(me.started_at)+9*3600000).toISOString().slice(0,10);' +
+    'var ids=sh.filter(function(x){return x.device_id===me.device_id&&new Date(tm(x.started_at)+9*3600000).toISOString().slice(0,10)===hi;}).map(function(x){return x.shift_id;});' +
+    'var ochi=sh.some(function(x){return ids.indexOf(x.shift_id)>=0&&x.denshi_uchi_ochi_at!=null;});sh.forEach(function(x){if(ids.indexOf(x.shift_id)>=0)x.denshi_uchi_ochi_at=null;});' +
+    '(F.edits||[]).forEach(function(e){if(ids.indexOf(e.shift_id)<0)return;e.denshi_uchi_kieta=null;if(ochi&&e.shift_id!==sid)e.denshi_uchi_yen=null;});return {ok:true};}' +
+    'S.rest=function(s,p,o){var m=(o&&o.method)||"GET";if(String(p).indexOf("select=denshi_uchi_yen&limit=1")>=0){if(OPT.denshiSen==="aru")return Promise.resolve(henji(true,200,rows(p)));if(OPT.denshiSen==="yomenai")return Promise.resolve(henji(false,500,{}));return Promise.resolve(henji(false,400,{code:"42703"}));}' +
+    'if(String(p).indexOf("rpc/dk_denshi_uchi_mita")===0){var bb=JSON.parse(o.body);window.__calls.push({p:p,m:"POST",b:bb});if(OPT.mitaDame)return Promise.resolve(henji(false,500,{}));return Promise.resolve(henji(true,200,mita(bb.p_shift_id)));}' +
+    'if(m==="GET"&&(OPT.yomiDame||[]).some(function(x){return String(p).indexOf(x)===0;})){if(OPT.yomiSt==="throw")return Promise.reject(new Error("Failed to fetch"));return Promise.resolve(henji(false,OPT.yomiSt||500,{}));}if(m==="GET")return Promise.resolve(henji(true,200,rows(p)));' +
     'window.__calls.push({p:p,m:m,b:o&&o.body?JSON.parse(o.body):null});var t=tb(p)||"";' +
     'var dame=(OPT.dame||[]).indexOf(t)>=0;var ms=(OPT.osoi||{})[t]||0;' +
     'return new Promise(function(ok){setTimeout(function(){if(dame){ok(henji(false,500,{}));return;}kaku(p,o);ok(henji(true,201,[]));},ms);});};' +

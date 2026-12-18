@@ -92,7 +92,7 @@ async function hiraku(page, edits, kyoriNai) {
     'S.pickCompany=function(){return {mode:"one",company:D.co};};' +
     'S.myCompanies=function(){return Promise.resolve({ok:true,json:function(){' +
     ' return Promise.resolve([D.co]);}});};' +
-    'S.rest=function(s,p,o){ if(o&&o.method)window.__okutta.push({saki:p,body:o.body});' +
+    'S.rest=function(s,p,o){if(String(p).indexOf("select=denshi_uchi_yen&limit=1")>=0)return Promise.resolve({ok:false,status:400,text:function(){return Promise.resolve("");},json:function(){return Promise.resolve({code:"42703"});}}); if(o&&o.method)window.__okutta.push({saki:p,body:o.body});' +
     // ★距離の 列が まだ 無い 倉庫★＝本物は 400 を 返す
     ' if(D.KN&&(String(p).indexOf("select=actual_total_m")>=0||String(p).indexOf("select=seikyu_yen")>=0))return Promise.resolve({ok:false,status:400,' +
     ' text:function(){return Promise.resolve("");},json:function(){return Promise.resolve({});}});' +

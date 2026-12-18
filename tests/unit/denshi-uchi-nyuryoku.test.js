@@ -1,0 +1,200 @@
+// DENSHI1b/1d 入力の 電子決済の 欄（字①〜⑥・読む・送る中身）2026-12-19 紙 reports/daikome_denshi1b_v6.md・1d_v6.md
+//   期待値は 手で 書いた（式から 作らない）
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+
+globalThis.window = globalThis;
+require('../../js/jippi-hozon.js');
+const J = globalThis.JippiHozon;
+
+const ROOT = path.resolve(__dirname, '..', '..');
+const src = fs.readFileSync(path.join(ROOT, 'nyuryoku.html'), 'utf8').replace(/\r\n/g, '\n');
+function kiru(na) {
+  const a = src.indexOf('function ' + na + '(');
+  const b = src.indexOf('\n        }\n', a);
+  expect(a).toBeGreaterThan(0);
+  return src.slice(a, b + 11);
+}
+const SRC = ['shaSeikyuUtta', 'denshiZenIds', 'shaDenshiUtta', 'denshiKoe', 'denshiMi']
+  .map(kiru)
+  .join('\n');
+// 画面の 大域を 引数で 渡して denshiMi を 作る
+function tsukuru(g) {
+  // eslint-disable-next-line no-new-func
+  const f = new Function(
+    'DENSHI_SEN',
+    'DENSHI_OCHI',
+    'DENSHI_OCHI_NG',
+    'RAW',
+    'EDITS',
+    'JippiHozon',
+    'GYO_SEIKYU',
+    SRC + '\nreturn denshiMi;'
+  );
+  return f(
+    g.sen === undefined ? 'aru' : g.sen,
+    g.ochi || {},
+    !!g.ochiNg,
+    {
+      zen: g.zen || [
+        { shift_id: 'a1', device_id: 'A' },
+        { shift_id: 'a2', device_id: 'A' },
+      ],
+    },
+    g.edits || {},
+    J,
+    g.gyoSeikyu || {}
+  );
+}
+// 車 A の その日（2回・売上 20000）
+const SH = { device_id: 'A', ids: ['a1', 'a2'], fare_total_yen: 20000, dame: false };
+const ed = (o) => Object.assign({ denshi_yen: 0, denshi_uchi_yen: null, seikyu_yen: null }, o);
+
+describe('読む・打ったか', () => {
+  it('yomuDenshi：空＝null・0 と 整数は そのまま・変な 字は null', () => {
+    expect(J.yomuDenshi('')).toBe(null);
+    expect(J.yomuDenshi('0')).toBe(0);
+    expect(J.yomuDenshi('3500')).toBe(3500);
+    for (const s of ['-5', '1.5', 'abc']) expect(J.yomuDenshi(s), s).toBe(null);
+  });
+  it('denshiUtta：0 以上の 整数だけ 打った（0 も）', () => {
+    expect(J.denshiUtta({ denshi_uchi_yen: 0 })).toBe(true);
+    expect(J.denshiUtta({ denshi_uchi_yen: 1200 })).toBe(true);
+    expect(J.denshiUtta({ denshi_uchi_yen: null })).toBe(false);
+    expect(J.denshiUtta({})).toBe(false);
+    expect(J.denshiUtta({ denshi_uchi_yen: -1 })).toBe(false);
+    expect(J.denshiUtta({ denshi_uchi_yen: 1.5 })).toBe(false);
+    expect(J.denshiUtta(null)).toBe(false);
+  });
+});
+
+describe('送る 中身（karada）', () => {
+  const has = (b, k) => Object.prototype.hasOwnProperty.call(b, k);
+  it('打った 時は denshi_uchi_yen だけ 足し・空は null・0 は 0', () => {
+    expect(J.karada('s1', 'c1', {}, 'denshi_uchi_yen', '2500').denshi_uchi_yen).toBe(2500);
+    expect(J.karada('s1', 'c1', {}, 'denshi_uchi_yen', '').denshi_uchi_yen).toBe(null);
+    expect(J.karada('s1', 'c1', {}, 'denshi_uchi_yen', '0').denshi_uchi_yen).toBe(0);
+    const b = J.karada('s1', 'c1', { seikyu_yen: 9000, denshi_yen: 300 }, 'denshi_uchi_yen', '10');
+    expect(has(b, 'seikyu_yen'), '★請求書を 送った★').toBe(false);
+    expect(b.denshi_yen, '★古い それ以外 が 消えた★').toBe(300);
+    expect(b.expenses).toEqual({});
+  });
+  it('他の 欄の 保存では denshi_uchi_yen を 送らない（列が 無い 線・古い 写しで 戻さない）', () => {
+    for (const f of ['toll', 'bridge', 'other', 'denshi_yen', 'seikyu_yen', 'kind_x']) {
+      const b = J.karada('s1', 'c1', { denshi_uchi_yen: 4000 }, f, '100');
+      expect(has(b, 'denshi_uchi_yen'), f).toBe(false);
+    }
+  });
+});
+
+describe('欄の 字（denshiMi）', () => {
+  it('無い 線＝null（今の 2欄）', () => {
+    expect(tsukuru({ sen: 'nai' })(SH, ['a1'], ed({}), 3000)).toBe(null);
+  });
+  it('読めない 線＝disabled・赤', () => {
+    const r = tsukuru({ sen: 'yomenai' })(SH, ['a1'], ed({}), 3000);
+    expect(r).toEqual({
+      ph: '',
+      aka: true,
+      dis: true,
+      hint: '電子決済を 読めません。開き直してください。',
+    });
+  });
+  it('① 空に 戻せなかった 印（同じ 車の 別の 回でも）＝赤', () => {
+    const r = tsukuru({ ochi: { a2: true } })(SH, ['a1'], ed({}), 3000);
+    expect(r.aka).toBe(true);
+    expect(r.hint).toBe(
+      'メーターの 電子決済が 変わった 時に、打った 額を 空に 戻せませんでした。空に するか 打ち直して ください。'
+    );
+    expect(tsukuru({ ochiNg: true })(SH, ['a1'], ed({}), 3000).aka).toBe(true);
+  });
+  it('②＋⑥ 空に 戻した 額を 前に・空は メーターの 額を ph に', () => {
+    const E = { a1: ed({ denshi_uchi_kieta: 1500 }), a2: ed({}) };
+    const r = tsukuru({ edits: E })(SH, ['a1', 'a2'], E.a1, 3000);
+    expect(r.ph).toBe('3000');
+    expect(r.aka).toBeUndefined();
+    expect(r.hint).toBe(
+      'メーターが 変わったので 打った 額（1,500円）を 空に 戻しました。' +
+        '空＝メーターで［PayPayで精算］を 押した 額（3,000円）。違う 時は 打ち直せます（0＝なし）。打つ 時は メーターの 分も 含めた 合計を。'
+    );
+  });
+  it('⑥ Y＞0＝それ以外を 含めない・別に 足す', () => {
+    const E = { a1: ed({ denshi_yen: 700 }), a2: ed({}) };
+    const r = tsukuru({ edits: E })(SH, ['a1', 'a2'], E.a1, 3000);
+    expect(r.hint).toBe(
+      '空＝メーターで［PayPayで精算］を 押した 額（3,000円）。違う 時は 打ち直せます（0＝なし）。打つ 時は メーターの 分も 含めた 合計を（それ以外の 700円は 含めない）。' +
+        '前に それ以外 で 入れた 700円は 別に 足します。'
+    );
+  });
+  it('③ 打った（X 在る・Y＞0）', () => {
+    const E = { a1: ed({ denshi_uchi_yen: 2500, denshi_yen: 700 }), a2: ed({}) };
+    const r = tsukuru({ edits: E })(SH, ['a1'], E.a1, 3000);
+    expect(r.ph).toBe('');
+    expect(r.hint).toBe(
+      '打った 額です（メーター 3,000円）。空に すると 3,000円に 戻ります。前に それ以外 で 入れた 700円は 別に 足します。'
+    );
+  });
+  it('③ 打った（X 読めない）', () => {
+    const E = { a1: ed({ denshi_uchi_yen: 0 }) };
+    expect(tsukuru({ edits: E })(SH, ['a1'], E.a1, null).hint).toBe(
+      '打った 額です（メーターの 額は 読めません）。'
+    );
+  });
+  it('③ 越え＝打った 額＋請求書（打った 物）＞売上 で 知らせ（止めない）', () => {
+    const E = { a1: ed({ denshi_uchi_yen: 15000, seikyu_yen: 6000 }), a2: ed({}) };
+    const r = tsukuru({ edits: E })(SH, ['a1'], E.a1, 3000);
+    expect(r.hint).toBe(
+      '打った 額です（メーター 3,000円）。空に すると 3,000円に 戻ります。売上（20,000円）を 越えています。'
+    );
+    expect(r.aka).toBeUndefined();
+    // ちょうど 売上＝越えない
+    const E2 = { a1: ed({ denshi_uchi_yen: 14000, seikyu_yen: 6000 }), a2: ed({}) };
+    expect(tsukuru({ edits: E2 })(SH, ['a1'], E2.a1, 3000).hint).not.toContain('越えて');
+  });
+  it('③ 越え＝請求書が 打たれて いなければ メーターの 請求書（GYO_SEIKYU）で 比べる', () => {
+    const E = { a1: ed({ denshi_uchi_yen: 15000 }), a2: ed({}) };
+    const g = { edits: E, gyoSeikyu: { a1: 3000, a2: 2001 } };
+    expect(tsukuru(g)(SH, ['a1'], E.a1, 3000).hint).toContain('売上（20,000円）を 越えています。');
+    g.gyoSeikyu = { a1: 3000, a2: 2000 };
+    expect(tsukuru(g)(SH, ['a1'], E.a1, 3000).hint).not.toContain('越えて');
+  });
+  it('③ 売上を 読めない 日＝比べられない 知らせ', () => {
+    const E = { a1: ed({ denshi_uchi_yen: 100 }) };
+    const r = tsukuru({ edits: E })(Object.assign({}, SH, { dame: true }), ['a1'], E.a1, 3000);
+    expect(r.hint).toBe(
+      '打った 額です（メーター 3,000円）。空に すると 3,000円に 戻ります。売上を 読めないので 比べられません。'
+    );
+  });
+  it('④ 別の 回に 打った＝ph 0', () => {
+    const E = { a1: ed({ denshi_uchi_yen: 2500 }), a2: ed({}) };
+    expect(tsukuru({ edits: E })(SH, ['a2'], E.a2, 3000)).toEqual({
+      ph: '0',
+      hint: 'この 車は この日 別の 回に 打った 額だけを 使います（空の 回は 0円）。',
+    });
+  });
+  it('⑤ X 読めない・空＝赤だが 閉じない（dis なし）', () => {
+    const E = { a1: ed({ denshi_yen: 400 }), a2: ed({}) };
+    const r = tsukuru({ edits: E })(SH, ['a1', 'a2'], E.a1, null);
+    expect(r.aka).toBe(true);
+    expect(r.dis).toBeUndefined();
+    expect(r.hint).toBe(
+      'メーターの 電子決済を 読めません（打てば その 額を 使います）。前に それ以外 で 入れた 400円は 別に 足します。'
+    );
+  });
+});
+
+describe('線を 分ける（在る 線＝1欄・無い 線＝今の 2欄＝denshi-meter-jimusho.test.js）', () => {
+  it('在る 線（読めない 線も）の メーターの 車だけ data-f=denshi_uchi_yen の 1欄', () => {
+    const a = src.indexOf('function jippiHtml(');
+    const naka = src.slice(a, src.indexOf('\n        }\n', a));
+    const i1 = naka.indexOf('if (mi && mi.denshi) {');
+    const i2 = naka.indexOf('data-f="denshi_uchi_yen"');
+    const i3 = naka.indexOf('} else {');
+    const i4 = naka.indexOf('h += denshiMeterRowHtml(mi);');
+    expect(i1).toBeGreaterThan(0);
+    expect(i2).toBeGreaterThan(i1);
+    expect(i3).toBeGreaterThan(i2);
+    expect(i4).toBeGreaterThan(i3);
+  });
+});

@@ -110,7 +110,7 @@ async function hiraku(page, opt) {
     'S.pickCompany=function(){return {mode:"one",company:D.co};};' +
     'S.myCompanies=function(){return Promise.resolve({ok:true,json:function(){' +
     ' return Promise.resolve([D.co]);}});};' +
-    'S.rest=function(s,p,o){p=String(p); if(o&&o.method)window.__okutta.push({saki:p,body:o.body});' +
+    'S.rest=function(s,p,o){if(String(p).indexOf("select=denshi_uchi_yen&limit=1")>=0)return Promise.resolve({ok:false,status:400,text:function(){return Promise.resolve("");},json:function(){return Promise.resolve({code:"42703"});}});p=String(p); if(o&&o.method)window.__okutta.push({saki:p,body:o.body});' +
     ' if(p.indexOf("rpc/dk_meisai_naosu")===0){var K=D.K||{status:200,json:{ok:true,uriage_hazushita:0,seikyu_hazushita:0}};' +
     '  var b=JSON.parse(o.body);' +
     '  var kaesu=function(){if(K.ato!==undefined)D.M.forEach(function(r){if(r.id===b.p_meisai_id)r.amount=K.ato;});' +
