@@ -357,6 +357,10 @@ function planMeisaiHazushi(opts) {
   (Array.isArray(o.trips) ? o.trips : []).forEach((t) => {
     if (t && Number.isFinite(Number(t.seq))) bySeq.set(Number(t.seq), t);
   });
+  // 取り消した 席の seq（torikeshiZaseki の torikeshi:true の 席）
+  const tori = new Set(
+    (Array.isArray(o.torikeshi) ? o.torikeshi : []).map(Number).filter(Number.isFinite)
+  );
   const kiroku = new Map();
   (Array.isArray(o.kiroku) ? o.kiroku : []).forEach((k) => {
     if (k && k.meisai_id) kiroku.set(String(k.meisai_id), k);
@@ -380,15 +384,22 @@ function planMeisaiHazushi(opts) {
       jikoku(e.deleted_at) !== null &&
       jikoku(e.deleted_at) === jikoku(k.hidden_at);
     const t = bySeq.get(Number(seqStr));
+    // ★取り消した 席★ 2026-12-18 TORIKESHI 件2（§6）＝いつも 外す・戻さない（restores に 入れない）
+    const keshi = tori.has(Number(seqStr));
     // 古い 記録（もう 端末が 外した 状態では ない）は 捨てる。
     //   ★ただし これから 外す 行の 記録は 捨てない★（taiketsu：同じ 送りで 外して 記録を 消すと
     //   戻せない 行に なり 請求が 漏れる）＝外す 側は 既に 在る 記録の 時刻を 使う（index.ts）
     const korekaraHazusu =
-      !!t &&
       !e.deleted_at &&
-      (t.payment_type === 'cash' || t.payment_type === 'denshi') &&
-      t.customer_id === null;
+      (keshi ||
+        (!!t &&
+          (t.payment_type === 'cash' || t.payment_type === 'denshi') &&
+          t.customer_id === null));
     if (k && !onaji && !korekaraHazusu) sutekiroku.push(e.id);
+    if (keshi) {
+      if (!e.deleted_at) hides.push({ id: e.id, ref: ref });
+      return;
+    }
     if (!t) return; // ★代行が 居ない＝分からない＝触らない★
     // ★PayPay（denshi）も 請求書でない＝明細を 外す★ 2026-12-15 B7（請求書→PayPay の 直しで 2重に 請求しない）
     const genkin =
@@ -467,7 +478,59 @@ function denshiMeterYen(trips, bySeq) {
   return sum;
 }
 
+// ★★取り消した 乗車の 席（MERGE RULE）★★ 2026-12-18 TORIKESHI 件2 §5（reports/daikome_torikeshi_v8_2edge.md）
+//   端末の toPayload（件3）と 受け口 dk-sync-jobs は ★この 1本★ で 席を 決める（同じ 席＝同じ seq＝同じ 明細の 鍵）。
+//   席＝trips（生きている 乗車）＋ torikeshi（送られた 取消）＋ kiroku（倉庫の dk_torikeshi）の うち
+//       鍵（乗車の 始め ms）が 前の 2つの どちらにも 無い 行。★まとめない★＝1つずつ 自分の 席を 持つ。
+//   取消の 席＝torikeshi か kiroku から 来た／鍵が kiroku に 在る（生きた 写しが 古く 残った 乗車も 取消）。
+//   並び＝鍵の 小さい 順（鍵 無し＝0）・同じ 鍵は trips→torikeshi→kiroku の 順の まま（安定）。seq＝順番＋1。
+//   ★推し量らない★（§1）：届かなかった 乗車を 取消に しない＝取消は 名指しの 物だけ。
+//   返り＝[{ seq, key, torikeshi, kara:'trip'|'okuri'|'kura', item }]
+function torikeshiZaseki(opts) {
+  const o = opts || {};
+  const kagi = (v) => {
+    if (v === null || v === undefined || v === '') return null;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  };
+  const arr = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
+  const trips = arr(o.trips).map((t) => ({ key: kagi(t.start_time), kara: 'trip', item: t }));
+  const okuri = arr(o.torikeshi)
+    .map((t) => ({ key: kagi(t.trip_start_ms), kara: 'okuri', item: t }))
+    .filter((z) => z.key !== null);
+  const kuraKagi = new Set();
+  const kuraAll = arr(o.kiroku)
+    .map((t) => ({ key: kagi(t.trip_start_ms), kara: 'kura', item: t }))
+    .filter((z) => z.key !== null);
+  kuraAll.forEach((z) => kuraKagi.add(z.key));
+  const mae = new Set();
+  trips.concat(okuri).forEach((z) => {
+    if (z.key !== null) mae.add(z.key);
+  });
+  const kuraDake = [];
+  const mita = new Set();
+  kuraAll.forEach((z) => {
+    if (mae.has(z.key) || mita.has(z.key)) return;
+    mita.add(z.key);
+    kuraDake.push(z);
+  });
+  const all = trips.concat(okuri, kuraDake);
+  // 安定した 並べ（同じ 鍵は 入れた 順）
+  const junban = all
+    .map((z, i) => ({ z, i }))
+    .sort((a, b) => (a.z.key || 0) - (b.z.key || 0) || a.i - b.i)
+    .map((x) => x.z);
+  return junban.map((z, i) => ({
+    seq: i + 1,
+    key: z.key,
+    torikeshi: z.kara !== 'trip' || (z.key !== null && kuraKagi.has(z.key)),
+    kara: z.kara,
+    item: z.item,
+  }));
+}
+
 export {
+  torikeshiZaseki,
   MEISAI_COLUMNS,
   shiharaiKubun,
   denshiMeterYen,

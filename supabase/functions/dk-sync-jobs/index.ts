@@ -30,6 +30,7 @@ import {
   planJushoMamori,
   shiharaiKubun,
   denshiMeterYen,
+  torikeshiZaseki,
 } from './meisai-row.js';
 
 const MAX_SHIFTS = 50; // 1リクエストの勤務上限
@@ -132,6 +133,7 @@ Deno.serve(async (req: Request) => {
 
   const accepted: number[] = [];
   const meisai: string[] = []; // 請求書アプリへ入れた/入れなかった理由
+  let torikeshiTobashita = 0; // 取消を 入れられず／読めず 受け取らなかった 勤務の 数（返事に 出す）
 
   for (const raw of shifts) {
     const s = raw as Record<string, unknown>;
@@ -139,13 +141,111 @@ Deno.serve(async (req: Request) => {
     if (!startedAt) continue; // 識別できない勤務は飛ばす(残りは処理する)
 
     try {
+      // ★★取り消した 乗車（TORIKESHI 件2・2026-12-18）★★ 定め＝reports/daikome_torikeshi_v8_2edge.md §2・§4〜§7
+      //   取消は 別の 欄 shift.torikeshi_trips で 来る（trips[] は 生きている 乗車だけ）。★推し量らない★（§1）
+      //   送られた 取消が 在れば 倉庫の 関数で 入れる（1つの 取引で 事務所の 直しも 外す）／無ければ 倉庫の 取消を 読む。
+      //   どちらも 転んだら この 勤務は 受け取らない（端末が 送り直す・入れるのは 1回だけ＝2回目の 外しは 無い）。
+      //   取消が 1つも 無い 勤務は ★今までと 1バイトも 同じ 道★（sT＝s）。
+      const okuriTorikeshi = (Array.isArray(s.torikeshi_trips) ? s.torikeshi_trips : [])
+        .filter(
+          (t): t is Record<string, unknown> =>
+            !!t && typeof t === 'object' && isNum((t as Record<string, unknown>).trip_start_ms)
+        )
+        .slice(0, MAX_TRIPS);
+      let kuraTorikeshi: Record<string, unknown>[] = [];
+      if (okuriTorikeshi.length) {
+        const { data: tk, error: tkErr } = await sb.rpc('dk_torikeshi_ireru', {
+          p_company: co.company_id,
+          p_device: device_id,
+          p_started: startedAt,
+          p_rows: okuriTorikeshi.map((t) => ({
+            trip_start_ms: Math.round(t.trip_start_ms as number),
+            distance_m: isNum(t.distance_m) ? Math.round(t.distance_m) : null,
+            fare_yen: isNum(t.fare_yen) ? Math.round(t.fare_yen) : null,
+            customer_name: str(t.customer_name),
+            payment_type: ['invoice', 'denshi', 'cash'].includes(t.payment_type as string)
+              ? t.payment_type
+              : null,
+            torikeshi_at: isNum(t.torikeshi_at)
+              ? toIso(t.torikeshi_at)
+              : typeof t.torikeshi_at === 'string' && isFinite(Date.parse(t.torikeshi_at))
+                ? new Date(Date.parse(t.torikeshi_at)).toISOString()
+                : null,
+          })),
+        });
+        if (tkErr || !Array.isArray(tk)) {
+          torikeshiTobashita++;
+          console.warn(
+            '[dk-sync-jobs] ' +
+              device_id +
+              ' 取消を 入れられず 受け取らない: ' +
+              String(tkErr?.message || tkErr || 'not array').slice(0, 120)
+          );
+          continue;
+        }
+        kuraTorikeshi = tk as Record<string, unknown>[];
+      } else {
+        const { data: tk, error: tkErr } = await sb
+          .from('dk_torikeshi_mado')
+          .select('trip_start_ms, distance_m, fare_yen, payment_type')
+          .eq('company_id', co.company_id)
+          .eq('device_id', device_id)
+          .eq('shift_started_at', startedAt);
+        if (tkErr || !Array.isArray(tk)) {
+          torikeshiTobashita++;
+          console.warn(
+            '[dk-sync-jobs] ' +
+              device_id +
+              ' 取消を 読めず 受け取らない: ' +
+              String(tkErr?.message || tkErr || 'not array').slice(0, 120)
+          );
+          continue;
+        }
+        kuraTorikeshi = tk as Record<string, unknown>[];
+      }
+      const torikeshiAru = okuriTorikeshi.length > 0 || kuraTorikeshi.length > 0;
+      // 席（MERGE RULE・端末と 同じ 1本）。300席で 切る。取消の 席は dk_trips・明細・戻し・電子決済に 入れない（§6）
+      let sT: Record<string, unknown> = s;
+      let torikeshiSeqs: number[] = [];
+      let furui = { n: 0, fare: 0, m: 0 }; // 倉庫で 取消なのに trips[] に 生きて 来た 古い 写し（§7）
+      if (torikeshiAru) {
+        const ikiRaw = (Array.isArray(s.trips) ? (s.trips as Record<string, unknown>[]) : []).filter(
+          (t) => t && isNum(t.distance_m) && isNum(t.fare_yen)
+        );
+        const zaseki = torikeshiZaseki({
+          trips: ikiRaw,
+          torikeshi: okuriTorikeshi,
+          kiroku: kuraTorikeshi,
+        }).slice(0, MAX_TRIPS);
+        const iki: Record<string, unknown>[] = [];
+        for (const z of zaseki) {
+          if (!z.torikeshi) {
+            iki.push({ ...(z.item as Record<string, unknown>), seq: z.seq });
+            continue;
+          }
+          torikeshiSeqs.push(z.seq);
+          if (z.kara === 'trip') {
+            // ★端末の 合計は この 乗車を 含む（件3 の 端末は 取消を 合計から 外して 送る＝ここに 来るのは 古い 写しだけ）★
+            const t = z.item as Record<string, unknown>;
+            furui = {
+              n: furui.n + 1,
+              fare: furui.fare + Math.round(t.fare_yen as number),
+              m: furui.m + (t.distance_m as number),
+            };
+          }
+        }
+        sT = { ...s, trips: iki };
+        meisai.push(
+          'torikeshi:' + torikeshiSeqs.length + '席' + (furui.n ? '/古い写し' + furui.n : '')
+        );
+      }
       // ★★事務所が 直した 額を 先に 読む★★ 2026-10-22（meisai-row.js の planJimushoModoshi に 訳）
       //   ★入れる 前に 読む★（対立役 止1：入れ直した 後で 戻すと、戻しが 転んだ 時に 古い 額の まま
       //   accepted に なり 二度と 直らない）＝読めなければ この 勤務は 受け取らない（端末が 送り直す・冪等）。
       //   乗車は 最初から 使う 額で 1回だけ 入れ、業務の 合計にも その 差だけ 足す（途中の 形を 残さない）。
       //   dk_shift_edits.uriage_yen（給料の 画面の 直し）には 触らない＝後から 直した 売上を 外さない。
       const shiftStartMs = isNum(s.start_time) ? s.start_time : 0;
-      const rawTrips0 = Array.isArray(s.trips) ? (s.trips as Record<string, unknown>[]) : [];
+      const rawTrips0 = Array.isArray(sT.trips) ? (sT.trips as Record<string, unknown>[]) : [];
       const tripsKiroku = rawTrips0
         .filter((t) => t && isNum(t.distance_m) && isNum(t.fare_yen))
         .slice(0, MAX_TRIPS)
@@ -160,7 +260,13 @@ Deno.serve(async (req: Request) => {
       //   入れる・直す より 先に 走らせる（戻した 行を 下の 直しが そのまま 直せる）
       //   ★明細の 先読みより も 前★ 2026-10-22（対立役 直A：後だと、現金→請求書払いに 戻した 乗車は 先読みの
       //   時点で まだ 消した 行に 見え、事務所が 直した 額が 売上に 乗らないまま 確定した）
-      const hazushiKekka = await hazushiMeisai(sb, co.owner_id as string | null, device_id, s);
+      const hazushiKekka = await hazushiMeisai(
+        sb,
+        co.owner_id as string | null,
+        device_id,
+        sT,
+        torikeshiSeqs
+      );
       meisai.push(hazushiKekka);
       // ★外しが 転んだ（読めない・書けなかった）勤務は 受け取らない★ 2026-10-22（対立役 止2：受け取ると 端末は
       //   二度と 送らず、現金で 払った 客に 請求書の 行が 残る）＝端末が 送り直す（外しは 何度 走っても 同じ 形）
@@ -211,13 +317,16 @@ Deno.serve(async (req: Request) => {
             ended_at: toIso(s.end_time),
             elapsed_sec: isNum(s.elapsed_sec) ? Math.round(s.elapsed_sec) : null,
             total_distance_m: isNum(s.total_distance_m) ? s.total_distance_m : null,
-            actual_total_m: isNum(s.actual_total_m) ? s.actual_total_m : null,
-            empty_distance_m: isNum(s.empty_distance_m) ? s.empty_distance_m : null,
+            // ★古い 写し（倉庫で 取消・trips[] に 生きて 来た）の 分を 引く★ TORIKESHI §7（無ければ 今と 同じ 値）
+            actual_total_m: isNum(s.actual_total_m)
+              ? Math.max(0, s.actual_total_m - furui.m)
+              : null,
+            empty_distance_m: isNum(s.empty_distance_m) ? s.empty_distance_m + furui.m : null,
             // ★事務所が 直した 乗車の 差だけ 足す★（戻しの 無い 勤務は 端末の 値の まま＝今と 同じ）
             fare_total_yen: isNum(s.fare_total_yen)
-              ? Math.round(s.fare_total_yen) + modoshi.sa
+              ? Math.max(0, Math.round(s.fare_total_yen) - furui.fare) + modoshi.sa
               : null,
-            trip_count: isNum(s.trip_count) ? Math.round(s.trip_count) : null,
+            trip_count: isNum(s.trip_count) ? Math.max(0, Math.round(s.trip_count) - furui.n) : null,
             // ★★見えなかった分（後から「本当に 走ったか」を 確かめる為）★★ 2026-09-01
             //   ★ここで 落としていました★… 画面側(js/job-sync.js)は 送っていたのに、
             //   この 関数が ★列を 名指しで 組み直す★ので ★黙って 捨てられていました★。
@@ -236,7 +345,7 @@ Deno.serve(async (req: Request) => {
       if (sErr || !shiftRow) continue;
 
       // 代行を入れ直す(送り直しでも重複しない)
-      const rawTrips = Array.isArray(s.trips) ? (s.trips as Record<string, unknown>[]) : [];
+      const rawTrips = Array.isArray(sT.trips) ? (sT.trips as Record<string, unknown>[]) : [];
       const trips = rawTrips
         .filter((t) => t && isNum(t.distance_m) && isNum(t.fare_yen))
         .slice(0, MAX_TRIPS)
@@ -312,6 +421,9 @@ Deno.serve(async (req: Request) => {
     }
   }
 
+  // 取消で 受け取らなかった 勤務の 数（0 の 時は 今と 同じ 返事）
+  if (torikeshiTobashita)
+    return json({ ok: true, accepted, meisai, torikeshi_tobashita: torikeshiTobashita });
   return json({ ok: true, accepted, meisai });
 });
 
@@ -324,7 +436,8 @@ async function hazushiMeisai(
   sb: ReturnType<typeof createClient>,
   ownerId: string | null,
   deviceId: string,
-  shift: Record<string, unknown>
+  shift: Record<string, unknown>,
+  torikeshiSeqs: number[] = [] // 取り消した 席の seq＝いつも 外す・戻さない（TORIKESHI §6）
 ): Promise<string> {
   try {
     if (Deno.env.get('DK_MEISAI_AUTOPUSH') !== '1') return 'hazushi-off';
@@ -365,6 +478,7 @@ async function hazushiMeisai(
       trips,
       existing: exist,
       kiroku: log || [],
+      torikeshi: torikeshiSeqs,
     });
     let hazushita = 0;
     let modoshita = 0;
