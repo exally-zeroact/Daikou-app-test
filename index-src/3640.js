@@ -261,6 +261,12 @@
           extras = [];
           discounts = [];
           surchargeOn = false;
+          // ★CAND4b★ 前の 乗車の 戻せなかった 控えの 写しは 次の 乗車で 消す
+          try {
+            localStorage.removeItem('daikou_driving_state_modosenai');
+          } catch (_) {
+            /* 消せなくても 乗車は 止めない */
+          }
           // UI更新を先に行う
           showScreen('driving');
           document.getElementById('appbarTitle').textContent = '代行中';

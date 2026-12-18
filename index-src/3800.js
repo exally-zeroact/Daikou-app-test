@@ -1,3 +1,79 @@
+      // 起動直後の初期状態にも上記表示制御を即適用
+      // ★設計変更宣言 (2026-05-10): btnMain (代行開始) を無条件で .show する処理を削除
+      //   旧: 起動時に btnMain.classList.add('show') を呼ぶ
+      //       → businessStart 画面表示中も 代行開始 ボタンが見えてしまうバグ
+      //   新: btnMain の表示制御は showScreen('idle') のみが管理
+      //       (showScreen は Business init で適切な画面に対して必ず呼ばれる)
+      //   row/back ボタンの reset は initial state として残す
+      (function _initBtnVisibility() {
+        const btnMain = document.getElementById('btnMain');
+        const btnRow = document.getElementById('btnRow');
+        const btnBackP = document.getElementById('btnBackPortrait');
+        const btnBackL = document.getElementById('btnBackLandscape');
+        if (btnRow) btnRow.classList.remove('show');
+        if (btnBackP) btnBackP.classList.remove('show');
+        if (btnBackL) btnBackL.classList.remove('show');
+        const btnPayPay0 = document.getElementById('btnPayPay');
+        if (btnPayPay0) btnPayPay0.classList.remove('show');
+        // 念のため btnMain のテキストを「代行開始」に揃え・.show は付与しない
+        if (btnMain) {
+          btnMain.textContent = '代行開始';
+          btnMain.classList.remove('show');
+        }
+      })();
+
+      // ─── VisibilityChange：裏に回った瞬間を確実に保存（層2） ───
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden && appState === 'driving') {
+          try {
+            const s = Meter.getState();
+            const ms = Meter.getState();
+            let fare = s.fare_yen;
+            if (surchargeOn) fare = Math.round(fare * surchargeRate);
+            const extraTotal = extras.reduce((a, b) => a + b.amount, 0);
+            const total = Math.max(0, fare + extraTotal - _discountTotal());
+            const mmStats2 = typeof Meter.getMMStats === 'function' ? Meter.getMMStats() : null;
+            localStorage.setItem(
+              'daikou_driving_state',
+              JSON.stringify({
+                distance_m: s.distance_m,
+                fare_yen: total,
+                saved_at: Date.now(),
+                last_lat: ms.last_gps ? ms.last_gps.lat : null,
+                last_lng: ms.last_gps ? ms.last_gps.lng : null,
+                last_altitude: ms.last_gps ? ms.last_gps.altitude : null,
+                last_speed_kmh: ms.last_speed_kmh || 0,
+                last_gps_at: ms.last_timestamp || null,
+                // F2: MM stats 同時保存
+                mm_distance_m: mmStats2 ? mmStats2.mm_distance_m : 0,
+                distance_source: mmStats2 ? mmStats2.distance_source : null,
+                mm_snap_rate: mmStats2 ? mmStats2.snap_rate : 0,
+                // ★CAND4a★ 追加・値引き・割増（戻すのは 4b）
+                nyuuryoku: _nyuuryokuNoHikae(),
+              })
+            );
+            dlog('[復元] 裏に回った瞬間を保存');
+          } catch (e) {
+            console.error('[復元] visibilitychange保存エラー:', e);
+          }
+        }
+        // 業務状態を保存（裏回し時・タスクキル前の最後のチャンス）
+        // 2026/05/04 夜・追加：司さん指摘「タスクキルしたら総走行距離が0に戻る」
+        // 1秒throttle save（onGps内）の取りこぼし対策・確実に永続化する
+        if (
+          document.hidden &&
+          typeof Business !== 'undefined' &&
+          typeof Business.save === 'function'
+        ) {
+          try {
+            Business.save();
+            if (typeof dlog === 'function') dlog('[Business] visibilitychange save');
+          } catch (e) {
+            console.error('[Business] visibilitychange save エラー:', e);
+          }
+        }
+      });
+
       // ─── Phase A-1 (2026-05-20): Page Lifecycle API 初期化 ───
       // 既存 visibilitychange handler を補完して pagehide / freeze / resume / pageshow を捕捉。
       // pagehide / freeze は bfcache 直前の最終チャンス・既存 daikou_driving_state + Business.save を呼ぶ。
@@ -96,8 +172,9 @@
           //   前は window._showToast を 呼んでいたが、置かれるのは この後に 走る 設定画面の 塊で
           //   ここでは いつも undefined、箱も 設定画面の 中（_st_settingsToast）＝一度も 出ていなかった。
           if (r.fare_restored && r.notice) {
+            window._fukugenNotice = r.notice; // CAND4b
             try {
-              if (typeof showToastLong === 'function') showToastLong(r.notice);
+              if (!window._nyuuryokuModosenai) showToastLong(r.notice);
             } catch (_) {
               /* 出せなくても業務は止めない */
             }
@@ -192,101 +269,6 @@
           );
         } catch (_) {
           /* 知らせで 転んでも 業務は 止めない */
-        }
-      }
-
-      // ★業務の 記録の 保存に 失敗したら 1回 知らせる (2026-10-11)★（Business.save が 呼ぶ・1つの 業務で 1回）
-      try {
-        if (typeof Business !== 'undefined' && typeof Business.onHozonShippai === 'function')
-          Business.onHozonShippai(function () {
-            showToastLong(
-              '業務の 記録が 端末に 保存できませんでした（アプリの 保存場所が 一杯 等）。\nアプリを 閉じると 今の 業務の 記録が 消えます。事務所へ 連絡してください。'
-            );
-          });
-      } catch (_) {
-        /* 登録できなくても 業務は 止めない */
-      }
-
-      // ★掛け先が 変わったら メーターの［請求書］の 印と 一覧を 描き直す (2026-12-18 SEIKYU-CARRY)★
-      //   新しい business.js＝保存/読み直しの 出口から 知らせが 来る。
-      //   古い business.js が 残る 日（onKakesakiHenka が 無い）＝掛け先を 変える 公開の 関数を 包んで 描く。
-      try {
-        if (typeof Business !== 'undefined' && Business) {
-          if (typeof Business.onKakesakiHenka === 'function') {
-            Business.onKakesakiHenka(function () {
-              if (typeof window._updateInvoiceBtn === 'function') window._updateInvoiceBtn();
-            });
-          } else {
-            [
-              'load',
-              'start',
-              'abandon',
-              'restoreFromHistory',
-              'onTripStart',
-              'onTripEnd',
-              'setTripCustomer',
-              'setTripCustomerNote',
-            ].forEach(function (k) {
-              const moto = Business[k];
-              if (typeof moto !== 'function') return;
-              Business[k] = function () {
-                try {
-                  return moto.apply(this, arguments);
-                } finally {
-                  try {
-                    if (typeof window._updateInvoiceBtn === 'function') window._updateInvoiceBtn();
-                  } catch (_) {
-                    /* 描き直しで 転んでも 業務は 止めない */
-                  }
-                }
-              };
-            });
-          }
-        }
-      } catch (_) {
-        /* 登録できなくても 業務は 止めない */
-      }
-
-      function _syncAfterEnd() {
-        try {
-          // ★この 業務を 履歴に 積めなかった＝事務所へ まだ 送れない★ことを 知らせる (2026-10-11)
-          //   前は 「送るものはありません」と 言った（積めていない 業務は 送る 名簿に 無いので）。
-          //   この時は 送る 結果の 知らせを 出さない（前の 晩の 分が 送れても「送りました」は 誤解の 元）。
-          const _bs = typeof Business !== 'undefined' ? Business.getState() : null;
-          const tsumenai =
-            !!_bs && (_bs.history_pushed !== true || (_bs.mae_tsumenai || []).length > 0);
-          if (tsumenai)
-            showToastLong(
-              (_bs.history_pushed !== true
-                ? 'この 業務は 端末に 保存できませんでした（アプリの 保存場所が 一杯 等）。'
-                : '前の 業務が まだ 端末に 保存できていません（アプリの 保存場所が 一杯 等）。') +
-                '\n事務所へ まだ 送れていません。' +
-                (_bs.mae_kakenai ? 'アプリを 閉じると 前の 業務が 消えます。' : '') +
-                '事務所へ 連絡してください。'
-            );
-          if (!window.JobSync || typeof window.JobSync.sync !== 'function') return;
-          const say = function (msg) {
-            if (tsumenai) return;
-            try {
-              if (typeof window._showToast === 'function') window._showToast(msg);
-            } catch (_) {
-              /* 出せなくても業務は止めない */
-            }
-          };
-          window.JobSync.sync()
-            .then(function (r) {
-              if (r && r.ok && r.sent > 0) say('事務所に送りました（' + r.sent + '件）');
-              else if (r && r.reason === 'offline') say('圏外です。つながったら自動で送ります');
-              else if (r && r.reason === 'not_activated')
-                say('この端末はまだ会社に登録されていません');
-              else if (r && r.ok && r.sent === 0) say('送るものはありません');
-              else say('あとで自動で送ります');
-            })
-            .catch(function () {
-              say('あとで自動で送ります');
-            });
-        } catch (_) {
-          /* ★送れなくても業務は絶対に止めない★ */
         }
       }
 

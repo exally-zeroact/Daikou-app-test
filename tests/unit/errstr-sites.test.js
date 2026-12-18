@@ -74,6 +74,11 @@ const SOTO = [
     'console.error の 中・注',
   ],
   ['index-src/3800.js', /r\.reason === '/, '符号で 分けて 日本語'],
+  [
+    'index-src/3820.js',
+    /r\.reason === '/,
+    '符号で 分けて 日本語（切り分けの 境目が ずれた 同じ 行）',
+  ],
   ['index-src/3900.js', /r\.reason === '|const reason = r && r\.reason/, '符号で 分けて 日本語'],
   [
     'index-src/3960.js',
@@ -108,7 +113,11 @@ const SOTO = [
   ['js/kyuryo.js', /^\s*return m;$/, 'yakuMap の m（字でない）'],
   ['js/kyuryo.js', /YAKU_NAOSHI_WAKE\[j\.reason\]/, '表の 日本語'],
   ['js/kyuryo.js', /見本の e\.message に 当たる/, '注'],
-  ['js/job-sync.js', /SS_GIVEUP\.indexOf\(j\.reason\)/, '止まった側の 送りを 諦める 判定だけ（画面に 出さない・RSLOG-B）'],
+  [
+    'js/job-sync.js',
+    /SS_GIVEUP\.indexOf\(j\.reason\)/,
+    '止まった側の 送りを 諦める 判定だけ（画面に 出さない・RSLOG-B）',
+  ],
 ];
 // kyuryo.html は 殻（中身は js/kyuryo.js＝上の walk で 見る）
 const JIMUSHO = ['ryokinhyou.html', 'shukei.html', 'uriage.html', 'daikome-admin.html'];

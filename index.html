@@ -8301,6 +8301,8 @@
           // 走行状態を復元
           appState = 'driving';
           Meter.start();
+          // ★CAND4b（12-18）★ 追加・値引き・割増を 控えから 戻す（Meter.start が 割増の 印を 既定に した 後）
+          _nyuuryokuWoModosu(saved, raw);
           Meter.setDistance(saved.distance_m);
           // ★復元時 latch: 確定済み実距離なので display を即一致 (= 0→target crawl 回避・overshoot なし)。
           if (typeof Meter.latchDisplay === 'function') Meter.latchDisplay();
@@ -9586,6 +9588,12 @@
           extras = [];
           discounts = [];
           surchargeOn = false;
+          // ★CAND4b★ 前の 乗車の 戻せなかった 控えの 写しは 次の 乗車で 消す
+          try {
+            localStorage.removeItem('daikou_driving_state_modosenai');
+          } catch (_) {
+            /* 消せなくても 乗車は 止めない */
+          }
           // UI更新を先に行う
           showScreen('driving');
           document.getElementById('appbarTitle').textContent = '代行中';
@@ -11400,6 +11408,106 @@
         }
       }
       window._nyuuryokuNoHikae = _nyuuryokuNoHikae;
+
+      // ★CAND4b（12-18）控えから 入力を 戻す★ 紙＝reports/daikome_cand4b_modosu_v1.md
+      //   判じは ここ 1か所。nyuuryoku が 無い＝古い 控え＝今まで 通り（知らせ 無し）。
+      //   一部でも 戻せない 時は 元の 字を daikou_driving_state_modosenai に 写し、
+      //   window._nyuuryokuModosenai を 立てる（知らせは 起動の 後の _nyuuryokuNoShirase が 1回）。
+      //   calcFare・距離・meter.js・送る 物は 変えない（戻しは 代入だけ）。外へ 投げない。
+      function _nyuuryokuWoModosu(saved, raw) {
+        let dame = false;
+        try {
+          if (!saved || typeof saved !== 'object') return;
+          if (!Object.prototype.hasOwnProperty.call(saved, 'nyuuryoku')) return;
+          const n = saved.nyuuryoku;
+          if (
+            !n ||
+            typeof n !== 'object' ||
+            n.v !== 1 ||
+            n.ok !== true ||
+            !Array.isArray(n.extras) ||
+            !Array.isArray(n.discounts) ||
+            typeof n.surcharge_on !== 'boolean' ||
+            !Array.isArray(n.surcharge_ids) ||
+            !n.surcharge_rates ||
+            typeof n.surcharge_rates !== 'object'
+          ) {
+            dame = true;
+            return;
+          }
+          const gyou = (a, kabu) => {
+            const out = [];
+            a.forEach((x) => {
+              const amt = x ? x.amount : undefined;
+              if (typeof amt === 'number' && Number.isFinite(amt) && (!kabu || amt >= 0)) {
+                out.push({ name: typeof x.name === 'string' ? x.name : '', amount: amt });
+              } else {
+                dame = true;
+              }
+            });
+            return out;
+          };
+          // 追加は 打つ 所と 同じく 0 以上だけ（値引きは 足す 時に 絶対値）
+          extras = gyou(n.extras, true);
+          discounts = gyou(n.discounts, false);
+          // 旧割増：バッジが 出ない（外せない）時は 戻さない
+          if (surchargeEnabled) {
+            surchargeOn = n.surcharge_on;
+            if (n.surcharge_on && n.surcharge_rate !== surchargeRate) dame = true;
+          } else if (n.surcharge_on) {
+            dame = true;
+          }
+          // 新割増：今の 設定に 在り 倍率も 同じ id だけ 戻す（[]＝全部 OFF）
+          const cfg = Meter.getFareConfig();
+          const list = cfg && Array.isArray(cfg.surcharges) ? cfg.surcharges : [];
+          const shuu = new Set();
+          n.surcharge_ids.forEach((id) => {
+            const s = list.find((x) => x && x.id === id);
+            if (!s || s.rate !== n.surcharge_rates[id]) dame = true;
+            else shuu.add(id);
+          });
+          Meter.getActiveSurcharges().forEach((id) => Meter.setSurchargeActive(id, false));
+          shuu.forEach((id) => Meter.setSurchargeActive(id, true));
+        } catch (_) {
+          dame = true;
+        } finally {
+          // 画面に 見せ、押して 外せる ように する（どれかが こけても 他は 描く）
+          [renderExtras, renderDiscounts, updateSurchargeBadge, renderSurchargeButtons].forEach(
+            (f) => {
+              try {
+                f();
+              } catch (_) {
+                /* 描けなくても 戻しは 止めない */
+              }
+            }
+          );
+          if (dame) {
+            window._nyuuryokuModosenai = true;
+            try {
+              localStorage.setItem('daikou_driving_state_modosenai', String(raw));
+            } catch (_) {
+              /* 写せなくても 知らせは 出す */
+            }
+          }
+        }
+      }
+
+      // ★CAND4b★ 戻せなかった 知らせ（起動の 塊の 後で 1回）。
+      //   メーターの 控えの notice（「前回の続きから」）が 在れば 同じ 1つの 文に する。
+      //   _restoreMeterSnapshot は 字を window._fukugenNotice に 置き、戻せなかった 時は 自分では 出さない。
+      function _nyuuryokuNoShirase() {
+        try {
+          if (!window._nyuuryokuModosenai) return;
+          window._nyuuryokuModosenai = false;
+          const mae = window._fukugenNotice;
+          showToastLong(
+            (mae ? mae + '\n' : '') +
+              '追加料金・値引き・割増の一部を戻せませんでした。精算画面で確かめて下さい'
+          );
+        } catch (_) {
+          /* 出せなくても 業務は 止めない */
+        }
+      }
       function openDiscountModal() {
         if (blockIfSensorNotGranted()) return;
         const items = JSON.parse(localStorage.getItem('daikou_discounts') || '[]');
@@ -11987,8 +12095,9 @@
           //   前は window._showToast を 呼んでいたが、置かれるのは この後に 走る 設定画面の 塊で
           //   ここでは いつも undefined、箱も 設定画面の 中（_st_settingsToast）＝一度も 出ていなかった。
           if (r.fare_restored && r.notice) {
+            window._fukugenNotice = r.notice; // CAND4b
             try {
-              if (typeof showToastLong === 'function') showToastLong(r.notice);
+              if (!window._nyuuryokuModosenai) showToastLong(r.notice);
             } catch (_) {
               /* 出せなくても業務は止めない */
             }
@@ -12328,6 +12437,8 @@
       } catch (e) {
         console.error('[Business] init error:', e);
       }
+      // ★CAND4b★ 起動の 塊の 外（load の throw・早抜けでも 通る）で 知らせを 1回
+      _nyuuryokuNoShirase();
 
       // 起動時の業務管理初期化外でも、許可済みかチェックしてバナー表示
       // （Business 未定義の場合や、active 業務中でも未許可ならバナー出す）

@@ -1,3 +1,98 @@
+      // ★業務の 記録の 保存に 失敗したら 1回 知らせる (2026-10-11)★（Business.save が 呼ぶ・1つの 業務で 1回）
+      try {
+        if (typeof Business !== 'undefined' && typeof Business.onHozonShippai === 'function')
+          Business.onHozonShippai(function () {
+            showToastLong(
+              '業務の 記録が 端末に 保存できませんでした（アプリの 保存場所が 一杯 等）。\nアプリを 閉じると 今の 業務の 記録が 消えます。事務所へ 連絡してください。'
+            );
+          });
+      } catch (_) {
+        /* 登録できなくても 業務は 止めない */
+      }
+
+      // ★掛け先が 変わったら メーターの［請求書］の 印と 一覧を 描き直す (2026-12-18 SEIKYU-CARRY)★
+      //   新しい business.js＝保存/読み直しの 出口から 知らせが 来る。
+      //   古い business.js が 残る 日（onKakesakiHenka が 無い）＝掛け先を 変える 公開の 関数を 包んで 描く。
+      try {
+        if (typeof Business !== 'undefined' && Business) {
+          if (typeof Business.onKakesakiHenka === 'function') {
+            Business.onKakesakiHenka(function () {
+              if (typeof window._updateInvoiceBtn === 'function') window._updateInvoiceBtn();
+            });
+          } else {
+            [
+              'load',
+              'start',
+              'abandon',
+              'restoreFromHistory',
+              'onTripStart',
+              'onTripEnd',
+              'setTripCustomer',
+              'setTripCustomerNote',
+            ].forEach(function (k) {
+              const moto = Business[k];
+              if (typeof moto !== 'function') return;
+              Business[k] = function () {
+                try {
+                  return moto.apply(this, arguments);
+                } finally {
+                  try {
+                    if (typeof window._updateInvoiceBtn === 'function') window._updateInvoiceBtn();
+                  } catch (_) {
+                    /* 描き直しで 転んでも 業務は 止めない */
+                  }
+                }
+              };
+            });
+          }
+        }
+      } catch (_) {
+        /* 登録できなくても 業務は 止めない */
+      }
+
+      function _syncAfterEnd() {
+        try {
+          // ★この 業務を 履歴に 積めなかった＝事務所へ まだ 送れない★ことを 知らせる (2026-10-11)
+          //   前は 「送るものはありません」と 言った（積めていない 業務は 送る 名簿に 無いので）。
+          //   この時は 送る 結果の 知らせを 出さない（前の 晩の 分が 送れても「送りました」は 誤解の 元）。
+          const _bs = typeof Business !== 'undefined' ? Business.getState() : null;
+          const tsumenai =
+            !!_bs && (_bs.history_pushed !== true || (_bs.mae_tsumenai || []).length > 0);
+          if (tsumenai)
+            showToastLong(
+              (_bs.history_pushed !== true
+                ? 'この 業務は 端末に 保存できませんでした（アプリの 保存場所が 一杯 等）。'
+                : '前の 業務が まだ 端末に 保存できていません（アプリの 保存場所が 一杯 等）。') +
+                '\n事務所へ まだ 送れていません。' +
+                (_bs.mae_kakenai ? 'アプリを 閉じると 前の 業務が 消えます。' : '') +
+                '事務所へ 連絡してください。'
+            );
+          if (!window.JobSync || typeof window.JobSync.sync !== 'function') return;
+          const say = function (msg) {
+            if (tsumenai) return;
+            try {
+              if (typeof window._showToast === 'function') window._showToast(msg);
+            } catch (_) {
+              /* 出せなくても業務は止めない */
+            }
+          };
+          window.JobSync.sync()
+            .then(function (r) {
+              if (r && r.ok && r.sent > 0) say('事務所に送りました（' + r.sent + '件）');
+              else if (r && r.reason === 'offline') say('圏外です。つながったら自動で送ります');
+              else if (r && r.reason === 'not_activated')
+                say('この端末はまだ会社に登録されていません');
+              else if (r && r.ok && r.sent === 0) say('送るものはありません');
+              else say('あとで自動で送ります');
+            })
+            .catch(function () {
+              say('あとで自動で送ります');
+            });
+        } catch (_) {
+          /* ★送れなくても業務は絶対に止めない★ */
+        }
+      }
+
       // ★画面が隠れた瞬間に書く（今回の穴はここ）★
       //   閉じる・ホームに戻る・タスクキル・電池切れの直前を拾う。
       try {
@@ -145,6 +240,8 @@
       } catch (e) {
         console.error('[Business] init error:', e);
       }
+      // ★CAND4b★ 起動の 塊の 外（load の throw・早抜けでも 通る）で 知らせを 1回
+      _nyuuryokuNoShirase();
 
       // 起動時の業務管理初期化外でも、許可済みかチェックしてバナー表示
       // （Business 未定義の場合や、active 業務中でも未許可ならバナー出す）
@@ -159,92 +256,3 @@
       //   新: GPS は btnSensorPermission 押下経由でのみ起動する設計に統一
       //   user gesture 経由でのみ navigator.geolocation を呼ぶ厳格化
 
-      // ─── PWAバナー（ホーム画面追加促進） ───
-      (function () {
-        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-        const isInstalled = window.navigator.standalone === true;
-        const isDismissed = localStorage.getItem('pwa_banner_dismissed');
-        if (isIOS && !isInstalled && !isDismissed) {
-          document.getElementById('pwaBanner').classList.add('show');
-        }
-      })();
-
-      function closePwaBanner() {
-        document.getElementById('pwaBanner').classList.remove('show');
-        localStorage.setItem('pwa_banner_dismissed', '1');
-      }
-
-      function showPwaInstructions() {
-        alert(
-          '① 画面下の「共有」ボタン（□↑）をタップ\n② 「ホーム画面に追加」を選択\n③「追加」をタップ\n\nホーム画面のアイコンから起動するとコンパス・ジャイロが使えます！'
-        );
-      }
-
-      // ─── 入れてください の帯 / 入れ方 の窓 ───
-      function closeApkBanner() {
-        // ★「二度と出さない」にはしない★ 2026-08-25
-        //   前は localStorage に「もう出さない」を書いていた。
-        //   ＝一度 ✕ を押した端末は ★入っていないのに 何も出ない★ まま
-        //     業務開始だけ押せない、という一番わかりにくい形になる。
-        //   今は その場で閉じるだけ。開き直すか 業務開始を押せば また出る。
-        document.getElementById('apkBanner').classList.remove('show');
-      }
-      function showApkInstall() {
-        document.getElementById('apkModal').classList.add('show');
-      }
-      function closeApkModal() {
-        document.getElementById('apkModal').classList.remove('show');
-      }
-      // ★入っていない時に「押す物ひとつ」で入れる★ 2026-08-25（司さん指示）
-      //   ▼考え方
-      //     ・Chrome は「入れられる」と判断した時に beforeinstallprompt をくれる。
-      //       ★それを取っておいて、こちらのボタンで出す★＝メニュー（⋮）を探させない。
-      //     ・入れられない端末（iPhoneなど）は prompt が来ないので、その時だけ手順を出す。
-      //     ・★入っていない時は 閉じても また出す★（業務開始が押せない＝仕事にならない為）。
-      //       閉じたまま忘れる方が困る。
-      var _dkInstallPrompt = null;
-      function dkIsStandalone() {
-        try {
-          return (
-            window.navigator.standalone === true ||
-            (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
-          );
-        } catch (_) {
-          return false;
-        }
-      }
-      function dkShowInstallBanner() {
-        try {
-          if (dkIsStandalone()) return; // 入っている人には出さない
-          var el = document.getElementById('apkBanner');
-          if (!el) return;
-          var btn = document.getElementById('pwaInstallBtn');
-          var sub = document.getElementById('pwaBannerSub');
-          if (_dkInstallPrompt) {
-            // ★押すだけで入る★
-            if (btn) btn.textContent = '入れる';
-            if (sub) sub.textContent = '入れないと 業務開始が押せません（今は URL欄が出ています）';
-          } else {
-            // ★押すだけでは入らない端末★＝その時だけ 手順を出す
-            if (btn) btn.textContent = '入れ方';
-            if (sub) sub.textContent = '入れないと 業務開始が押せません（入れ方を見る）';
-          }
-          el.classList.add('show');
-        } catch (_) {}
-      }
-      window.addEventListener('beforeinstallprompt', function (e) {
-        try {
-          e.preventDefault(); // ★Chrome任せの出し方を止めて こちらのボタンで出す★
-          _dkInstallPrompt = e;
-          dkShowInstallBanner();
-        } catch (_) {}
-      });
-      window.addEventListener('appinstalled', function () {
-        try {
-          _dkInstallPrompt = null;
-          var el = document.getElementById('apkBanner');
-          if (el) el.classList.remove('show');
-          if (typeof showToast === 'function')
-            showToast('入りました。ホーム画面のダイコメから開いてください');
-        } catch (_) {}
-      });

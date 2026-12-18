@@ -1,3 +1,107 @@
+      function closeInvoiceModal() {
+        document.getElementById('invoiceModalOverlay').classList.remove('show');
+      }
+      function pickInvoiceCustomer(id) {
+        let picked = null;
+        try {
+          const c = _invoiceCustomers().filter(function (x) {
+            return x.customer_id === String(id);
+          })[0];
+          if (c && window.Business && Business.setTripCustomer) {
+            Business.setTripCustomer(c.customer_id, c.name);
+            // ★押したら 手元で すぐ 先頭★（K7・次に 開いた 時）
+            try {
+              if (window.CustomerMaster && window.CustomerMaster.touch)
+                window.CustomerMaster.touch(c.customer_id);
+            } catch (_) {
+              /* 並びだけ＝止めない */
+            }
+            if (typeof showToast === 'function') showToast('請求書: ' + c.name);
+            picked = c;
+          }
+        } catch (_) {
+          /* 業務は止めない */
+        }
+        _updateInvoiceBtn();
+        closeInvoiceModal();
+        // ★誰が乗ったかを聞く会社なら、続けて名前を選ばせる (2026-08-05・司さん指摘)★
+        //   標様建設は請求書を「会長／社長／専務」で分けて小計を出す。
+        //   ここで聞かないと★その会社の行だけ備考が空で上がり、仕分けから外れる★。
+        try {
+          if (picked && Array.isArray(picked.note_groups) && picked.note_groups.length) {
+            _openNoteGroupModal(picked.note_groups);
+          }
+        } catch (_) {
+          /* 聞けなくても代行は続く */
+        }
+      }
+
+      // ─── 誰が乗ったか (会長/社長/専務 …) ───────────────────
+      //   出す中身は事務所の会社設定から来る＝会社が増えても分け方が変わってもここは直さない。
+      //   ★選ばなくても代行は続く★(あとから履歴で直せる)。
+      let _noteGroups = [];
+      function _openNoteGroupModal(groups) {
+        _noteGroups = Array.isArray(groups) ? groups : [];
+        const el = document.getElementById('noteGroupModalItems');
+        if (!el) return;
+        const cur =
+          (window.Business && Business.getTripCustomer && Business.getTripCustomer()) || null;
+        const now = cur ? cur.customer_note : null;
+        el.innerHTML = _noteGroups
+          .map(
+            (g, i) =>
+              '<div class="modal-item" onclick="pickNoteGroup(' +
+              i +
+              ')"><span class="modal-item-name">' +
+              String(g).replace(/[<>&]/g, '') +
+              '</span><span class="modal-item-price">' +
+              (now === g ? '選択中' : '') +
+              '</span></div>'
+          )
+          .join('');
+        document.getElementById('noteGroupModalOverlay').classList.add('show');
+      }
+      function closeNoteGroupModal() {
+        document.getElementById('noteGroupModalOverlay').classList.remove('show');
+      }
+      function pickNoteGroup(i) {
+        try {
+          const g = _noteGroups[i];
+          if (g && window.Business && Business.setTripCustomerNote) {
+            Business.setTripCustomerNote(g);
+            if (typeof showToast === 'function') showToast('請求書: ' + g);
+          }
+        } catch (_) {
+          /* 業務は止めない */
+        }
+        _updateInvoiceBtn();
+        closeNoteGroupModal();
+      }
+      // 会社を選んだあとに「誰が乗ったか」を選び直す（一覧の行から呼ぶ）
+      function reopenNoteGroup() {
+        try {
+          const cur =
+            (window.Business && Business.getTripCustomer && Business.getTripCustomer()) || null;
+          if (!cur) return;
+          const c = _invoiceCustomers().filter(function (x) {
+            return x.customer_id === cur.customer_id;
+          })[0];
+          if (c && Array.isArray(c.note_groups) && c.note_groups.length)
+            _openNoteGroupModal(c.note_groups);
+        } catch (_) {
+          /* ignore */
+        }
+      }
+      function clearInvoiceCustomer() {
+        try {
+          if (window.Business && Business.setTripCustomer) Business.setTripCustomer(null);
+          if (typeof showToast === 'function') showToast('現金にもどしました');
+        } catch (_) {
+          /* 業務は止めない */
+        }
+        _updateInvoiceBtn();
+        closeInvoiceModal();
+      }
       // 選ばれている会社を画面に出す。
       //   ★ボタンの文字は「請求書」固定★(会社名を入れるとボタンからはみ出して読めない)。
       //   会社名は 追加料金/値引き と同じ一覧セクションに出す = 見せ方を全部そろえる。
@@ -214,79 +318,3 @@
         }
         // businessStart は btn-area のボタン全部非表示（リセットだけ）
       }
-      // 起動直後の初期状態にも上記表示制御を即適用
-      // ★設計変更宣言 (2026-05-10): btnMain (代行開始) を無条件で .show する処理を削除
-      //   旧: 起動時に btnMain.classList.add('show') を呼ぶ
-      //       → businessStart 画面表示中も 代行開始 ボタンが見えてしまうバグ
-      //   新: btnMain の表示制御は showScreen('idle') のみが管理
-      //       (showScreen は Business init で適切な画面に対して必ず呼ばれる)
-      //   row/back ボタンの reset は initial state として残す
-      (function _initBtnVisibility() {
-        const btnMain = document.getElementById('btnMain');
-        const btnRow = document.getElementById('btnRow');
-        const btnBackP = document.getElementById('btnBackPortrait');
-        const btnBackL = document.getElementById('btnBackLandscape');
-        if (btnRow) btnRow.classList.remove('show');
-        if (btnBackP) btnBackP.classList.remove('show');
-        if (btnBackL) btnBackL.classList.remove('show');
-        const btnPayPay0 = document.getElementById('btnPayPay');
-        if (btnPayPay0) btnPayPay0.classList.remove('show');
-        // 念のため btnMain のテキストを「代行開始」に揃え・.show は付与しない
-        if (btnMain) {
-          btnMain.textContent = '代行開始';
-          btnMain.classList.remove('show');
-        }
-      })();
-
-      // ─── VisibilityChange：裏に回った瞬間を確実に保存（層2） ───
-      document.addEventListener('visibilitychange', function () {
-        if (document.hidden && appState === 'driving') {
-          try {
-            const s = Meter.getState();
-            const ms = Meter.getState();
-            let fare = s.fare_yen;
-            if (surchargeOn) fare = Math.round(fare * surchargeRate);
-            const extraTotal = extras.reduce((a, b) => a + b.amount, 0);
-            const total = Math.max(0, fare + extraTotal - _discountTotal());
-            const mmStats2 = typeof Meter.getMMStats === 'function' ? Meter.getMMStats() : null;
-            localStorage.setItem(
-              'daikou_driving_state',
-              JSON.stringify({
-                distance_m: s.distance_m,
-                fare_yen: total,
-                saved_at: Date.now(),
-                last_lat: ms.last_gps ? ms.last_gps.lat : null,
-                last_lng: ms.last_gps ? ms.last_gps.lng : null,
-                last_altitude: ms.last_gps ? ms.last_gps.altitude : null,
-                last_speed_kmh: ms.last_speed_kmh || 0,
-                last_gps_at: ms.last_timestamp || null,
-                // F2: MM stats 同時保存
-                mm_distance_m: mmStats2 ? mmStats2.mm_distance_m : 0,
-                distance_source: mmStats2 ? mmStats2.distance_source : null,
-                mm_snap_rate: mmStats2 ? mmStats2.snap_rate : 0,
-                // ★CAND4a★ 追加・値引き・割増（戻すのは 4b）
-                nyuuryoku: _nyuuryokuNoHikae(),
-              })
-            );
-            dlog('[復元] 裏に回った瞬間を保存');
-          } catch (e) {
-            console.error('[復元] visibilitychange保存エラー:', e);
-          }
-        }
-        // 業務状態を保存（裏回し時・タスクキル前の最後のチャンス）
-        // 2026/05/04 夜・追加：司さん指摘「タスクキルしたら総走行距離が0に戻る」
-        // 1秒throttle save（onGps内）の取りこぼし対策・確実に永続化する
-        if (
-          document.hidden &&
-          typeof Business !== 'undefined' &&
-          typeof Business.save === 'function'
-        ) {
-          try {
-            Business.save();
-            if (typeof dlog === 'function') dlog('[Business] visibilitychange save');
-          } catch (e) {
-            console.error('[Business] visibilitychange save エラー:', e);
-          }
-        }
-      });
-

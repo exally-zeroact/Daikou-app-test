@@ -1,3 +1,162 @@
+      function updateStartButtonsGate() {
+        // ★設計変更宣言 (2026-05-14・sessionStorage 'sensorGranted' フラグ管理に変更):
+        //   旧: needs (DeviceOrientation 必要) + sensor_permission_active / compass_granted / motion_granted
+        //       (localStorage で permission を永続化・タスクキル後も granted 扱い)
+        //   新: sessionStorage.getItem('sensorGranted') === '1' のみで判定
+        //       タスクキル後は sessionStorage がクリア → 必ず許可ページ (センサー許可ボタンのみ) を経由
+        //       業務中・空車中・実車中の orange banner 処理 (sensor_permission_active 等) は無変更
+        //   sensorGranted は requestSensorPermission() 成功時のみセット (このセッション限り有効)
+        const granted = sessionStorage.getItem('sensorGranted') === '1';
+        const btnPerm = document.getElementById('btnSensorPermission');
+        const note = document.getElementById('sensorPermissionNote');
+        const btnStart = document.querySelector('#screenBusinessStart .btn-business-start');
+        // ★設計変更宣言 (2026-05-14・screenBusinessStart 2 状態化):
+        //   未許可: btnSensorPermission のみ表示・他は全て非表示 (業務開始 / 業務再開 / 但し書き)
+        //   許可済: btn-business-start 表示・業務再開系は updateResumeFromStartVisibility に委譲
+        const btnResume = document.getElementById('btnResumeFromStart');
+        const resumeNote = document.getElementById('resumeNote');
+        if (granted) {
+          if (btnPerm) btnPerm.style.display = 'none';
+          if (note) note.style.display = 'none';
+          if (btnStart) btnStart.style.display = '';
+          // 業務再開ボタンと但し書きは limbo state 判定に委ねる
+          if (typeof updateResumeFromStartVisibility === 'function') {
+            try {
+              updateResumeFromStartVisibility();
+            } catch (_) {}
+          }
+        } else {
+          if (btnPerm) btnPerm.style.display = 'block';
+          if (note) note.style.display = 'block';
+          if (btnStart) btnStart.style.display = 'none';
+          // 未許可時は業務再開ボタンと但し書きも完全非表示
+          if (btnResume) btnResume.style.display = 'none';
+          if (resumeNote) resumeNote.style.display = 'none';
+        }
+      }
+
+      function requestSensorPermission() {
+        // 2026/05/02：tSensorBtn / sensorPermBtn 削除済み
+        // 旧バージョンでチュートリアル/バナーにあったボタンの処理を削除
+        const promises = [];
+        let compassGranted = false;
+        let motionGranted = false;
+
+        // iOS：requestPermissionが必要
+        if (
+          typeof DeviceOrientationEvent !== 'undefined' &&
+          typeof DeviceOrientationEvent.requestPermission === 'function'
+        ) {
+          promises.push(
+            DeviceOrientationEvent.requestPermission()
+              .then((state) => {
+                dlog('[GPS] コンパス許可:', state);
+                if (state === 'granted') compassGranted = true;
+              })
+              .catch((e) => dlog('[GPS] コンパス許可エラー:', e.message))
+          );
+        } else {
+          compassGranted = true;
+        }
+
+        if (
+          typeof DeviceMotionEvent !== 'undefined' &&
+          typeof DeviceMotionEvent.requestPermission === 'function'
+        ) {
+          promises.push(
+            DeviceMotionEvent.requestPermission()
+              .then((state) => {
+                dlog('[GPS] ジャイロ許可:', state);
+                if (state === 'granted') motionGranted = true;
+              })
+              .catch((e) => dlog('[GPS] ジャイロ許可エラー:', e.message))
+          );
+        } else {
+          motionGranted = true;
+        }
+
+        Promise.allSettled(promises).then(() => {
+          const allGranted = compassGranted && motionGranted;
+
+          if (allGranted) {
+            window._compassGranted = true;
+            window._motionGranted = true;
+            localStorage.setItem('compass_granted', '1');
+            localStorage.setItem('motion_granted', '1');
+            // 2026/05/04 夜・追加：同 session 内のページ遷移で permission 維持を判定するため
+            sessionStorage.setItem('sensor_permission_active', '1');
+            // ★設計変更宣言 (2026-05-14): updateStartButtonsGate の primary フラグ
+            //   タスクキル後は sessionStorage がクリア → 次回起動時に必ず許可ページを経由する設計
+            sessionStorage.setItem('sensorGranted', '1');
+            // ★設計変更宣言 (2026-05-10): 許可後は dl_just_completed flag を削除
+            //   (banner 抑制条件を解除・許可されれば banner も不要になる)
+            try {
+              sessionStorage.removeItem('dl_just_completed');
+            } catch (_) {}
+            // 2026/05/02：バナーから許可ボタン削除済み・即座に非表示
+            const banner = document.getElementById('sensorRestoreBanner');
+            if (banner && banner.style.display !== 'none') {
+              banner.style.display = 'none';
+            }
+            // ★設計変更宣言 (2026-05-10): screenBusinessStart の許可ボタンも非表示
+            const _btnSP = document.getElementById('btnSensorPermission');
+            const _noteSP = document.getElementById('sensorPermissionNote');
+            if (_btnSP) _btnSP.style.display = 'none';
+            if (_noteSP) _noteSP.style.display = 'none';
+            // ★設計変更宣言 (2026-05-13): 許可後に業務開始ボタンを表示
+            try {
+              updateStartButtonsGate();
+            } catch (_) {}
+            // GPS も同時起動（2026/05/04 夜・追加）
+            // 司さん指示「GPSは許可はずれんって分かったんやけんコードで常に作動するようにしろや」
+            try {
+              startGPS();
+              if (typeof dlog === 'function') dlog('[GPS] requestSensorPermission後に起動');
+            } catch (e) {
+              console.error('[GPS] 起動エラー:', e);
+            }
+
+            // ★設計変更宣言 (2026-05-10): センサー許可後に近隣道路データを先読み
+            //   getCurrentPosition で 1 回だけ位置取得 → _autoLoadNearbyRoads で
+            //   roads-{pref}.js 5 県分を Worker B に forward
+            //   user gesture 経由 (btnSensorPermission 押下) なので iOS PWA でも動作
+            try {
+              if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                  function (pos) {
+                    try {
+                      if (pos && pos.coords && typeof _autoLoadNearbyRoads === 'function') {
+                        _autoLoadNearbyRoads(pos.coords.latitude, pos.coords.longitude);
+                        if (typeof dlog === 'function')
+                          dlog('[MM] preload roads after permission grant');
+                      }
+                    } catch (_) {}
+                  },
+                  function () {},
+                  { enableHighAccuracy: true, timeout: 10000 }
+                );
+              }
+            } catch (_) {}
+          } else {
+            // 許可失敗（iOSキャンセル or user gesture 不足）：バナーをそのまま表示
+            // ★設計変更宣言 (2026-05-10): businessStart 画面では青ボタン表示・orange 抑制
+            const _bs = document.getElementById('screenBusinessStart');
+            const _onBs = _bs && _bs.style.display !== 'none';
+            if (_onBs) {
+              const _btn = document.getElementById('btnSensorPermission');
+              if (_btn) _btn.style.display = 'block';
+              dlog('[GPS] センサー許可失敗・businessStart 中 → 青ボタン表示');
+            } else {
+              const banner = document.getElementById('sensorRestoreBanner');
+              if (banner) {
+                banner.style.display = 'block';
+              }
+              dlog('[GPS] センサー許可失敗・バナー表示');
+            }
+          }
+        });
+      }
+
       // ─── 第1層：センサー permission 再確認（2026/04/30追加） ───
       // iOSのPWAでpermissionが切れる現象をカバー
       // 既に許可済みなら即grantedが返る（ダイアログ出ない・ユーザー体験変わらず）
@@ -104,168 +263,5 @@
 
         // PC：バナー非表示・ブロックなし
         dlog('[GPS] PC：センサースキップ');
-      })();
-
-      // ─── PWA起動時センサー状態復元 ───
-      // 2026/05/03 修正：iOS PWA では DeviceMotion/Orientation の permission は
-      //   session 毎に失効するため、localStorage の値は実態と乖離する。
-      //   旧コード：localStorage に '1' があれば window._compassGranted = true 等
-      //             → タスクキル後でも「許可済み」扱いでバナー出ず → 司さん「出てこんやないか」
-      //   新コード：iOS PWA は起動時必ず未許可扱いから始めて、user gesture
-      //             （バナーの「センサーを再起動する」ボタン）で実 permission を再取得する
-      //             Android は自動許可なので localStorage 復元のままでOK
-      // ─── 起動時の許可フラグ初期化（2026/05/04 夜・修正） ───
-      // 5/3 修正：「iOS PWA は起動時必ず未許可扱い」（タスクキル後の問題対策）
-      // 5/4 夜の問題：設定画面 → 戻るたびにバナー表示
-      //   - settings.html → save → location.href='index.html' は同 session 内のページ遷移
-      //   - DeviceMotion permission は同 session 内では維持されている
-      //   - なのに無条件 false にしてバナー出てた（過剰反応）
-      // 修正方針：sessionStorage を活用
-      //   - sessionStorage はタスクキルで消える・ページ遷移で残る性質
-      //   - 同 session 内で一度許可済みなら維持
-      //   - タスクキル後の新規 session なら未許可扱い（5/3 の意図維持）
-      (function () {
-        if (window.navigator.standalone !== true) return;
-        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-        if (isIOS) {
-          // 同 session 内なら sessionStorage に許可マークが残ってる
-          if (sessionStorage.getItem('sensor_permission_active') === '1') {
-            // ページ遷移後の復帰：permission は維持されてる
-            window._compassGranted = true;
-            window._motionGranted = true;
-          } else {
-            // 新規 session（タスクキル後・初回起動）：未許可扱い
-            window._compassGranted = false;
-            window._motionGranted = false;
-          }
-          return;
-        }
-        // Android：自動許可なので localStorage から復元してOK
-        if (localStorage.getItem('compass_granted')) window._compassGranted = true;
-        if (localStorage.getItem('motion_granted')) window._motionGranted = true;
-      })();
-
-      // ─── GPS error 駆動の失効検知（2026/05/02・Phase 1） ───
-      // 業界標準の確実な検知方法：navigator.geolocation のエラーコードで判定
-      //
-      // 仕組み：
-      //   gps.js の GPSStatus（既存・前回 BUG-6 で実装）と連携
-      //   - error.code === 1 (PERMISSION_DENIED) → status = 'denied' → バナー + 音
-      //   - error.code === 2 (POSITION_UNAVAILABLE) → トンネル等・無視
-      //   - error.code === 3 (TIMEOUT) → 一時的・無視
-      //
-      // 復活時：
-      //   - status = 'granted' → バナー非表示 + 復活音
-      //
-      // 誤検知ゼロ：
-      //   - PERMISSION_DENIED は確実な失効シグナル
-      //   - トンネル/橋は code 2 なので発火しない
-      //   - 既存のメーター動作・1.28% 精度に影響なし
-      window._sensorLapsed = false; // 失効中フラグ（外部参照用）
-
-      // ─── 音通知（2026/05/02 Phase 1） ───
-      // 既存の AudioContext を活用（NoSleep で動作確認済）
-      // 失効時：ピッピッピッ（800Hz × 3回）
-      function playSensorAlert() {
-        try {
-          const AC = window.AudioContext || window.webkitAudioContext;
-          if (!AC) return;
-          const ctx = new AC();
-          for (let i = 0; i < 3; i++) {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.frequency.value = 800;
-            gain.gain.value = 0.3;
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            const startAt = ctx.currentTime + i * 0.3;
-            osc.start(startAt);
-            osc.stop(startAt + 0.2);
-          }
-          // コンテキストは1.5秒後に閉じる（リソース解放）
-          setTimeout(() => {
-            try {
-              ctx.close();
-            } catch (e) {}
-          }, 1500);
-          if (typeof dlog === 'function') dlog('[Sensor] alert sound played');
-        } catch (e) {
-          console.error('[Sensor] alert sound error:', e);
-        }
-      }
-      // 復活時：ポーン♪（1200Hz × 1回）
-      function playSensorRecover() {
-        try {
-          const AC = window.AudioContext || window.webkitAudioContext;
-          if (!AC) return;
-          const ctx = new AC();
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.frequency.value = 1200;
-          gain.gain.value = 0.3;
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(ctx.currentTime);
-          osc.stop(ctx.currentTime + 0.3);
-          setTimeout(() => {
-            try {
-              ctx.close();
-            } catch (e) {}
-          }, 1000);
-          if (typeof dlog === 'function') dlog('[Sensor] recover sound played');
-        } catch (e) {
-          console.error('[Sensor] recover sound error:', e);
-        }
-      }
-
-      // ─── GPSStatus と連携（2026/05/02 Phase 1） ───
-      // 既存の GPS.onStatusChange リスナー登録
-      // gps.js が既に実装してるエラー検知を利用
-      (function () {
-        try {
-          if (typeof GPS === 'undefined' || typeof GPS.onStatusChange !== 'function') {
-            console.error('[Sensor] GPS module not available');
-            return;
-          }
-          GPS.onStatusChange(function (status) {
-            try {
-              if (status.state === 'denied') {
-                // PERMISSION_DENIED：本当の失効
-                if (!window._sensorLapsed) {
-                  window._sensorLapsed = true;
-                  window._compassGranted = false;
-                  window._motionGranted = false;
-                  // バナー表示
-                  showSensorBannerIfNeeded();
-                  // 音通知（ピッピッピッ）
-                  playSensorAlert();
-                  if (typeof dlog === 'function') dlog('[Sensor] GPS denied: バナー + 音');
-                }
-              } else if (status.state === 'granted') {
-                // GPS 動作中：GPS 自体の失効状態だけ解除
-                // 2026/05/03 修正：_compassGranted/_motionGranted は GPS と別の permission のため触らない
-                //   旧コード：GPS granted で全部 true にしてバナー強制非表示
-                //   問題：iOS PWA では DeviceMotion/Orientation は session 毎に失効するので
-                //         GPS が永続化で granted のままでも、これらは未許可状態のことがある
-                //         → タスクキル後など、バナー出るべきなのに出ない
-                //   修正：GPS の状態と DeviceMotion/Orientation の状態を独立管理
-                window._sensorLapsed = false;
-                // バナー判定は showSensorBannerIfNeeded に委ねる（_compass/_motion の実状態で判断）
-                showSensorBannerIfNeeded();
-                // 失効状態から復活した場合のみ音を鳴らす（通常起動時は鳴らさない）
-                if (status.lastState === 'denied') {
-                  playSensorRecover();
-                  if (typeof dlog === 'function') dlog('[Sensor] GPS granted: 復活音');
-                }
-              }
-              // unavailable / timeout は無視（トンネル等の一時的な失敗）
-            } catch (e) {
-              console.error('[Sensor] status change handler error:', e);
-            }
-          });
-          if (typeof dlog === 'function') dlog('[Sensor] GPS.onStatusChange listener registered');
-        } catch (e) {
-          console.error('[Sensor] listener setup error:', e);
-        }
       })();
 

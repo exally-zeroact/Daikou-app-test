@@ -258,6 +258,8 @@
           // 走行状態を復元
           appState = 'driving';
           Meter.start();
+          // ★CAND4b（12-18）★ 追加・値引き・割増を 控えから 戻す（Meter.start が 割増の 印を 既定に した 後）
+          _nyuuryokuWoModosu(saved, raw);
           Meter.setDistance(saved.distance_m);
           // ★復元時 latch: 確定済み実距離なので display を即一致 (= 0→target crawl 回避・overshoot なし)。
           if (typeof Meter.latchDisplay === 'function') Meter.latchDisplay();

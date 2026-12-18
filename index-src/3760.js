@@ -55,6 +55,106 @@
         }
       }
       window._nyuuryokuNoHikae = _nyuuryokuNoHikae;
+
+      // ★CAND4b（12-18）控えから 入力を 戻す★ 紙＝reports/daikome_cand4b_modosu_v1.md
+      //   判じは ここ 1か所。nyuuryoku が 無い＝古い 控え＝今まで 通り（知らせ 無し）。
+      //   一部でも 戻せない 時は 元の 字を daikou_driving_state_modosenai に 写し、
+      //   window._nyuuryokuModosenai を 立てる（知らせは 起動の 後の _nyuuryokuNoShirase が 1回）。
+      //   calcFare・距離・meter.js・送る 物は 変えない（戻しは 代入だけ）。外へ 投げない。
+      function _nyuuryokuWoModosu(saved, raw) {
+        let dame = false;
+        try {
+          if (!saved || typeof saved !== 'object') return;
+          if (!Object.prototype.hasOwnProperty.call(saved, 'nyuuryoku')) return;
+          const n = saved.nyuuryoku;
+          if (
+            !n ||
+            typeof n !== 'object' ||
+            n.v !== 1 ||
+            n.ok !== true ||
+            !Array.isArray(n.extras) ||
+            !Array.isArray(n.discounts) ||
+            typeof n.surcharge_on !== 'boolean' ||
+            !Array.isArray(n.surcharge_ids) ||
+            !n.surcharge_rates ||
+            typeof n.surcharge_rates !== 'object'
+          ) {
+            dame = true;
+            return;
+          }
+          const gyou = (a, kabu) => {
+            const out = [];
+            a.forEach((x) => {
+              const amt = x ? x.amount : undefined;
+              if (typeof amt === 'number' && Number.isFinite(amt) && (!kabu || amt >= 0)) {
+                out.push({ name: typeof x.name === 'string' ? x.name : '', amount: amt });
+              } else {
+                dame = true;
+              }
+            });
+            return out;
+          };
+          // 追加は 打つ 所と 同じく 0 以上だけ（値引きは 足す 時に 絶対値）
+          extras = gyou(n.extras, true);
+          discounts = gyou(n.discounts, false);
+          // 旧割増：バッジが 出ない（外せない）時は 戻さない
+          if (surchargeEnabled) {
+            surchargeOn = n.surcharge_on;
+            if (n.surcharge_on && n.surcharge_rate !== surchargeRate) dame = true;
+          } else if (n.surcharge_on) {
+            dame = true;
+          }
+          // 新割増：今の 設定に 在り 倍率も 同じ id だけ 戻す（[]＝全部 OFF）
+          const cfg = Meter.getFareConfig();
+          const list = cfg && Array.isArray(cfg.surcharges) ? cfg.surcharges : [];
+          const shuu = new Set();
+          n.surcharge_ids.forEach((id) => {
+            const s = list.find((x) => x && x.id === id);
+            if (!s || s.rate !== n.surcharge_rates[id]) dame = true;
+            else shuu.add(id);
+          });
+          Meter.getActiveSurcharges().forEach((id) => Meter.setSurchargeActive(id, false));
+          shuu.forEach((id) => Meter.setSurchargeActive(id, true));
+        } catch (_) {
+          dame = true;
+        } finally {
+          // 画面に 見せ、押して 外せる ように する（どれかが こけても 他は 描く）
+          [renderExtras, renderDiscounts, updateSurchargeBadge, renderSurchargeButtons].forEach(
+            (f) => {
+              try {
+                f();
+              } catch (_) {
+                /* 描けなくても 戻しは 止めない */
+              }
+            }
+          );
+          if (dame) {
+            window._nyuuryokuModosenai = true;
+            try {
+              localStorage.setItem('daikou_driving_state_modosenai', String(raw));
+            } catch (_) {
+              /* 写せなくても 知らせは 出す */
+            }
+          }
+        }
+      }
+
+      // ★CAND4b★ 戻せなかった 知らせ（起動の 塊の 後で 1回）。
+      //   メーターの 控えの notice（「前回の続きから」）が 在れば 同じ 1つの 文に する。
+      //   _restoreMeterSnapshot は 字を window._fukugenNotice に 置き、戻せなかった 時は 自分では 出さない。
+      function _nyuuryokuNoShirase() {
+        try {
+          if (!window._nyuuryokuModosenai) return;
+          window._nyuuryokuModosenai = false;
+          const mae = window._fukugenNotice;
+          showToastLong(
+            (mae ? mae + '\n' : '') +
+              '追加料金・値引き・割増の一部を戻せませんでした。精算画面で確かめて下さい'
+          );
+        } catch (_) {
+          /* 出せなくても 業務は 止めない */
+        }
+      }
       function openDiscountModal() {
         if (blockIfSensorNotGranted()) return;
         const items = JSON.parse(localStorage.getItem('daikou_discounts') || '[]');
@@ -147,108 +247,4 @@
             '<span class="modal-item-price"></span></div>';
         }
         el.innerHTML = html;
-      }
-      function closeInvoiceModal() {
-        document.getElementById('invoiceModalOverlay').classList.remove('show');
-      }
-      function pickInvoiceCustomer(id) {
-        let picked = null;
-        try {
-          const c = _invoiceCustomers().filter(function (x) {
-            return x.customer_id === String(id);
-          })[0];
-          if (c && window.Business && Business.setTripCustomer) {
-            Business.setTripCustomer(c.customer_id, c.name);
-            // ★押したら 手元で すぐ 先頭★（K7・次に 開いた 時）
-            try {
-              if (window.CustomerMaster && window.CustomerMaster.touch)
-                window.CustomerMaster.touch(c.customer_id);
-            } catch (_) {
-              /* 並びだけ＝止めない */
-            }
-            if (typeof showToast === 'function') showToast('請求書: ' + c.name);
-            picked = c;
-          }
-        } catch (_) {
-          /* 業務は止めない */
-        }
-        _updateInvoiceBtn();
-        closeInvoiceModal();
-        // ★誰が乗ったかを聞く会社なら、続けて名前を選ばせる (2026-08-05・司さん指摘)★
-        //   標様建設は請求書を「会長／社長／専務」で分けて小計を出す。
-        //   ここで聞かないと★その会社の行だけ備考が空で上がり、仕分けから外れる★。
-        try {
-          if (picked && Array.isArray(picked.note_groups) && picked.note_groups.length) {
-            _openNoteGroupModal(picked.note_groups);
-          }
-        } catch (_) {
-          /* 聞けなくても代行は続く */
-        }
-      }
-
-      // ─── 誰が乗ったか (会長/社長/専務 …) ───────────────────
-      //   出す中身は事務所の会社設定から来る＝会社が増えても分け方が変わってもここは直さない。
-      //   ★選ばなくても代行は続く★(あとから履歴で直せる)。
-      let _noteGroups = [];
-      function _openNoteGroupModal(groups) {
-        _noteGroups = Array.isArray(groups) ? groups : [];
-        const el = document.getElementById('noteGroupModalItems');
-        if (!el) return;
-        const cur =
-          (window.Business && Business.getTripCustomer && Business.getTripCustomer()) || null;
-        const now = cur ? cur.customer_note : null;
-        el.innerHTML = _noteGroups
-          .map(
-            (g, i) =>
-              '<div class="modal-item" onclick="pickNoteGroup(' +
-              i +
-              ')"><span class="modal-item-name">' +
-              String(g).replace(/[<>&]/g, '') +
-              '</span><span class="modal-item-price">' +
-              (now === g ? '選択中' : '') +
-              '</span></div>'
-          )
-          .join('');
-        document.getElementById('noteGroupModalOverlay').classList.add('show');
-      }
-      function closeNoteGroupModal() {
-        document.getElementById('noteGroupModalOverlay').classList.remove('show');
-      }
-      function pickNoteGroup(i) {
-        try {
-          const g = _noteGroups[i];
-          if (g && window.Business && Business.setTripCustomerNote) {
-            Business.setTripCustomerNote(g);
-            if (typeof showToast === 'function') showToast('請求書: ' + g);
-          }
-        } catch (_) {
-          /* 業務は止めない */
-        }
-        _updateInvoiceBtn();
-        closeNoteGroupModal();
-      }
-      // 会社を選んだあとに「誰が乗ったか」を選び直す（一覧の行から呼ぶ）
-      function reopenNoteGroup() {
-        try {
-          const cur =
-            (window.Business && Business.getTripCustomer && Business.getTripCustomer()) || null;
-          if (!cur) return;
-          const c = _invoiceCustomers().filter(function (x) {
-            return x.customer_id === cur.customer_id;
-          })[0];
-          if (c && Array.isArray(c.note_groups) && c.note_groups.length)
-            _openNoteGroupModal(c.note_groups);
-        } catch (_) {
-          /* ignore */
-        }
-      }
-      function clearInvoiceCustomer() {
-        try {
-          if (window.Business && Business.setTripCustomer) Business.setTripCustomer(null);
-          if (typeof showToast === 'function') showToast('現金にもどしました');
-        } catch (_) {
-          /* 業務は止めない */
-        }
-        _updateInvoiceBtn();
-        closeInvoiceModal();
       }
