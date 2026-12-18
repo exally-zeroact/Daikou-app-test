@@ -76,7 +76,9 @@ begin
              s.k || jsonb_strip_nulls(jsonb_build_object(
                'amount', s.j -> 'amount', 'paid', s.j -> 'paid', 'yen', s.j -> 'yen',
                'fare_total_yen', s.j -> 'fare_total_yen', 'uriage_yen', s.j -> 'uriage_yen',
-               'sales_yen', s.j -> 'sales_yen', 'total', s.j -> 'total', 'seikyu_yen', s.j -> 'seikyu_yen'))
+               'sales_yen', s.j -> 'sales_yen', 'total', s.j -> 'total', 'seikyu_yen', s.j -> 'seikyu_yen',
+               'denshi_uchi_yen', s.j -> 'denshi_uchi_yen', 'denshi_uchi_kieta', s.j -> 'denshi_uchi_kieta',
+               'denshi_uchi_ochi_at', s.j -> 'denshi_uchi_ochi_at'))
         from (select x.j, (select jsonb_object_agg(c, x.j -> c) from unnest(v_pk) c) k
                 from (select to_jsonb(n) j from naoshi_ato n) x) s;
     elsif tg_op = 'DELETE' then

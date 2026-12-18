@@ -171,7 +171,10 @@ describe('止めと 読みの 形（shukei・nyuryoku）', () => {
     expect(ny).toContain('total_distance_m,excluded,denshi_meter_yen&company_id=eq.');
   });
   it('読めない メーター分は 年を 止め、訳に 日を 出す', () => {
-    expect(sk).toContain('METER = meterHiTsukuru(RAW.shifts, PayrollDaily.dateOf, tsukiNoHi);');
+    // DENSHI1（12-19）：打った 車日は 飛ばす＝4つ目の 引数
+    expect(sk).toContain(
+      'METER = meterHiTsukuru(RAW.shifts, PayrollDaily.dateOf, tsukiNoHi, function (s, d) {'
+    );
     expect(sk).toContain('!!METER.dame');
     expect(sk).toContain('if (METER.dame) return METER.dame;');
   });

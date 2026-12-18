@@ -158,6 +158,10 @@ export const K2 = {
       'or exists (select 1 from daikome.dk_torikeshi x where x.company_id = v_co and x.device_id = v_sh.device_id and x.shift_started_at = v_sh.started_at)',
       '取り消した 乗車の 跡が 在る 回は 断る（TORIKESHI 2026-12-18）',
     ],
+    [
+      'or v_e.denshi_uchi_yen is not null',
+      '打った 電子決済が 在る 回は 断る（0 も・DENSHI1 2026-12-19）',
+    ],
   ],
   NAI: [['uriage_yen =', '売上を 書かない']],
 };

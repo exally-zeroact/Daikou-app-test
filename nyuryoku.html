@@ -683,8 +683,11 @@
           <b>売上</b> … メーターから 読めた 車は その 数字を 出します（違う 時は 打ち直せます。 2回
           以上 走った 日は 回ごとの 欄で）。<br />
           読めていない 車は <b>0</b> で 出ます。そこは 打ち直せます。<br />
-          <b>電子決済</b> … 現金でも 請求書でもない 分（スマホ決済・交通系など）。メーターで
-          電子決済を 押した 分は 自動で 入るので 入れない（ここは それ以外の 分）。<br />
+          <b>電子決済</b> …
+          <span id="denshiNote"
+            >現金でも 請求書でもない 分（スマホ決済・交通系など）。メーターで 電子決済を 押した 分は
+            自動で 入るので 入れない（ここは それ以外の 分）。</span
+          ><br />
           <b>請求書</b> … 請求書で もらう 分。打った 日は 請求書アプリの 額より こちらを
           使います（下がるのは 月次集計の 現金だけ）。<br />
           <b>実費</b> … 名前は <b>会社設定 → 実費</b> で 変えられます（足す・消す・並び替え）。<br />
@@ -895,6 +898,10 @@
         var KYORI_ARU = false;
         // ★倉庫に 請求書の 列（seikyu_yen）が 在るか★ 2026-10-06（無い 線では 請求書の 欄を 出さない）
         var SEIKYU_ARU = false;
+        // ★DENSHI1 電子決済の 打った 額の 列★ 2026-12-19（'aru'｜'nai'＝400 かつ 42703｜'yomenai'）・紙 reports/daikome_denshi1b_v6.md
+        var DENSHI_SEN = 'nai';
+        var DENSHI_OCHI = {}; // 空に 戻せなかった 印の 回（shift_id → true）
+        var DENSHI_OCHI_NG = false; // 在る 線で 印・kieta を 読めない（①と 同じ 赤・保存は 通す）
         // ★メーターで 請求書を 押した 額（業務ごと）★ 2026-10-30＝窓 dk_meisai_gyoumu_goukei（請求書アプリの 明細を 業務ごとに 足した 額）
         //   shift_id → 円。請求書アプリで 直した・消した 額が そのまま 入る（司さん 10-29「代行請求書アプリの方を修正しても事務所の方に反映」）
         var GYO_SEIKYU = {};
@@ -1420,6 +1427,40 @@
                 '&order=trip_start_ms.asc&limit=1000',
               stT
             ),
+            // ★DENSHI1 電子決済の 打った 額の 列が 在るか★＝res[17]（★末に 足す★・3つ：在る／無い＝400 かつ 42703 だけ／読めない）
+            DKSession.rest(SESS, 'dk_shift_edits?select=denshi_uchi_yen&limit=1')
+              .then(function (x) {
+                if (x && x.ok) return 'aru';
+                if (!x || x.status !== 400) return 'yomenai';
+                return x.json().then(
+                  function (j) {
+                    return j && j.code === '42703' ? 'nai' : 'yomenai';
+                  },
+                  function () {
+                    return 'yomenai';
+                  }
+                );
+              })
+              .catch(function () {
+                return 'yomenai';
+              }),
+            // ★DENSHI1 空に 戻せなかった 印（この 日の 回）★＝res[18]（無い 線は 見ない・読めない＝①の 赤）
+            DKSession.rest(
+              SESS,
+              'dk_shifts?select=shift_id,denshi_uchi_ochi_at&denshi_uchi_ochi_at=not.is.null&company_id=eq.' +
+                encodeURIComponent(COMPANY.company_id) +
+                '&started_at=gte.' +
+                encodeURIComponent(r.from) +
+                '&started_at=lt.' +
+                encodeURIComponent(r.to) +
+                '&limit=200'
+            )
+              .then(function (x) {
+                return x && x.ok ? x.json() : 'yomenai';
+              })
+              .catch(function () {
+                return 'yomenai';
+              }),
           ])
             .then(function (res) {
               if (no !== LOADNO) return; // ★古い 読みの 返事は 捨てる★
@@ -1432,6 +1473,8 @@
                 LOAD.failed += st.failed;
               });
               // ★使わない 印の 業務は 入力の 画面にも 出さない★ 2026-10-07（給料・売上表・月次集計と 揃える）
+              // ★DENSHI1★ 外した 回も 入れた この 日の 全部の 回（車日の 印・kieta は 除いた 回も 見る）
+              RAW.zen = Array.isArray(res[0]) ? res[0] : [];
               RAW.shifts = (Array.isArray(res[0]) ? res[0] : []).filter(function (x) {
                 return x && x.excluded !== true;
               });
@@ -1482,6 +1525,23 @@
               });
               KYORI_ARU = res[6] === true;
               SEIKYU_ARU = res[7] === true;
+              DENSHI_SEN = res[17] === 'aru' || res[17] === 'nai' ? res[17] : 'yomenai';
+              DENSHI_OCHI = {};
+              DENSHI_OCHI_NG = false;
+              if (DENSHI_SEN === 'aru') {
+                if (Array.isArray(res[18]) && res[18].length < 200)
+                  res[18].forEach(function (x) {
+                    if (x && x.shift_id) DENSHI_OCHI[x.shift_id] = true;
+                  });
+                else DENSHI_OCHI_NG = true;
+                // 在る 線で 鍵が 返りに 無い＝読めない（無いに しない）
+                Object.keys(EDITS).forEach(function (id) {
+                  var e = EDITS[id];
+                  if (!('denshi_uchi_yen' in e) || !('denshi_uchi_kieta' in e))
+                    DENSHI_OCHI_NG = true;
+                });
+              }
+              denshiNoteNuru();
               KAZU_ARU = res[11] === true;
               KAZU_YOMENAI = res[11] === 'yomenai';
               GYO_SEIKYU = {};
@@ -1767,7 +1827,10 @@
           return sh.ids.filter(function (id) {
             // 請求書に 0 を 打った 回も「入っている」（0＝請求書 なし も 打った 額・2026-10-30）
             return (
-              id !== sh.shift_id && (edGaku(EDITS[id]) > 0 || JippiHozon.seikyuUtta(EDITS[id]))
+              id !== sh.shift_id &&
+              (edGaku(EDITS[id]) > 0 ||
+                JippiHozon.seikyuUtta(EDITS[id]) ||
+                JippiHozon.denshiUtta(EDITS[id])) // ★DENSHI1 0 を 打った 回も★
             );
           });
         }
@@ -1776,6 +1839,7 @@
           var g = (Number(e.toll_yen) || 0) + (Number(e.bridge_yen) || 0);
           g += (Number(e.other_yen) || 0) + (Number(e.denshi_yen) || 0);
           g += Number(e.seikyu_yen) || 0; // ★請求書も（他の 回に 打った 分を 二重に しない）★
+          g += Number(e.denshi_uchi_yen) || 0; // ★DENSHI1 電子決済の 打った 額も★
           var x = e.expenses || {};
           for (var k in x) g += Number(x[k]) || 0;
           return g;
@@ -1787,16 +1851,22 @@
             other_yen: 0,
             denshi_yen: 0,
             seikyu_yen: 0,
+            denshi_uchi_yen: 0,
             expenses: {},
           };
           ids.forEach(function (id) {
             var e = EDITS[id];
             if (!e) return;
-            ['toll_yen', 'bridge_yen', 'other_yen', 'denshi_yen', 'seikyu_yen'].forEach(
-              function (k) {
-                o[k] += Number(e[k]) || 0;
-              }
-            );
+            [
+              'toll_yen',
+              'bridge_yen',
+              'other_yen',
+              'denshi_yen',
+              'seikyu_yen',
+              'denshi_uchi_yen',
+            ].forEach(function (k) {
+              o[k] += Number(e[k]) || 0;
+            });
             var x = e.expenses || {};
             for (var k in x) o.expenses[k] = (o.expenses[k] || 0) + (Number(x[k]) || 0);
           });
@@ -1807,6 +1877,13 @@
             })
           )
             o.seikyu_yen = null;
+          // ★DENSHI1★ どの 回にも 電子決済を 打っていない＝空（メーターの 額）
+          if (
+            !ids.some(function (id) {
+              return JippiHozon.denshiUtta(EDITS[id]);
+            })
+          )
+            o.denshi_uchi_yen = null;
           return o;
         }
         // ★★請求書の 欄の 決まり＝車×日★★ 2026-10-30（司さん 10-29「メーターの方で請求書押してるんやから請求書も自動で反映」）
@@ -1825,7 +1902,162 @@
         function seikyuMi(sh, ids, e) {
           var r = seikyuMi0(sh, ids, e);
           if (r) r.denshiMeter = meterDenshiYen(sh.runs, ids);
+          if (r) r.denshi = denshiMi(sh, ids, e, r.denshiMeter);
           return r;
+        }
+        // ★★DENSHI1 電子決済の 欄（在る 線の メーターの 車）★★ 2026-12-19（司さん 12-18「請求書と同じにしろ」）
+        //   空＝メーター X／打てば その 車日の メーター分を 置き換える／0＝なし。古い denshi_yen（Y）は 別に 足す
+        //   字は 上が 先：①空に 戻せなかった（赤）②空に 戻した＋③打った／④別の 回に 打った／⑤X 読めない（赤）／⑥空
+        //   返り＝null（無い 線＝今の 2欄）｜{ ph, hint, aka, dis }
+        function denshiZenIds(dev) {
+          return (RAW.zen || [])
+            .filter(function (x) {
+              return x && x.shift_id && x.device_id === dev;
+            })
+            .map(function (x) {
+              return x.shift_id;
+            });
+        }
+        function shaDenshiUtta(sh) {
+          return sh.ids.some(function (id) {
+            return JippiHozon.denshiUtta(EDITS[id]);
+          });
+        }
+        // 越え：打った 額＋その 車日の 請求書の 使う 額 ＞ 売上（知らせだけ・送りは 止めない）
+        function denshiKoe(sh) {
+          if (sh.dame) return '売上を 読めないので 比べられません。';
+          var uchi = 0;
+          var seikyu = 0;
+          var sUtta = shaSeikyuUtta(sh);
+          sh.ids.forEach(function (id) {
+            var e = EDITS[id];
+            if (JippiHozon.denshiUtta(e)) uchi += e.denshi_uchi_yen;
+            if (sUtta) seikyu += JippiHozon.seikyuUtta(e) ? e.seikyu_yen : 0;
+            else seikyu += Number(GYO_SEIKYU[id]) || 0;
+          });
+          var z = Number(sh.fare_total_yen) || 0;
+          return uchi + seikyu > z
+            ? '売上（' + z.toLocaleString('ja-JP') + '円）を 越えています。'
+            : '';
+        }
+        function denshiMi(sh, ids, e, X) {
+          if (DENSHI_SEN === 'nai' || !sh) return null;
+          if (DENSHI_SEN !== 'aru')
+            return {
+              ph: '',
+              aka: true,
+              dis: true,
+              hint: '電子決済を 読めません。開き直してください。',
+            };
+          var en = function (x) {
+            return Number(x).toLocaleString('ja-JP') + '円';
+          };
+          var zen = denshiZenIds(sh.device_id);
+          if (
+            DENSHI_OCHI_NG ||
+            zen.some(function (id) {
+              return DENSHI_OCHI[id];
+            })
+          )
+            return {
+              ph: '',
+              aka: true,
+              hint: 'メーターの 電子決済が 変わった 時に、打った 額を 空に 戻せませんでした。空に するか 打ち直して ください。',
+            };
+          var Y = 0;
+          ids.forEach(function (id) {
+            Y += Number(EDITS[id] && EDITS[id].denshi_yen) || 0;
+          });
+          var yJi = Y > 0 ? '前に それ以外 で 入れた ' + en(Y) + 'は 別に 足します。' : '';
+          var kieta = null;
+          zen.forEach(function (id) {
+            var k = EDITS[id] && EDITS[id].denshi_uchi_kieta;
+            if (k !== null && k !== undefined) kieta = (kieta || 0) + (Number(k) || 0);
+          });
+          var mae =
+            kieta !== null
+              ? 'メーターが 変わったので 打った 額（' + en(kieta) + '）を 空に 戻しました。'
+              : '';
+          var r;
+          if (JippiHozon.denshiUtta(e))
+            r = {
+              ph: '',
+              hint:
+                (X === null
+                  ? '打った 額です（メーターの 額は 読めません）。'
+                  : '打った 額です（メーター ' +
+                    en(X) +
+                    '）。空に すると ' +
+                    en(X) +
+                    'に 戻ります。') +
+                yJi +
+                denshiKoe(sh),
+            };
+          else if (shaDenshiUtta(sh))
+            r = {
+              ph: '0',
+              hint: 'この 車は この日 別の 回に 打った 額だけを 使います（空の 回は 0円）。',
+            };
+          else if (X === null)
+            r = {
+              ph: '',
+              aka: true,
+              hint: 'メーターの 電子決済を 読めません（打てば その 額を 使います）。' + yJi,
+            };
+          else
+            r = {
+              ph: String(X),
+              hint:
+                '空＝メーターで［PayPayで精算］を 押した 額（' +
+                en(X) +
+                '）。違う 時は 打ち直せます（0＝なし）。打つ 時は メーターの 分も 含めた 合計を' +
+                (Y > 0 ? '（それ以外の ' + en(Y) + 'は 含めない）' : '') +
+                '。' +
+                yJi,
+            };
+          r.hint = mae + r.hint;
+          return r;
+        }
+        function denshiHintHtml(d) {
+          return d
+            ? '<span class="hint" data-denshi-hint="1"' +
+                (d.aka ? ' style="color:#b42318;font-weight:700"' : '') +
+                '>' +
+                esc(d.hint) +
+                '</span>'
+            : '';
+        }
+        // 保存・口の 後に 同じ 車の 電子決済の 欄を 描き直す（別の 回に 打つと 他の 回の 意味が 変わる）
+        function denshiNuru(dev) {
+          var sh = DETA[dev];
+          var car = document.querySelector(
+            '#shaList .sha[data-car="' + CSS.escape(String(dev)) + '"]'
+          );
+          if (!sh || !car) return;
+          Array.prototype.forEach.call(
+            car.querySelectorAll('input[data-f="denshi_uchi_yen"]'),
+            function (i) {
+              var kai = i.closest('.kai');
+              var sid = kai && kai.getAttribute('data-kai-sid');
+              var e = kai ? EDITS[sid] : shaUeNoE(sh, !!i.closest('.ran-ue[data-matome="1"]'));
+              var mi = kai ? seikyuMi(sh, [sid], e) : seikyuMi(sh, sh.ids, e);
+              if (!mi || !mi.denshi) return;
+              i.setAttribute('placeholder', mi.denshi.ph);
+              // 口が 他の 回を 空に した 時も 欄を 合わせる（打っている 最中の 欄は 触らない）
+              if (document.activeElement !== i)
+                i.value = JippiHozon.denshiUtta(e) ? String(e.denshi_uchi_yen) : '';
+              var h = i.closest('.frow') && i.closest('.frow').querySelector('[data-denshi-hint]');
+              if (h) h.outerHTML = denshiHintHtml(mi.denshi);
+            }
+          );
+        }
+        // 案内の 字（在る 線は 打つ 額＝メーターの 分も 含めた 合計）
+        function denshiNoteNuru() {
+          var el = document.getElementById('denshiNote');
+          if (!el) return;
+          if (DENSHI_SEN === 'nai') return;
+          el.textContent =
+            '電子決済は メーターの 分も 含めた その 車の その 日の 合計を 打つ（空＝メーターの 額）。';
         }
         // ★メーターで 電子決済を 押した 額（その 欄の 業務の 分）★ 2026-12-15 B（司さん ア）
         //   null／無い＝この件より 前の 業務・古い 端末＝0円。除いた 業務は 数えない。
@@ -2683,22 +2915,41 @@
         function jippiHtml(key, keyAttr, e, dis, mi) {
           var h = '';
           // ★★電子決済★★（どちらの 車でも 打てる）
-          h += denshiMeterRowHtml(mi);
-          h +=
-            '<div class="frow"><span class="flabel">' +
-            (mi && mi.denshiMeter !== undefined ? '電子決済（それ以外）' : '電子決済') +
-            '</span>' +
-            '<div class="fen"><input class="finput fnum" inputmode="numeric" min="0"' +
-            dis +
-            ' ' +
-            keyAttr +
-            '="' +
-            esc(key) +
-            '" data-f="denshi_yen" value="' +
-            (JippiHozon.seisuu(e && e.denshi_yen) || '') +
-            '"><span class="en">円</span></div>' +
-            denshiMeterHintHtml(mi) +
-            '</div>';
+          // ★DENSHI1 在る 線（読めない 線も）の メーターの 車＝「電子決済」1つ（請求書の 欄の 写し）★
+          if (mi && mi.denshi) {
+            h +=
+              '<div class="frow"><span class="flabel">電子決済</span>' +
+              '<div class="fen"><input class="finput fnum" inputmode="numeric" min="0"' +
+              (mi.denshi.dis ? ' disabled' : dis) +
+              ' ' +
+              keyAttr +
+              '="' +
+              esc(key) +
+              '" data-f="denshi_uchi_yen" value="' +
+              (JippiHozon.denshiUtta(e) ? String(e.denshi_uchi_yen) : '') +
+              '" placeholder="' +
+              esc(mi.denshi.ph) +
+              '"><span class="en">円</span></div>' +
+              denshiHintHtml(mi.denshi) +
+              '</div>';
+          } else {
+            h += denshiMeterRowHtml(mi);
+            h +=
+              '<div class="frow"><span class="flabel">' +
+              (mi && mi.denshiMeter !== undefined ? '電子決済（それ以外）' : '電子決済') +
+              '</span>' +
+              '<div class="fen"><input class="finput fnum" inputmode="numeric" min="0"' +
+              dis +
+              ' ' +
+              keyAttr +
+              '="' +
+              esc(key) +
+              '" data-f="denshi_yen" value="' +
+              (JippiHozon.seisuu(e && e.denshi_yen) || '') +
+              '"><span class="en">円</span></div>' +
+              denshiMeterHintHtml(mi) +
+              '</div>';
+          }
           // ★★請求書★★ 2026-10-06（司さん「請求書の額は 両方に 対応しろ」＝Excel の 入力シートと 同じく 車ごとに 打てる）
           //   ★下がるのは 月次集計の 現金だけ★（売上・給料は 下げない＝司さん 1A）
           //   ★倉庫に 列が 在る 線だけ 出す★（無い 線で 打っても 保存できない）
@@ -2870,6 +3121,8 @@
             return Number(e[k]) > 0;
           });
           if (gaku || Number(e.total_distance_m_naoshi) > 0) return false;
+          // ★DENSHI1 電子決済を 打った 回（0 も）は 外させない★（倉庫の K2 と 同じ）
+          if (e.denshi_uchi_yen !== null && e.denshi_uchi_yen !== undefined) return false;
           if (UriageAgg.deductOf(e) > 0) return false;
           // ★取消の 跡が 在る 回は 外せない★ 2026-12-18 TORIKESHI（跡を 残す）。読めない（TORIKESHI_YOMENAI）だけでは 止めない
           if ((TORIKESHI[s.shift_id] || []).length) return false;
@@ -3365,6 +3618,19 @@
           var kagi = 's:' + shiftId;
           // ★請求書の 読めない 字（-5・1.5・1e3 等）は 送らない★ 2026-10-30（対立役 止1）
           //   送ると 空（null＝メーターの 額）で 保存され、欄には 打った 字が 残った まま 月次は メーターの 額に なる
+          if (field === 'denshi_uchi_yen') {
+            delete ERR_KAGI[kagi + ':dkatachi'];
+            // ★変な 字は 送らない★（越え・売上を 読めないは 知らせだけ＝送りは 止めない・空／0／下げるも 必ず 通す）
+            if (JippiHozon.seiri(value) !== '' && JippiHozon.yomuDenshi(value) === null) {
+              ERR_KAGI[kagi + ':dkatachi'] =
+                '電子決済は 0以上の 整数（円）で（空＝メーター・0＝なし）。保存していません。';
+              akeru(kagiNoKuruma(kagi), true);
+              errNuru();
+              return;
+            }
+            errNuru();
+            return saveDenshiUchi(kagi, shiftId, value);
+          }
           if (field === 'seikyu_yen') {
             delete ERR_KAGI[kagi + ':skatachi'];
             if (JippiHozon.seiri(value) !== '' && JippiHozon.yomuSeikyu(value) === null) {
@@ -3393,7 +3659,10 @@
                 // 請求書＝同じ 車の 他の 欄の 意味が 変わる（打った 回が 在ると 空の 回は 0円）2026-10-30
                 if (field === 'seikyu_yen') {
                   Object.keys(DETA).forEach(function (dev) {
-                    if (DETA[dev] && DETA[dev].ids.indexOf(shiftId) >= 0) seikyuNuru(dev);
+                    if (DETA[dev] && DETA[dev].ids.indexOf(shiftId) >= 0) {
+                      seikyuNuru(dev);
+                      denshiNuru(dev); // ★DENSHI1 越えの 知らせは 請求書の 額で 変わる★
+                    }
                   });
                 }
               })
@@ -3404,6 +3673,68 @@
                   r
                 );
               });
+          });
+        }
+
+        // ★★DENSHI1 電子決済の 打った 額を 保存★★ 2026-12-19（紙 reports/daikome_denshi1d_v6.md）
+        //   車日の 鍵（外した 回も）で 全部の 順番を 待つ＝番が 来た 時の EDITS で 作る（続けて 2回 打つ）
+        //   通った 後は 毎回 口 dk_denshi_uchi_mita（印・kieta を 車日の 全部の 回で 消す・転べば ①の 赤の まま）
+        function saveDenshiUchi(kagi, shiftId, value) {
+          var me = null;
+          (RAW.zen || []).forEach(function (x) {
+            if (x && x.shift_id === shiftId) me = x;
+          });
+          var dev = me && me.device_id;
+          var zen = dev ? denshiZenIds(dev) : [shiftId];
+          if (zen.indexOf(shiftId) < 0) zen.push(shiftId);
+          return junbanSubete(kagi, zen, function () {
+            return JippiHozon.saveJippi(
+              SESS,
+              shiftId,
+              COMPANY.company_id,
+              EDITS[shiftId],
+              'denshi_uchi_yen',
+              value
+            ).then(
+              function (body) {
+                hozonDekita(kagi + ':denshi_uchi_yen');
+                EDITS[shiftId] = Object.assign({}, EDITS[shiftId] || {}, body);
+                return DKSession.rest(SESS, 'rpc/dk_denshi_uchi_mita', {
+                  method: 'POST',
+                  body: JSON.stringify({ p_shift_id: shiftId }),
+                })
+                  .then(function (r) {
+                    return r && r.ok ? r.json() : null;
+                  })
+                  .then(
+                    function (j) {
+                      if (!j || j.ok !== true) return;
+                      var ochiAtta = zen.some(function (id) {
+                        return DENSHI_OCHI[id];
+                      });
+                      zen.forEach(function (id) {
+                        delete DENSHI_OCHI[id];
+                        if (!EDITS[id]) return;
+                        var x = Object.assign({}, EDITS[id], { denshi_uchi_kieta: null });
+                        // 印が 在った 時は 口が 保存した 回 以外の 打った 額も 空に した（倉庫と 合わせる）
+                        if (ochiAtta && id !== shiftId) x.denshi_uchi_yen = null;
+                        EDITS[id] = x;
+                      });
+                    },
+                    function () {}
+                  )
+                  .then(function () {
+                    if (dev) denshiNuru(dev);
+                  });
+              },
+              function (r) {
+                hozonDekinai(
+                  kagi + ':denshi_uchi_yen',
+                  '保存できませんでした。通信を確認してください。',
+                  r
+                );
+              }
+            );
           });
         }
 

@@ -214,7 +214,8 @@ SELECT shift_id,
     mienai_kaisuu,
     mienai_byou,
     mienai_m,
-    denshi_meter_yen
+    denshi_meter_yen,
+    denshi_uchi_ochi_at
    FROM daikome.dk_shifts;
 alter view public.dk_shifts set (security_invoker = true);
 

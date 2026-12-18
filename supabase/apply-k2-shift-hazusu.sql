@@ -21,6 +21,8 @@
 --        ★窓の 後に 当て直す★（scripts/apply-te-gyou.mjs --k2 は 窓に te が 無いと 当てない）
 --      ★2026-12-18 TORIKESHI v8 件1★ 取り消した 乗車の 跡（daikome.dk_torikeshi）が 在る 回も has_trips（跡を 残す＝全部 取消の 回も 外せない）。
 --        ★apply-torikeshi.sql の 後に 当てる★（表が 無いと 中の 問いが 割れる）
+--   ★2026-12-19 DENSHI1★ 打った 電子決済（dk_shift_edits.denshi_uchi_yen）が 在る 回も has_edits（0 も 外させない）。
+--     ★apply-denshi-uchi.sql（列）の 後に 当てる★（列が 無いと v_e.denshi_uchi_yen が 割れる）
 --   ② dk_shifts の before update 引き金 dk_hazushi_modosu
 --      外した回（old.excluded）に 乗車（trip_count>0 か fare>0）が 来るか、
 --      ended_at／elapsed_sec が 変わった（［続ける］の 上げ直し）ら 自動で 戻す。
@@ -149,6 +151,7 @@ begin
          or coalesce(v_e.trip_count_naoshi, 0) > 0
          or coalesce(v_e.actual_total_m_naoshi, 0) > 0
          or coalesce(v_e.total_distance_m_naoshi, 0) > 0
+         or v_e.denshi_uchi_yen is not null  -- 打った 電子決済（0 も 外させない）2026-12-19 DENSHI1
          or coalesce(v_e.toll_yen, 0) > 0
          or coalesce(v_e.bridge_yen, 0) > 0
          or coalesce(v_e.other_yen, 0) > 0

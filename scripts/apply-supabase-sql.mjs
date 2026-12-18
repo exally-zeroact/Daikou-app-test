@@ -123,6 +123,39 @@ export const ATO_NO_KAKUNIN = {
       ok: (rows) => rows?.[0]?.n === 1,
     },
   ],
+  // ★DENSHI1a 打った 電子決済の 列★ 2026-12-19（reports/daikome_denshi1a_v6.md §1）
+  'supabase/apply-denshi-uchi.sql': [
+    {
+      w: 'daikome.dk_shift_edits に denshi_uchi_yen・denshi_uchi_kieta（integer）',
+      q: "select count(*)::int as n from information_schema.columns where table_schema='daikome' and table_name='dk_shift_edits' and column_name in ('denshi_uchi_yen','denshi_uchi_kieta') and data_type='integer'",
+      ok: (rows) => rows?.[0]?.n === 2,
+    },
+    {
+      w: 'daikome.dk_shifts に denshi_uchi_ochi_at（timestamptz）',
+      q: "select count(*)::int as n from information_schema.columns where table_schema='daikome' and table_name='dk_shifts' and column_name='denshi_uchi_ochi_at' and data_type='timestamp with time zone'",
+      ok: (rows) => rows?.[0]?.n === 1,
+    },
+    {
+      w: '負は 入らない（check dk_shift_edits_denshi_uchi_yen_ck）',
+      q: "select count(*)::int as n from pg_constraint where conname='dk_shift_edits_denshi_uchi_yen_ck' and contype='c' and conrelid='daikome.dk_shift_edits'::regclass",
+      ok: (rows) => rows?.[0]?.n === 1,
+    },
+    {
+      w: '窓 public.dk_shift_edits が 19列・末尾 denshi_uchi_yen, denshi_uchi_kieta',
+      q: "select count(*)::int as n, string_agg(column_name, ',' order by ordinal_position) filter (where ordinal_position >= 17) as ato from information_schema.columns where table_schema='public' and table_name='dk_shift_edits'",
+      ok: (rows) => rows?.[0]?.n === 19 && rows[0].ato === 'total_distance_m_naoshi,denshi_uchi_yen,denshi_uchi_kieta',
+    },
+    {
+      w: '窓 public.dk_shifts が 20列・末尾 denshi_uchi_ochi_at',
+      q: "select count(*)::int as n, string_agg(column_name, ',' order by ordinal_position) filter (where ordinal_position >= 19) as ato from information_schema.columns where table_schema='public' and table_name='dk_shifts'",
+      ok: (rows) => rows?.[0]?.n === 20 && rows[0].ato === 'denshi_meter_yen,denshi_uchi_ochi_at',
+    },
+    {
+      w: '窓 public.dk_shift_edits・public.dk_shifts が security_invoker=true',
+      q: "select count(*)::int as n from pg_class c join pg_namespace s on s.oid=c.relnamespace where s.nspname='public' and c.relname in ('dk_shift_edits','dk_shifts') and 'security_invoker=true' = any(c.reloptions)",
+      ok: (rows) => rows?.[0]?.n === 2,
+    },
+  ],
   // ★会社の 締め日★ 2026-10-24（叩き役 K-1・K-2）
   'supabase/apply-kaisha-shime-hi.sql': [
     {

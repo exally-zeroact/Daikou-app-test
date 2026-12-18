@@ -71,7 +71,8 @@ describe('6b 月次の 駐車場代', () => {
   it('お金の 読み（meisaiZenbu）には 列を 足さない＝400 でも 現金は 今まで通り', () => {
     expect(sk).toContain("'dk_meisai_hi_goukei?select=date,goukei&date=gte.'");
     expect(sk).toContain(
-      'chushaZenbu({ tried: 0, failed: 0 }),\n          ]).then(function (res) {'
+      // DENSHI1（12-19）は 後ろに res[19]・res[20] を 足した＝駐車場は res[18] の まま・帯の 数 ky に 入れない
+      'chushaZenbu({ tried: 0, failed: 0 }),\n            // ★DENSHI1 電子決済の 打った 額の 列が 在るか★＝res[19]'
     );
     expect(sk).toContain('CHUSHA_HI = chushaHiTsukuru(res[18]);');
   });

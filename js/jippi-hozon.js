@@ -97,6 +97,22 @@
     );
   }
 
+  // ★★メーターの 車の 電子決済の 欄の 字を 読む★★ 2026-12-19 DENSHI1（司さん 12-18「請求書と同じにしろ」）
+  //   空＝null（メーターで 電子決済を 押した 額）／0以上の 整数＝打った 額（0＝この 車は 電子決済 なし）
+  //   読めない 字も null（yomuSeikyu の 写し）
+  function yomuDenshi(value) {
+    return yomuSeikyu(value);
+  }
+  // 倉庫の 1行に 電子決済の 額が 打って あるか（null・undefined＝メーターの 額）
+  function denshiUtta(e) {
+    return (
+      !!e &&
+      typeof e.denshi_uchi_yen === 'number' &&
+      Number.isInteger(e.denshi_uchi_yen) &&
+      e.denshi_uchi_yen >= 0
+    );
+  }
+
   // ★打った 1つを 入れた 形にする★（送る 中身を 作るだけ＝通信は しない）
   //   cur … 今 倉庫に 在る 1行（無ければ {}）
   function karada(shiftId, companyId, cur, field, value) {
@@ -119,7 +135,10 @@
     //   開いた ままの 画面の 古い 写し（cur.seikyu_yen）を 別の 欄の 保存で 送ると、空に した 額が 黙って 戻る（対立役 11-14 止め1）。
     //   送らない 列は merge-duplicates が 倉庫の 値の まま 残す（uriage_yen・時数と 同じ 形）。
     //   ★手で 入れた 日（saveTebiki・dk_manual_days）は 今まで 通り 持ち越す★（明細と 結ばない＝空に する 者が 居ない）
-    if (field === 'seikyu_yen') {
+    // ★DENSHI1：電子決済の 打った 額も 打った 時だけ 送る（請求書と 同じ・持ち越さない＝引き金が 空に した 額を 戻さない）★
+    if (field === 'denshi_uchi_yen') {
+      body.denshi_uchi_yen = yomuDenshi(value); // ★空＝null（メーターの 額）・0＝なし★
+    } else if (field === 'seikyu_yen') {
       body.seikyu_yen = yomuSeikyu(value); // ★空＝null（メーターの 額）・0＝請求書 なし★
     } else if (FURUI[field]) {
       body[FURUI[field]] = v;
@@ -352,6 +371,8 @@
     karada: karada,
     yomuSeikyu: yomuSeikyu,
     seikyuUtta: seikyuUtta,
+    yomuDenshi: yomuDenshi,
+    denshiUtta: denshiUtta,
     saveJippi: saveJippi,
     saveUriage: saveUriage,
     saveKazu: saveKazu,

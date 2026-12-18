@@ -573,7 +573,9 @@
           <div class="note" id="jippiNote">
             <b>実費（<span id="jippiNa">会社設定の 名前</span>）</b>と
             <b>電子決済で 受け取った 分</b>は、下の 帯の <b>「入力」</b>で 日ごとに 入れられます
-            （メーターで 電子決済を 押した 分は 自動で 入るので 入れない）。
+            <span id="denshiNote"
+              >（メーターで 電子決済を 押した 分は 自動で 入るので 入れない）</span
+            >。
           </div>
           <div id="list"></div>
           <div class="note">
@@ -1066,6 +1068,28 @@
           function afterLoad(retry) {
             DKSession.showUnknownBar(ld, retry);
           }
+          // ★DENSHI1 案内の 字★ 2026-12-19（入力と 同じ 測り＝列が 無い 線は 今の 字の まま・400 かつ 42703 だけ 無い）
+          DKSession.rest(SESS, 'dk_shift_edits?select=denshi_uchi_yen&limit=1')
+            .then(function (x) {
+              if (x && x.ok) return 'aru';
+              if (!x || x.status !== 400) return 'yomenai';
+              return x.json().then(
+                function (j) {
+                  return j && j.code === '42703' ? 'nai' : 'yomenai';
+                },
+                function () {
+                  return 'yomenai';
+                }
+              );
+            })
+            .catch(function () {
+              return 'yomenai';
+            })
+            .then(function (sen) {
+              if (sen !== 'nai' && $('denshiNote'))
+                $('denshiNote').textContent =
+                  '（電子決済は メーターの 分も 含めた その 車の その 日の 合計を 打つ・空＝メーターの 額）';
+            });
 
           Promise.all([
             // ★★1000行 ずつ 全部 読む★★ 2026-10-06（前は limit=2000 で 黙って 切れた・対立役）
