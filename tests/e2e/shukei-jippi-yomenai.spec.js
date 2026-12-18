@@ -96,7 +96,17 @@ function tsukuru(yomenai) {
     S.rememberedCompanyId = () => co.company_id;
     S.pickCompany = () => ({ mode: 'one', company: co });
     S.myCompanies = () => Promise.resolve(kotae([co]));
-    S.rest = (s, p) => Promise.resolve(kotae(rows(p)));
+    S.rest = (s, p) => {
+      // DENSHI1：電子決済の 列は 無い 線（400＋42703）
+      if (String(p).indexOf('select=denshi_uchi_yen&limit=1') >= 0)
+        return Promise.resolve({
+          ok: false,
+          status: 400,
+          text: () => Promise.resolve(''),
+          json: () => Promise.resolve({ code: '42703' }),
+        });
+      return Promise.resolve(kotae(rows(p)));
+    };
     S.softList = (s, p, st) => {
       if (st) st.tried++;
       // 読みの 筋書き（表ごとに 順に：{ dame: 読めない, ms: 遅れ }）＝読みが 重なる 形を 作る

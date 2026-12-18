@@ -131,6 +131,14 @@ function tsukuru(dame, nimaime) {
     // ★softList は 差し替えない★＝本物の 数え方（!r.ok で 数える・1000行 ずつ 読む）を 通る。
     //   中の rest は 閉じた 関数で window.fetch を 呼ぶ＝S.rest を 替えても 届かない ので 倉庫への fetch を ここで 答える
     const hen = (s, p) => {
+      // DENSHI1：電子決済の 列は 無い 線（400＋42703）
+      if (String(p).indexOf('select=denshi_uchi_yen&limit=1') >= 0)
+        return Promise.resolve({
+          ok: false,
+          status: 400,
+          text: () => Promise.resolve(''),
+          json: () => Promise.resolve({ code: '42703' }),
+        });
       const n = na(p);
       const off = Number((/[?&]offset=(\d+)/.exec(String(p)) || [])[1] || 0);
       // 読みの 筋書き（表ごとに 順に：{ dame: 読めない, ms: 遅れ }）＝読みが 重なる 形を 作る

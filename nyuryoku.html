@@ -1428,7 +1428,10 @@
               stT
             ),
             // ★DENSHI1 電子決済の 打った 額の 列が 在るか★＝res[17]（★末に 足す★・3つ：在る／無い＝400 かつ 42703 だけ／読めない）
-            DKSession.rest(SESS, 'dk_shift_edits?select=denshi_uchi_yen&limit=1')
+            DKSession.rest(
+              SESS,
+              'dk_shift_edits?select=denshi_uchi_yen&limit=1&company_id=eq.' + co
+            )
               .then(function (x) {
                 if (x && x.ok) return 'aru';
                 if (!x || x.status !== 400) return 'yomenai';

@@ -47,7 +47,7 @@ function kyuryoSess() {
     'var S=window.DKSession;S.ensure=function(){return Promise.resolve({token:"d"});};S.goLogin=function(){};S.logout=function(){};' +
     'S.rememberedCompanyId=function(){return co.company_id;};S.pickCompany=function(){return {mode:"one",company:co};};' +
     'S.myCompanies=function(){return Promise.resolve({ok:true,json:function(){return Promise.resolve([co]);}});};' +
-    'S.rest=function(s,p,o){var x={ok:true,status:200,json:function(){return Promise.resolve(rows(p));}};' +
+    'S.rest=function(s,p,o){if(String(p).indexOf("select=denshi_uchi_yen&limit=1")>=0)return Promise.resolve({ok:false,status:400,text:function(){return Promise.resolve("");},json:function(){return Promise.resolve({code:"42703"});}});var x={ok:true,status:200,json:function(){return Promise.resolve(rows(p));}};' +
     // ⑮ の 為：__HITORI_OK__ が 立つ 時だけ 1人ぶんの 配るが 通る（立たない 時は 何も 返さない＝配れない）
     'if(o&&o.method==="POST"&&String(p).indexOf("rpc/dk_kyuryo_haifu_hitori")===0&&window.__HITORI_OK__){var bb=JSON.parse(o.body||"{}");return Promise.resolve({ok:true,status:200,json:function(){return Promise.resolve({ok:true,hito:{employee_id:bb.p_employee_id,name:"仮",token:"zz-tok",init_code:"ZZ",pw_ari:false,active:false}});}});}' +
     // ⑬ の 為：__EMP_NG__ が "0gyou" なら 0行、"400" なら 倉庫が 断った 形（列が 無い）で 返す
@@ -168,7 +168,7 @@ test('★★③ 会社設定に チップ 4つと 入口が 在る★★', async
     'S.rememberedCompanyId=function(){return co.company_id;};' +
     'S.pickCompany=function(){return {mode:"one",company:co};};' +
     'S.myCompanies=function(){return Promise.resolve({ok:true,json:function(){return Promise.resolve([co]);}});};' +
-    'S.rest=function(s,p){return Promise.resolve({ok:true,status:200,json:function(){return Promise.resolve(String(p||"").indexOf("dk_companies")===0?[co]:[]);}});};' +
+    'S.rest=function(s,p){if(String(p).indexOf("select=denshi_uchi_yen&limit=1")>=0)return Promise.resolve({ok:false,status:400,text:function(){return Promise.resolve("");},json:function(){return Promise.resolve({code:"42703"});}});return Promise.resolve({ok:true,status:200,json:function(){return Promise.resolve(String(p||"").indexOf("dk_companies")===0?[co]:[]);}});};' +
     'S.softList=function(s,p,st){if(st)st.tried++;return Promise.resolve(String(p||"").indexOf("dk_companies")===0?[co]:[]);};})();';
   await page.route('**/js/dk-session.js*', (r) =>
     r.fulfill({ status: 200, contentType: 'application/javascript; charset=utf-8', body: stub })
@@ -452,7 +452,7 @@ async function dashHiraku(page, kakiKaesu) {
     'S.rememberedCompanyId=function(){return co.company_id;};' +
     'S.pickCompany=function(){return {mode:"one",company:co};};' +
     'S.myCompanies=function(){return Promise.resolve({ok:true,json:function(){return Promise.resolve([co]);}});};' +
-    'S.rest=function(s,p){return Promise.resolve({ok:true,status:200,json:function(){return Promise.resolve(String(p||"").indexOf("dk_companies")===0?[co]:[]);}});};' +
+    'S.rest=function(s,p){if(String(p).indexOf("select=denshi_uchi_yen&limit=1")>=0)return Promise.resolve({ok:false,status:400,text:function(){return Promise.resolve("");},json:function(){return Promise.resolve({code:"42703"});}});return Promise.resolve({ok:true,status:200,json:function(){return Promise.resolve(String(p||"").indexOf("dk_companies")===0?[co]:[]);}});};' +
     'S.softList=function(s,p,st){if(st)st.tried++;return Promise.resolve(String(p||"").indexOf("dk_companies")===0?[co]:[]);};})();';
   await page.route('**/js/dk-session.js*', (r) =>
     r.fulfill({ status: 200, contentType: 'application/javascript; charset=utf-8', body: stub })

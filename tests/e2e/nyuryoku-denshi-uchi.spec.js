@@ -158,14 +158,9 @@ test('越え：送りは 止めず 知らせ・越えの 日も 空／0／下げ
 });
 
 test('売上を 読めない 日も 送れる（知らせだけ）', async ({ page }) => {
-  const F = zai((F) => {
-    F.shifts.forEach((s) => {
-      if (s.shift_id === S2) {
-        s.fare_total_yen = null;
-        s.denshi_meter_yen = null;
-      }
-    });
-  });
+  // 売上を 読めない＝事務所の 直した 売上が 壊れている 時だけ（UriageAgg.uriageOf が null）。
+  //   メーターの 額が 空は 0円として 読む（n()）ので 読めない 印には ならない
+  const F = zai((F) => (ed(F, S2).uriage_yen = 1.5));
   await hiraku(page, F);
   await K.utsu(car2(page), '1000');
   await expect.poll(async () => (await okuri(page)).length).toBe(1);

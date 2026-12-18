@@ -92,7 +92,7 @@ function tsukuru(o) {
     'S.rememberedCompanyId=function(){return co.company_id;};S.pickCompany=function(){return {mode:"one",company:co};};' +
     'S.myCompanies=function(){return Promise.resolve({ok:true,json:function(){return Promise.resolve([co]);}});};' +
     // 書いた 物は 覚えて、返った 行は 1件（POST・PATCH・DELETE）
-    'S.rest=function(s,p,o){var m=(o&&o.method)||"GET";if(m!=="GET"){var b=null;try{b=JSON.parse(o.body);}catch(_){}window.__okutta.push({p:String(p),m:m,b:b});if(KAKENAI.some(function(k){return String(p).indexOf(k)===0;}))return Promise.resolve({ok:false,status:500,json:function(){return Promise.resolve({});}});return Promise.resolve({ok:true,status:200,json:function(){return Promise.resolve([Object.assign({rireki_id:"n1"},b||{})]);}});}window.__yonda.push(String(p));return Promise.resolve({ok:true,status:200,json:function(){return Promise.resolve(rows(p));}});};' +
+    'S.rest=function(s,p,o){if(String(p).indexOf("select=denshi_uchi_yen&limit=1")>=0)return Promise.resolve({ok:false,status:400,text:function(){return Promise.resolve("");},json:function(){return Promise.resolve({code:"42703"});}});var m=(o&&o.method)||"GET";if(m!=="GET"){var b=null;try{b=JSON.parse(o.body);}catch(_){}window.__okutta.push({p:String(p),m:m,b:b});if(KAKENAI.some(function(k){return String(p).indexOf(k)===0;}))return Promise.resolve({ok:false,status:500,json:function(){return Promise.resolve({});}});return Promise.resolve({ok:true,status:200,json:function(){return Promise.resolve([Object.assign({rireki_id:"n1"},b||{})]);}});}window.__yonda.push(String(p));return Promise.resolve({ok:true,status:200,json:function(){return Promise.resolve(rows(p));}});};' +
     'S.softList=function(s,p,st){window.__yonda.push(String(p));if(st)st.tried++;if(YOMENAI.some(function(n){return String(p).indexOf(n)===0;})){if(st)st.failed++;return Promise.resolve([]);}return Promise.resolve(rows(p));};})();'
   );
 }
@@ -278,7 +278,7 @@ for (const [na, yomenai, deru] of [
       'var S=window.DKSession;S.ensure=function(){return Promise.resolve({token:"d"});};S.goLogin=function(){};S.logout=function(){};' +
       'S.rememberedCompanyId=function(){return co.company_id;};S.pickCompany=function(){return {mode:"one",company:co};};' +
       'S.myCompanies=function(){return Promise.resolve({ok:true,json:function(){return Promise.resolve([co]);}});};' +
-      'S.rest=function(s,p){return Promise.resolve({ok:true,status:200,json:function(){return Promise.resolve(rows(p));}});};' +
+      'S.rest=function(s,p){if(String(p).indexOf("select=denshi_uchi_yen&limit=1")>=0)return Promise.resolve({ok:false,status:400,text:function(){return Promise.resolve("");},json:function(){return Promise.resolve({code:"42703"});}});return Promise.resolve({ok:true,status:200,json:function(){return Promise.resolve(rows(p));}});};' +
       'var YOMENAI=' +
       JSON.stringify(yomenai) +
       ';S.softList=function(s,p,st){if(st)st.tried++;if(YOMENAI.some(function(n){return String(p).indexOf(n)===0;})){if(st)st.failed++;return Promise.resolve([]);}return Promise.resolve(rows(p));};})();';

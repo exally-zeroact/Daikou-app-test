@@ -1069,7 +1069,7 @@
             DKSession.showUnknownBar(ld, retry);
           }
           // ★DENSHI1 案内の 字★ 2026-12-19（入力と 同じ 測り＝列が 無い 線は 今の 字の まま・400 かつ 42703 だけ 無い）
-          DKSession.rest(SESS, 'dk_shift_edits?select=denshi_uchi_yen&limit=1')
+          DKSession.rest(SESS, kaishaDake('dk_shift_edits?select=denshi_uchi_yen&limit=1'))
             .then(function (x) {
               if (x && x.ok) return 'aru';
               if (!x || x.status !== 400) return 'yomenai';

@@ -60,7 +60,7 @@ async function loginMane(page) {
     'S.ensure=function(){return Promise.resolve({token:"d"});};S.goLogin=function(){};S.logout=function(){};' +
     'S.rememberedCompanyId=function(){return co.company_id;};S.pickCompany=function(){return {mode:"one",company:co};};' +
     'S.myCompanies=function(){return Promise.resolve({ok:true,json:function(){return Promise.resolve([co]);}});};' +
-    'S.rest=function(){return Promise.resolve({ok:true,status:200,json:function(){return Promise.resolve([]);}});};' +
+    'S.rest=function(s,p){if(String(p).indexOf("select=denshi_uchi_yen&limit=1")>=0)return Promise.resolve({ok:false,status:400,text:function(){return Promise.resolve("");},json:function(){return Promise.resolve({code:"42703"});}});return Promise.resolve({ok:true,status:200,json:function(){return Promise.resolve([]);}});};' +
     'S.softList=function(s,p,st){if(st)st.tried++;return Promise.resolve([]);};})();';
   await page.route('**/js/dk-session.js*', (r) =>
     r.fulfill({ status: 200, contentType: 'application/javascript; charset=utf-8', body })

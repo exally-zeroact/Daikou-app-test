@@ -62,6 +62,14 @@ function tsukuru() {
     S.myCompanies = () => Promise.resolve(kotae([co]));
     // ★PostgREST に 似せる★（eq・gte・lte・order・offset・limit／1回 1000行まで）
     const hen = (s, p) => {
+      // DENSHI1：電子決済の 列は 無い 線（400＋42703）
+      if (String(p).indexOf('select=denshi_uchi_yen&limit=1') >= 0)
+        return Promise.resolve({
+          ok: false,
+          status: 400,
+          text: () => Promise.resolve(''),
+          json: () => Promise.resolve({ code: '42703' }),
+        });
       const [na, q] = String(p).split('?');
       if (na === 'dk_day_extras') window.__yonda.push(String(p));
       let rows = (T[na] || []).slice();
