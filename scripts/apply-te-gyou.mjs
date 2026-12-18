@@ -154,6 +154,10 @@ export const K2 = {
     ['g.te is not true', 'ダイコメ発の 明細の 行は 今まで 通り 断る'],
     ['(v_te and not v_utsuru)', '手の行は 移る 先が 無い 時だけ 断る'],
     ['(v_e.seikyu_yen = 0 and v_te)', '手の行を 0 と 打った 印は 断る'],
+    [
+      'or exists (select 1 from daikome.dk_torikeshi x where x.company_id = v_co and x.device_id = v_sh.device_id and x.shift_started_at = v_sh.started_at)',
+      '取り消した 乗車の 跡が 在る 回は 断る（TORIKESHI 2026-12-18）',
+    ],
   ],
   NAI: [['uriage_yen =', '売上を 書かない']],
 };

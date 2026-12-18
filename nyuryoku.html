@@ -880,6 +880,10 @@
         var HI = ''; // 'YYYY-MM-DD'（今 見ている 日）
         var RAW = { shifts: [], labels: [], kinds: [] };
         var EDITS = {}; // shift_id → 手で入れた1行
+        // ★取り消した 乗車の 跡★ 2026-12-18 TORIKESHI 件1（窓 dk_torikeshi_mado・shift_id → 行）
+        //   読むだけ・お金の 数（LOAD・帯・合計・給料・保存）には 使わない。読めない 時は 自分の 帯だけ
+        var TORIKESHI = {};
+        var TORIKESHI_YOMENAI = false;
         // ★倉庫に 距離の 列が 在るか★ 2026-10-05（無い 線では 距離の 欄を 出さない＝打っても 保存できない 欄を 見せない）
         var KYORI_ARU = false;
         // ★倉庫に 請求書の 列（seikyu_yen）が 在るか★ 2026-10-06（無い 線では 請求書の 欄を 出さない）
@@ -1029,6 +1033,78 @@
           if (!el) return;
           el.textContent = on ? '駐車場代が読めません（この日の駐車場代は出していません）' : '';
           el.style.display = on ? 'block' : 'none';
+        }
+        // ★取消の 記録が 読めない 帯★ 2026-12-18 TORIKESHI 件1（自分の 帯だけ・釦は 変えない）
+        function torikeshiObi(on) {
+          var el = document.getElementById('torikeshiObi');
+          if (!el && on) {
+            var msg = $('msg');
+            if (!msg || !msg.parentNode) return;
+            el = document.createElement('div');
+            el.id = 'torikeshiObi';
+            el.className = msg.className;
+            el.setAttribute('role', 'status');
+            msg.parentNode.insertBefore(el, msg.nextSibling);
+          }
+          if (!el) return;
+          el.textContent = on ? '取消の 記録が 読めませんでした' : '';
+          el.style.display = on ? 'block' : 'none';
+        }
+        // 窓の 行 → shift_id ごと（失敗・1000行＝読めない＝null）
+        function torikeshiYomu(dame, rows) {
+          if (dame || !Array.isArray(rows) || rows.length >= 1000) return null;
+          var out = {};
+          rows.forEach(function (x) {
+            if (!x || !x.shift_id) return;
+            (out[x.shift_id] = out[x.shift_id] || []).push(x);
+          });
+          return out;
+        }
+        // 回の 下の 灰色の 行「取消 N件 ¥X」＋1件ずつ（時刻・距離・料金・無い 値＝—）
+        function torikeshiHtml(s) {
+          var xs = (s && s.shift_id && TORIKESHI[s.shift_id]) || [];
+          if (!xs.length) return '';
+          var gaku = 0;
+          xs.forEach(function (x) {
+            var v = Number(x.fare_yen);
+            if (x.fare_yen !== null && x.fare_yen !== undefined && isFinite(v)) gaku += v;
+          });
+          var h =
+            '<div class="torikeshi" style="opacity:.7"><div class="kai-ttl">取消 ' +
+            xs.length +
+            '件 ¥' +
+            esc(gaku.toLocaleString('ja-JP')) +
+            '</div>';
+          xs.forEach(function (x) {
+            var ms = Number(x.trip_start_ms);
+            var ji =
+              x.trip_start_ms === null || x.trip_start_ms === undefined || !isFinite(ms)
+                ? ''
+                : hhmm(new Date(ms).toISOString());
+            var m = Number(x.distance_m);
+            var km =
+              x.distance_m === null || x.distance_m === undefined || !isFinite(m)
+                ? '—'
+                : Math.round(m / 100) / 10 + 'km';
+            var y = Number(x.fare_yen);
+            var en =
+              x.fare_yen === null || x.fare_yen === undefined || !isFinite(y)
+                ? '—'
+                : '¥' + y.toLocaleString('ja-JP');
+            h +=
+              '<div class="frow"><span class="flabel">' +
+              esc(ji || '—') +
+              '・' +
+              esc(km) +
+              '・' +
+              esc(en) +
+              '</span>' +
+              (x.jimusho_hazushi === true
+                ? '<span class="hint">事務所の直しを外しました</span>'
+                : '') +
+              '</div>';
+          });
+          return h + '</div>';
         }
         // その日の 頭の 1行（0円の 日・読めない 日は 出さない）
         function chushaHiNuru() {
@@ -1223,6 +1299,7 @@
           var stG = DKSession.newLoadState(); // メーターの 請求書の 額（読めない 時は 欄に 訳を 出す）
           var stKesu = DKSession.newLoadState(); // 消した 車の 印（門に 入れない）2026-12-04 K3+K5
           var stChusha = DKSession.newLoadState(); // 駐車場代（門に 入れない）2026-12-14 6番 6b
+          var stT = DKSession.newLoadState(); // 取り消した 乗車の 跡（門に 入れない）2026-12-18 TORIKESHI
           var co = encodeURIComponent(COMPANY.company_id);
           Promise.all([
             DKSession.rest(SESS, q).then(function (x) {
@@ -1324,6 +1401,18 @@
                 '&limit=5',
               stChusha
             ),
+            // ★取り消した 乗車の 跡★ 2026-12-18 TORIKESHI 件1＝res[16]（★末に 足す＝上の 番号を ずらさない★）
+            //   ★保存の 門（LOAD）・帯・合計・給料に 入れない★＝読めない（失敗・1000行）時は 自分の 帯だけ
+            soft(
+              'dk_torikeshi_mado?select=shift_id,shift_started_at,trip_start_ms,distance_m,fare_yen,customer_name,payment_type,jimusho_hazushi&company_id=eq.' +
+                co +
+                '&shift_started_at=gte.' +
+                encodeURIComponent(r.from) +
+                '&shift_started_at=lt.' +
+                encodeURIComponent(r.to) +
+                '&order=trip_start_ms.asc&limit=1000',
+              stT
+            ),
           ])
             .then(function (res) {
               if (no !== LOADNO) return; // ★古い 読みの 返事は 捨てる★
@@ -1355,6 +1444,10 @@
               kesuObi(RAW.kesuDame);
               CHUSHA = chushaYomu(stChusha.failed > 0, res[15]);
               chushaObi(!CHUSHA);
+              var tk = torikeshiYomu(stT.failed > 0, res[16]);
+              TORIKESHI = tk || {};
+              TORIKESHI_YOMENAI = !tk;
+              torikeshiObi(TORIKESHI_YOMENAI);
               // ★使う 印が 付いている 物だけ★／★取れなければ 今まで通りの 3つ★
               // ★★「消す」を 押した 物も 出さない★★ 2026-09-18（司さん）
               //   ★消す は active を 触りません★＝触ると 売上（uriage 740行）が
@@ -1957,7 +2050,8 @@
               naka +=
                 jisuuMeterHtml(sh.runs[0], '時数（車の 時間）') +
                 kazuMeterHtml(sh.runs[0], '') +
-                hazusuBtnHtml(sh.runs[0]); // K2 2026-12-04
+                hazusuBtnHtml(sh.runs[0]) + // K2 2026-12-04
+                torikeshiHtml(sh.runs[0]); // TORIKESHI 2026-12-18
           } else {
             var t = TEBIKI[dev] || {};
             naka +=
@@ -2046,6 +2140,7 @@
             h += jisuuMeterHtml(s, '時数（' + kai + '）');
             h += kazuMeterHtml(s, '（' + kai + '）');
             h += hazusuBtnHtml(s); // K2 2026-12-04
+            h += torikeshiHtml(s); // TORIKESHI 2026-12-18
             h += '</div>';
           });
           return h;
@@ -2755,6 +2850,8 @@
           });
           if (gaku || Number(e.total_distance_m_naoshi) > 0) return false;
           if (UriageAgg.deductOf(e) > 0) return false;
+          // ★取消の 跡が 在る 回は 外せない★ 2026-12-18 TORIKESHI（跡を 残す）。読めない（TORIKESHI_YOMENAI）だけでは 止めない
+          if ((TORIKESHI[s.shift_id] || []).length) return false;
           return true;
         }
         function hazusuBtnHtml(s) {

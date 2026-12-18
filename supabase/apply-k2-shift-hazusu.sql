@@ -19,6 +19,8 @@
 --      ★2026-12-13 TEGYOU v5.1★ 手の行（窓 dk_meisai_gyou の te）は 同じ 車・同じ 日に 外していない 別の 回が 在る 時だけ
 --        has_trips に 使わない（外すと そちらへ 結び直る）。has_edits は 手の行が 在る 時 seikyu_yen=0 も 数える。
 --        ★窓の 後に 当て直す★（scripts/apply-te-gyou.mjs --k2 は 窓に te が 無いと 当てない）
+--      ★2026-12-18 TORIKESHI v8 件1★ 取り消した 乗車の 跡（daikome.dk_torikeshi）が 在る 回も has_trips（跡を 残す＝全部 取消の 回も 外せない）。
+--        ★apply-torikeshi.sql の 後に 当てる★（表が 無いと 中の 問いが 割れる）
 --   ② dk_shifts の before update 引き金 dk_hazushi_modosu
 --      外した回（old.excluded）に 乗車（trip_count>0 か fare>0）が 来るか、
 --      ended_at／elapsed_sec が 変わった（［続ける］の 上げ直し）ら 自動で 戻す。
@@ -108,6 +110,7 @@ begin
        or v_sh.fare_total_yen is null or v_sh.fare_total_yen > 0
        or exists (select 1 from public.dk_meisai_gyou g where g.shift_id = p_shift_id and g.te is not true)
        or (v_te and not v_utsuru)
+       or exists (select 1 from daikome.dk_torikeshi x where x.company_id = v_co and x.device_id = v_sh.device_id and x.shift_started_at = v_sh.started_at)
     then
       return json_build_object('ok', false, 'reason', 'has_trips');
     end if;

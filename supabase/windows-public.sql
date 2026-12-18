@@ -71,6 +71,24 @@ SELECT company_id,
    FROM daikome.dk_kuruma_kesu;
 alter view public.dk_kuruma_kesu_mado set (security_invoker = true);
 
+-- TORIKESHI 件1 2026-12-18（apply-torikeshi.sql・取り消した 乗車の 跡・持ち主は select だけ）
+create or replace view public.dk_torikeshi_mado as
+SELECT t.id,
+    t.company_id,
+    t.device_id,
+    s.shift_id,
+    t.shift_started_at,
+    t.trip_start_ms,
+    t.distance_m,
+    t.fare_yen,
+    t.customer_name,
+    t.payment_type,
+    t.torikeshi_at,
+    t.jimusho_hazushi
+   FROM daikome.dk_torikeshi t
+     LEFT JOIN daikome.dk_shifts s ON s.company_id = t.company_id AND s.device_id = t.device_id AND s.started_at = t.shift_started_at;
+alter view public.dk_torikeshi_mado set (security_invoker = true);
+
 create or replace view public.dk_employees as
 SELECT employee_id,
     company_id,
