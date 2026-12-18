@@ -113,7 +113,18 @@
               <span class="te-lbl">走った分の料金</span><span id="teBase" class="te-val">-</span>
             </div>
             <div class="te-route" id="teRoute"></div>
-            <div class="te-note">走行と走った分の料金は直せません</div>
+            <!-- ［乗車を取消］2026-12-18 司さん「赤丸の所に・長くならない名前」＝押しても まだ 取り消さない（印だけ）・［取り消して直す］で 取り消す -->
+            <div class="te-note-row">
+              <div class="te-note">走行と走った分の料金は直せません</div>
+              <button
+                type="button"
+                class="te-torikeshi"
+                id="teTorikeshiBtn"
+                onclick="_te_torikeshiOshi()"
+              >
+                乗車を取消
+              </button>
+            </div>
           </div>
 
           <!-- 直せる所 -->
@@ -148,9 +159,7 @@
           <div class="te-diff" id="teDiff"></div>
         </div>
         <div class="te-actions">
-          <button class="te-save" onclick="_te_save()">この内容で直す</button>
-          <!-- ［取消］2026-12-18 TORIKESHI 件4 §7＝売上・回数から 外す（行は 灰色で 残る） -->
-          <button class="te-torikeshi" onclick="_te_torikesu()">この乗車記録を取り消す</button>
+          <button class="te-save" id="teSaveBtn" onclick="_te_save()">この内容で直す</button>
         </div>
       </div>
     </div>

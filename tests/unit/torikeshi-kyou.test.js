@@ -266,17 +266,32 @@ describe('件4 net i：1000/2000/3000 の 2000 を 取消（名簿の 鍵＝行�
 });
 
 describe('件4 §7 画面の 配線（字）', () => {
-  it('［取消］は 確かめてから TripEdit.torikesu・成功／失敗の 字', () => {
-    expect(HTML).toContain('onclick="_te_torikesu()"');
-    expect(HTML).toContain("confirm('この乗車記録を取り消します。売上・回数から外れます')");
-    expect(HTML).toContain("window._showToast('乗車記録を取り消しました')");
-    expect(HTML).toContain('onclick="_te_torikesu()">この乗車記録を取り消す</button>');
+  // 2026-12-18 司さん「赤丸の所に・名前は 長くならない」「押してから［この内容で直す］で」「押したら 反応が ないと 分からん」
+  it('［乗車を取消］は 走行の 箱の 中・押しても 印だけ・［取り消して直す］で TripEdit.torikesu', () => {
+    const box = HTML.slice(
+      HTML.indexOf('<div class="te-fixed">'),
+      HTML.indexOf('<!-- 直せる所 -->')
+    );
+    // 整形の 道具が 釦を 複数行に 崩しても 当たる（空白は 問わない）
+    expect(box).toMatch(/onclick="_te_torikeshiOshi\(\)"\s*>\s*乗車を取消\s*<\/button>/);
+    expect(HTML).not.toContain('onclick="_te_torikesu()"');
+    expect(HTML).not.toContain("confirm('この乗車");
+    expect(HTML).toContain('if (_cur.torikeshi) return window._te_torikesu();');
+    expect(HTML).toContain("tb.textContent = on ? '取消をやめる' : '乗車を取消'");
+    expect(HTML).toContain("sb.textContent = on ? '取り消して直す' : 'この内容で直す'");
+    expect(HTML).toContain("'この乗車を取り消します。売上・回数から外れます'");
+    expect(HTML).toContain("window._showToast('乗車を取り消しました')");
     expect(HTML).toContain("window._showToast('取消できませんでした。事務所に 連絡してください')");
     expect(HTML).toContain("window._showToast('取消済み')");
   });
-  it('［取消］の 釦は 字 16px・高さ 44', () => {
-    const css = HTML.slice(HTML.indexOf('.te-torikeshi {'), HTML.indexOf('.te-torikeshi:active'));
-    expect(css).toContain('height: 44px');
-    expect(css).toContain('font-size: 16px');
+  it('［乗車を取消］の 釦は 字 14px・高さ 36・押す所 44', () => {
+    const css = HTML.slice(
+      HTML.indexOf('.te-torikeshi {'),
+      HTML.indexOf('.te-torikeshi-on .te-torikeshi')
+    );
+    expect(css).toContain('height: 36px');
+    expect(css).toContain('font-size: 14px');
+    expect(css).toContain('top: -4px');
+    expect(css).toContain('bottom: -4px');
   });
 });

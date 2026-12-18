@@ -127,6 +127,7 @@
             pay0: pay0, // 直す 前の 支払（null＝代行に 結べない）
             pay: pay0 === 'denshi' ? 'denshi' : 'cash', // 請求先が 無い 時の 支払（現金／PayPay）
             payTouched: false, // ★支払を 触った 時だけ 保存で 渡す★
+            torikeshi: false, // ［乗車を取消］を 押した 印（まだ 取り消さない・［取り消して直す］で 取り消す）
           };
           // 直せない所（見せるだけ）
           const km = ((ride.distance_m || 0) / 1000).toFixed(2);
@@ -229,11 +230,34 @@
             _cur.extras,
             _cur.discounts
           );
-          document.getElementById('teTotal').textContent = _yen(total);
           const d = total - _cur.before;
-          document.getElementById('teDiff').textContent =
-            d === 0 ? '' : d > 0 ? '直す前より +' + _yen(d) : '直す前より -' + _yen(-d);
+          // ★［乗車を取消］を 押した 後★ 2026-12-18 司さん「押したら 何か 反応が ないと 押せてるか 分からん」
+          //   釦が 赤く［取消をやめる］・合計は 線で 消して ¥0・赤い 字で 何が 起きるか・下の 釦は［取り消して直す］
+          const on = !!_cur.torikeshi;
+          const modal = document.querySelector('#tripEditOverlay .te-modal');
+          if (modal) modal.classList.toggle('te-torikeshi-on', on);
+          const tb = document.getElementById('teTorikeshiBtn');
+          if (tb) tb.textContent = on ? '取消をやめる' : '乗車を取消';
+          const sb = document.getElementById('teSaveBtn');
+          if (sb) sb.textContent = on ? '取り消して直す' : 'この内容で直す';
+          if (on) {
+            document.getElementById('teTotal').innerHTML =
+              '<span class="te-total-old">' + _yen(total) + '</span>' + _yen(0);
+            document.getElementById('teDiff').textContent =
+              'この乗車を取り消します。売上・回数から外れます';
+          } else {
+            document.getElementById('teTotal').textContent = _yen(total);
+            document.getElementById('teDiff').textContent =
+              d === 0 ? '' : d > 0 ? '直す前より +' + _yen(d) : '直す前より -' + _yen(-d);
+          }
         }
+
+        // ［乗車を取消］＝印を 付ける／外す だけ（取り消すのは［取り消して直す］）
+        window._te_torikeshiOshi = function () {
+          if (!_cur) return;
+          _cur.torikeshi = !_cur.torikeshi;
+          _te_render();
+        };
 
         window._te_del = function (kind, i) {
           if (!_cur) return;
@@ -411,6 +435,8 @@
         // ─── 直す（保存）───
         window._te_save = function () {
           if (!_cur || typeof TripEdit === 'undefined') return;
+          // ［乗車を取消］の 印が 在る＝取り消す（追加料金などの 直しは 書かない）
+          if (_cur.torikeshi) return window._te_torikesu();
           // ★開いて いる 間に 業務終了・正午を 越えた 時は 保存しない（2026-10-22）★
           const nao = window._te_naoseru(_cur.tripKey);
           if (!nao.ok) {
@@ -477,7 +503,6 @@
         window._te_torikesu = function () {
           if (!_cur || typeof TripEdit === 'undefined' || typeof TripEdit.torikesu !== 'function')
             return;
-          if (!confirm('この乗車記録を取り消します。売上・回数から外れます')) return;
           let r = null;
           try {
             r = TripEdit.torikesu({
@@ -494,8 +519,7 @@
             return;
           }
           window._te_close();
-          if (typeof window._showToast === 'function')
-            window._showToast('乗車記録を取り消しました');
+          if (typeof window._showToast === 'function') window._showToast('乗車を取り消しました');
           try {
             if (typeof window._hist_render === 'function') window._hist_render();
           } catch (_) {}
