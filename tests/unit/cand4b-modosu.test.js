@@ -30,6 +30,7 @@ const SRC = [
   tori('_nyuuryokuNoShirase'),
   tori('_restoreMeterSnapshot'),
   tori('_discountTotal'),
+  tori('_modosenaiShiraseWoKesu'),
 ].join('\n');
 
 function loadMeter() {
@@ -67,7 +68,18 @@ function hako({ enabled = true, rate = 1.2, surcharges = SURCHARGES, meterPersis
   const win = {};
   const toasts = [];
   const drawn = [];
+  // 戻せなかった 知らせの 箱（12-18 押すまで 消えない 専用の 箱）
+  const hakoEl = { classList: new Set() };
+  const jiEl = { textContent: '' };
+  hakoEl.classList.add = hakoEl.classList.add.bind(hakoEl.classList);
+  hakoEl.classList.remove = hakoEl.classList.delete.bind(hakoEl.classList);
+  const document = {
+    getElementById: (id) =>
+      id === 'modosenaiShirase' ? hakoEl : id === 'modosenaiShiraseJi' ? jiEl : null,
+  };
+  const box = () => ({ mieru: hakoEl.classList.has('show'), ji: jiEl.textContent });
   const mk = new Function(
+    'document',
     'Meter',
     'localStorage',
     'window',
@@ -89,6 +101,7 @@ function hako({ enabled = true, rate = 1.2, surcharges = SURCHARGES, meterPersis
      ${SRC}
      return {
        _nyuuryokuNoHikae, _nyuuryokuWoModosu, _nyuuryokuNoShirase, _restoreMeterSnapshot,
+       _modosenaiShiraseWoKesu,
        ireru(e, d, on) { extras = e; discounts = d; surchargeOn = on; },
        get: () => ({ extras, discounts, surchargeOn }),
        goukei(distanceM) {
@@ -100,6 +113,7 @@ function hako({ enabled = true, rate = 1.2, surcharges = SURCHARGES, meterPersis
      };`
   );
   const api = mk(
+    document,
     Meter,
     ls,
     win,
@@ -114,7 +128,7 @@ function hako({ enabled = true, rate = 1.2, surcharges = SURCHARGES, meterPersis
     'driving',
     () => {}
   );
-  return { api, Meter, ls, win, toasts, drawn };
+  return { api, Meter, ls, win, toasts, drawn, box };
 }
 
 // 落ちる 前の 端末で 書いた 控え（4a の 本物の 書き手で 作る）
@@ -256,10 +270,15 @@ describe('CAND4b 知らせ（1か所・1回）', () => {
     const b = hako();
     b.api._nyuuryokuWoModosu({ nyuuryoku: { v: 1, ok: false } }, 'x');
     b.api._nyuuryokuNoShirase();
-    b.api._nyuuryokuNoShirase();
-    expect(b.toasts).toEqual([
-      '追加料金・値引き・割増の一部を戻せませんでした。精算画面で確かめて下さい',
-    ]);
+    expect(b.box()).toEqual({
+      mieru: true,
+      ji: '追加料金・値引き・割増の一部を戻せませんでした。精算画面で確かめて下さい',
+    });
+    b.api._modosenaiShiraseWoKesu();
+    b.api._nyuuryokuNoShirase(); // 2回目は 出さない
+    expect(b.box().mieru).toBe(false);
+    // 5秒で 消える #toast には 出さない（他の 知らせに 上書きされない 箱だけ）
+    expect(b.toasts).toEqual([]);
   });
   it('ok:false＋「前回の続きから」有り＝1つの 文で 1回', () => {
     const mp = {
@@ -273,9 +292,11 @@ describe('CAND4b 知らせ（1か所・1回）', () => {
     b.api._nyuuryokuWoModosu({ nyuuryoku: { v: 1, ok: false } }, 'x');
     b.api._restoreMeterSnapshot();
     b.api._nyuuryokuNoShirase();
-    expect(b.toasts).toEqual([
-      '前回の続きから 1,850円 / 5.3km\n追加料金・値引き・割増の一部を戻せませんでした。精算画面で確かめて下さい',
-    ]);
+    expect(b.toasts).toEqual([]);
+    expect(b.box()).toEqual({
+      mieru: true,
+      ji: '前回の続きから 1,850円 / 5.3km\n追加料金・値引き・割増の一部を戻せませんでした。精算画面で確かめて下さい',
+    });
   });
   it('戻せた 時は「前回の続きから」だけ（今まで 通り）', () => {
     const mp = {
@@ -291,6 +312,14 @@ describe('CAND4b 知らせ（1か所・1回）', () => {
     b.api._restoreMeterSnapshot();
     b.api._nyuuryokuNoShirase();
     expect(b.toasts).toEqual(['前回の続きから 1,850円 / 5.3km']);
+    expect(b.box().mieru).toBe(false);
+  });
+  it('次の 代行開始で 箱を 消す', () => {
+    const st = H.indexOf("localStorage.removeItem('daikou_driving_state_modosenai');");
+    expect(st).toBeGreaterThan(0);
+    expect(H.slice(st, st + 300)).toContain('_modosenaiShiraseWoKesu();');
+    expect(H).toContain('id="modosenaiShiraseTojiru"');
+    expect(H).toContain('onclick="_modosenaiShiraseWoKesu()"');
   });
   it('起動の 塊の 外で 呼ぶ（Business.load が こけても 通る）・戻しは Meter.start の 直後', () => {
     const blk = H.indexOf("console.error('[Business] init error:', e);");

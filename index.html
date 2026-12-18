@@ -3488,6 +3488,58 @@
       .toast.show {
         opacity: 1;
       }
+      /* ★戻せなかった 知らせ（12-18）★ 紙＝reports/daikome_modosenai_shirase_v1.md
+         #toast と 分ける（他の 知らせに 上書きされない）・押すまで 消えない・字は 折り返す */
+      .modosenai-shirase {
+        position: fixed;
+        top: 70px;
+        left: 8px;
+        right: 8px;
+        z-index: 201;
+        display: none;
+        align-items: flex-start;
+        gap: 8px;
+        background: #ffffff;
+        color: #1c1c1e;
+        border: 1px solid #d6e4f7;
+        border-left: 5px solid #007aff;
+        border-radius: 12px;
+        box-shadow: 0 8px 28px rgba(10, 40, 90, 0.22);
+        padding: 10px 10px 10px 14px;
+        font-size: 14px;
+        font-weight: 700;
+        line-height: 1.6;
+      }
+      .modosenai-shirase.show {
+        display: flex;
+      }
+      .modosenai-shirase-ji {
+        flex: 1;
+        min-width: 0;
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+      }
+      .modosenai-shirase-tojiru {
+        position: relative;
+        flex-shrink: 0;
+        height: 36px;
+        padding: 0 12px;
+        border: 1px solid #007aff;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 700;
+        white-space: nowrap;
+        color: #007aff;
+        background: #fff;
+      }
+      .modosenai-shirase-tojiru::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: -4px;
+        bottom: -4px;
+      }
 
       /* 走行中の空車・Menuボタンをグレーアウト */
       .btn-sub.disabled {
@@ -6421,6 +6473,17 @@
     <!-- トースト通知 -->
 
     <div class="toast" id="toast"></div>
+    <div class="modosenai-shirase" id="modosenaiShirase" role="alert">
+      <div class="modosenai-shirase-ji" id="modosenaiShiraseJi"></div>
+      <button
+        type="button"
+        class="modosenai-shirase-tojiru"
+        id="modosenaiShiraseTojiru"
+        onclick="_modosenaiShiraseWoKesu()"
+      >
+        閉じる
+      </button>
+    </div>
 
     <!-- 追加料金モーダル -->
 
@@ -9594,6 +9657,7 @@
           } catch (_) {
             /* 消せなくても 乗車は 止めない */
           }
+          _modosenaiShiraseWoKesu();
           // UI更新を先に行う
           showScreen('driving');
           document.getElementById('appbarTitle').textContent = '代行中';
@@ -11500,12 +11564,21 @@
           if (!window._nyuuryokuModosenai) return;
           window._nyuuryokuModosenai = false;
           const mae = window._fukugenNotice;
-          showToastLong(
+          // ★押すまで 消えない 専用の 箱★（#toast は 5秒で 消え 他の 知らせに 上書きされた）
+          document.getElementById('modosenaiShiraseJi').textContent =
             (mae ? mae + '\n' : '') +
-              '追加料金・値引き・割増の一部を戻せませんでした。精算画面で確かめて下さい'
-          );
+            '追加料金・値引き・割増の一部を戻せませんでした。精算画面で確かめて下さい';
+          document.getElementById('modosenaiShirase').classList.add('show');
         } catch (_) {
           /* 出せなくても 業務は 止めない */
+        }
+      }
+      // ［閉じる］と 次の 代行開始で 消す
+      function _modosenaiShiraseWoKesu() {
+        try {
+          document.getElementById('modosenaiShirase').classList.remove('show');
+        } catch (_) {
+          /* 消せなくても 業務は 止めない */
         }
       }
       function openDiscountModal() {

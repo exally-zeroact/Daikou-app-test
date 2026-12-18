@@ -267,6 +267,7 @@
           } catch (_) {
             /* 消せなくても 乗車は 止めない */
           }
+          _modosenaiShiraseWoKesu();
           // UI更新を先に行う
           showScreen('driving');
           document.getElementById('appbarTitle').textContent = '代行中';

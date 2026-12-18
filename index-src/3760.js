@@ -147,12 +147,21 @@
           if (!window._nyuuryokuModosenai) return;
           window._nyuuryokuModosenai = false;
           const mae = window._fukugenNotice;
-          showToastLong(
+          // ★押すまで 消えない 専用の 箱★（#toast は 5秒で 消え 他の 知らせに 上書きされた）
+          document.getElementById('modosenaiShiraseJi').textContent =
             (mae ? mae + '\n' : '') +
-              '追加料金・値引き・割増の一部を戻せませんでした。精算画面で確かめて下さい'
-          );
+            '追加料金・値引き・割増の一部を戻せませんでした。精算画面で確かめて下さい';
+          document.getElementById('modosenaiShirase').classList.add('show');
         } catch (_) {
           /* 出せなくても 業務は 止めない */
+        }
+      }
+      // ［閉じる］と 次の 代行開始で 消す
+      function _modosenaiShiraseWoKesu() {
+        try {
+          document.getElementById('modosenaiShirase').classList.remove('show');
+        } catch (_) {
+          /* 消せなくても 業務は 止めない */
         }
       }
       function openDiscountModal() {
