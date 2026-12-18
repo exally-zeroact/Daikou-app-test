@@ -1,3 +1,39 @@
+      // ★業務終了で、その場でクラウドへ送る (2026-08-04)★
+      //
+      //   ★直した穴★ 送る配線は job-sync.js の init() だけだった:
+      //     run();                                  ← アプリを開いた時に1回
+      //     addEventListener('online', run);        ← 圏外から復帰した時
+      //   ＝業務終了で送る配線が無く、★上がるのは翌日アプリを開いた時★だった。
+      //
+      //   ★なぜ見落としたか★ job-sync.js を作った7/31時点では
+      //   「業務終了で履歴に積んでいなかった」ので「開いた時に送る」で辻褄が合っていた。
+      //   今日「終了で積む」に直したのに、送る側は7/31のままだった。
+      //   ＝★片方だけ直して、もう片方を見なかった★。
+      //
+      //   ▼決まり
+      //     ・オフラインなら送らずに終わる。★業務は絶対に止めない★
+      //     ・送れなかった分は次に繋がった時に自動で送る（online の配線は既にある）
+      //     ・★「送りました／あとで送ります」を必ず出す★
+      //       運転手が「上がったのか」を知る手段が無かった。★黙って終わらない★
+      // ★前の 業務を まだ 履歴に 積めていない（持ち越し）＝事務所へ 未送信★を 知らせる (2026-10-11)
+      //   持ち越しが 端末に 書けて いない（mae_kakenai）時は「閉じると 消える」と 言う
+      //   （「もう一度 保存します」だけだと 客は 残っていると 思って 閉じ、前の 晩が 黙って 消える）。
+      function _maeShirase() {
+        try {
+          const bs = Business.getState();
+          if (!(bs.mae_tsumenai || []).length) return;
+          showToastLong(
+            '前の 業務が まだ 端末に 保存できていません（アプリの 保存場所が 一杯 等）。\n事務所へ まだ 送れていません。' +
+              (bs.mae_kakenai
+                ? 'アプリを 閉じると 前の 業務が 消えます。閉じずに 業務終了まで 続けてください。'
+                : '業務終了の 時に もう一度 保存します。アプリや サイトの データは 消さないでください。') +
+              '事務所へ 連絡してください。'
+          );
+        } catch (_) {
+          /* 知らせで 転んでも 業務は 止めない */
+        }
+      }
+
       // ★業務の 記録の 保存に 失敗したら 1回 知らせる (2026-10-11)★（Business.save が 呼ぶ・1つの 業務で 1回）
       try {
         if (typeof Business !== 'undefined' && typeof Business.onHozonShippai === 'function')
@@ -240,19 +276,3 @@
       } catch (e) {
         console.error('[Business] init error:', e);
       }
-      // ★CAND4b★ 起動の 塊の 外（load の throw・早抜けでも 通る）で 知らせを 1回
-      _nyuuryokuNoShirase();
-
-      // 起動時の業務管理初期化外でも、許可済みかチェックしてバナー表示
-      // （Business 未定義の場合や、active 業務中でも未許可ならバナー出す）
-      try {
-        showSensorBannerIfNeeded();
-      } catch (e) {
-        console.error('[Sensor] init banner error:', e);
-      }
-
-      // ★設計変更宣言 (2026-05-10): 起動時 GPS 自動起動を撤廃
-      //   旧: sessionStorage active='1' なら起動時に即 startGPS()
-      //   新: GPS は btnSensorPermission 押下経由でのみ起動する設計に統一
-      //   user gesture 経由でのみ navigator.geolocation を呼ぶ厳格化
-

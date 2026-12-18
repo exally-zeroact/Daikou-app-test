@@ -1,3 +1,19 @@
+      // ★CAND4b★ 起動の 塊の 外（load の throw・早抜けでも 通る）で 知らせを 1回
+      _nyuuryokuNoShirase();
+
+      // 起動時の業務管理初期化外でも、許可済みかチェックしてバナー表示
+      // （Business 未定義の場合や、active 業務中でも未許可ならバナー出す）
+      try {
+        showSensorBannerIfNeeded();
+      } catch (e) {
+        console.error('[Sensor] init banner error:', e);
+      }
+
+      // ★設計変更宣言 (2026-05-10): 起動時 GPS 自動起動を撤廃
+      //   旧: sessionStorage active='1' なら起動時に即 startGPS()
+      //   新: GPS は btnSensorPermission 押下経由でのみ起動する設計に統一
+      //   user gesture 経由でのみ navigator.geolocation を呼ぶ厳格化
+
       // ─── PWAバナー（ホーム画面追加促進） ───
       (function () {
         const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);

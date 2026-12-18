@@ -148,6 +148,19 @@
           ctx.cur = cur;
           const r = MeterPersist.restore(null, ctx);
           if (!r || !r.restored) return;
+          // ★CAND4c(12-19)★ 確定済みの 便は 控えの［確定］時刻で 割増を 判じる＝料金を 出す 前（setWaitSec より 先）に 置く
+          if (
+            r.fare_restored &&
+            r.billing_frozen &&
+            typeof r.fare_time_ms === 'number' &&
+            typeof Meter.setFareTime === 'function'
+          ) {
+            Meter.setFareTime(r.fare_time_ms);
+          }
+          // ★時刻が 読めない 確定済みの 便は 今で 固める＝黙らず 知らせに 1行 足す
+          if (r.fare_restored && r.billing_frozen && r.jikoku_yomenai && r.notice) {
+            r.notice += '\n割増は 開いた 時刻で 判じました';
+          }
           // ★待機は 同じ 代行の 時だけ・距離より 先に 戻す★（10-11・setDistance が 待機込みで 料金を 出す）
           if (r.fare_restored && r.wait_sec != null && typeof Meter.setWaitSec === 'function') {
             Meter.setWaitSec(r.wait_sec);
@@ -184,11 +197,18 @@
           //   checkDrivingRestore の Meter.start() で 凍結が 外れ、走行画面の まま
           //   停車中の 待機が 確定額の 上に 積み増されていた（客の 払いが 確定額より 上がる）。
           if (r.fare_restored && r.billing_frozen && typeof Meter.freezeBilling === 'function') {
-            Meter.freezeBilling();
+            Meter.freezeBilling(r.jikoku_yomenai ? undefined : r.fare_time_ms);
             if (appState === 'driving' && typeof onSend === 'function') onSend();
           }
         } catch (_) {
           /* ★戻せなくても業務は止めない★ */
+          // ★CAND4c★ 途中で 投げて 凍っていない＝確定時刻を 残さない（走行の まま 古い 時刻で 判じない）
+          try {
+            if (typeof Meter !== 'undefined' && !Meter.getState().billing_frozen)
+              Meter.unfreezeBilling();
+          } catch (_e) {
+            /* noop */
+          }
         }
       }
 
@@ -233,42 +253,6 @@
           }, 1500);
         } catch (_) {
           /* ★気づかせられなくても業務は絶対に止めない★ */
-        }
-      }
-
-      // ★業務終了で、その場でクラウドへ送る (2026-08-04)★
-      //
-      //   ★直した穴★ 送る配線は job-sync.js の init() だけだった:
-      //     run();                                  ← アプリを開いた時に1回
-      //     addEventListener('online', run);        ← 圏外から復帰した時
-      //   ＝業務終了で送る配線が無く、★上がるのは翌日アプリを開いた時★だった。
-      //
-      //   ★なぜ見落としたか★ job-sync.js を作った7/31時点では
-      //   「業務終了で履歴に積んでいなかった」ので「開いた時に送る」で辻褄が合っていた。
-      //   今日「終了で積む」に直したのに、送る側は7/31のままだった。
-      //   ＝★片方だけ直して、もう片方を見なかった★。
-      //
-      //   ▼決まり
-      //     ・オフラインなら送らずに終わる。★業務は絶対に止めない★
-      //     ・送れなかった分は次に繋がった時に自動で送る（online の配線は既にある）
-      //     ・★「送りました／あとで送ります」を必ず出す★
-      //       運転手が「上がったのか」を知る手段が無かった。★黙って終わらない★
-      // ★前の 業務を まだ 履歴に 積めていない（持ち越し）＝事務所へ 未送信★を 知らせる (2026-10-11)
-      //   持ち越しが 端末に 書けて いない（mae_kakenai）時は「閉じると 消える」と 言う
-      //   （「もう一度 保存します」だけだと 客は 残っていると 思って 閉じ、前の 晩が 黙って 消える）。
-      function _maeShirase() {
-        try {
-          const bs = Business.getState();
-          if (!(bs.mae_tsumenai || []).length) return;
-          showToastLong(
-            '前の 業務が まだ 端末に 保存できていません（アプリの 保存場所が 一杯 等）。\n事務所へ まだ 送れていません。' +
-              (bs.mae_kakenai
-                ? 'アプリを 閉じると 前の 業務が 消えます。閉じずに 業務終了まで 続けてください。'
-                : '業務終了の 時に もう一度 保存します。アプリや サイトの データは 消さないでください。') +
-              '事務所へ 連絡してください。'
-          );
-        } catch (_) {
-          /* 知らせで 転んでも 業務は 止めない */
         }
       }
 

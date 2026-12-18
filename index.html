@@ -12144,6 +12144,19 @@
           ctx.cur = cur;
           const r = MeterPersist.restore(null, ctx);
           if (!r || !r.restored) return;
+          // ★CAND4c(12-19)★ 確定済みの 便は 控えの［確定］時刻で 割増を 判じる＝料金を 出す 前（setWaitSec より 先）に 置く
+          if (
+            r.fare_restored &&
+            r.billing_frozen &&
+            typeof r.fare_time_ms === 'number' &&
+            typeof Meter.setFareTime === 'function'
+          ) {
+            Meter.setFareTime(r.fare_time_ms);
+          }
+          // ★時刻が 読めない 確定済みの 便は 今で 固める＝黙らず 知らせに 1行 足す
+          if (r.fare_restored && r.billing_frozen && r.jikoku_yomenai && r.notice) {
+            r.notice += '\n割増は 開いた 時刻で 判じました';
+          }
           // ★待機は 同じ 代行の 時だけ・距離より 先に 戻す★（10-11・setDistance が 待機込みで 料金を 出す）
           if (r.fare_restored && r.wait_sec != null && typeof Meter.setWaitSec === 'function') {
             Meter.setWaitSec(r.wait_sec);
@@ -12180,11 +12193,18 @@
           //   checkDrivingRestore の Meter.start() で 凍結が 外れ、走行画面の まま
           //   停車中の 待機が 確定額の 上に 積み増されていた（客の 払いが 確定額より 上がる）。
           if (r.fare_restored && r.billing_frozen && typeof Meter.freezeBilling === 'function') {
-            Meter.freezeBilling();
+            Meter.freezeBilling(r.jikoku_yomenai ? undefined : r.fare_time_ms);
             if (appState === 'driving' && typeof onSend === 'function') onSend();
           }
         } catch (_) {
           /* ★戻せなくても業務は止めない★ */
+          // ★CAND4c★ 途中で 投げて 凍っていない＝確定時刻を 残さない（走行の まま 古い 時刻で 判じない）
+          try {
+            if (typeof Meter !== 'undefined' && !Meter.getState().billing_frozen)
+              Meter.unfreezeBilling();
+          } catch (_e) {
+            /* noop */
+          }
         }
       }
 

@@ -80,7 +80,7 @@ describe('★起動時に1回だけ戻すこと★', () => {
   it('戻す時は必ず上書き（足し算にしない）', () => {
     const i = IDX.indexOf('function _restoreMeterSnapshot()');
     expect(i).toBeGreaterThan(-1);
-    const body = IDX.slice(i, i + 1800);
+    const body = IDX.slice(i, IDX.indexOf('\n      }\n', i) + 8); // ★関数の 終わりまで（固い 字数で 切らない・CAND4c）
     expect(body).toContain('Meter.setDistance(');
     expect(body).toContain('Meter.setBusinessDistance(');
     expect(body, '★足し算になっている＝二重課金★').not.toMatch(/setDistance\([^)]*\+/);
@@ -90,7 +90,7 @@ describe('★起動時に1回だけ戻すこと★', () => {
 describe('★黙って金額を戻さないこと★', () => {
   it('料金を戻したら画面に出す', () => {
     const i = IDX.indexOf('function _restoreMeterSnapshot()');
-    const body = IDX.slice(i, i + 1800);
+    const body = IDX.slice(i, IDX.indexOf('\n      }\n', i) + 8); // ★関数の 終わりまで（固い 字数で 切らない・CAND4c）
     expect(body).toContain('r.fare_restored');
     expect(body, '★金額が戻ったのに何も出ない★').toContain('showToastLong(r.notice');
   });
@@ -100,7 +100,10 @@ describe('★控えが取れなくても業務を止めないこと★', () => {
   it('書く方も戻す方も try/catch で囲ってある', () => {
     ['_saveMeterSnapshot', '_restoreMeterSnapshot'].forEach(function (fn) {
       const i = IDX.indexOf('function ' + fn + '()');
-      const body = IDX.slice(i, i + (fn === '_saveMeterSnapshot' ? 500 : 1800));
+      const body =
+        fn === '_saveMeterSnapshot'
+          ? IDX.slice(i, i + 500)
+          : IDX.slice(i, IDX.indexOf('\n      }\n', i) + 8); // ★関数の 終わりまで（CAND4c）
       expect(body, fn + ' が囲われていない').toContain('try {');
       expect(body).toContain('catch');
     });

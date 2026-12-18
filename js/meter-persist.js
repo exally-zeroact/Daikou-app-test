@@ -92,6 +92,8 @@
         running: !!meterState.running,
         business_active: !!meterState.business_active,
         billing_frozen: !!meterState.billing_frozen,
+        // ★CAND4c(12-19)★ 割増を 判じる［確定］の 時刻（無ければ null）。VERSION は 1 のまま（欄なし＝null）
+        fare_time_ms: _num(meterState.fare_time_ms),
       };
       // ★表示用(display_*)は書かない★ 実距離から作り直せるため
       ls.setItem(KEY, JSON.stringify(snap));
@@ -114,6 +116,8 @@
       fare_yen: null,
       wait_sec: null,
       billing_frozen: false,
+      fare_time_ms: null,
+      jikoku_yomenai: false,
       notice: '',
     };
     try {
@@ -160,6 +164,8 @@
         fare_yen: null,
         wait_sec: null,
         billing_frozen: false,
+        fare_time_ms: null,
+        jikoku_yomenai: false,
         notice: '',
       };
 
@@ -173,6 +179,12 @@
         // ★確定（料金の 凍結）も 同じ 代行の 時だけ 返す★（10-11）
         //   戻さないと 確定の 後に 落ちた 時、待機と 距離が 確定額の 上に 積み増される。
         out.billing_frozen = !!j.billing_frozen;
+        // ★CAND4c★ 確定時刻は その 代行の 中（始め 以上・控えの 時刻 以下）の 数だけ 返す。
+        //   読めない のに 確定済み＝今で 固めて 知らせる（jikoku_yomenai）
+        const ft = _num(j.fare_time_ms);
+        if (ft != null && ft > 0 && ft >= j.trip_start_time && ft <= j.saved_at)
+          out.fare_time_ms = ft;
+        else if (out.billing_frozen) out.jikoku_yomenai = true;
         out.fare_restored = true;
         // ★黙って金額を戻さない★ 運転手が目で見て、違えば止められるようにする
         out.notice = '前回の続きから　' + _yen(out.fare_yen) + ' / ' + _km(savedDist);

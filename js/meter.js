@@ -20,6 +20,7 @@
 //      wait/clamp/round) = 旧 meter.js から 1 byte もじらず移植。
 //   2. 公開メソッド signature = 全て維持 (return オブジェクト末尾参照・公開 28 メソッド
 //      + テスト用 escape hatch 2 = 計 30 プロパティ。旧 meter.js と export 名・順序一致)。
+//      その後に 足した物（freezeBilling・setFareTime〈CAND4c〉等）は 末尾の return を 正とする。
 //   3. getState が返す既存 state field キー (distance_m / fare_yen / business_distance_m /
 //      display_distance_m / business_display_distance_m / tier2_pending_m /
 //      business_tier2_pending_m / running / business_active / elapsed_sec / last_gps /
@@ -166,6 +167,7 @@ const Meter = (() => {
   let state = {
     running: false, // 代行中 (= 課金 gate)
     billing_frozen: false, // ★確定(到着)で課金距離を凍結 (= 精算終了/走行に戻る まで distance_m 加算停止)。
+    fare_time_ms: null, // ★CAND4c(12-19)★ 割増(深夜・自動)を判じる時刻＝［確定］の時刻。null＝今
     //   確定後もメーターが動き続けて総額が伸びる過大請求(司さん実機報告2026-07-23)の根治フラグ。
     distance_m: 0, // 課金距離 (= 道路 snap 道なり累積・pipeline delta 駆動・不可侵)
     distanceSource: 'pipeline', // 直近で distance_m を更新したソース ('pipeline' | 'inline')
@@ -454,6 +456,7 @@ const Meter = (() => {
     state = {
       running: true,
       billing_frozen: false, // ★代行開始で凍結解除 (前 trip の凍結を持ち越さない)
+      fare_time_ms: null, // ★CAND4c★ 確定時刻も持ち越さない
       distance_m: 0,
       distanceSource: 'pipeline',
       fare_yen: fareConfig.base_fare,
@@ -564,12 +567,30 @@ const Meter = (() => {
   //   確定後もメーターが動き続けて総額が伸びる過大請求(司さん実機報告2026-07-23)の根治。
   //   running は維持(待機/経過時間は継続)しつつ distance_m の加算だけ止め、display は実距離に latch。
   //   走行に戻る(unfreezeBilling)で解除・精算終了(reset)で解除。
-  function freezeBilling() {
+  // ★CAND4c(12-19 司さん「おろしとんやったら付かんやろが」)★ 割増は［確定］の時刻で判じる。
+  //   置けるのは 有限・>0・今以下の 数だけ（先の時刻・壊れた値は 置かない）。
+  function _okFareTime(ms) {
+    return typeof ms === 'number' && isFinite(ms) && ms > 0 && ms <= Date.now();
+  }
+  function setFareTime(ms) {
+    if (_okFareTime(ms)) state.fare_time_ms = ms;
+  }
+  function _fareNow() {
+    return _okFareTime(state.fare_time_ms) ? new Date(state.fare_time_ms) : new Date();
+  }
+  //   atMs＝戻しの 控えの 確定時刻。引数なしは 既に凍っていて 時刻が 在る時だけ 保つ（2度押しで 時刻を 動かさない）。
+  //   凍らせた後 fare_yen を 確定時刻で 計り直す（売上 s.fare_yen ＝ 画面の 額）。
+  function freezeBilling(atMs) {
+    if (_okFareTime(atMs)) state.fare_time_ms = atMs;
+    else if (!(state.billing_frozen && _okFareTime(state.fare_time_ms)))
+      state.fare_time_ms = Date.now();
     state.billing_frozen = true;
+    state.fare_yen = calcFare(state.distance_m);
     _latchDisplay();
   }
   function unfreezeBilling() {
     state.billing_frozen = false;
+    state.fare_time_ms = null; // ★走行に戻る＝今の 時刻へ
   }
 
   // ─── 業務終了 ───
@@ -608,6 +629,7 @@ const Meter = (() => {
     state = {
       running: false,
       billing_frozen: false, // ★trip reset で凍結解除 (次の代行に持ち越さない)
+      fare_time_ms: null, // ★CAND4c★ 確定時刻も外す
       distance_m: 0,
       distanceSource: 'pipeline',
       fare_yen: 0,
@@ -854,7 +876,7 @@ const Meter = (() => {
       _activeVehicleId,
       _activeSurchargeIds,
       state.wait_sec,
-      new Date(),
+      _fareNow(), // ★CAND4c★ 確定後は 確定時刻
       _gyomuHajime()
     );
   }
@@ -889,7 +911,7 @@ const Meter = (() => {
         if (s && typeof s.rate === 'number' && s.rate >= 1.0) mul *= s.rate;
       }
     }
-    mul *= _calcAutoSurchargeMultiplier(new Date());
+    mul *= _calcAutoSurchargeMultiplier(_fareNow()); // ★CAND4c★
     return mul;
   }
   function setVehicleType(vehicleId) {
@@ -1465,6 +1487,7 @@ const Meter = (() => {
     latchDisplay: _latchDisplay,
     freezeBilling, // ★確定(到着)で課金距離を凍結
     unfreezeBilling, // ★走行に戻るで解除
+    setFareTime, // ★CAND4c★ 戻しで 控えの 確定時刻を 置く
     // ★テスト用 escape hatch (prod からは呼ばない)
     _setDrainMmUntil: function (t) {
       _drainMmUntil = typeof t === 'number' ? t : 0;
