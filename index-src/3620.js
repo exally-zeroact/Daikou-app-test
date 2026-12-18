@@ -320,6 +320,8 @@
                 mm_distance_m: mmStats ? mmStats.mm_distance_m : 0,
                 distance_source: mmStats ? mmStats.distance_source : null,
                 mm_snap_rate: mmStats ? mmStats.snap_rate : 0,
+                // ★CAND4a★ 追加・値引き・割増（戻すのは 4b）
+                nyuuryoku: _nyuuryokuNoHikae(),
               })
             );
           } catch (_) {

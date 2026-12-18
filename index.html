@@ -9313,6 +9313,8 @@
                 mm_distance_m: mmStats ? mmStats.mm_distance_m : 0,
                 distance_source: mmStats ? mmStats.distance_source : null,
                 mm_snap_rate: mmStats ? mmStats.snap_rate : 0,
+                // ★CAND4a★ 追加・値引き・割増（戻すのは 4b）
+                nyuuryoku: _nyuuryokuNoHikae(),
               })
             );
           } catch (_) {
@@ -11368,6 +11370,36 @@
           ? discounts.reduce((a, b) => a + Math.abs(Number(b.amount) || 0), 0)
           : 0;
       }
+      // ★CAND4a（12-18）控えに 入力を 書く★ 紙＝reports/daikome_cand4a_hikae_ni_kaku_v1.md
+      //   落ちて 開き直すと 追加・値引き・割増が 消えていた＝daikou_driving_state の 欄 nyuuryoku に 残す
+      //   （戻すのは CAND4b）。中で 壊れても 外へ 投げない＝{v:1,ok:false}（距離・合計の 保存は 落とさない）。
+      //   page-lifecycle.js からも 呼ぶ＝window に 置く。
+      function _nyuuryokuNoHikae() {
+        try {
+          const utsusu = (a) => a.map((x) => ({ name: x && x.name, amount: x && x.amount }));
+          const ids = Meter.getActiveSurcharges();
+          const cfg = Meter.getFareConfig();
+          const list = cfg && Array.isArray(cfg.surcharges) ? cfg.surcharges : [];
+          const rates = {};
+          ids.forEach((id) => {
+            const s = list.find((x) => x && x.id === id);
+            rates[id] = s && typeof s.rate === 'number' ? s.rate : null;
+          });
+          return {
+            v: 1,
+            ok: true,
+            extras: utsusu(extras),
+            discounts: utsusu(discounts),
+            surcharge_on: surchargeOn,
+            surcharge_rate: surchargeRate,
+            surcharge_ids: ids,
+            surcharge_rates: rates,
+          };
+        } catch (_) {
+          return { v: 1, ok: false };
+        }
+      }
+      window._nyuuryokuNoHikae = _nyuuryokuNoHikae;
       function openDiscountModal() {
         if (blockIfSensorNotGranted()) return;
         const items = JSON.parse(localStorage.getItem('daikou_discounts') || '[]');
@@ -11831,6 +11863,8 @@
                 mm_distance_m: mmStats2 ? mmStats2.mm_distance_m : 0,
                 distance_source: mmStats2 ? mmStats2.distance_source : null,
                 mm_snap_rate: mmStats2 ? mmStats2.snap_rate : 0,
+                // ★CAND4a★ 追加・値引き・割増（戻すのは 4b）
+                nyuuryoku: _nyuuryokuNoHikae(),
               })
             );
             dlog('[復元] 裏に回った瞬間を保存');

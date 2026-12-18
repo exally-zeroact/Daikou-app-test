@@ -1,3 +1,52 @@
+      // 選ばれている会社を画面に出す。
+      //   ★ボタンの文字は「請求書」固定★(会社名を入れるとボタンからはみ出して読めない)。
+      //   会社名は 追加料金/値引き と同じ一覧セクションに出す = 見せ方を全部そろえる。
+      function _updateInvoiceBtn() {
+        try {
+          const cur =
+            (window.Business && Business.getTripCustomer && Business.getTripCustomer()) || null;
+          const btn = document.getElementById('btnInvoice');
+          if (btn) btn.classList.toggle('is-selected', !!cur);
+
+          const el = document.getElementById('invoiceList');
+          const lbl = document.getElementById('invoiceSectionLabel');
+          if (!el) return;
+          if (!cur) {
+            el.innerHTML = '';
+            if (lbl) lbl.style.display = 'none';
+            return;
+          }
+          if (lbl) lbl.style.display = 'block';
+          const name = String(cur.customer_name || '').replace(/[<>&]/g, '') || '会社名なし';
+          // ★誰が乗ったかも一緒に出す (2026-08-05)★
+          //   出ていないと、選び忘れたことに気づけない（＝請求書で仕分けから外れる）。
+          //   聞く会社なのに未選択なら「誰？」と赤く出して、押せば選び直せる。
+          let noteHtml = '';
+          try {
+            const c = _invoiceCustomers().filter(function (x) {
+              return x.customer_id === cur.customer_id;
+            })[0];
+            if (c && Array.isArray(c.note_groups) && c.note_groups.length) {
+              const n = String(cur.customer_note || '').replace(/[<>&]/g, '');
+              noteHtml = n
+                ? '<span onclick="reopenNoteGroup()" style="margin-left:8px;color:#007aff;font-weight:700;">' +
+                  n +
+                  '</span>'
+                : '<span onclick="reopenNoteGroup()" style="margin-left:8px;color:#ff3b30;font-weight:700;">誰？</span>';
+            }
+          } catch (_) {
+            /* ignore */
+          }
+          el.innerHTML = `<div class="extra-item" style="display:flex;justify-content:space-between;align-items:center;">
+      <span>${name}${noteHtml}</span>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button class="extra-del-btn" onclick="clearInvoiceCustomer()">✕</button>
+      </div>
+    </div>`;
+        } catch (_) {
+          /* ignore */
+        }
+      }
       window._updateInvoiceBtn = _updateInvoiceBtn;
 
       // ─── 代行キャンセル (取消: 距離も料金も加算しない・2026-07-25 司さん要望) ───
@@ -215,6 +264,8 @@
                 mm_distance_m: mmStats2 ? mmStats2.mm_distance_m : 0,
                 distance_source: mmStats2 ? mmStats2.distance_source : null,
                 mm_snap_rate: mmStats2 ? mmStats2.snap_rate : 0,
+                // ★CAND4a★ 追加・値引き・割増（戻すのは 4b）
+                nyuuryoku: _nyuuryokuNoHikae(),
               })
             );
             dlog('[復元] 裏に回った瞬間を保存');
@@ -238,19 +289,4 @@
           }
         }
       });
-
-      // ─── Phase A-1 (2026-05-20): Page Lifecycle API 初期化 ───
-      // 既存 visibilitychange handler を補完して pagehide / freeze / resume / pageshow を捕捉。
-      // pagehide / freeze は bfcache 直前の最終チャンス・既存 daikou_driving_state + Business.save を呼ぶ。
-      // 復元は既存 Business.load + drivingState restore 経路に任せる (= 新規復元経路なし)。
-      try {
-        if (typeof PageLifecycle !== 'undefined' && typeof PageLifecycle.init === 'function') {
-          PageLifecycle.init();
-        }
-      } catch (e) {
-        console.error('[page-lifecycle] init error:', e);
-      }
-
-      // 起動時センサーバナー表示は「センサー未許可バナー（PWA起動時）」ロジックに統合（2026/04/30）
-      // drivingState の有無に関係なく、未許可なら起動のたびにバナー表示
 

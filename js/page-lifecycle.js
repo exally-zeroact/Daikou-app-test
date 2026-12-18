@@ -35,6 +35,24 @@
   // browser / classic script context のみ動作 (= Node test context では no-op)
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
 
+  // ★CAND4a（12-18）★ 控えの 欄 nyuuryoku（追加・値引き・割増）。
+  //   index.html の window._nyuuryokuNoHikae が 在れば それ。無ければ 前の 控えの nyuuryoku を
+  //   引き継ぎ、それも 無ければ {v:1,ok:false}。どの 道でも 外へ 投げない（距離・合計の 保存を 落とさない）。
+  function _nyuuryokuWoToru() {
+    try {
+      if (typeof window._nyuuryokuNoHikae === 'function') return window._nyuuryokuNoHikae();
+    } catch (_) {
+      return { v: 1, ok: false };
+    }
+    try {
+      const mae = JSON.parse(localStorage.getItem('daikou_driving_state') || 'null');
+      if (mae && mae.nyuuryoku) return mae.nyuuryoku;
+    } catch (_) {
+      /* 前の 控えが 読めない */
+    }
+    return { v: 1, ok: false };
+  }
+
   // 既存 visibilitychange handler (= index.html L7778-7825) と同等のロジックで
   // daikou_driving_state を保存。saved_at は最新時刻で上書き。
   function _saveDrivingState(reason) {
@@ -59,6 +77,7 @@
             : 0;
         const total = fare + extraTotal;
         const mmStats = typeof Meter.getMMStats === 'function' ? Meter.getMMStats() : null;
+        const nyuuryoku = _nyuuryokuWoToru();
         localStorage.setItem(
           'daikou_driving_state',
           JSON.stringify({
@@ -73,6 +92,7 @@
             mm_distance_m: mmStats ? mmStats.mm_distance_m : 0,
             distance_source: mmStats ? mmStats.distance_source : null,
             mm_snap_rate: mmStats ? mmStats.snap_rate : 0,
+            nyuuryoku: nyuuryoku,
           })
         );
         if (typeof dlog === 'function') {

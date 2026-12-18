@@ -25,6 +25,36 @@
           ? discounts.reduce((a, b) => a + Math.abs(Number(b.amount) || 0), 0)
           : 0;
       }
+      // ★CAND4a（12-18）控えに 入力を 書く★ 紙＝reports/daikome_cand4a_hikae_ni_kaku_v1.md
+      //   落ちて 開き直すと 追加・値引き・割増が 消えていた＝daikou_driving_state の 欄 nyuuryoku に 残す
+      //   （戻すのは CAND4b）。中で 壊れても 外へ 投げない＝{v:1,ok:false}（距離・合計の 保存は 落とさない）。
+      //   page-lifecycle.js からも 呼ぶ＝window に 置く。
+      function _nyuuryokuNoHikae() {
+        try {
+          const utsusu = (a) => a.map((x) => ({ name: x && x.name, amount: x && x.amount }));
+          const ids = Meter.getActiveSurcharges();
+          const cfg = Meter.getFareConfig();
+          const list = cfg && Array.isArray(cfg.surcharges) ? cfg.surcharges : [];
+          const rates = {};
+          ids.forEach((id) => {
+            const s = list.find((x) => x && x.id === id);
+            rates[id] = s && typeof s.rate === 'number' ? s.rate : null;
+          });
+          return {
+            v: 1,
+            ok: true,
+            extras: utsusu(extras),
+            discounts: utsusu(discounts),
+            surcharge_on: surchargeOn,
+            surcharge_rate: surchargeRate,
+            surcharge_ids: ids,
+            surcharge_rates: rates,
+          };
+        } catch (_) {
+          return { v: 1, ok: false };
+        }
+      }
+      window._nyuuryokuNoHikae = _nyuuryokuNoHikae;
       function openDiscountModal() {
         if (blockIfSensorNotGranted()) return;
         const items = JSON.parse(localStorage.getItem('daikou_discounts') || '[]');
@@ -221,53 +251,4 @@
         }
         _updateInvoiceBtn();
         closeInvoiceModal();
-      }
-      // 選ばれている会社を画面に出す。
-      //   ★ボタンの文字は「請求書」固定★(会社名を入れるとボタンからはみ出して読めない)。
-      //   会社名は 追加料金/値引き と同じ一覧セクションに出す = 見せ方を全部そろえる。
-      function _updateInvoiceBtn() {
-        try {
-          const cur =
-            (window.Business && Business.getTripCustomer && Business.getTripCustomer()) || null;
-          const btn = document.getElementById('btnInvoice');
-          if (btn) btn.classList.toggle('is-selected', !!cur);
-
-          const el = document.getElementById('invoiceList');
-          const lbl = document.getElementById('invoiceSectionLabel');
-          if (!el) return;
-          if (!cur) {
-            el.innerHTML = '';
-            if (lbl) lbl.style.display = 'none';
-            return;
-          }
-          if (lbl) lbl.style.display = 'block';
-          const name = String(cur.customer_name || '').replace(/[<>&]/g, '') || '会社名なし';
-          // ★誰が乗ったかも一緒に出す (2026-08-05)★
-          //   出ていないと、選び忘れたことに気づけない（＝請求書で仕分けから外れる）。
-          //   聞く会社なのに未選択なら「誰？」と赤く出して、押せば選び直せる。
-          let noteHtml = '';
-          try {
-            const c = _invoiceCustomers().filter(function (x) {
-              return x.customer_id === cur.customer_id;
-            })[0];
-            if (c && Array.isArray(c.note_groups) && c.note_groups.length) {
-              const n = String(cur.customer_note || '').replace(/[<>&]/g, '');
-              noteHtml = n
-                ? '<span onclick="reopenNoteGroup()" style="margin-left:8px;color:#007aff;font-weight:700;">' +
-                  n +
-                  '</span>'
-                : '<span onclick="reopenNoteGroup()" style="margin-left:8px;color:#ff3b30;font-weight:700;">誰？</span>';
-            }
-          } catch (_) {
-            /* ignore */
-          }
-          el.innerHTML = `<div class="extra-item" style="display:flex;justify-content:space-between;align-items:center;">
-      <span>${name}${noteHtml}</span>
-      <div style="display:flex;align-items:center;gap:6px;">
-        <button class="extra-del-btn" onclick="clearInvoiceCustomer()">✕</button>
-      </div>
-    </div>`;
-        } catch (_) {
-          /* ignore */
-        }
       }

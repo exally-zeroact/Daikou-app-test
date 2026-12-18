@@ -1,3 +1,18 @@
+      // ─── Phase A-1 (2026-05-20): Page Lifecycle API 初期化 ───
+      // 既存 visibilitychange handler を補完して pagehide / freeze / resume / pageshow を捕捉。
+      // pagehide / freeze は bfcache 直前の最終チャンス・既存 daikou_driving_state + Business.save を呼ぶ。
+      // 復元は既存 Business.load + drivingState restore 経路に任せる (= 新規復元経路なし)。
+      try {
+        if (typeof PageLifecycle !== 'undefined' && typeof PageLifecycle.init === 'function') {
+          PageLifecycle.init();
+        }
+      } catch (e) {
+        console.error('[page-lifecycle] init error:', e);
+      }
+
+      // 起動時センサーバナー表示は「センサー未許可バナー（PWA起動時）」ロジックに統合（2026/04/30）
+      // drivingState の有無に関係なく、未許可なら起動のたびにバナー表示
+
       // ★設計変更宣言 (2026-05-10): loadSettings() を try/catch で防御
       //   旧: 素裸で呼出・JSON.parse 失敗等で script 全体が halt
       //       → 後続 const (_isIOS 等) が TDZ → onBusinessStart で ReferenceError
