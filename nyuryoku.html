@@ -257,6 +257,13 @@
         padding-right: 34px;
       }
 
+      /* 電子決済（メーター）＝見せるだけの 行（打てない） 2026-12-18 PAYPAY-DISP */
+      .fmeter {
+        background: #f2f2f7;
+        color: var(--ink);
+        font-weight: 700;
+      }
+
       .fen .en {
         position: absolute;
         right: 12px;
@@ -1848,15 +1855,26 @@
         // 電子決済の 欄の 下の 字（メーターの 車だけ）2026-12-15 B
         function denshiMeterHintHtml(mi) {
           if (!mi || mi.denshiMeter === undefined) return '';
-          if (mi.denshiMeter === null)
-            return (
-              '<span class="hint" data-denshi-meter="1" style="color:#b42318;font-weight:700">' +
-              'メーターで 電子決済を 押した 分は 入れない（メーターの 電子決済が 読めません）</span>'
-            );
+          return '<span class="hint" data-denshi-meter="1">メーターの 分は 入れない（上の 行に 自動で 入っています）</span>';
+        }
+        // ★★電子決済（メーター）の 行★★ 2026-12-18 PAYPAY-DISP（司さん「PayPayで清算おしたのにこっちに反映されてない」）
+        //   見せるだけ（data-f 無し＝保存しない・計算は 今まで 通り＝メーターの 分＋打った 分）。
+        //   請求書の 欄と 違い 打った 額で 置き換わらない（足す）ので 欄には 入れず 別の 行に 出す（司さん 12-15 ア＝分けて 見せる）
+        function denshiMeterRowHtml(mi) {
+          if (!mi || mi.denshiMeter === undefined) return '';
+          var naka =
+            mi.denshiMeter === null
+              ? '<span style="color:#b42318;font-weight:700">読めません（この 日を 開き直してください）</span>'
+              : Number(mi.denshiMeter).toLocaleString('ja-JP');
           return (
-            '<span class="hint" data-denshi-meter="1">メーターで 電子決済を 押した 分は 入れない（メーター ' +
-            Number(mi.denshiMeter).toLocaleString('ja-JP') +
-            '円）</span>'
+            '<div class="frow" data-denshi-meter-row="1"><span class="flabel">電子決済（メーター）</span>' +
+            '<div class="fen"><div class="finput fnum fmeter">' +
+            naka +
+            '</div>' +
+            (mi.denshiMeter === null ? '' : '<span class="en">円</span>') +
+            '</div>' +
+            '<span class="hint">メーターで［PayPayで精算］を 押した 分・自動で 入っています（打たなくて よい）</span>' +
+            '</div>'
           );
         }
         function seikyuMi0(sh, ids, e) {
@@ -2665,8 +2683,11 @@
         function jippiHtml(key, keyAttr, e, dis, mi) {
           var h = '';
           // ★★電子決済★★（どちらの 車でも 打てる）
+          h += denshiMeterRowHtml(mi);
           h +=
-            '<div class="frow"><span class="flabel">電子決済</span>' +
+            '<div class="frow"><span class="flabel">' +
+            (mi && mi.denshiMeter !== undefined ? '電子決済（それ以外）' : '電子決済') +
+            '</span>' +
             '<div class="fen"><input class="finput fnum" inputmode="numeric" min="0"' +
             dis +
             ' ' +
