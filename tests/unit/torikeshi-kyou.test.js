@@ -268,8 +268,9 @@ describe('件4 net i：1000/2000/3000 の 2000 を 取消（名簿の 鍵＝行�
 describe('件4 §7 画面の 配線（字）', () => {
   it('［取消］は 確かめてから TripEdit.torikesu・成功／失敗の 字', () => {
     expect(HTML).toContain('onclick="_te_torikesu()"');
-    expect(HTML).toContain("confirm('この代行を取消します。売上・回数から外れます')");
-    expect(HTML).toContain("window._showToast('取消しました')");
+    expect(HTML).toContain("confirm('この乗車記録を取り消します。売上・回数から外れます')");
+    expect(HTML).toContain("window._showToast('乗車記録を取り消しました')");
+    expect(HTML).toContain('onclick="_te_torikesu()">この乗車記録を取り消す</button>');
     expect(HTML).toContain("window._showToast('取消できませんでした。事務所に 連絡してください')");
     expect(HTML).toContain("window._showToast('取消済み')");
   });

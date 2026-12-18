@@ -477,7 +477,7 @@
         window._te_torikesu = function () {
           if (!_cur || typeof TripEdit === 'undefined' || typeof TripEdit.torikesu !== 'function')
             return;
-          if (!confirm('この代行を取消します。売上・回数から外れます')) return;
+          if (!confirm('この乗車記録を取り消します。売上・回数から外れます')) return;
           let r = null;
           try {
             r = TripEdit.torikesu({
@@ -494,7 +494,8 @@
             return;
           }
           window._te_close();
-          if (typeof window._showToast === 'function') window._showToast('取消しました');
+          if (typeof window._showToast === 'function')
+            window._showToast('乗車記録を取り消しました');
           try {
             if (typeof window._hist_render === 'function') window._hist_render();
           } catch (_) {}

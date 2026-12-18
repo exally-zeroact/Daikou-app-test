@@ -6498,7 +6498,7 @@
         <div class="te-actions">
           <button class="te-save" onclick="_te_save()">この内容で直す</button>
           <!-- ［取消］2026-12-18 TORIKESHI 件4 §7＝売上・回数から 外す（行は 灰色で 残る） -->
-          <button class="te-torikeshi" onclick="_te_torikesu()">取消</button>
+          <button class="te-torikeshi" onclick="_te_torikesu()">この乗車記録を取り消す</button>
         </div>
       </div>
     </div>
@@ -15234,7 +15234,7 @@
         window._te_torikesu = function () {
           if (!_cur || typeof TripEdit === 'undefined' || typeof TripEdit.torikesu !== 'function')
             return;
-          if (!confirm('この代行を取消します。売上・回数から外れます')) return;
+          if (!confirm('この乗車記録を取り消します。売上・回数から外れます')) return;
           let r = null;
           try {
             r = TripEdit.torikesu({
@@ -15251,7 +15251,8 @@
             return;
           }
           window._te_close();
-          if (typeof window._showToast === 'function') window._showToast('取消しました');
+          if (typeof window._showToast === 'function')
+            window._showToast('乗車記録を取り消しました');
           try {
             if (typeof window._hist_render === 'function') window._hist_render();
           } catch (_) {}
