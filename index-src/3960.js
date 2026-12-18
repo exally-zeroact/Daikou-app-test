@@ -479,6 +479,10 @@
             return;
           }
           window._te_close();
+          // ★直した 差だけ 今日の 売上を 直す★（CAND2・ホームの 集計より 先に）
+          try {
+            _naoshiNoKyou(r);
+          } catch (_) {}
           try {
             if (typeof window._hist_render === 'function') window._hist_render();
           } catch (_) {}

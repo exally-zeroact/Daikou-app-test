@@ -377,6 +377,9 @@
       customer: !!(o.edit && o.edit.customer !== undefined),
       payment: o.edit ? o.edit.payment : undefined, // 支払（現金／PayPay）を 触った 時だけ（B5）
     };
+    // 直す 前の 額（今日の 売上を 直した 分だけ 動かす 為・数で なければ null）2026-12-18 CAND2
+    const prevTotal =
+      ride0 && typeof ride0.fare === 'number' && isFinite(ride0.fare) ? ride0.fare : null;
     const newRide = applyToRide(ride0, o.edit);
     rides[ri] = newRide;
 
@@ -446,6 +449,7 @@
       ok: true,
       ride: newRide,
       total: newRide.fare,
+      prevTotal: prevTotal, // 直す 前の 額（CAND2）
       linkedToShift: !!found,
       resend: resend,
       reloaded: reloaded, // 今の業務の控えを読み直したか
