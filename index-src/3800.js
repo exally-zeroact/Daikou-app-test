@@ -226,18 +226,41 @@
       //     ・★普通の夜勤（18時→翌9時）では出さない★。20時間を超えた時だけ。
       //       毎晩出たら、ただのじゃまになって誰も読まなくなる。
       //     ・出せなくても業務は止めない。
+      // ★CAND3b-A★ 走行中・精算中なら 旗を 立てて 真（＝今は 訊かない）。旗は 空車に 戻る 所（3720・3780）が 見る
+      function _carryOverMatsu() {
+        if (typeof appState !== 'undefined' && (appState === 'driving' || appState === 'fare')) {
+          window._carryOverAtode = true;
+          if (typeof dlog === 'function') dlog('[CarryOver] 走行中のため 空車に 戻ってから 訊く');
+          return true;
+        }
+        return false;
+      }
+      // ★CAND3b-A★ 空車に 戻った 直後に 1回（後に 回して いた 時だけ）
+      function _carryOverAtodeKiku() {
+        try {
+          if (!window._carryOverAtode) return;
+          window._carryOverAtode = false;
+          _askCarryOver();
+        } catch (_) {
+          /* 訊けなくても 業務は 止めない */
+        }
+      }
       function _askCarryOver() {
         try {
           if (typeof CarryOver === 'undefined' || typeof Business === 'undefined') return;
           const info = CarryOver.check(Business.getState(), Date.now());
           if (!info || !info.carryOver) return;
 
+          // ★CAND3b-A（12-19）★ 走行中・精算中は 訊かない＝空車に 戻った 時（精算・取消）に 訊く
+          //   落ちた 便を 何日も 後に 戻した 時、OK で 業務を 締めると その 便が 業務の 外に 出る（3660.js:231 と 同じ 決まり）
+          if (_carryOverMatsu()) return;
           const msg = CarryOver.message(info);
           if (typeof dlog === 'function') dlog('[CarryOver] ' + msg);
 
           // 画面が出来てから聞く（起動直後だと押せない）
           setTimeout(function () {
             try {
+              if (_carryOverMatsu()) return; // 待つ 間に 代行を 始めた
               // eslint-disable-next-line no-alert
               const yes = window.confirm(
                 msg + '\n\n「OK」= 終わらせて事務所に送る\n「キャンセル」= このまま続ける'

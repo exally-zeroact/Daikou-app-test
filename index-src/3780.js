@@ -219,6 +219,8 @@
         } catch (_) {}
         localStorage.removeItem('daikou_driving_state');
         const _rb = document.getElementById('restoreBanner');
+        // ★CAND3b-A★ 走行中で 後に 回した 持ち越しの 確認を ここで 訊く
+        if (typeof _carryOverAtodeKiku === 'function') _carryOverAtodeKiku();
         if (_rb) _rb.classList.remove('show');
         try {
           FB.setIdle();

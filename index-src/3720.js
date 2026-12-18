@@ -296,6 +296,8 @@
         // リロード復元データ削除・バナー非表示
         localStorage.removeItem('daikou_driving_state');
         document.getElementById('restoreBanner').classList.remove('show');
+        // ★CAND3b-A★ 走行中で 後に 回した 持ち越しの 確認を ここで 訊く
+        if (typeof _carryOverAtodeKiku === 'function') _carryOverAtodeKiku();
         try {
           FB.setIdle();
         } catch (e) {}

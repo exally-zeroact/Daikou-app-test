@@ -10,10 +10,21 @@
         const PREFIX = 'daikou_history_';
         const RETENTION_DAYS = 30;
         const cutoff = Date.now() - RETENTION_DAYS * 24 * 60 * 60 * 1000;
+        // ★CAND3b-A（12-19）★ 今の 業務（終えて 再開できる 物も）を 始めた 日の 鍵は 30日を 過ぎても 消さない
+        //   落ちた 便を 何日も 後に 精算すると その 日の 鍵に 書く（3706.js:96-98）。Business.load より 前に 走るので 自分で 読む
+        let keepKey = null;
+        try {
+          const bs = JSON.parse(localStorage.getItem('daikou_business_state') || 'null');
+          if (bs && typeof bs.start_time === 'number' && bs.start_time > 0)
+            keepKey = PREFIX + new Date(bs.start_time).toDateString();
+        } catch (_) {
+          keepKey = null; // 読めない 時は 今と 同じ（30日で 消す）
+        }
         const toDelete = [];
         for (let i = 0; i < localStorage.length; i++) {
           const key = localStorage.key(i);
           if (!key || !key.startsWith(PREFIX)) continue;
+          if (key === keepKey) continue;
           const t = Date.parse(key.slice(PREFIX.length)); // "Thu Jun 05 2026" → ms
           // パース不能(壊れたキー) or retention 超過(古い) のみ削除。直近は保持。
           if (!Number.isFinite(t) || t < cutoff) toDelete.push(key);
