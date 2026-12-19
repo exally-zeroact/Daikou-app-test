@@ -4,14 +4,17 @@
 //   出来上がりの定め＝C:/Users/zeroa/reports/daikome_j3b1b_v2_2026-12-19.md（要件2・3）・daikome_j3b1c_v2（要件1）
 //   ★J3b1 では どこにも 繋がない（index.html・sw.js・data/ に 置かない）＝客の 動きは 変わらない★（配るのは J3c・繋ぐのは J4）
 //
-// 使い方: node scripts/build-jusho-tile.js --src DIR --out DIR2 --abr ABRDIR [--workers N] [--kazu F] [--hyou F]
+// 使い方: node scripts/build-jusho-tile.js --src DIR --out DIR2 --abr ABRDIR --honban SHA [--workers N] [--kazu F] [--hyou F]
 //   --src  J3a の ten-01.json〜ten-47.json の 置き場
 //   --out  出す 先（無い 事・repo の data/ の 外）。DIR2.tmp に 書いて 門が 全部 0 の 時だけ 1回の 名前替えで DIR2 に する
 //   --abr  ABR の 元（pref01/mt_town_pref01.csv.zip …）＝G1 の 本当の 町の 一覧（jusho-g1-kensa.js が 自分で 読む）
+//   --honban 今の 本番の commit（40桁・fetch した honban/main と 同じ 事）＝G3 が 測る 相手（J3b2 要件6 [T1]）
 //   --workers G1a の 子の 数（既定 14・紙 c 要件3）・--kazu/--hyou は 試験用（既定＝repo の data/ の 表）
 // 門（exit 3）: ten が 欠ける／v が J3a-v10 で ない／mon.gates が {表,町0,遠点,G0} で ない（名前で）／読めない
 //   ／DIR2 が data/ の 中（実の 道・大文字小文字 無視）／DIR2 か DIR2.tmp が 既に 在る
-//   ／G4（jusho-tile-kensa.js）・G1（jusho-g1-kensa.js）の どれかが 0 で ない＝DIR2.tmp は 人が 見る ために 残す
+//   ／--honban が 無い・違う（DIR2.tmp を 作る 前に 止める）
+//   ／G4（jusho-tile-kensa.js）・G1（jusho-g1-kensa.js）・G3（jusho-g3-kensa.js）の どれかが 0 で ない＝DIR2.tmp は 人が 見る ために 残す
+//   G3 が 赤（exit 4）＝この build は exit 4 で 返す（名前替え しない・率は DIR2.tmp/g3.json）
 // 出典: デジタル庁「アドレス・ベース・レジストリ」（PDL1.0）を加工・「街区レベル位置参照情報 国土交通省」を加工
 // ============================================================
 'use strict';
@@ -24,6 +27,7 @@ const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
 const KAKU = require(path.join(__dirname, 'build-jusho-kaku.js'));
+const G3 = require(path.join(__dirname, 'jusho-g3-kensa.js'));
 
 const JV = 'J3a-v10';
 const GATES = ['表', '町0', '遠点', 'G0'];
@@ -226,13 +230,24 @@ function runGate(name, script, argv) {
       stdio: 'inherit',
     }
   );
-  if (r.status !== 0)
-    throw new Mon(`門 ${name} が 赤（exit ${r.status}）＝出す 先は 名前替え しない`);
+  return r.status;
 }
 
-function main(argv) {
+// 門の 結果 → 0 は 通す・4 は 4 の まま（G3 の 赤）・ほか は 3
+function gateOk(name, status) {
+  if (status === 0) return;
+  const e = new Mon(`門 ${name} が 赤（exit ${status}）＝出す 先は 名前替え しない`);
+  if (status === 4) e.code = 4;
+  throw e;
+}
+
+// opts（試験だけ・CLI からは 渡らない）＝{gate(name, script, argv)→status, checkHonban(sha)}
+function main(argv, opts) {
+  const op = opts || {};
+  const gate = op.gate || runGate;
   const o = args(argv);
   if (!o.src || !o.out || !o.abr) throw new Mon('--src・--out・--abr は 要る');
+  if (!o.honban) throw new Mon('--honban は 要る（G3 が 測る 本番の commit）');
   const out = path.resolve(o.out);
   const tmp = out + '.tmp';
   if (underData(out) || underData(tmp)) throw new Mon('--out が repo の data/ の 中＝出さない');
@@ -241,6 +256,7 @@ function main(argv) {
   // 先に 47本 全部の 門を 見る（1本でも 欠けたら 何も 書かない）
   const shas = {};
   for (const P of PREFS) shas[P] = readTen(o.src, P).sha;
+  (op.checkHonban || ((sha) => G3.checkHonban(ROOT, sha)))(o.honban);
   fs.mkdirSync(tmp);
   const kaku = new KAKU.Kaku();
   const t0 = Date.now();
@@ -256,18 +272,31 @@ function main(argv) {
   }
   fs.writeFileSync(path.join(tmp, 'kaku.json'), JSON.stringify(kaku.toJSON(shas)));
   const common = ['--src', o.src, '--dir', tmp];
-  runGate('G4', 'jusho-tile-kensa.js', common);
+  gateOk('G4', gate('G4', 'jusho-tile-kensa.js', common));
   const g1 = [...common, '--abr', o.abr, '--workers', o.workers || '14'];
   if (o.kazu) g1.push('--kazu', o.kazu);
   if (o.hyou) g1.push('--hyou', o.hyou);
-  runGate('G1', 'jusho-g1-kensa.js', g1);
+  gateOk('G1', gate('G1', 'jusho-g1-kensa.js', g1));
+  const g3 = [
+    '--tiles',
+    tmp,
+    '--ten',
+    o.src,
+    '--honban',
+    o.honban,
+    '--workers',
+    o.g3workers || '6',
+    '--g3out',
+    path.join(tmp, 'g3.json'),
+  ];
+  gateOk('G3', gate('G3', 'jusho-g3-kensa.js', g3));
   fs.renameSync(tmp, out);
   console.log(
     JSON.stringify({
       out,
       prefs: PREFS.length,
       sec: (Date.now() - t0) / 1000,
-      gates: ['G4', '在り表', 'G1'],
+      gates: ['G4', '在り表', 'G1', 'G3'],
     })
   );
 }
@@ -276,9 +305,22 @@ if (require.main === module) {
   try {
     main(process.argv.slice(2));
   } catch (e) {
-    console.error(e && e.code === 3 ? `✗ ${e.message}` : e);
-    process.exit(e && e.code === 3 ? 3 : 1);
+    const c = e && (e.code === 3 || e.code === 4) ? e.code : 1;
+    console.error(c === 1 ? e : `✗ ${e.message}`);
+    process.exit(c);
   }
 }
 
-module.exports = { splitLeaves, encodeLeaf, buildTile, readTen, underData, CAP, MIN_SPAN, SHUTTEN };
+module.exports = {
+  splitLeaves,
+  encodeLeaf,
+  buildTile,
+  readTen,
+  underData,
+  runGate,
+  gateOk,
+  main,
+  CAP,
+  MIN_SPAN,
+  SHUTTEN,
+};

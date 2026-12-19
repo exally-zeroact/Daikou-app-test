@@ -19,7 +19,6 @@ const B = require(path.join(ROOT, 'scripts', 'build-jusho-tile.js'));
 const G4 = require(path.join(ROOT, 'scripts', 'jusho-tile-kensa.js'));
 const G1 = require(path.join(ROOT, 'scripts', 'jusho-g1-kensa.js'));
 const Y = require(path.join(ROOT, 'scripts', 'jusho-ten-yomu.js'));
-const BUILD = path.join(ROOT, 'scripts', 'build-jusho-tile.js');
 const G1JS = path.join(ROOT, 'scripts', 'jusho-g1-kensa.js');
 
 const PREFS = Array.from({ length: 47 }, (_, i) => String(i + 1).padStart(2, '0'));
@@ -161,6 +160,20 @@ let kazuF;
 function run(script, argv) {
   return spawnSync(process.execPath, [script, ...argv], { encoding: 'utf8' });
 }
+// build は 中で 呼ぶ（J3b2 で G3＝本番の 符号と データで 測る 門 が 足された。作り物の 世界では 測れない
+//   ので G3 は 0 を 返す 差し替え・--honban の fetch も 差し替え。G3 の 試験は jusho-g3.test.js）
+const BUILD_STUB = {
+  checkHonban: () => {},
+  gate: (n, s, a) => (n === 'G3' ? 0 : B.runGate(n, s, a)),
+};
+function build(argv) {
+  try {
+    B.main([...argv, '--honban', 'f'.repeat(40)], BUILD_STUB);
+    return { status: 0, stdout: '', stderr: '' };
+  } catch (e) {
+    return { status: e.code || 1, stdout: '', stderr: String(e && e.stack) };
+  }
+}
 beforeAll(() => {
   TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'jusho-tile-'));
   W = writeWorld(path.join(TMP, 'w'));
@@ -169,7 +182,7 @@ beforeAll(() => {
   fs.writeFileSync(hyouF, JSON.stringify(HYOU));
   fs.writeFileSync(kazuF, JSON.stringify(KAZU));
   OUT = path.join(TMP, 'out');
-  const r = run(BUILD, [
+  const r = build([
     '--src',
     W.src,
     '--out',
@@ -372,18 +385,18 @@ describe('J3b1b 要件2 build の 門（exit 3）', () => {
       ten: (P, j) => (P === '20' ? { ...j, mon: { ...j.mon, gates: ['表', '町0', '遠点'] } } : j),
     });
     const out = path.join(d, 'out');
-    const r = run(BUILD, argv(w.src, out, w.abr));
+    const r = build(argv(w.src, out, w.abr));
     expect(r.status).toBe(3);
     expect(fs.existsSync(out) || fs.existsSync(out + '.tmp')).toBe(false);
   });
   it('出す 先が repo の data/ の 中 → exit 3', () => {
     const out = path.join(ROOT, 'data', 'jusho-tile-shiken-' + process.pid);
-    const r = run(BUILD, argv(W.src, out, W.abr));
+    const r = build(argv(W.src, out, W.abr));
     expect(r.status).toBe(3);
     expect(fs.existsSync(out) || fs.existsSync(out + '.tmp')).toBe(false);
   });
   it('出す 先が 既に 在る → exit 3', () => {
-    expect(run(BUILD, argv(W.src, OUT, W.abr)).status).toBe(3);
+    expect(build(argv(W.src, OUT, W.abr)).status).toBe(3);
   });
   it('門が 赤（表に 行が 多い）→ exit 3・名前替え しない（DIR2.tmp は 人が 見る ため 残る）', () => {
     const f = path.join(TMP, 'hyou-ooi.json');
@@ -392,7 +405,7 @@ describe('J3b1b 要件2 build の 門（exit 3）', () => {
       JSON.stringify({ ...HYOU, kumiOnly: [...HYOU.kumiOnly, ['02', town('02', 'ア町')]] })
     );
     const out = path.join(TMP, 'out-aka');
-    const r = run(BUILD, [
+    const r = build([
       '--src',
       W.src,
       '--out',
