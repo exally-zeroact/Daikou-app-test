@@ -7,11 +7,12 @@
 //   箱も 設定画面の 中）を 呼んでいて、一度も 出ていなかった。
 //   門（meter-persist-wiring）は 字の 有る無しだけを 見ていたので 緑の まま 割れていた。
 //   ここでは 本物の 画面を 開き直し、#toast の 字と 見えているかで 縛る。
+//   ★12-19 CAND3b-B2★ 走行中の 便は 窓（#ochiMado）が 出て 額の トーストは 出さない＝窓の 距離で 縛る。
 // ============================================================
 /* global Business -- page.evaluate() 内は 画面の app グローバルを 読む */
 const { test, expect } = require('@playwright/test');
 
-test('タスクキルの 後に 開き直すと「前回の続きから」が 走行画面の トーストに 出る', async ({
+test('タスクキルの 後に 開き直すと 黙らず「何時に終わっていましたか」の 窓に 距離が 出る（CAND3b-B2）', async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -58,10 +59,9 @@ test('タスクキルの 後に 開き直すと「前回の続きから」が �
   });
   await page.reload({ waitUntil: 'load' });
 
-  const toast = page.locator('#toast');
-  await expect(toast).toContainText('前回の続きから', { timeout: 4000 });
-  await expect(toast).toContainText('1,850円');
-  await expect(toast).toContainText('3.0km');
-  await expect(toast).toHaveClass(/show/);
-  await expect(toast).toBeVisible();
+  // ★CAND3b-B2（12-19）★ 走行中の 便を 戻した 時は 窓が 額を 決める＝#toast に「前回の続きから ◯円」は 出さない
+  //   （紙 v17 定め11）。黙って 戻さない 守りは 窓の 距離の 字で 縛る。
+  await expect(page.locator('#ochiMado')).toBeVisible({ timeout: 4000 });
+  await expect(page.locator('#ochiMadoKazu')).toContainText('3.00 km');
+  expect((await page.locator('#toast').textContent()) || '').not.toContain('前回の続きから');
 });
