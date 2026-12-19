@@ -197,6 +197,16 @@ test('① 見ている間は 帯・押すと 1回だけ 読み直して 新し�
               );
             })
             .map((e) => e.id || e.className || e.tagName),
+          // 帯の 分 下へ 押し出されて 画面の 下で 切れた 箱（高さの 式が 帯を 引いていない＝12-19 本番前 止め1）
+          shitaKire: Array.from(document.querySelectorAll('.content, .btn-area'))
+            .filter((e) => {
+              const q = e.getBoundingClientRect();
+              return q.height > 0 && q.width > 0 && q.bottom > window.innerHeight + 0.5;
+            })
+            .map((e) => {
+              const q = e.getBoundingClientRect();
+              return (e.closest('[id]') || e).id + ' ' + Math.round(q.bottom);
+            }),
         };
       });
       if (
@@ -206,7 +216,8 @@ test('① 見ている間は 帯・押すと 1回だけ 読み直して 新し�
         r.btnAfure ||
         r.btnTakasa < 44 ||
         r.kasanari ||
-        r.kakureta.length
+        r.kakureta.length ||
+        r.shitaKire.length
       )
         kiretaMono.push(w + 'x' + h + ' ' + JSON.stringify(r));
     }
@@ -325,6 +336,60 @@ test('③ 答えない 画面が 在っても 答える 画面が 1つ在れば 
     expect(imaVer, '★答える 画面が 在るのに 待たずに 着た★').not.toBe('daikome-verup-c');
     expect(imaVer, '今の 服が 答えない').toBeTruthy();
     expect(kazu(), '★勝手に 読み直した★').toBe(yomi1);
+    await p2.close();
+  } finally {
+    await new Promise((r) => srv.close(r));
+  }
+});
+
+test('④ 別の 画面で 押した＝この 画面は 黙って 読み直さず［読み直す］帯・押すと 1回', async ({
+  page,
+  context,
+}) => {
+  // 定め §2「押していない controllerchange」（12-19 本番前 止め2）
+  const PORT = 3195;
+  const jotai = { swBody: swYomu() };
+  const srv = amiWoTateru(jotai);
+  try {
+    await new Promise((r) => srv.listen(PORT, r));
+    const kazuA = await hiraku(page, PORT);
+    const p2 = await context.newPage();
+    const kazuB = await hiraku(p2, PORT);
+    await sawaru(page);
+    await sawaru(p2);
+    const yomiA = kazuA();
+    const yomiB = kazuB();
+
+    swOkiru(jotai, 'daikome-verup-d');
+    await koushin(page);
+    for (const p of [page, p2]) {
+      await expect
+        .poll(() => p.evaluate(() => window.__dkSwBand()), { timeout: 30000 })
+        .toBe('新しい版があります');
+    }
+    await page.evaluate(() => document.getElementById('dkSwBandBtn').click());
+    await expect
+      .poll(() => kazuA(), { timeout: 30000, message: '★押した 画面が 読み直さない★' })
+      .toBeGreaterThan(yomiA);
+    await expect
+      .poll(() => p2.evaluate(() => window.__dkSwBand()), {
+        timeout: 30000,
+        message: '★押していない 画面に［読み直す］帯が 出ない★',
+      })
+      .toBe('別の画面で新しい版に入れ替えました');
+    await p2.waitForTimeout(2000);
+    expect(kazuB(), '★押していない 画面が 黙って 読み直した★').toBe(yomiB);
+
+    await p2.evaluate(() => {
+      const b = document.getElementById('dkSwBandBtn');
+      b.click();
+      b.click();
+    });
+    await expect
+      .poll(() => kazuB(), { timeout: 30000, message: '★［読み直す］で 読み直さない★' })
+      .toBeGreaterThan(yomiB);
+    await p2.waitForTimeout(3000);
+    expect(kazuB(), '★読み直しが 2回以上★').toBe(yomiB + 1);
     await p2.close();
   } finally {
     await new Promise((r) => srv.close(r));

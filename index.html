@@ -4049,10 +4049,10 @@
           display: flex;
           flex-direction: column;
           gap: 10px;
-          height: calc(100vh - 40px - var(--dk-band, 0px));
-          max-height: calc(100vh - 40px - var(--dk-band, 0px));
-          height: calc(100dvh - 40px - var(--dk-band, 0px));
-          max-height: calc(100dvh - 40px - var(--dk-band, 0px));
+          height: calc(100vh - 40px - var(--dk-band, 0px) - var(--dk-swband, 0px));
+          max-height: calc(100vh - 40px - var(--dk-band, 0px) - var(--dk-swband, 0px));
+          height: calc(100dvh - 40px - var(--dk-band, 0px) - var(--dk-swband, 0px));
+          max-height: calc(100dvh - 40px - var(--dk-band, 0px) - var(--dk-swband, 0px));
           min-height: 0;
           justify-content: center;
         }
@@ -4081,10 +4081,10 @@
           gap: 8px;
           border-top: none;
           border-left: 0.5px solid #f0f0f0;
-          height: calc(100vh - 40px - var(--dk-band, 0px));
-          max-height: calc(100vh - 40px - var(--dk-band, 0px));
-          height: calc(100dvh - 40px - var(--dk-band, 0px));
-          max-height: calc(100dvh - 40px - var(--dk-band, 0px));
+          height: calc(100vh - 40px - var(--dk-band, 0px) - var(--dk-swband, 0px));
+          max-height: calc(100vh - 40px - var(--dk-band, 0px) - var(--dk-swband, 0px));
+          height: calc(100dvh - 40px - var(--dk-band, 0px) - var(--dk-swband, 0px));
+          max-height: calc(100dvh - 40px - var(--dk-band, 0px) - var(--dk-swband, 0px));
           justify-content: center;
         }
 
@@ -13417,6 +13417,13 @@
             if (typeof dlog === 'function') dlog('[SW] controllerchange（初回）→ 見送る');
             return;
           }
+          // ★VERUP 止め2（12-19 本番前）★ この 画面で 押していない 入れ替え（別の 画面で 押した・SW が 待たずに 着た）
+          //   ok で 触っている＝黙って 読み直さず 帯「別の画面で新しい版に入れ替えました［読み直す］」
+          //   ok で 戻った・開いた ばかりで 触っていない＝今まで通り 読み直す／ok でない＝今まで通り 待つ
+          if (!_vu.okutta && _swYominaoshiteYoiKa().ok && !_vuSawattenai()) {
+            _vuBetsu();
+            return;
+          }
           _atotemawashi('controllerchange');
         });
         // ★業務が 終わったら 当てる★（待たせた 分を 取りに行く）
@@ -13453,6 +13460,7 @@
           okTimer: null,
           okutta: false,
           matsuMiru: false,
+          betsu: false,
         };
         // ★install 中の SW に 答える★（登録より 前に 付ける）。答えるのは 服を 着ている 画面だけ
         //   （着ていない 画面＝初回・強制再読込は 答えない＝SW は 今まで通り すぐ 着る）
@@ -13606,7 +13614,11 @@
           if (!_vu.okTimer) {
             _vu.okTimer = setInterval(function () {
               if (!_vu.band || _vu.band.hidden) return;
-              if (!_swYominaoshiteYoiKa().ok) _vuBandKesu();
+              if (!_swYominaoshiteYoiKa().ok) {
+                // 別の 画面で 入れ替え済み＝業務が 終わるのを 待って 今まで通り 読み直す
+                if (_vu.betsu) _swReloadMachi = true;
+                _vuBandKesu();
+              }
             }, 1000);
           }
         }
@@ -13622,6 +13634,14 @@
           });
         } catch (_) {
           /* ignore */
+        }
+        // 別の 画面で 新しい版に 入れ替わった（この 画面は 押していない）＝［読み直す］帯
+        function _vuBetsu() {
+          _vu.betsu = true;
+          if (!_vu.band || _vu.band.hidden || _vu.btn.textContent !== '読み直す')
+            _vuBand('別の画面で新しい版に入れ替えました', '読み直す', function () {
+              _atotemawashi('［読み直す］');
+            });
         }
         function _vuBandKesu() {
           if (_vu.band) _vu.band.hidden = true;
@@ -13759,6 +13779,11 @@
               document.addEventListener('visibilitychange', function () {
                 if (document.visibilityState !== 'visible') return;
                 _vu.modottaAt = Date.now();
+                // 別の 画面で 入れ替え済みで 戻った（まだ 触っていない）＝自分で 読み直す
+                if (_vu.betsu) {
+                  _atotemawashi('戻った（別の 画面で 入れ替え済み）');
+                  return;
+                }
                 _vuMiru();
               });
             } catch (_) {
