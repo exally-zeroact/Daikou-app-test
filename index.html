@@ -8351,13 +8351,31 @@
       // (2026-05-10) appState 〜 vehicleId は script 先頭に移動済 (TDZ 対策)
 
       // ─── リロード復元 ───
+      // ★CAND3b-B1★ 走行の 控えが 今の 業務の 今の 便の 物か（業務中・業務の始め ≦ 便の始め ≦ 控えの時刻）
+      function _onajiBinNoHikae(saved) {
+        try {
+          const bs = JSON.parse(localStorage.getItem('daikou_business_state') || 'null');
+          if (!bs || bs.active !== true) return false;
+          const b = bs.start_time;
+          const t = bs.current_trip ? bs.current_trip.start_time : null;
+          const s = saved ? saved.saved_at : null;
+          const kazu = (x) => typeof x === 'number' && Number.isFinite(x) && x > 0;
+          if (!kazu(b) || !kazu(t) || !kazu(s)) return false;
+          return b <= t && t <= s;
+        } catch (_) {
+          return false;
+        }
+      }
       function checkDrivingRestore() {
         try {
           const raw = localStorage.getItem('daikou_driving_state');
           if (!raw) return;
           const saved = JSON.parse(raw);
-          // 24時間超は無効・削除
-          if (Date.now() - saved.saved_at > 24 * 60 * 60 * 1000) {
+          // 24時間超は 同じ 業務・同じ 便の 時だけ 残す（それ以外は 無効・削除）
+          // ★CAND3b-B1（12-19 司さん「何日たっても続きから」）★
+          //   ここは Business.load（3820）より 前に 走る＝業務の 状態は 自分で 読む（3600 の CAND3b-A と 同じ）。
+          //   読めない・合わない 時は 今まで 通り 消す。
+          if (Date.now() - saved.saved_at > 24 * 60 * 60 * 1000 && !_onajiBinNoHikae(saved)) {
             localStorage.removeItem('daikou_driving_state');
             return;
           }

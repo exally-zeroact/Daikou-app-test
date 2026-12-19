@@ -1,3 +1,99 @@
+      function checkDrivingRestore() {
+        try {
+          const raw = localStorage.getItem('daikou_driving_state');
+          if (!raw) return;
+          const saved = JSON.parse(raw);
+          // 24時間超は 同じ 業務・同じ 便の 時だけ 残す（それ以外は 無効・削除）
+          // ★CAND3b-B1（12-19 司さん「何日たっても続きから」）★
+          //   ここは Business.load（3820）より 前に 走る＝業務の 状態は 自分で 読む（3600 の CAND3b-A と 同じ）。
+          //   読めない・合わない 時は 今まで 通り 消す。
+          if (Date.now() - saved.saved_at > 24 * 60 * 60 * 1000 && !_onajiBinNoHikae(saved)) {
+            localStorage.removeItem('daikou_driving_state');
+            return;
+          }
+          // 走行状態を復元
+          appState = 'driving';
+          Meter.start();
+          // ★CAND4b（12-18）★ 追加・値引き・割増を 控えから 戻す（Meter.start が 割増の 印を 既定に した 後）
+          _nyuuryokuWoModosu(saved, raw);
+          Meter.setDistance(saved.distance_m);
+          // ★復元時 latch: 確定済み実距離なので display を即一致 (= 0→target crawl 回避・overshoot なし)。
+          if (typeof Meter.latchDisplay === 'function') Meter.latchDisplay();
+          // ★設計変更宣言 (2026-05-19・B-3・代行中タスクキル elapsed_sec 復元):
+          //   Meter.start() で elapsed_accumulated_sec=0 化される直後に・saved 値で再 prime。
+          //   タスクキル前の経過時間が連続して継続される (= 業務継続性向上)。
+          if (
+            typeof saved.elapsed_sec === 'number' &&
+            saved.elapsed_sec > 0 &&
+            typeof Meter.setElapsedAccumulated === 'function'
+          ) {
+            Meter.setElapsedAccumulated(saved.elapsed_sec * 1000);
+          }
+          // 最終GPS状態をセット（層3・GPS消失補完を復元後に自動発火させる）
+          if (saved.last_lat && saved.last_gps_at) {
+            Meter.setLastGps(
+              saved.last_lat,
+              saved.last_lng,
+              saved.last_altitude,
+              saved.last_speed_kmh,
+              saved.last_gps_at
+            );
+          }
+          // 補完検知用：復元時の距離を保持（GPS再取得後にバナーを更新）
+          window._restoreDistanceM = saved.distance_m;
+          window._restoreFareYen = saved.fare_yen;
+          showScreen('driving');
+          document.getElementById('appbarTitle').textContent = '代行中';
+          // ★設計変更宣言 (2026-05-10): 自動 startGPS() を削除
+          //   GPS は btnSensorPermission 押下経由でのみ起動する設計に変更
+          //   旧: startGPS();  ← 自動発火 (driving 復元時)
+          startUiTimer();
+          // ★設計変更宣言 (2026-05-23・Phase 1・restoreBanner 単独 show 撤去・お節介ルール適用):
+          //   旧: 「✅ 走行データを復元しました」単独 show (= 自明・冗長・走行画面が・既に・走行状態 表示)
+          //   新: 初回 show は・行わず・GPS 再取得後・addedM > 0 検知時のみ・初めて show (= L6092)
+          dlog('[復元] 走行を再開しました');
+          // ★設計変更宣言 (2026-05-14・checkDrivingRestore での GPS 自動起動を復活):
+          //   2026-05-10 (d7a47fd8) で「user gesture 必須」として startGPS() を削除したが、
+          //   iOS PWA standalone では geolocation permission は永続化されており user gesture
+          //   なしで watchPosition が動作する (=当時の設計判断は iOS PWA の geolocation permission
+          //   挙動の誤認に基づくものだった)。
+          //   タスクキル後のセンサー許可状態は sensorRestoreBanner 経由のオレンジバナーで取得済み・
+          //   業務継続最優先 (絶対ルール「業務中メーター止めない」) の観点から実車画面復元時は
+          //   即座に GPS を起動すべき。
+          //   sensorGranted の状態に関わらず無条件で startGPS() を呼ぶ。
+          //   gpsStarted gate により二重起動は防止 (起動済の場合は早期 return)。
+          //   旧経路 (2026-05-10 削除): startGPS();   を本コミットで復活。
+          if (!gpsStarted) {
+            try {
+              startGPS();
+              if (typeof dlog === 'function') dlog('[復元] 自動 startGPS');
+            } catch (_) {}
+          }
+          // 2026/05/02：iOS PWA なら「センサー再起動」バナー表示
+          //   タスクキルで DeviceMotion/Orientation リスナーが消失してるため
+          //   司さんがボタン押下時に user gesture で全部復活させる
+          const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+          if (isIOS && window.navigator.standalone === true) {
+            // ★設計変更宣言 (2026-05-10): businessStart 画面では青ボタンを表示・orange banner のみ抑制
+            const _bs = document.getElementById('screenBusinessStart');
+            const _onBsScreen = _bs && _bs.style.display !== 'none';
+            if (_onBsScreen) {
+              const _btn = document.getElementById('btnSensorPermission');
+              if (_btn) _btn.style.display = 'block';
+              if (typeof dlog === 'function')
+                dlog('[復元] businessStart 中 → 青ボタン表示・orange 抑制');
+            } else {
+              const sensorBanner = document.getElementById('sensorRestoreBanner');
+              if (sensorBanner) sensorBanner.style.display = 'block';
+              if (typeof dlog === 'function') dlog('[復元] センサー再起動バナー表示');
+            }
+          }
+        } catch (e) {
+          console.error('[復元] エラー:', e);
+          localStorage.removeItem('daikou_driving_state');
+        }
+      }
+
       // ─── 復元時のセンサー再起動（2026/05/02・最適化版） ───
       // 業務中タスクキル → 起動 → 復元 → このボタンを司さんが押す
       // onclick イベント内で同期的に requestPermission を呼ぶことで user gesture が確実に伝わる
