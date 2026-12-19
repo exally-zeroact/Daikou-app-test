@@ -326,10 +326,319 @@
         } catch (_) {
           /* ignore */
         }
+        // ★★VERUP 2026-12-19★★ 司さん「麻雀みたいに 版の 釦を 出して 分かりやすく」
+        //   定め reports/daikome_verup_sadame_v2（taiketsu 止め7→naoshi 止め0）
+        //   ①見ている間は 帯「新しい版があります［入れ替える］」
+        //   ②業務外で 戻った・開いた 60秒以内で 画面に 触っていない時は 自分で 入れ替える
+        //     （09-28 司さん「タスクキル要らず」＝ban-jidou-kirikae-toushi はそのまま）
+        //   ③業務中（_swYominaoshiteYoiKa().ok=false）は 帯も 読み直しも 無し（今と 同じ）
+        //   ★距離にも 料金にも 1文字も 触っていません★（★いつ 読み直すか★ だけ）
+        //   SW の 側：install の 最後に 全部の 画面へ DK_BAND を 訊き、1つでも yes なら 待つ（sw.js）。
+        const _vu = {
+          modottaAt: Date.now(),
+          oshitaAt: 0,
+          reg: null,
+          band: null,
+          msg: null,
+          btn: null,
+          sageta: null,
+          okTimer: null,
+          okutta: false,
+          matsuMiru: false,
+        };
+        // ★install 中の SW に 答える★（登録より 前に 付ける）。答えるのは 服を 着ている 画面だけ
+        //   （着ていない 画面＝初回・強制再読込は 答えない＝SW は 今まで通り すぐ 着る）
+        navigator.serviceWorker.addEventListener('message', function (ev) {
+          try {
+            const m = ev && ev.data;
+            if (!m || m.type !== 'DK_BAND') return;
+            if (!navigator.serviceWorker.controller) return;
+            if (ev.ports && ev.ports[0]) ev.ports[0].postMessage({ type: 'DK_BAND', yes: true });
+          } catch (_) {
+            /* 答えない＝今まで通り */
+          }
+        });
+        try {
+          if (typeof navigator.serviceWorker.startMessages === 'function')
+            navigator.serviceWorker.startMessages();
+        } catch (_) {
+          /* ignore */
+        }
+        try {
+          document.addEventListener(
+            'pointerdown',
+            function () {
+              _vu.oshitaAt = Date.now();
+            },
+            { capture: true, passive: true }
+          );
+        } catch (_) {
+          /* ignore */
+        }
+        // 戻った・開いた 60秒以内・その間 触っていない
+        function _vuSawattenai() {
+          const ima = Date.now();
+          return ima - _vu.modottaAt <= 60000 && !(_vu.oshitaAt >= _vu.modottaAt);
+        }
+        // ★帯★ 画面の 上（テスト版の 帯の 下）・中身を 帯の 高さだけ 下げる（消す時は 戻す）
+        //   ★文を flex/grid に 入れない★（dk-env-badge.js の 教訓）・釦は 字16px→高さ44
+        function _vuModosu() {
+          const rec = _vu.sageta;
+          _vu.sageta = null;
+          if (!rec) return;
+          for (let i = rec.length - 1; i >= 0; i--) {
+            try {
+              rec[i][0].style[rec[i][1]] = rec[i][2];
+            } catch (_) {
+              /* ignore */
+            }
+          }
+          try {
+            document.documentElement.style.removeProperty('--dk-swband');
+          } catch (_) {
+            /* ignore */
+          }
+        }
+        function _vuSageru(band) {
+          _vuModosu();
+          const h = band.getBoundingClientRect().height;
+          if (!(h > 0)) return;
+          const rec = [];
+          const b = document.body;
+          rec.push([b, 'paddingTop', b.style.paddingTop]);
+          b.style.paddingTop = (parseFloat(getComputedStyle(b).paddingTop) || 0) + h + 'px';
+          const all = document.querySelectorAll('body *');
+          for (let i = 0; i < all.length; i++) {
+            const e = all[i];
+            if (e === band || e.id === 'dkEnvBadge' || band.contains(e)) continue;
+            const st = getComputedStyle(e);
+            if (st.position !== 'fixed' && st.position !== 'sticky') continue;
+            if (st.top === 'auto' || st.top === '') continue;
+            if (st.position === 'sticky') {
+              let naka = false;
+              for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) {
+                const s2 = getComputedStyle(p);
+                if (s2.overflowY === 'auto' || s2.overflowY === 'scroll') naka = true;
+              }
+              if (naka) continue;
+            }
+            const t = parseFloat(st.top);
+            if (!isFinite(t)) continue;
+            const mae = e.getBoundingClientRect();
+            rec.push([e, 'top', e.style.top]);
+            e.style.top = t + h + 'px';
+            // 下げて 画面の 下へ はみ出た 物は 戻す（dk-env-badge.js MIKIRE-GEAR と 同じ）
+            const H = window.innerHeight || 0;
+            if (H > 0 && mae.height > 0) {
+              const ato = e.getBoundingClientRect();
+              if (mae.bottom <= H + 0.5 && ato.bottom > H + 0.5)
+                e.style.top = rec[rec.length - 1][2];
+            }
+          }
+          _vu.sageta = rec;
+          try {
+            document.documentElement.style.setProperty('--dk-swband', h + 'px');
+          } catch (_) {
+            /* ignore */
+          }
+        }
+        function _vuBand(text, label, onTap) {
+          if (!_vu.band) {
+            const band = document.createElement('div');
+            band.id = 'dkSwBand';
+            band.setAttribute('role', 'status');
+            const msg = document.createElement('span');
+            msg.setAttribute(
+              'style',
+              'display:inline-block;vertical-align:middle;margin:4px 8px 4px 0;'
+            );
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.id = 'dkSwBandBtn';
+            btn.setAttribute(
+              'style',
+              'display:inline-block;vertical-align:middle;min-height:44px;padding:0 16px;' +
+                "font-family:'Noto Sans JP',sans-serif;font-size:16px;font-weight:700;" +
+                'border:0;border-radius:8px;background:#ffffff;color:#0a4fa8;cursor:pointer;'
+            );
+            band.appendChild(msg);
+            band.appendChild(btn);
+            document.body.insertBefore(band, document.body.firstChild);
+            _vu.band = band;
+            _vu.msg = msg;
+            _vu.btn = btn;
+          }
+          // テスト版の 帯（dkEnvBadge）が 在れば その 下・無ければ 画面の 上（safe-area の 下）
+          let ue = 0;
+          try {
+            const eb = document.getElementById('dkEnvBadge');
+            if (eb) ue = eb.getBoundingClientRect().height || 0;
+          } catch (_) {
+            /* ignore */
+          }
+          _vu.band.setAttribute(
+            'style',
+            'position:fixed;left:0;right:0;z-index:99998;display:block;text-align:left;' +
+              'top:' +
+              ue +
+              'px;' +
+              (ue > 0
+                ? 'padding:6px 12px;'
+                : 'padding:max(6px, env(safe-area-inset-top)) 12px 6px 12px;') +
+              'background:#0a4fa8;color:#ffffff;' +
+              "font-family:'Noto Sans JP',sans-serif;font-size:16px;line-height:1.4;" +
+              'box-shadow:0 2px 6px rgba(0,0,0,.25);'
+          );
+          _vu.msg.textContent = text;
+          _vu.btn.hidden = !label;
+          _vu.btn.textContent = label || '';
+          _vu.btn.onclick = onTap || null;
+          _vuSageru(_vu.band);
+          // ★帯が 出ている 間は 1秒ごとに ok を 見る★（業務開始で すぐ 消す）
+          if (!_vu.okTimer) {
+            _vu.okTimer = setInterval(function () {
+              if (!_vu.band || _vu.band.hidden) return;
+              if (!_swYominaoshiteYoiKa().ok) _vuBandKesu();
+            }, 1000);
+          }
+        }
+        function _vuBandKesu() {
+          if (_vu.band) _vu.band.hidden = true;
+          _vuModosu();
+        }
+        window.__dkSwBand = function () {
+          return _vu.band && !_vu.band.hidden ? _vu.msg.textContent : null;
+        };
+        // DK_STATE＝SW 本人に install 済みかを 訊く（WebKit の 止まった installing）
+        function _vuState(w) {
+          return new Promise(function (res) {
+            const t = setTimeout(function () {
+              res(null);
+            }, 1000);
+            try {
+              const ch = new MessageChannel();
+              ch.port1.onmessage = function (ev) {
+                clearTimeout(t);
+                res(ev && ev.data);
+              };
+              w.postMessage({ type: 'DK_STATE' }, [ch.port2]);
+            } catch (_) {
+              clearTimeout(t);
+              res(null);
+            }
+          });
+        }
+        // 待っている 版（reg.waiting か install 済みの installing）
+        function _vuMatsuHan(reg) {
+          if (!reg) return Promise.resolve(null);
+          if (reg.waiting) return Promise.resolve(reg.waiting);
+          const w = reg.installing;
+          if (!w || !reg.active) return Promise.resolve(null);
+          return _vuState(w).then(function (s) {
+            return s && s.done === true && reg.installing === w ? w : null;
+          });
+        }
+        // 入れ替え：送る前に ok → SKIP_WAITING・帯「取り込み中」→ controllerchange の 段が
+        //   ★読み直す 直前に もう一度 ok★ を 見て 読み直す（false＝今の _swReloadMachi で 待つ）
+        function _vuIrekaeru(w) {
+          if (!_swYominaoshiteYoiKa().ok) return;
+          if (_vu.okutta) return; // 二度押し＝1回
+          _vu.okutta = true;
+          _vuBand('新しい版を取り込み中', null, null);
+          try {
+            w.postMessage({ type: 'SKIP_WAITING' });
+          } catch (_) {
+            /* ignore */
+          }
+          setTimeout(function () {
+            if (!_swReloaded) _atotemawashi('入れ替え 5秒');
+          }, 5000);
+        }
+        function _vuOsu() {
+          if (!_swYominaoshiteYoiKa().ok) return;
+          _vuMatsuHan(_vu.reg).then(function (w) {
+            if (w) return _vuIrekaeru(w);
+            // 押した時 待っている 版が 無い → update して 30秒 待つ
+            _vuBand('新しい版を取り込み中', null, null);
+            try {
+              _vu.reg.update().catch(function () {});
+            } catch (_) {
+              /* ignore */
+            }
+            let n = 0;
+            let owari = false;
+            const t = setInterval(function () {
+              n++;
+              _vuMatsuHan(_vu.reg).then(function (w2) {
+                if (owari) return;
+                if (w2) {
+                  owari = true;
+                  clearInterval(t);
+                  if (_swYominaoshiteYoiKa().ok) _vuIrekaeru(w2);
+                  else _vuBandKesu();
+                } else if (n >= 30) {
+                  owari = true;
+                  clearInterval(t);
+                  if (_swYominaoshiteYoiKa().ok)
+                    _vuBand('取り込めませんでした（電波）', '入れ替える', _vuOsu);
+                  else _vuBandKesu();
+                }
+              });
+            }, 1000);
+          });
+        }
+        // ★見直す★（見つけた時・5秒・画面に 戻った時）
+        function _vuMiru() {
+          if (_vu.okutta || _swReloaded || !_vu.reg || _vu.matsuMiru) return;
+          _vu.matsuMiru = true;
+          _vuMatsuHan(_vu.reg).then(
+            function (w) {
+              _vu.matsuMiru = false;
+              if (!w) return;
+              if (!_swYominaoshiteYoiKa().ok) {
+                _vuBandKesu(); // 業務中は 何も 出さない
+                return;
+              }
+              if (_vuSawattenai()) {
+                _vuIrekaeru(w); // 戻った・開いた ばかりで 触っていない＝自分で 入れ替える
+                return;
+              }
+              if (!_vu.band || _vu.band.hidden || _vu.btn.textContent !== '入れ替える')
+                _vuBand('新しい版があります', '入れ替える', _vuOsu);
+            },
+            function () {
+              _vu.matsuMiru = false;
+            }
+          );
+        }
         navigator.serviceWorker
           .register('/sw.js')
           .then(function (reg) {
             dlog('[SW] 登録完了:', reg.scope);
+            // ★VERUP★ 待っている 版を 見張る（見つけた時・5秒ごと・画面に 戻った時）
+            _vu.reg = reg;
+            try {
+              reg.addEventListener('updatefound', function () {
+                const w = reg.installing;
+                if (w)
+                  w.addEventListener('statechange', function () {
+                    if (w.state === 'installed') _vuMiru();
+                  });
+              });
+            } catch (_) {
+              /* ignore */
+            }
+            _vuMiru();
+            setInterval(_vuMiru, 5000);
+            try {
+              document.addEventListener('visibilitychange', function () {
+                if (document.visibilityState !== 'visible') return;
+                _vu.modottaAt = Date.now();
+                _vuMiru();
+              });
+            } catch (_) {
+              /* ignore */
+            }
             // ★設計変更宣言 (2026-05-19・Sentry ノイズ抑制・reg.update() Promise reject 握り潰し):
             //   reg.update() は Promise 返却・try/catch は同期 throw のみ捕捉。
             //   network blip 等で reject すると onunhandledrejection で Sentry 通知発火。

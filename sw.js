@@ -183,6 +183,10 @@ const CORE_CODE_FILES = [
   '/js/dk-env-badge.js',
 ];
 
+// ★VERUP★ install 済みか（WebKit の 止まった installing を 画面が 見分ける為・DK_STATE）
+let _dkInstallSumi = false;
+// ★VERUP★ install 中に 訊いた 画面の 数（e2e が 本物の SW で 数える）
+let _dkKiitaKazu = 0;
 self.addEventListener('install', function (e) {
   e.waitUntil(
     caches
@@ -209,10 +213,58 @@ self.addEventListener('install', function (e) {
         ]);
       })
       .then(function () {
-        return self.skipWaiting();
+        _dkInstallSumi = true;
+        // ★VERUP 12-19★ 見ている画面が 1つでも「帯で 待つ」と 答えたら skipWaiting しない
+        //   ＝画面が［入れ替える］帯を 出す・業務外で 戻った時は 画面が 自分で 入れ替える。
+        //   0件・答え無し（古い画面・凍った画面）→ 今まで通り すぐ 着る（今より 悪くしない）。
+        return _dkBandKiku().then(function (matsu) {
+          if (!matsu) return self.skipWaiting();
+        });
       })
   );
 });
+
+// 全部の 画面に 同時に 訊く（1つずつ だと 答えない 画面の 数だけ install が 延びる）・1秒で 打ち切り
+function _dkBandKiku() {
+  return Promise.resolve()
+    .then(function () {
+      return self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    })
+    .then(function (list) {
+      list = list || [];
+      _dkKiitaKazu = list.length;
+      return Promise.all(
+        list.map(function (c) {
+          return new Promise(function (res) {
+            let owari = false;
+            const t = setTimeout(function () {
+              owari = true;
+              res(false);
+            }, 1000);
+            try {
+              const ch = new MessageChannel();
+              ch.port1.onmessage = function (ev) {
+                if (owari) return;
+                owari = true;
+                clearTimeout(t);
+                res(!!(ev && ev.data && ev.data.yes === true));
+              };
+              c.postMessage({ type: 'DK_BAND' }, [ch.port2]);
+            } catch (_) {
+              clearTimeout(t);
+              res(false);
+            }
+          });
+        })
+      );
+    })
+    .then(function (kotae) {
+      return kotae.indexOf(true) !== -1;
+    })
+    .catch(function () {
+      return false; // 訊けない＝今まで通り すぐ 着る
+    });
+}
 
 // ★設計変更宣言 (2026-05-13): activate handler を migration 対応に変更
 //   旧: CACHE_NAME 以外を全削除 → 47県データも消滅
@@ -583,6 +635,25 @@ function _notifyClientsTrainingUpload() {
 //   client から { type: 'GET_CACHE_NAME' } を受信 → CACHE_NAME と CACHE_NAME_ROADS を返答。
 //   MessageChannel (= e.ports[0]) と broadcast (= e.source.postMessage) の両対応。
 self.addEventListener('message', function (e) {
+  // ★VERUP★［入れ替える］を 押した 画面から（押した 時だけ 着る）
+  if (e && e.data && e.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+    return;
+  }
+  if (e && e.data && e.data.type === 'DK_STATE') {
+    try {
+      if (e.ports && e.ports[0])
+        e.ports[0].postMessage({
+          type: 'DK_STATE',
+          done: _dkInstallSumi,
+          ver: CACHE_NAME,
+          kiita: _dkKiitaKazu,
+        });
+    } catch (_) {
+      /* ignore */
+    }
+    return;
+  }
   if (!e || !e.data || e.data.type !== 'GET_CACHE_NAME') return;
   const payload = {
     type: 'CACHE_NAME',

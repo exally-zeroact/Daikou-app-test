@@ -32,6 +32,8 @@ export const WEBKIT_KUMI = [
   // 精算の 画面が どの大きさでも 切れない・全部 押せる（2026-12-18 FARE-FIT）
   'fare-mikire-nai.spec.js',
   'gyoumu-chuu-yomi-naosanai.spec.js',
+  // 版の 帯（見ている→帯・押す→1回 読み直し／業務中は 黙る／答えない 画面が 在っても 待つ・12-19 VERUP）
+  'verup-ban.spec.js',
   'shuryo-tsuzukeru-okuru.spec.js',
   'okuru-sw-keiyu.spec.js',
   'soukou-hozon-ippai.spec.js',
