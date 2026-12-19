@@ -12,7 +12,7 @@ const vm = require('vm');
 const SRC = fs.readFileSync(path.join(__dirname, '..', '..', 'sw.js'), 'utf8');
 
 // clients＝[{kotae:'yes'|'no'|'damari'}]
-function tateru(clients) {
+function tateru(clients, hajime = false) {
   const h = {};
   const out = { skip: 0, matchArg: null, kiita: 0 };
   class MessageChannel {
@@ -55,7 +55,7 @@ function tateru(clients) {
       },
       claim: () => Promise.resolve(),
     },
-    registration: {},
+    registration: hajime ? { active: null } : { active: {} },
     location: { origin: 'http://x' },
   };
   const ctx = {
@@ -93,6 +93,12 @@ describe('VERUP sw.js install の 判断', () => {
     await install(t);
     expect(t.out.skip).toBe(0);
     expect(t.out.kiita).toBe(2);
+  });
+  it('初めての install（前の版が 無い）→ 訊かずに すぐ skipWaiting（1秒 待たない）', async () => {
+    const t = tateru([{ kotae: 'yes' }], true);
+    await install(t);
+    expect(t.out.skip).toBe(1);
+    expect(t.out.kiita).toBe(0);
   });
   it('0件 → 今まで通り skipWaiting', async () => {
     const t = tateru([]);

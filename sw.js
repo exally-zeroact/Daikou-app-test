@@ -217,6 +217,9 @@ self.addEventListener('install', function (e) {
         // ★VERUP 12-19★ 見ている画面が 1つでも「帯で 待つ」と 答えたら skipWaiting しない
         //   ＝画面が［入れ替える］帯を 出す・業務外で 戻った時は 画面が 自分で 入れ替える。
         //   0件・答え無し（古い画面・凍った画面）→ 今まで通り すぐ 着る（今より 悪くしない）。
+        // 初めての install（前の 版が 無い）は 守る 画面が 無い＝訊かずに すぐ 着る
+        //   （訊くと 答えない 画面の 1秒だけ 着るのが 遅れ、開いてすぐの オフラインで 読めない・12-19 CI 赤）
+        if (!self.registration || !self.registration.active) return self.skipWaiting();
         return _dkBandKiku().then(function (matsu) {
           if (!matsu) return self.skipWaiting();
         });
