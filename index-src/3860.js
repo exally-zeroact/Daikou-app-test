@@ -531,9 +531,13 @@
         // 待っている 版（reg.waiting か install 済みの installing）
         function _vuMatsuHan(reg) {
           if (!reg) return Promise.resolve(null);
+          // ★初めて 開いた 時（服を 着ていない・前の 版が 無い）は 入れ替える 物が 無い★
+          //   初回の install でも 一瞬 reg.waiting に 居る（skipWaiting の 前）ので、ここで 除かないと
+          //   開いて すぐ「取り込み中」と 余計な 読み直しが 出る（12-19 CI 赤で 見つけた）
+          if (!navigator.serviceWorker.controller || !reg.active) return Promise.resolve(null);
           if (reg.waiting) return Promise.resolve(reg.waiting);
           const w = reg.installing;
-          if (!w || !reg.active) return Promise.resolve(null);
+          if (!w) return Promise.resolve(null);
           return _vuState(w).then(function (s) {
             return s && s.done === true && reg.installing === w ? w : null;
           });
