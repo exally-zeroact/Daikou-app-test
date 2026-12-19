@@ -16,7 +16,7 @@ data/addresses-fine-tokushima.js	当たり1	81c566a9f6b51c3c	公の地図デー�
 data/addresses-fine-tokyo.js	当たり1	c0d5f3bf5d75803a	公の地図データ・偶然の一致
 data/addresses-fine-yamagata.js	当たり1	a33f947ae41be8c9	公の地図データ・偶然の一致
 data/bridges-nagano.js	当たり10	c4297135097774fd	公の地図データ・偶然の一致
-data/jusho-kazu.json	当たり1	d172ad9fd1fbac21	公の地図データ（ABR の町名）・偶然の一致
+data/jusho-kazu.json	当たり1	75ab661b3426810d	公の地図データ（ABR の町名）・偶然の一致
 data/peaks-jp.js	当たり3	5ece41a66c4cf36c	公の地図データ・偶然の一致
 data/poi-akita.js	当たり1	61842d8fba2835ab	公の地図データ・偶然の一致
 data/poi-ehime.js	当たり3	25f35ed2ce24337d	公の地図データ・偶然の一致

@@ -228,8 +228,8 @@
    "cityNoRep": 0,
    "far20": 0,
    "far50": 0,
-   "mDrop": 128,
-   "mHole80": 75,
+   "mDrop": 0,
+   "mHole80": 0,
    "kumiABR": 11,
    "kumiM": 0,
    "repPlaced": 127
@@ -503,11 +503,11 @@
    "cityNoRep": 0,
    "far20": 500,
    "far50": 0,
-   "mDrop": 1131,
-   "mHole80": 628,
+   "mDrop": 719,
+   "mHole80": 471,
    "kumiABR": 84,
    "kumiM": 0,
-   "repPlaced": 93
+   "repPlaced": 92
   }
  },
  "12": {
@@ -770,7 +770,6 @@
    "多摩市小野路町",
    "小笠原村聟島",
    "御蔵島村",
-   "新宿区戸塚町",
    "新島村字地内島",
    "新島村字姥山",
    "新島村字宮塚",
@@ -784,7 +783,6 @@
    "檜原村",
    "武蔵村山市大字三ツ木横田基地内東地域",
    "武蔵村山市大字中藤",
-   "渋谷区笹塚",
    "町田市高ケ坂",
    "神津島村字銭洲",
    "羽村市羽字根搦前",
@@ -829,8 +827,8 @@
    "cityNoRep": 10872,
    "far20": 0,
    "far50": 98,
-   "mDrop": 580,
-   "mHole80": 83,
+   "mDrop": 49,
+   "mHole80": 0,
    "kumiABR": 77,
    "kumiM": 0,
    "repPlaced": 28
@@ -876,7 +874,6 @@
    "横浜市港北区南綱島町",
    "横浜市港北区大曾根町",
    "横浜市港北区大棚町",
-   "横浜市港北区富士塚",
    "横浜市港北区新栄町",
    "横浜市港北区日吉町",
    "横浜市港北区早渕",
@@ -1032,11 +1029,11 @@
    "cityNoRep": 0,
    "far20": 0,
    "far50": 0,
-   "mDrop": 877,
-   "mHole80": 457,
+   "mDrop": 67,
+   "mHole80": 2,
    "kumiABR": 33,
    "kumiM": 0,
-   "repPlaced": 35
+   "repPlaced": 34
   }
  },
  "15": {
@@ -1394,11 +1391,11 @@
    "cityNoRep": 0,
    "far20": 0,
    "far50": 0,
-   "mDrop": 1488,
-   "mHole80": 513,
+   "mDrop": 1481,
+   "mHole80": 509,
    "kumiABR": 119,
    "kumiM": 0,
-   "repPlaced": 529
+   "repPlaced": 528
   }
  },
  "16": {
@@ -2225,11 +2222,11 @@
    "cityNoRep": 0,
    "far20": 0,
    "far50": 0,
-   "mDrop": 250,
-   "mHole80": 50,
+   "mDrop": 123,
+   "mHole80": 27,
    "kumiABR": 40,
    "kumiM": 0,
-   "repPlaced": 321
+   "repPlaced": 320
   }
  },
  "17": {
@@ -2535,7 +2532,7 @@
    "cityNoRep": 0,
    "far20": 74,
    "far50": 0,
-   "mDrop": 421,
+   "mDrop": 31,
    "mHole80": 0,
    "kumiABR": 39,
    "kumiM": 0,
@@ -2963,7 +2960,7 @@
    "cityNoRep": 0,
    "far20": 2281,
    "far50": 2,
-   "mDrop": 168,
+   "mDrop": 135,
    "mHole80": 69,
    "kumiABR": 17,
    "kumiM": 0,
@@ -3009,8 +3006,8 @@
    "cityNoRep": 1,
    "far20": 0,
    "far50": 0,
-   "mDrop": 2278,
-   "mHole80": 144,
+   "mDrop": 1383,
+   "mHole80": 141,
    "kumiABR": 30,
    "kumiM": 0,
    "repPlaced": 115
@@ -3447,8 +3444,8 @@
    "cityNoRep": 0,
    "far20": 94,
    "far50": 4323,
-   "mDrop": 771,
-   "mHole80": 384,
+   "mDrop": 740,
+   "mHole80": 362,
    "kumiABR": 11,
    "kumiM": 0,
    "repPlaced": 450
@@ -3580,7 +3577,7 @@
    "cityNoRep": 0,
    "far20": 0,
    "far50": 0,
-   "mDrop": 962,
+   "mDrop": 188,
    "mHole80": 59,
    "kumiABR": 65,
    "kumiM": 0,
@@ -5209,11 +5206,11 @@
    "cityNoRep": 37984,
    "far20": 13,
    "far50": 84,
-   "mDrop": 2067,
-   "mHole80": 754,
+   "mDrop": 1281,
+   "mHole80": 432,
    "kumiABR": 75,
    "kumiM": 0,
-   "repPlaced": 338
+   "repPlaced": 322
   }
  },
  "24": {
@@ -6056,8 +6053,6 @@
    "京田辺市田辺アチラ谷",
    "京都市下京区本願寺門前町",
    "京都市下京区西九条北ノ内町",
-   "京都市中京区西ノ京船塚町",
-   "京都市中京区西ノ京塚本町",
    "京都市伏見区久我森ノ宮町",
    "京都市伏見区小栗栖西ノ峯",
    "京都市伏見区小栗栖鉢伏",
@@ -6248,11 +6243,11 @@
    "cityNoRep": 23575,
    "far20": 0,
    "far50": 0,
-   "mDrop": 3193,
-   "mHole80": 1133,
+   "mDrop": 742,
+   "mHole80": 236,
    "kumiABR": 36,
    "kumiM": 0,
-   "repPlaced": 493
+   "repPlaced": 453
   }
  },
  "27": {
@@ -6519,11 +6514,11 @@
    "cityNoRep": 0,
    "far20": 0,
    "far50": 0,
-   "mDrop": 589,
-   "mHole80": 12,
+   "mDrop": 7,
+   "mHole80": 0,
    "kumiABR": 266,
    "kumiM": 0,
-   "repPlaced": 34
+   "repPlaced": 29
   }
  },
  "28": {
@@ -6789,8 +6784,6 @@
    "神戸市灘区摩耶山",
    "神戸市灘区日出町",
    "神戸市西区玉津町丸塚",
-   "神戸市長田区大塚町",
-   "神戸市長田区腕塚町",
    "芦屋市剱谷",
    "西宮市今津吉月町",
    "西宮市字北ノ口",
@@ -6842,11 +6835,11 @@
    "cityNoRep": 0,
    "far20": 0,
    "far50": 0,
-   "mDrop": 2059,
-   "mHole80": 588,
+   "mDrop": 169,
+   "mHole80": 43,
    "kumiABR": 117,
    "kumiM": 0,
-   "repPlaced": 255
+   "repPlaced": 247
   }
  },
  "29": {
@@ -7101,12 +7094,6 @@
    "斑鳩町大字神南",
    "斑鳩町大字稲葉車瀨",
    "斑鳩町大字興留",
-   "斑鳩町法隆寺",
-   "斑鳩町法隆寺北",
-   "斑鳩町法隆寺南",
-   "斑鳩町法隆寺山内",
-   "斑鳩町法隆寺東",
-   "斑鳩町法隆寺西",
    "斑鳩町稲葉車瀨",
    "桜井市大字三輪元松之本方",
    "桜井市大字三輪元馬場方",
@@ -7156,11 +7143,11 @@
    "cityNoRep": 0,
    "far20": 0,
    "far50": 0,
-   "mDrop": 668,
-   "mHole80": 204,
+   "mDrop": 341,
+   "mHole80": 33,
    "kumiABR": 27,
    "kumiM": 0,
-   "repPlaced": 179
+   "repPlaced": 177
   }
  },
  "30": {
@@ -7249,11 +7236,11 @@
    "cityNoRep": 0,
    "far20": 0,
    "far50": 0,
-   "mDrop": 9,
+   "mDrop": 0,
    "mHole80": 0,
    "kumiABR": 30,
    "kumiM": 0,
-   "repPlaced": 152
+   "repPlaced": 151
   }
  },
  "31": {
@@ -7923,11 +7910,11 @@
    "cityNoRep": 0,
    "far20": 0,
    "far50": 0,
-   "mDrop": 6,
-   "mHole80": 6,
+   "mDrop": 5,
+   "mHole80": 5,
    "kumiABR": 22,
    "kumiM": 0,
-   "repPlaced": 31
+   "repPlaced": 30
   }
  },
  "38": {
@@ -8731,11 +8718,11 @@
    "cityNoRep": 0,
    "far20": 47,
    "far50": 0,
-   "mDrop": 1513,
-   "mHole80": 218,
+   "mDrop": 1016,
+   "mHole80": 156,
    "kumiABR": 248,
    "kumiM": 0,
-   "repPlaced": 31
+   "repPlaced": 30
   }
  },
  "41": {
@@ -8970,11 +8957,11 @@
    "cityNoRep": 3,
    "far20": 0,
    "far50": 0,
-   "mDrop": 660,
-   "mHole80": 371,
+   "mDrop": 360,
+   "mHole80": 155,
    "kumiABR": 252,
    "kumiM": 0,
-   "repPlaced": 145
+   "repPlaced": 143
   }
  },
  "45": {
@@ -8989,7 +8976,6 @@
    "宮崎市堤内",
    "宮崎市塩路",
    "宮崎市大瀬町",
-   "宮崎市大塚町",
    "宮崎市富吉",
    "宮崎市小松",
    "宮崎市島之内",
@@ -9114,11 +9100,11 @@
    "cityNoRep": 0,
    "far20": 0,
    "far50": 0,
-   "mDrop": 1363,
-   "mHole80": 862,
+   "mDrop": 163,
+   "mHole80": 9,
    "kumiABR": 3,
    "kumiM": 0,
-   "repPlaced": 129
+   "repPlaced": 120
   }
  },
  "46": {
@@ -9220,11 +9206,11 @@
    "cityNoRep": 0,
    "far20": 0,
    "far50": 23,
-   "mDrop": 1254,
-   "mHole80": 135,
+   "mDrop": 1060,
+   "mHole80": 8,
    "kumiABR": 22,
    "kumiM": 0,
-   "repPlaced": 43
+   "repPlaced": 41
   }
  },
  "47": {
@@ -11288,7 +11274,7 @@
    "cityNoRep": 370302,
    "far20": 4402,
    "far50": 2364,
-   "mDrop": 211,
+   "mDrop": 200,
    "mHole80": 68,
    "kumiABR": 56,
    "kumiM": 0,
@@ -13096,7 +13082,6 @@
    "桑折町字興福寺",
    "桑折町字苅又",
    "桑折町字蒲田",
-   "桑折町字薮内",
    "桑折町字西本場",
    "桑折町字赤川原",
    "桑折町字金原",
@@ -13419,8 +13404,8 @@
    "cityNoRep": 475470,
    "far20": 6821,
    "far50": 0,
-   "mDrop": 1040,
-   "mHole80": 187,
+   "mDrop": 860,
+   "mHole80": 107,
    "kumiABR": 47,
    "kumiM": 0,
    "repPlaced": 241
@@ -13514,11 +13499,11 @@
    "cityNoRep": 0,
    "far20": 0,
    "far50": 121,
-   "mDrop": 4230,
-   "mHole80": 1378,
+   "mDrop": 1860,
+   "mHole80": 1051,
    "kumiABR": 40,
    "kumiM": 0,
-   "repPlaced": 37
+   "repPlaced": 36
   }
  },
  "09": {
@@ -13635,11 +13620,11 @@
    "cityNoRep": 0,
    "far20": 0,
    "far50": 0,
-   "mDrop": 139,
-   "mHole80": 41,
+   "mDrop": 67,
+   "mHole80": 34,
    "kumiABR": 12,
    "kumiM": 0,
-   "repPlaced": 90
+   "repPlaced": 89
   }
  }
 }

@@ -824,6 +824,65 @@ describe('j3a1 v10 (l)(m)(n)(o2)(s1)(s7)', () => {
   });
 });
 
+describe('j3a3 異体字：寄らない 行だけ 2回目に 字を 寄せる（莱/萊・互換の 漢字）', () => {
+  const tw2 = (sp, id, oaza) =>
+    sp.town.push({
+      lg_code: LA,
+      machiaza_id: id,
+      pref: '架空県',
+      county: '',
+      city: '甲市',
+      ward: '',
+      oaza_cho: oaza,
+      chome: '',
+      chome_number: '',
+      koaza: '',
+      ablt_date: '',
+    });
+  const ml2 = (sp, a, p) =>
+    sp.mlit.push({ city: '甲市', a, b: '', p, num: '1', mae: '0', ato: '0', cols13: false });
+  const HAKO = '箱\uFA10丘'; // 互換の 塚
+  let sp;
+  let src;
+  let r;
+  beforeAll(() => {
+    sp = kihon();
+    tw2(sp, '0030000', '萊丘'); // ABR は 萊
+    tw2(sp, '0031000', '鳥塚丘'); // ABR は 普通の 塚
+    tw2(sp, '0032000', '箱塚丘'); // ABR に 両方 在る（寄せると 2つ）
+    tw2(sp, '0033000', HAKO);
+    ml2(sp, '莱丘', P(2, 8)); // 1回目 寄らない → 2回目で 萊丘
+    ml2(sp, '鳥\uFA10丘', P(2, 9)); // 1回目 寄らない → 2回目で 鳥塚丘
+    ml2(sp, '箱塚丘', P(2, 10)); // 1回目で ちょうど1つ（寄せない＝2つ以上に しない）
+    ml2(sp, HAKO, P(2, 11));
+    ml2(sp, '萊無', P(2, 12)); // 2回目も 寄らない → M:
+    src = mk(sp);
+    r = KEN.buildPref(PREF, src);
+  });
+  it('build：4 行が 寄り・寄らない 行は NONE', () => {
+    expect(r.yose.slice(-5)).toEqual([
+      '甲市萊丘',
+      '甲市鳥塚丘',
+      '甲市箱塚丘',
+      '甲市' + HAKO,
+      'NONE',
+    ]);
+    expect(r.yose.slice(0, EXP_YOSE.length)).toEqual(EXP_YOSE);
+  });
+  it('kensa も 同じ 寄せ・G0 0 差', () => {
+    expect(KENSA.make(PREF, src).yoseLines).toEqual(r.yose);
+    const k = runKensa(src, tenFile(PREF, ptsOf(r.towns, r.pts)), r.yose);
+    expect(k.status, k.stdout + k.stderr).toBe(0);
+    expect(k.stdout).toMatch(/G0 ok/);
+  });
+  it('build の 2回目を 消すと 赤（kensa が 見つける）', () => {
+    const y = r.yose.slice();
+    y[y.length - 5] = 'NONE';
+    const k = runKensa(src, tenFile(PREF, ptsOf(r.towns, r.pts)), y);
+    expect(k.status).toBe(3);
+  });
+});
+
 describe('j3a1b (g)〜(j)(o)(p)(y)', () => {
   const base = () => ptsOf(R.towns, R.pts);
   it('G0 の 基本：build の 出しを kensa が 読み直して 0 差', () => {

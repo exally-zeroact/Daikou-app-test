@@ -288,6 +288,30 @@ function A(s) {
 function Z(s) {
   return K(s).split('大字').join('').split('字').join('');
 }
+// 異体字（j3a3）：互換の 漢字 U+F900〜FAFF は NFKC・ほかは 表の 11組。寄らない 行の 2回目だけ
+const ITAI_HYOU = [
+  ['萊', '莱'],
+  ['德', '徳'],
+  ['屛', '屏'],
+  ['驒', '騨'],
+  ['薮', '藪'],
+  ['鷗', '鴎'],
+  ['藏', '蔵'],
+  ['菟', '莵'],
+  ['條', '条'],
+  ['劔', '剣'],
+  ['搔', '掻'],
+];
+function itai(s) {
+  let out = '';
+  for (const ch of String(s || '')) {
+    const cp = ch.codePointAt(0);
+    let c = cp >= 0xf900 && cp <= 0xfaff ? ch.normalize('NFKC') : ch;
+    for (const [from, to] of ITAI_HYOU) if (c === from) c = to;
+    out += c;
+  }
+  return out;
+}
 function kenCity(s) {
   return String(s || '').replace(/[ヶヵ]/g, 'ケ');
 }
@@ -603,11 +627,9 @@ function buildYose(R) {
     if (x && x.size === 1) return [...x][0];
     return null;
   }
-  const X = new Map();
-  const XA = new Map();
-  const XZ = new Map();
-  const M0 = new Map();
-  const M1 = new Map();
+  const mk = () => ({ X: new Map(), XA: new Map(), XZ: new Map(), M0: new Map(), M1: new Map() });
+  const H = mk(); // そのままの 字
+  const HF = mk(); // 異体字を 寄せた 字
   const put = (m, lg, name, tk) => {
     const k = lg + '\t' + name;
     let s = m.get(k);
@@ -615,22 +637,36 @@ function buildYose(R) {
     s.add(tk);
   };
   for (const t of T) {
-    const { lg, O, C, n, S, tk } = t;
-    const c = C !== '' ? (n !== '' ? n + '丁目' : N(C)) : '';
-    const B = O !== '' ? O + c : S;
-    put(X, lg, K(B), tk);
-    if (C !== '') put(X, lg, K(O + C), tk);
-    if (O !== '' && S !== '') put(X, lg, K(O + S), tk);
-    if (O.indexOf('大字') >= 0) put(XA, lg, A(O + C), tk);
-    if (O.indexOf('字') >= 0) put(XZ, lg, Z(O + c), tk);
-    put(M0, lg, N(B), tk);
-    put(M1, lg, N(B) + '|' + N(O !== '' ? S : ''), tk);
+    for (const [h, f] of [
+      [H, (v) => v],
+      [HF, itai],
+    ]) {
+      const lg = t.lg;
+      const tk = t.tk;
+      const O = f(t.O);
+      const C = f(t.C);
+      const S = f(t.S);
+      const n = t.n;
+      const c = C !== '' ? (n !== '' ? n + '丁目' : N(C)) : '';
+      const B = O !== '' ? O + c : S;
+      put(h.X, lg, K(B), tk);
+      if (C !== '') put(h.X, lg, K(O + C), tk);
+      if (O !== '' && S !== '') put(h.X, lg, K(O + S), tk);
+      if (O.indexOf('大字') >= 0) put(h.XA, lg, A(O + C), tk);
+      if (O.indexOf('字') >= 0) put(h.XZ, lg, Z(O + c), tk);
+      put(h.M0, lg, N(B), tk);
+      put(h.M1, lg, N(B) + '|' + N(O !== '' ? S : ''), tk);
+    }
   }
   const get = (m, lg, name) => m.get(lg + '\t' + name);
   const one = (s) => (s && s.size === 1 ? [...s][0] : null);
   function yose(r, lg) {
-    const a = r.a === '（大字なし）' ? '' : r.a;
-    const b = r.b;
+    const y = yose1(H, r.a === '（大字なし）' ? '' : r.a, r.b, lg);
+    if (y !== 'NONE') return y;
+    return yose1(HF, itai(r.a === '（大字なし）' ? '' : r.a), itai(r.b), lg);
+  }
+  function yose1(h, a, b, lg) {
+    const { X, XA, XZ, M0, M1 } = h;
     let x = one(get(X, lg, K(a)));
     if (x != null) return x;
     let s = get(M0, lg, N(a));

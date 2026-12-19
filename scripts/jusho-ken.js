@@ -149,6 +149,25 @@ const N = (s) => K(s).replace(/^大?字/, '');
 const A = (s) => K(s).replace(/大字/g, '');
 const Z = (s) => K(s).replace(/大?字/g, '');
 const ke = (s) => s.replace(/[ヶヵ]/g, 'ケ');
+// 異体字の 寄せ（j3a3：寄らない 行だけ 2回目に 使う）＝互換の 漢字（U+F900〜FAFF）は NFKC・ほかは 測った 11組
+const ITAI = {
+  萊: '莱',
+  德: '徳',
+  屛: '屏',
+  驒: '騨',
+  薮: '藪',
+  鷗: '鴎',
+  藏: '蔵',
+  菟: '莵',
+  條: '条',
+  劔: '剣',
+  搔: '掻',
+};
+const F = (s) =>
+  String(s)
+    .replace(/[\uF900-\uFAFF]/g, (c) => c.normalize('NFKC'))
+    .replace(/[萊德屛驒薮鷗藏菟條劔搔]/g, (c) => ITAI[c]);
+const I = (s) => s;
 
 // ---------- 距離 ----------
 // 遠点（j3a1b 要件1）km・度
@@ -244,13 +263,18 @@ function buildPref(pref, src) {
     const n = c[ti.chome_number];
     const cc = C ? (n ? zen2n(n) + '丁目' : N(C)) : '';
     const B = O ? O + cc : S;
-    put(X, ck + '|' + K(B), t);
-    if (C) put(X, ck + '|' + K(O + C), t);
-    if (O && S) put(X, ck + '|' + K(O + S), t);
-    if (O.includes('大字')) put(X, ck + '|A|' + A(O + C), t);
-    if (O.includes('字')) put(X, ck + '|Z|' + Z(O + cc), t);
-    put(M0, ck + '|' + N(B), t);
-    put(M1, ck + '|' + N(B) + '|' + N(O ? S : ''), t);
+    for (const [p, f] of [
+      ['', I],
+      ['f', F],
+    ]) {
+      put(X, p + ck + '|' + K(f(B)), t);
+      if (C) put(X, p + ck + '|' + K(f(O + C)), t);
+      if (O && S) put(X, p + ck + '|' + K(f(O + S)), t);
+      if (O.includes('大字')) put(X, p + ck + '|A|' + A(f(O + C)), t);
+      if (O.includes('字')) put(X, p + ck + '|Z|' + Z(f(O + cc)), t);
+      put(M0, p + ck + '|' + N(f(B)), t);
+      put(M1, p + ck + '|' + N(f(B)) + '|' + N(f(O ? S : '')), t);
+    }
   }
   const liveT = new Set(live.values());
 
@@ -460,17 +484,23 @@ function buildPref(pref, src) {
     if (!ci) throw new Mon(`国交省の 市が 寄らない: ${i + 1} 行目 ${c[1]}`);
     const a = c[2] === '（大字なし）' ? '' : c[2];
     const b = c[3];
-    let s = one(X.get(ck + '|' + K(a)));
-    if (!s) {
-      s = M0.get(ck + '|' + N(a)) || null;
-      if (s && s.size > 1) s = M1.get(ck + '|' + N(a) + '|' + N(b)) || s;
+    const find = (p, f) => {
+      const k = p + ck;
+      let s = one(X.get(k + '|' + K(f(a))));
       if (!s) {
-        if (b) s = one(X.get(ck + '|' + K(a + b)));
-        if (!s) s = one(X.get(ck + '|A|' + A(a + b)));
-        if (!s) s = one(X.get(ck + '|Z|' + Z(a + b)));
-        if (!s) s = one(X.get(ck + '|Z|' + Z(a)));
+        s = M0.get(k + '|' + N(f(a))) || null;
+        if (s && s.size > 1) s = M1.get(k + '|' + N(f(a)) + '|' + N(f(b))) || s;
+        if (!s) {
+          if (b) s = one(X.get(k + '|' + K(f(a + b))));
+          if (!s) s = one(X.get(k + '|A|' + A(f(a + b))));
+          if (!s) s = one(X.get(k + '|Z|' + Z(f(a + b))));
+          if (!s) s = one(X.get(k + '|Z|' + Z(f(a))));
+        }
       }
-    }
+      return s;
+    };
+    // 寄らない（0個）時だけ 異体字を 寄せて 1〜6 を もう1回（2つ以上は そこで 終わり）
+    const s = find('', I) || find('f', F);
     const [la, lo] = coord(c[8], c[9], `国交省 ${i + 1} 行目`);
     if (s && s.size === 1) {
       const t = [...s][0];
