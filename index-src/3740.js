@@ -141,7 +141,9 @@
       }
 
       // ─── 確定キャンセル：Drivingに戻る（カウント継続） ───
-      function cancelFare() {
+      function cancelFare(opt) {
+        // ★CAND3b-B2★ 時刻を 入れて 確定した 便は 走行に 戻さず 窓を もう一度 出す
+        if (!(opt && opt.ochiMada) && _ochiMadoWoMataDasu()) return;
         // 全ボタン共通：センサー未許可ならバナー表示してブロック
         if (blockIfSensorNotGranted()) return;
         appState = 'driving';
@@ -244,9 +246,5 @@
           .join('');
         document.getElementById('customAmount').value = '';
         document.getElementById('modalOverlay').classList.add('show');
-      }
-
-      function closeExtraModal() {
-        document.getElementById('modalOverlay').classList.remove('show');
       }
 

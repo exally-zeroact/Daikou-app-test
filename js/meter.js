@@ -1119,6 +1119,13 @@ const Meter = (() => {
     state.wait_sec = sec;
     state.fare_yen = calcFare(state.distance_m || 0);
   }
+  // ★CAND3b-B2（12-19 司さん「落ちた便は終わった時刻で」）★ 待機を 下げてよい 口。
+  //   落ちて 戻した 便で 運転手が 入れた 終わりの 時刻の 待機に 合わせる 道だけが 呼ぶ（他は setWaitSec）。
+  function setWaitSecSageru(sec) {
+    if (typeof sec !== 'number' || !Number.isFinite(sec) || sec < 0) return;
+    state.wait_sec = sec;
+    state.fare_yen = calcFare(state.distance_m || 0);
+  }
   function setBusinessDistance(m) {
     const bv = typeof m === 'number' && m >= 0 ? m : 0;
     state.business_distance_m = bv;
@@ -1468,6 +1475,7 @@ const Meter = (() => {
     isAddressDataReady,
     setDistance,
     setWaitSec,
+    setWaitSecSageru,
     setLastGps,
     setMapMatcher,
     isMmReady,

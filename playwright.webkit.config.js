@@ -40,6 +40,8 @@ export const WEBKIT_KUMI = [
   'zenkai-tsuzuki-shirase.spec.js',
   // CAND3b-B1 24時間を 過ぎても 業務中・同じ 便なら 続きから（12-19）
   'cand3b-b1-24h.spec.js',
+  // CAND3b-B2 落ちて 戻した 便は 終わった 時刻を 訊く（12-19）
+  'cand3b-b2-ochi.spec.js',
   'history-times.spec.js',
   // 請求先が 履歴の 行に 出る（実車中に 選ぶ 道・履歴から 直す 道・N1 司さん 12-06 iPhone）
   'rireki-seikyusaki-kaku.spec.js',

@@ -1,3 +1,7 @@
+      function closeExtraModal() {
+        document.getElementById('modalOverlay').classList.remove('show');
+      }
+
       function addExtra(i) {
         const items = JSON.parse(localStorage.getItem('daikou_extras') || '[]');
         // ★マイナスの 追加料金は 足さずに 知らせる★（黙って 0 に しない＝お金は 止めて 警告・10-11）

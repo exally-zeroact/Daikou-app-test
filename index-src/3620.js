@@ -300,6 +300,7 @@
           // ★書けない 時（端末の 保存場所が 一杯 等）は ここで 捕まえる★（10-11）
           //   前は 捕まえず 毎秒10回 例外が 上がっていた。運転手への 知らせは 同じ 時に 落ちる
           //   Business.save の onHozonShippai（1業務に1回）が 出す＝ここでは 新しく 出さない。
+          if (typeof _ashiatoWoNokosu === 'function') _ashiatoWoNokosu(); // ★CAND3b-B2★
           try {
             const ms = Meter.getState();
             const mmStats = typeof Meter.getMMStats === 'function' ? Meter.getMMStats() : null;

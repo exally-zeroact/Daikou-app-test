@@ -146,6 +146,14 @@
           const cur = Meter.getState();
           const ctx = _meterCtx();
           ctx.cur = cur;
+          // ★CAND3b-B2★ 控えの 時刻を 先に 取る（落ちた 時刻の 候補）
+          try {
+            const raw = localStorage.getItem('dk_meter_snapshot');
+            const j = raw ? JSON.parse(raw) : null;
+            window._ochiSnapSavedAt = j ? j.saved_at : null;
+          } catch (_) {
+            window._ochiSnapSavedAt = null;
+          }
           const r = MeterPersist.restore(null, ctx);
           if (!r || !r.restored) return;
           // ★CAND4c(12-19)★ 確定済みの 便は 控えの［確定］時刻で 割増を 判じる＝料金を 出す 前（setWaitSec より 先）に 置く
@@ -184,7 +192,12 @@
           //   ★出す 先は 走行画面の #toast（showToastLong・同じ script 塊の 関数宣言＝ここで 呼べる）★（10-11）
           //   前は window._showToast を 呼んでいたが、置かれるのは この後に 走る 設定画面の 塊で
           //   ここでは いつも undefined、箱も 設定画面の 中（_st_settingsToast）＝一度も 出ていなかった。
-          if (r.fare_restored && r.notice) {
+          // ★CAND3b-B2★ 落ちた 便の 窓に なる 時は 額の 知らせを 出さない（窓が 額を 決める）
+          const _madoNi =
+            !(r.fare_restored && r.billing_frozen) &&
+            typeof _ochiMadoNiNaru === 'function' &&
+            _ochiMadoNiNaru();
+          if (r.fare_restored && r.notice && !_madoNi) {
             window._fukugenNotice = r.notice; // CAND4b
             try {
               if (!window._nyuuryokuModosenai) showToastLong(r.notice);
@@ -209,73 +222,6 @@
           } catch (_e) {
             /* noop */
           }
-        }
-      }
-
-      // ★前の日の業務が終わっていないことを知らせる (2026-08-05)★
-      //
-      //   ★何が起きていたか（司さんの指摘）★
-      //     業務終了を押し忘れたまま次の日を迎えると、
-      //     ★業務開始が効かない★（business.js: state.active なら return false）。
-      //     画面も「業務中」のままなので前の日の業務がそのまま続き、
-      //     2晩ぶんが1つの勤務にまとまって ★日付がずれる★（その日の売上表が空になる）。
-      //
-      //   ★決まり★
-      //     ・★勝手に締めない★。締めた時刻までの距離しか残らず、そのあと走った分が飛ぶ。
-      //       運転手に選ばせる。
-      //     ・★普通の夜勤（18時→翌9時）では出さない★。20時間を超えた時だけ。
-      //       毎晩出たら、ただのじゃまになって誰も読まなくなる。
-      //     ・出せなくても業務は止めない。
-      // ★CAND3b-A★ 走行中・精算中なら 旗を 立てて 真（＝今は 訊かない）。旗は 空車に 戻る 所（3720・3780）が 見る
-      function _carryOverMatsu() {
-        if (typeof appState !== 'undefined' && (appState === 'driving' || appState === 'fare')) {
-          window._carryOverAtode = true;
-          if (typeof dlog === 'function') dlog('[CarryOver] 走行中のため 空車に 戻ってから 訊く');
-          return true;
-        }
-        return false;
-      }
-      // ★CAND3b-A★ 空車に 戻った 直後に 1回（後に 回して いた 時だけ）
-      function _carryOverAtodeKiku() {
-        try {
-          if (!window._carryOverAtode) return;
-          window._carryOverAtode = false;
-          _askCarryOver();
-        } catch (_) {
-          /* 訊けなくても 業務は 止めない */
-        }
-      }
-      function _askCarryOver() {
-        try {
-          if (typeof CarryOver === 'undefined' || typeof Business === 'undefined') return;
-          const info = CarryOver.check(Business.getState(), Date.now());
-          if (!info || !info.carryOver) return;
-
-          // ★CAND3b-A（12-19）★ 走行中・精算中は 訊かない＝空車に 戻った 時（精算・取消）に 訊く
-          //   落ちた 便を 何日も 後に 戻した 時、OK で 業務を 締めると その 便が 業務の 外に 出る（3660.js:231 と 同じ 決まり）
-          if (_carryOverMatsu()) return;
-          const msg = CarryOver.message(info);
-          if (typeof dlog === 'function') dlog('[CarryOver] ' + msg);
-
-          // 画面が出来てから聞く（起動直後だと押せない）
-          setTimeout(function () {
-            try {
-              if (_carryOverMatsu()) return; // 待つ 間に 代行を 始めた
-              // eslint-disable-next-line no-alert
-              const yes = window.confirm(
-                msg + '\n\n「OK」= 終わらせて事務所に送る\n「キャンセル」= このまま続ける'
-              );
-              if (!yes) return; // ★続ける＝何もしない（勝手に締めない）★
-              Business.end();
-              _syncAfterEnd();
-              appState = 'businessStart';
-              if (typeof showScreen === 'function') showScreen('businessStart');
-            } catch (_) {
-              /* 聞けなくても業務は止めない */
-            }
-          }, 1500);
-        } catch (_) {
-          /* ★気づかせられなくても業務は絶対に止めない★ */
         }
       }
 

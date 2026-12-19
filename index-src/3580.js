@@ -13,6 +13,7 @@
           }
           // 走行状態を復元
           appState = 'driving';
+          window._ochiDsSavedAt = saved.saved_at; // ★CAND3b-B2★ 落ちた 時刻の 候補
           Meter.start();
           // ★CAND4b（12-18）★ 追加・値引き・割増を 控えから 戻す（Meter.start が 割増の 印を 既定に した 後）
           _nyuuryokuWoModosu(saved, raw);

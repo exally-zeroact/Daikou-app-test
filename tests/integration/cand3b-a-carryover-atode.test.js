@@ -1,4 +1,5 @@
 'use strict';
+/* global vi */
 // ============================================================
 // ★CAND3b-A（2026-12-19）持ち越しの 確認は 走行中・精算中に 出さず、空車に 戻ってから 訊く／
 //   30日の 掃除は 今の 業務（終えて 再開できる 物も）を 始めた 日の 鍵を 消さない★
@@ -107,6 +108,14 @@ function makeCarry(startTime) {
 }
 
 describe('★走行中・精算中は 持ち越しの 確認を 出さない（S2）★', () => {
+  // ★時計を 昼12時に 止める★（12-19 夜21時過ぎに 落ちた＝今から 21時間前が 同じ日に なり 持ち越しに ならない）
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 19, 12, 0, 0));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
   it('走行中＋業務開始から21時間で 起動 → confirm 0回・Business.end 0回', () => {
     const c = makeCarry(Date.now() - 21 * H);
     c.env.appState = 'driving';
