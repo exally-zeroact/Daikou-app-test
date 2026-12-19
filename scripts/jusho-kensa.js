@@ -511,6 +511,7 @@ function readPref(pref, src) {
 
   // 代表点（mt_town_pos・mt_town に 在る machiaza だけ）
   const reps = []; // {la, lo, tk, lg}
+  const orphans = []; // {la, lo, lg}（J3b1a：市の 比べ先に だけ・点に しない）
   let orphanRep = 0;
   eachRow(
     zipCsv(f('mt_town_pos_pref' + pref + '.csv.zip')),
@@ -520,6 +521,14 @@ function readPref(pref, src) {
       const t = town.get(c[ix.lg_code] + '_' + c[ix.machiaza_id]);
       if (!t) {
         orphanRep++;
+        // J3b1a 要件1：系 6668/4612・緯度経度 両方 読めて 範囲内 だけ 使う（読めない 物は 捨てて 止めない）
+        const sr0 = c[ix.rep_srid];
+        if (sr0 !== 'EPSG:6668' && sr0 !== 'EPSG:4612') return;
+        const a0 = decToInt(String(c[ix.rep_lat]).trim());
+        const o0 = decToInt(String(c[ix.rep_lon]).trim());
+        if (a0 == null || o0 == null) return;
+        if (a0 < LA_MIN || a0 > LA_MAX || o0 < LO_MIN || o0 > LO_MAX) return;
+        orphans.push({ la: a0, lo: o0, lg: c[ix.lg_code] });
         return;
       }
       const p = coord(c[ix.rep_lat], c[ix.rep_lon], 'mt_town_pos:' + no);
@@ -595,6 +604,7 @@ function readPref(pref, src) {
     P,
     add,
     reps,
+    orphans,
     krows,
     shinki,
     kara,
@@ -694,7 +704,7 @@ function buildYose(R) {
 // ---------- 組み立て（j3a1 要件12 の 順） ----------
 function make(pref, src) {
   const R = readPref(pref, src);
-  const { P, add, reps, krows, cityRows } = R;
+  const { P, add, reps, orphans, krows, cityRows } = R;
 
   // 寄せ
   const Y = buildYose(R);
@@ -724,6 +734,25 @@ function make(pref, src) {
     if (!repByCity.has(p.lg)) repByCity.set(p.lg, []);
     repByCity.get(p.lg).push(p);
   }
+  // J3b1a：市の 比べ先＝生きた 代表点＋孤立した 代表点。それも 無い 市＝市の 全点（遠点の 前）の 中央値（la・lo 別・下の 真ん中）
+  for (const p of orphans) {
+    if (!repByCity.has(p.lg)) repByCity.set(p.lg, []);
+    repByCity.get(p.lg).push(p);
+  }
+  const medSrc = new Map();
+  const medAdd = (lg, la, lo) => {
+    if (repByCity.has(lg)) return;
+    if (!medSrc.has(lg)) medSrc.set(lg, { la: [], lo: [] });
+    medSrc.get(lg).la.push(la);
+    medSrc.get(lg).lo.push(lo);
+  };
+  for (let i = 0; i < nYose; i++) medAdd(P.lg[i], P.la[i], P.lo[i]);
+  for (const m of mRows) medAdd(m.lg, m.la, m.lo);
+  const lower = (xs) => {
+    const s = xs.slice().sort((a, b) => a - b);
+    return s[Math.floor((s.length - 1) / 2)];
+  };
+  for (const [lg, v] of medSrc) repByCity.set(lg, [{ la: lower(v.la), lo: lower(v.lo), lg }]);
   function near(la, lo, list) {
     for (const q of list) if (distKm(la, lo, q.la, q.lo) <= 50) return true;
     return false;

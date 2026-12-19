@@ -389,7 +389,9 @@ const EXP_HYOU = {
   kazu: {
     attrOnly: 3,
     orphanRep: 2,
-    cityNoRep: 3,
+    orphanBad: 0,
+    cityOrphan: 0,
+    cityMed: 3,
     far20: 1,
     far50: 4,
     mDrop: 2,
@@ -1000,7 +1002,7 @@ describe('j3a1b (g)〜(j)(o)(p)(y)', () => {
     expect(got).toContain(P(1, 3).join(',') + '\t甲市新町\t'); // shinki・市の 代表点の 近く
     expect(R.hyou.kazu.far50).toBe(4);
     expect(R.hyou.kazu.far20).toBe(1);
-    expect(R.hyou.kazu.cityNoRep).toBe(3);
+    expect(R.hyou.kazu.cityMed).toBe(3); // J3b1a：乙市は 代表点も 孤立も 無い → 市の 中央値と 比べて 残る
   });
   it('(p) shinki の 町が 増えた → 赤', () => {
     const a = kihon();
@@ -1273,5 +1275,144 @@ describe('j3a4 多角形の門（県まるごとの表）', () => {
     } finally {
       spy.mockRestore();
     }
+  });
+});
+
+// ---------- J3b1a 遠点の 市の 比べ先（孤立した 代表点・市の 中央値）＝daikome_j3b1a_v2 要件1〜5 ----------
+describe('J3b1a 市の 比べ先（孤立した 代表点・中央値）', () => {
+  // 乙市（LB）の 点＝号 P(8,0)・寄った 国交省 P(8,1)・M: P(8,3)。距離は 紙の 式で 手で 計算（真南 0.45006 度＝50.1006792 km・0.44826 度＝49.9003032 km）
+  const run = (a) => {
+    const src = mk(a);
+    const r = KEN.buildPref(PREF, src);
+    const got = sortPts(ptsOf(r.towns, r.pts));
+    const k = KENSA.make(PREF, src);
+    expect(k.pts.map((p) => keyOfPt([p.la, p.lo, p.t, p.kumi])).sort(), 'kensa も 同じ 点').toEqual(
+      got
+    );
+    return { r, got };
+  };
+  const has = (got, p) => got.some((k) => k.startsWith(p.join(',') + '\t'));
+  // 乙市本町（LB 0001001）の 号を 1つ 足す（(p) と 同じ 行の 形）
+  const addGou = (sp, p) => {
+    const blk = '9' + String(++sp.seq).padStart(2, '0');
+    sp.rsdt.push({
+      lg_code: LB,
+      machiaza_id: '0001001',
+      blk_id: blk,
+      rsdt_id: '001',
+      rsdt2_id: '',
+      city: '乙市',
+      ward: '',
+      oaza_cho: '本町',
+      chome: '',
+      koaza: '',
+      ablt_date: '',
+    });
+    sp.rpos.push({
+      lg_code: LB,
+      machiaza_id: '0001001',
+      blk_id: blk,
+      rsdt_id: '001',
+      rsdt2_id: '',
+      rsdt_addr_flg: '1',
+      rep_lat: s5(p[0]),
+      rep_lon: s5(p[1]),
+      rep_srid: 'EPSG:6668',
+    });
+  };
+  it('(f1) 市に 孤立した 代表点だけ → それと 比べる：50.1006792 km → 3点 捨て・cityOrphan 3', () => {
+    const a = kihon();
+    a.tpos.push({
+      lg_code: LB,
+      machiaza_id: '0050000',
+      rsdt_addr_flg: '0',
+      rep_lat: s5(3362994),
+      rep_lon: s5(13300000),
+      rep_srid: 'EPSG:6668',
+    });
+    const { r, got } = run(a);
+    for (const p of [P(8, 0), P(8, 1), P(8, 3)]) expect(has(got, p)).toBe(false);
+    expect(r.hyou.kazu.cityOrphan).toBe(3);
+    expect(r.hyou.kazu.cityMed).toBe(0);
+    expect(r.hyou.kazu.far50).toBe(4 + 3);
+    expect(r.hyou.kazu.orphanRep).toBe(3);
+  });
+  it('(f1b)(f5) 孤立した 代表点から 49.9003032 km → 残す（far20）・孤立した 代表点は 点に ならない', () => {
+    const a = kihon();
+    a.tpos.push({
+      lg_code: LB,
+      machiaza_id: '0050000',
+      rsdt_addr_flg: '0',
+      rep_lat: s5(3363174),
+      rep_lon: s5(13300000),
+      rep_srid: 'EPSG:6668',
+    });
+    const { r, got } = run(a);
+    expect(got).toContain(P(8, 0).join(',') + '\t乙市本町\t');
+    expect(has(got, [3363174, 13300000])).toBe(false);
+    expect(r.hyou.kazu.cityOrphan).toBe(3);
+    expect(r.hyou.kazu.far20).toBe(1 + 3);
+  });
+  it('(f2) 他の 市（甲市）の 孤立した 代表点は 乙市の 比べ先に ならない（乙市は 中央値のまま）', () => {
+    const a = kihon();
+    a.tpos.push({
+      lg_code: LA,
+      machiaza_id: '0098000',
+      rsdt_addr_flg: '0',
+      rep_lat: s5(3362994),
+      rep_lon: s5(13300000),
+      rep_srid: 'EPSG:6668',
+    });
+    const { r, got } = run(a);
+    expect(got).toContain(P(8, 0).join(',') + '\t乙市本町\t');
+    expect(r.hyou.kazu.cityMed).toBe(3);
+    expect(r.hyou.kazu.cityOrphan).toBe(0);
+  });
+  it('(f3)(f4) 中央値＝下の 真ん中（4点・1番目）＝(3408000,13300000)：50.1006792 km → 捨て・49.9003032 km → 残す', () => {
+    const a = kihon();
+    // 乙市の 点 la [3362994,3408000,3408000,3408000]・lo [13300000,13300000,13301000,13303000] → 下の 真ん中 (3408000,13300000)
+    addGou(a, [3362994, 13300000]);
+    let { r, got } = run(a);
+    expect(has(got, [3362994, 13300000])).toBe(false);
+    expect(got).toContain(P(8, 0).join(',') + '\t乙市本町\t');
+    expect(r.hyou.kazu.cityMed).toBe(4);
+    expect(r.hyou.kazu.far50).toBe(4 + 1);
+    const b = kihon();
+    addGou(b, [3363174, 13300000]);
+    ({ r, got } = run(b));
+    expect(got).toContain('3363174,13300000\t乙市本町\t');
+    expect(r.hyou.kazu.far20).toBe(1 + 1);
+  });
+  it('孤立した 代表点の 座標が 空・系が 違う → 使わず orphanBad に 数える（止めない）', () => {
+    const a = kihon();
+    a.tpos.push({
+      lg_code: LB,
+      machiaza_id: '0050000',
+      rsdt_addr_flg: '0',
+      rep_lat: '',
+      rep_lon: '',
+      rep_srid: 'EPSG:6668',
+    });
+    a.tpos.push({
+      lg_code: LB,
+      machiaza_id: '0051000',
+      rsdt_addr_flg: '0',
+      rep_lat: s5(3362994),
+      rep_lon: s5(13300000),
+      rep_srid: 'EPSG:4326',
+    });
+    const { r, got } = run(a);
+    expect(r.hyou.kazu.orphanBad).toBe(2);
+    expect(r.hyou.kazu.cityMed).toBe(3);
+    expect(got).toContain(P(8, 0).join(',') + '\t乙市本町\t');
+  });
+  it('(f6) 表の cityOrphan・cityMed・orphanBad を ±1 → 赤', () => {
+    const r = KEN.buildPref(PREF, mk(kihon()));
+    for (const k of ['cityOrphan', 'cityMed', 'orphanBad'])
+      for (const d of [1, -1]) {
+        const e = JSON.parse(JSON.stringify(EXP_HYOU));
+        e.kazu[k] += d;
+        expect(KEN.hyouChigai(e, r.hyou).length, k + d).toBeGreaterThan(0);
+      }
   });
 });

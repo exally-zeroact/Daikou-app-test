@@ -209,7 +209,9 @@ function buildPref(pref, src) {
   const kazu = {
     attrOnly: 0,
     orphanRep: 0,
-    cityNoRep: 0,
+    orphanBad: 0,
+    cityOrphan: 0,
+    cityMed: 0,
     far20: 0,
     far50: 0,
     mDrop: 0,
@@ -532,6 +534,22 @@ function buildPref(pref, src) {
     const t = live.get(c[xi.lg_code] + c[xi.machiaza_id]);
     if (t === undefined) {
       kazu.orphanRep++;
+      // J3b1a 要件1：孤立した 代表点（mt_town に 生きた 町が 無い id）は 市の 比べ先に だけ 使う（点には 置かない）
+      const olg = c[xi.lg_code];
+      const ola = J.decToInt(c[xi.rep_lat] || '');
+      const olo = J.decToInt(c[xi.rep_lon] || '');
+      const osr = c[xi.rep_srid];
+      if (
+        (osr === 'EPSG:6668' || osr === 'EPSG:4612') &&
+        ola != null &&
+        olo != null &&
+        ola >= 2000000 &&
+        ola <= 4600000 &&
+        olo >= 12200000 &&
+        olo <= 15400000
+      )
+        (cityRep.get(olg) || cityRep.set(olg, []).get(olg)).push([ola, olo, 1]);
+      else kazu.orphanBad++;
       continue;
     }
     if (!c[xi.rep_lat] && !c[xi.rep_lon]) continue;
@@ -549,11 +567,29 @@ function buildPref(pref, src) {
       const k = lg + '|' + Math.floor(p[0] / G) + '|' + Math.floor(p[1] / G);
       (cg.get(k) || cg.set(k, []).get(k)).push(p);
     }
+  // J3b1a 要件2：市に 代表点が 1つも 無い（孤立も 無い）→ 市の 全点（号・地番・寄った 国交省・M:、遠点の 前）の 中央値
+  //   la・lo を 別々に 整数で 並べ、下の 真ん中（偶数は n/2-1 番目）
+  const medPts = new Map();
+  const medPush = (lg, la, lo) => {
+    if (cityRep.has(lg)) return;
+    (medPts.get(lg) || medPts.set(lg, { a: [], o: [] }).get(lg)).a.push(la);
+    medPts.get(lg).o.push(lo);
+  };
+  for (let i = 0; i < PLa.length; i++) medPush(PLg[i], PLa[i], PLo[i]);
+  for (const m of M) medPush(m.lg, m.la, m.lo);
+  const cityMedOf = new Map();
+  const lowMid = (arr) => {
+    const s = Int32Array.from(arr).sort();
+    return s[(s.length - 1) >> 1];
+  };
+  for (const [lg, v] of medPts) cityMedOf.set(lg, [lowMid(v.a), lowMid(v.o)]);
+  medPts.clear();
   const nearCity = (lg, la, lo) => {
     const dLa = 50 / 111.32 + 0.01;
     const cosMin = Math.cos((Math.min(46.5, la / 1e5 + dLa) * Math.PI) / 180);
     const dLo = 50 / (111.32 * cosMin) + 0.01;
     let best = Infinity;
+    let bestOrphan = false;
     const a0 = Math.floor((la - dLa * 1e5) / G);
     const a1 = Math.floor((la + dLa * 1e5) / G);
     const b0 = Math.floor((lo - dLo * 1e5) / G);
@@ -564,9 +600,13 @@ function buildPref(pref, src) {
         if (arr)
           for (const p of arr) {
             const x = kmDeg(la, lo, p[0], p[1]);
-            if (x < best) best = x;
+            if (x < best || (x === best && !p[2])) {
+              best = x;
+              bestOrphan = !!p[2];
+            }
           }
       }
+    if (bestOrphan) kazu.cityOrphan++;
     return best;
   };
   const tooi = (la, lo, t, lg, isM) => {
@@ -578,11 +618,11 @@ function buildPref(pref, src) {
         if (x < dd) dd = x;
       }
     } else {
-      if (!cityRep.has(lg)) {
-        kazu.cityNoRep++;
-        return false;
-      }
-      dd = nearCity(lg, la, lo);
+      const med = cityRep.has(lg) ? null : cityMedOf.get(lg);
+      if (med) {
+        kazu.cityMed++;
+        dd = kmDeg(la, lo, med[0], med[1]);
+      } else dd = nearCity(lg, la, lo);
     }
     if (dd > 50) {
       kazu.far50++;
