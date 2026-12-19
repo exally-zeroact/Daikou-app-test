@@ -13610,6 +13610,19 @@
             }, 1000);
           }
         }
+        // ★画面の 大きさが 変わったら（横向き⇔縦向き）帯の 高さが 変わる＝下げ幅を 測り直す★
+        //   （12-19 テスト版の 絵：390 で 出した 帯が 280 で 2段に なり 青い 帯の 上の 行を 隠した）
+        try {
+          window.addEventListener('resize', function () {
+            if (!_vu.band || _vu.band.hidden) return;
+            clearTimeout(_vu.rsTimer);
+            _vu.rsTimer = setTimeout(function () {
+              if (_vu.band && !_vu.band.hidden) _vuSageru(_vu.band);
+            }, 150);
+          });
+        } catch (_) {
+          /* ignore */
+        }
         function _vuBandKesu() {
           if (_vu.band) _vu.band.hidden = true;
           _vuModosu();

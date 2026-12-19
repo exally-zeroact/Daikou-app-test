@@ -9,6 +9,8 @@
 //   ③答えない 画面（服を 着た terms.html）＋ 答える 画面 → SW は 待つ（skipWaiting しない）
 //   「戻った→触らず 自分で 読み直す」は ban-jidou-kirikae-toushi.spec.js（そのまま 緑で 守る）。
 // ★repo の ファイルは 1バイトも 触らない★（落ちても 汚れない）。
+// ★わざと壊して 赤を 見た（12-19）★ 帯の 下に 隠れた 物（kakureta）は、resize で 測り直す 前の 版
+//   （テスト版 daikome-abcda3b・同じ 測りを 本物の 画面で 走らせた）で 280x640 に ["appbar"]＝赤。直した 後は 0。
 // ============================================================
 const http = require('node:http');
 const fs = require('node:fs');
@@ -158,7 +160,7 @@ test('① 見ている間は 帯・押すと 1回だけ 読み直して 新し�
     const kiretaMono = [];
     for (const [w, h] of haba) {
       await page.setViewportSize({ width: w, height: h });
-      await page.waitForTimeout(150);
+      await page.waitForTimeout(600); // 大きさが 変わった 後の 測り直し（150ms）を 待つ
       const r = await page.evaluate(() => {
         const band = document.getElementById('dkSwBand');
         const btn = document.getElementById('dkSwBandBtn');
@@ -182,9 +184,30 @@ test('① 見ている間は 帯・押すと 1回だけ 読み直して 新し�
             m.bottom <= b.top + 0.5 ||
             b.right <= m.left + 0.5
           ),
+          // 帯の 下に 隠れた 物（固定の 帯・見出しが 帯の 高さの 中で 始まる）＝下げ幅が 足りない
+          kakureta: Array.from(document.querySelectorAll('body *'))
+            .filter((e) => {
+              if (e === band || band.contains(e) || e.id === 'dkEnvBadge') return false;
+              const st = getComputedStyle(e);
+              if (st.position !== 'fixed' && st.position !== 'sticky') return false;
+              if (st.display === 'none' || st.visibility === 'hidden') return false;
+              const q = e.getBoundingClientRect();
+              return (
+                q.height > 0 && q.width > 0 && q.top >= bd.top - 0.5 && q.top < bd.bottom - 0.5
+              );
+            })
+            .map((e) => e.id || e.className || e.tagName),
         };
       });
-      if (!r.btnNaka || !r.msgNaka || r.msgAfure || r.btnAfure || r.btnTakasa < 44 || r.kasanari)
+      if (
+        !r.btnNaka ||
+        !r.msgNaka ||
+        r.msgAfure ||
+        r.btnAfure ||
+        r.btnTakasa < 44 ||
+        r.kasanari ||
+        r.kakureta.length
+      )
         kiretaMono.push(w + 'x' + h + ' ' + JSON.stringify(r));
     }
     await page.setViewportSize({ width: 390, height: 844 });
