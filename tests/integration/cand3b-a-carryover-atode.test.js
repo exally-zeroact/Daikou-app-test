@@ -108,10 +108,10 @@ function makeCarry(startTime) {
 }
 
 describe('★走行中・精算中は 持ち越しの 確認を 出さない（S2）★', () => {
-  // ★時計を 昼12時に 止める★（12-19 夜21時過ぎに 落ちた＝今から 21時間前が 同じ日に なり 持ち越しに ならない）
+  // ★時計を 日本の 昼12時に 止める★（12-19 夜21時過ぎに 落ちた＝今から 21時間前が 同じ日に なり 持ち越しに ならない）
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date(2026, 11, 19, 12, 0, 0));
+    vi.setSystemTime(new Date(Date.UTC(2026, 11, 19, 3, 0, 0))); // 日本の 昼12時（CI は UTC）
   });
   afterEach(() => {
     vi.useRealTimers();
