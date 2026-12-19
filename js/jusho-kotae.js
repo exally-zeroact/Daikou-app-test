@@ -11,6 +11,7 @@
 // H15（V3・変えない）：80m 以内を D2 の 順（同じなら 町名の 小さい方）。一番 近いが 15m 以内で 他の 町の 一番 近い 点が
 //   より 遠ければ その 町。他は 近い 5 点で 1/(d+3)（d＝√D2/2^16×1.1132 m）・同じ 重みは 町名の 小さい方。80m に 点が 無ければ null
 // ============================================================
+/* global module, require */
 (function (root, factory) {
   'use strict';
   if (typeof module !== 'undefined' && module.exports) {
@@ -21,17 +22,17 @@
 })(typeof self !== 'undefined' ? self : this, function (Business) {
   'use strict';
 
-  var cut = Business && Business.__addressFormatter && Business.__addressFormatter.cutChomeSuffix;
-  if (typeof cut !== 'function') throw new Error('jusho-kotae: business.js の cutChomeSuffix が 無い');
+  const cut = Business && Business.__addressFormatter && Business.__addressFormatter.cutChomeSuffix;
+  if (typeof cut !== 'function')
+    throw new Error('jusho-kotae: business.js の cutChomeSuffix が 無い');
 
-  var SC = 100000; // 1e-5 度
-  var K16 = 65536;
-  var BAND0 = 2000; // 緯度 20.00 度
-  var R80 = 80;
-  var M_PER_UNIT = 1.1132; // 1e-5 度 ≒ 1.1132 m
+  const K16 = 65536;
+  const BAND0 = 2000; // 緯度 20.00 度
+  const R80 = 80;
+  const M_PER_UNIT = 1.1132; // 1e-5 度 ≒ 1.1132 m
 
   // prettier-ignore
-  var KX = [
+  const KX = [
     61582,61578,61574,61570,61566,61562,61558,61554,61550,61546,61543,61539,61535,61531,61527,61523,61519,61515,61511,61507,
     61503,61499,61495,61491,61487,61483,61479,61475,61471,61467,61464,61460,61456,61452,61448,61444,61440,61436,61432,61428,
     61424,61420,61416,61412,61408,61404,61400,61396,61392,61388,61384,61380,61376,61372,61368,61364,61360,61356,61352,61348,
@@ -165,7 +166,7 @@
   ];
 
   function kxOf(la) {
-    var b = Math.floor(la / 1000) - BAND0;
+    const b = Math.floor(la / 1000) - BAND0;
     if (!(b >= 0 && b < KX.length)) return null; // 日本の外＝決めない
     return KX[b];
   }
@@ -178,9 +179,9 @@
   // 新旧の 字が 同じ 町か（表＝{多角形の字: ABR の字}）。表に 無い 字は そのまま 比べる
   function sameTown(a, b, table) {
     if (a == null || b == null) return false;
-    var t = table || {};
-    var x = Object.prototype.hasOwnProperty.call(t, a) ? t[a] : a;
-    var y = Object.prototype.hasOwnProperty.call(t, b) ? t[b] : b;
+    const t = table || {};
+    const x = Object.prototype.hasOwnProperty.call(t, a) ? t[a] : a;
+    const y = Object.prototype.hasOwnProperty.call(t, b) ? t[b] : b;
     return x === y;
   }
 
@@ -192,19 +193,19 @@
   // 返り＝{t, how:'near15'|'w5', c:[…]} か null
   function decide(q, pts) {
     if (!q || !Number.isInteger(q.la) || !Number.isInteger(q.lo)) return null;
-    var kx = kxOf(q.la);
+    const kx = kxOf(q.la);
     if (kx == null) return null;
-    var LIM = R80 * K16;
-    var c = [];
-    for (var i = 0; i < pts.length; i++) {
-      var p = pts[i];
-      var dy = p.la - q.la;
+    const LIM = R80 * K16;
+    const c = [];
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      const dy = p.la - q.la;
       if (dy > R80 || dy < -R80) continue;
-      var ex = (p.lo - q.lo) * kx;
+      const ex = (p.lo - q.lo) * kx;
       if (ex > LIM || ex < -LIM) continue;
-      var ey = dy * K16;
-      var D2 = ex * ex + ey * ey;
-      var d = (Math.sqrt(D2) / K16) * M_PER_UNIT;
+      const ey = dy * K16;
+      const D2 = ex * ex + ey * ey;
+      const d = (Math.sqrt(D2) / K16) * M_PER_UNIT;
       if (d > R80) continue;
       c.push({ D2: D2, d: d, t: p.t });
     }
@@ -212,10 +213,10 @@
     c.sort(function (u, v) {
       return u.D2 - v.D2 || cmpName(u.t, v.t);
     });
-    var f = c[0];
+    const f = c[0];
     if (f.d <= 15) {
-      var o = null;
-      for (var j = 1; j < c.length; j++) {
+      let o = null;
+      for (let j = 1; j < c.length; j++) {
         if (c[j].t !== f.t) {
           o = c[j];
           break;
@@ -223,13 +224,13 @@
       }
       if (!o || o.D2 > f.D2) return { t: f.t, how: 'near15' };
     }
-    var w = {};
-    var top = c.slice(0, 5);
-    for (var k = 0; k < top.length; k++) w[top[k].t] = (w[top[k].t] || 0) + 1 / (top[k].d + 3);
-    var names = Object.keys(w).sort(cmpName);
-    var bt = null;
-    var bw = -1;
-    for (var n = 0; n < names.length; n++) {
+    const w = {};
+    const top = c.slice(0, 5);
+    for (let k = 0; k < top.length; k++) w[top[k].t] = (w[top[k].t] || 0) + 1 / (top[k].d + 3);
+    const names = Object.keys(w).sort(cmpName);
+    let bt = null;
+    let bw = -1;
+    for (let n = 0; n < names.length; n++) {
       if (w[names[n]] > bw) {
         bw = w[names[n]];
         bt = names[n];
@@ -238,10 +239,21 @@
     return { t: bt, how: 'w5' };
   }
 
+  // 10進の 字 → 1e-5 度の 整数（浮動を 通さない・6 桁目で 四捨五入）。形が 違う→null（J2 要件6・J3a で build と kensa が 共有）
+  function decToInt(s) {
+    const m = /^(\d{1,3})(?:\.(\d*))?$/.exec(String(s).trim());
+    if (!m) return null;
+    const f = ((m[2] || '') + '000000').slice(0, 6);
+    let v = Number(m[1]) * 100000 + Number(f.slice(0, 5));
+    if (f.charCodeAt(5) >= 53) v += 1;
+    return v;
+  }
+
   return {
     v: 1,
     KX: KX,
     kxOf: kxOf,
+    decToInt: decToInt,
     townKey: townKey,
     sameTown: sameTown,
     decide: decide,

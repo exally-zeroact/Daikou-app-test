@@ -77,6 +77,10 @@
       "sha256": "5121bb9c92c6718fcc33761abb1b242712d844586e85b05588718c7d6566b7a5",
       "kind": "公"
     },
+    "tests/fixtures/jusho-machi-taiou-ken.json": {
+      "sha256": "adc8c1bd313d909c694ac6996f7000f39efe58a961a6304f5ea145faf0c94839",
+      "kind": "合成"
+    },
     "tests/fixtures/jusho-machi-taiou.json": {
       "sha256": "019bea7dd03f9127609fbb500f42f640421598babcec7fb7344994748a31e30b",
       "kind": "合成"

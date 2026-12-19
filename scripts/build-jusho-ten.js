@@ -52,7 +52,9 @@ class Mon extends Error {
 
 // CSV（引用符の 中に , が 無い 形）。見出しが 違えば 門①
 function readCsv(text, header, name) {
-  const lines = String(text).replace(/^\uFEFF/, '').split(/\r?\n/);
+  const lines = String(text)
+    .replace(/^\uFEFF/, '')
+    .split(/\r?\n/);
   while (lines.length && lines[lines.length - 1] === '') lines.pop();
   const unq = (l) => l.split(',').map((s) => s.replace(/^"(.*)"$/, '$1'));
   const head = unq(lines[0] || '').join(',');
@@ -61,21 +63,15 @@ function readCsv(text, header, name) {
   const rows = [];
   for (let i = 1; i < lines.length; i++) {
     const r = unq(lines[i]);
-    if (r.length !== n) throw new Mon(`門①: ${name} の ${i + 1} 行目の 列の 数が ${r.length}（${n} の はず）`);
+    if (r.length !== n)
+      throw new Mon(`門①: ${name} の ${i + 1} 行目の 列の 数が ${r.length}（${n} の はず）`);
     rows.push(r);
   }
   return rows;
 }
 
-// 10進の 字 → 1e-5 度の 整数（浮動を 通さない・6 桁目で 四捨五入）
-function decToInt(s) {
-  const m = /^(\d{1,3})(?:\.(\d*))?$/.exec(String(s).trim());
-  if (!m) return null;
-  const f = ((m[2] || '') + '000000').slice(0, 6);
-  let v = Number(m[1]) * 100000 + Number(f.slice(0, 5));
-  if (f.charCodeAt(5) >= 53) v += 1; // '5'
-  return v;
-}
+// 10進の 字 → 1e-5 度の 整数＝js/jusho-kotae.js（J3a で kensa と 共有）
+const decToInt = J.decToInt;
 
 function cmp(a, b) {
   return a < b ? -1 : a > b ? 1 : 0;
@@ -83,7 +79,22 @@ function cmp(a, b) {
 
 // 材料（字の 中身）から 点を 作る。門は Mon を 投げる
 function build(src) {
-  const C = { mtTown: 0, mtTownHaishi: 0, rsdt: 0, rsdtHaishi: 0, rsdtNoPos: 0, parcel: 0, parcelSute: 0, swap: 0, mlit: 0, mlitRireki: 0, mlitAwanai: 0, mlitKen: 0, kasanariOnaji: 0, kasanariChigau: 0 };
+  const C = {
+    mtTown: 0,
+    mtTownHaishi: 0,
+    rsdt: 0,
+    rsdtHaishi: 0,
+    rsdtNoPos: 0,
+    parcel: 0,
+    parcelSute: 0,
+    swap: 0,
+    mlit: 0,
+    mlitRireki: 0,
+    mlitAwanai: 0,
+    mlitKen: 0,
+    kasanariOnaji: 0,
+    kasanariChigau: 0,
+  };
 
   // 町の 母集団（mt_town）
   const town = {}; // machiaza_id → 字
@@ -106,7 +117,8 @@ function build(src) {
 
   // 今の 地図（多角形）と 対応表（門③④）
   const poly = new Set();
-  for (const it of src.polygons || []) if (prefix.has(it.c || '')) poly.add(J.townKey(it.c, '', it.n, ''));
+  for (const it of src.polygons || [])
+    if (prefix.has(it.c || '')) poly.add(J.townKey(it.c, '', it.n, ''));
   const taiou = {};
   for (const [l, r] of Object.entries(src.taiou || {})) {
     if (![...prefix].some((p) => l.startsWith(p))) continue;
@@ -115,7 +127,8 @@ function build(src) {
     taiou[l] = r;
   }
   const polyNai = [...poly].filter((p) => !abr.has(p) && !taiou[p]);
-  if (polyNai.length) throw new Mon(`門③: 多角形の 町が ABR にも 表にも 無い: ${polyNai.join('・')}`);
+  if (polyNai.length)
+    throw new Mon(`門③: 多角形の 町が ABR にも 表にも 無い: ${polyNai.join('・')}`);
   const yoseta = new Set([...poly].map((p) => taiou[p] || p));
   const abrDake = [...abr].filter((a) => !yoseta.has(a)).sort(cmp);
 
@@ -240,13 +253,229 @@ function build(src) {
   };
 }
 
+// ---------- J3a（県まるごと・--src）：daikome_j3a1_v10 要件1〜4・j3a1b_v10 の門 ----------
+const MON4 = ['表', '町0', '遠点', 'G0'];
+const POLY_PREF = { 38: 'ehime', 37: 'kagawa' };
+
+function j3aDie(msg) {
+  console.error(msg);
+  process.exit(3);
+}
+
+// 多角形の門（j3a1 要件4・J2 の 門③④ と 同じ 形）
+function polyMon(pref, r) {
+  const name = POLY_PREF[pref];
+  if (!name) return null;
+  const pf = path.join(ROOT, 'data', 'town-polygons-' + name + '.js');
+  const tf = path.join(ROOT, 'tests', 'fixtures', 'jusho-machi-taiou.json');
+  const tk = path.join(ROOT, 'tests', 'fixtures', 'jusho-machi-taiou-ken.json'); // 県まるごと（daikome_j3a4）：右＝字・[字…]・null（点も ABR の町も無い）
+  let B;
+  let taiouAll;
+  try {
+    const w = {};
+    new Function('window', fs.readFileSync(pf, 'utf8'))(w);
+    B = w['TOWN_POLYGONS_' + name.toUpperCase()];
+    taiouAll = Object.assign(
+      JSON.parse(fs.readFileSync(tf, 'utf8')),
+      JSON.parse(fs.readFileSync(tk, 'utf8'))
+    );
+  } catch (e) {
+    throw new Mon('多角形の門: 読めない ' + e.message);
+  }
+  if (!B || !Array.isArray(B.items) || !B.items.length)
+    throw new Mon('多角形の門: ' + pf + ' に 町が 無い');
+  const poly = new Set(B.items.map((it) => J.townKey(it.c, '', it.n, '')));
+  const prefixes = [...new Set(B.items.map((it) => it.c || ''))];
+  const taiou = {};
+  for (const [l, rr] of Object.entries(taiouAll)) {
+    if (!prefixes.some((p) => l.startsWith(p))) continue;
+    if (!poly.has(l)) throw new Mon(`多角形の門④: 表の 左「${l}」が 多角形に 無い`);
+    if (
+      rr !== null &&
+      typeof rr !== 'string' &&
+      !(Array.isArray(rr) && rr.length && rr.every((x) => typeof x === 'string'))
+    )
+      throw new Mon(`多角形の門④: 表の 右の 形が 違う「${l}」`);
+    for (const x of rr === null ? [] : [].concat(rr))
+      if (!r.liveT.has(x)) throw new Mon(`多角形の門④: 表の 右「${x}」が mt_town に 無い`);
+    taiou[l] = rr === null ? [] : [].concat(rr);
+  }
+  const nai = [...poly].filter(
+    (p) => !r.liveT.has(p) && !Object.prototype.hasOwnProperty.call(taiou, p)
+  );
+  if (nai.length)
+    throw new Mon(
+      `多角形の門③: 多角形の 町が mt_town にも 表にも 無い（${nai.length}）: ${nai.slice(0, 10).join('・')}`
+    );
+  return {
+    poly: poly.size,
+    taiou: Object.keys(taiou).length,
+    nashi: Object.keys(taiou)
+      .filter((k) => !taiou[k].length)
+      .sort(),
+  };
+}
+
+// 表の違いを 門ごとに 分ける（町0＝nashi・zero／遠点＝far20・far50／表＝残り）
+function monWake(diffs) {
+  const g = { 表: [], 町0: [], 遠点: [] };
+  for (const d of diffs) {
+    if (d[0] === 'nashi' || d[0] === 'zero') g['町0'].push(d);
+    else if (d[0] === 'kazu' && /^far(20|50):/.test(d[1])) g['遠点'].push(d);
+    else g['表'].push(d);
+  }
+  return g;
+}
+
+function underData(p) {
+  const d = path.join(ROOT, 'data').toLowerCase() + path.sep;
+  return (path.resolve(p).toLowerCase() + path.sep).startsWith(d);
+}
+
+function mainJ3a(args) {
+  const KEN = require(path.join(__dirname, 'jusho-ken.js'));
+  const pref = args.pref || '';
+  if (!/^\d\d$/.test(pref)) j3aDie('--pref は 2 桁（J3a）');
+  if (args.city != null && args.out != null)
+    j3aDie('--city と --out は 一緒に 使わない（--city は 試しだけ）');
+  if (args.city == null && args.out == null) j3aDie('--out が 要る');
+  if (args.city != null && !/^\d{6}$/.test(args.city)) j3aDie('--city は 6 桁');
+  const src = path.resolve(args.src);
+  let r;
+  let pm;
+  try {
+    r = KEN.buildPref(pref, src);
+    pm = polyMon(pref, r);
+  } catch (e) {
+    if (e instanceof KEN.Mon || e instanceof Mon) j3aDie(e.message);
+    throw e;
+  }
+  const body = (extra) =>
+    JSON.stringify(Object.assign({ v: 'J3a-v10', pref }, extra, { towns: r.towns, pts: r.pts }));
+
+  if (args.city != null) {
+    // 試し：その市の 町の 点だけ・mon 無し・*.city.json だけ 書く
+    const lg = args.city;
+    const keep = r.towns.map((t) => (t.startsWith('M:') ? r.lgOfM.get(t) : r.lgOfT.get(t)) === lg);
+    const pts = r.pts.filter((p) => keep[p[2]]);
+    const used = new Set();
+    for (const p of pts) {
+      used.add(p[2]);
+      if (p[3]) for (const x of p[3]) used.add(x);
+    }
+    const towns = r.towns.filter((_, i) => used.has(i));
+    const nix = new Map(towns.map((t) => [t, r.towns.indexOf(t)]));
+    const back = new Map([...nix].map(([_t, i], j) => [i, j]));
+    const out2 = pts.map((p) =>
+      p[3]
+        ? [p[0], p[1], back.get(p[2]), p[3].map((x) => back.get(x))]
+        : [p[0], p[1], back.get(p[2])]
+    );
+    const file = path.resolve('jusho-ten-' + pref + '-' + lg + '.city.json');
+    if (underData(file)) j3aDie('data/ に 書かない: ' + file);
+    fs.writeFileSync(file, JSON.stringify({ v: 'J3a-v10', pref, city: lg, towns, pts: out2 }));
+    console.log(JSON.stringify({ city: file, towns: towns.length, pts: out2.length }));
+    return;
+  }
+
+  const out = path.resolve(args.out);
+  if (underData(out)) j3aDie('data/ に 置かない: ' + out);
+  const tmp = out + '.tmp';
+  const yf = out + '.yose.txt';
+  const kazuF = out + '.kazu.json';
+  const owari = (msg) => {
+    for (const f of [tmp, yf]) {
+      try {
+        fs.unlinkSync(f);
+      } catch (e) {}
+    }
+    j3aDie(msg);
+  };
+
+  // 表・町0・遠点（j3a1b 要件3〜7）
+  let table;
+  try {
+    table = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'jusho-kazu.json'), 'utf8'));
+  } catch (e) {
+    table = null;
+  }
+  const diffs = table
+    ? KEN.hyouChigai(table[pref], r.hyou)
+    : [['表 data/jusho-kazu.json が 無い・読めない', '']];
+  if (diffs.length) {
+    fs.writeFileSync(kazuF, JSON.stringify({ [pref]: r.hyou }, null, 1));
+    const g = monWake(diffs);
+    const lines = [];
+    for (const k of Object.keys(g))
+      if (g[k].length)
+        lines.push(
+          `門 ${k}: 赤 ${g[k].length}` +
+            g[k]
+              .slice(0, 10)
+              .map((d) => '\n  ' + d[0] + ' ' + d[1])
+              .join('')
+        );
+    if (!lines.length) lines.push('門 表: 赤 ' + diffs[0].join(' '));
+    owari(lines.join('\n') + '\n案＝' + kazuF + '（人が 見て data/jusho-kazu.json に commit）');
+  }
+  try {
+    fs.unlinkSync(kazuF);
+  } catch (e) {}
+
+  // G0（別の 読み手）：一時名と yose.txt を 渡す
+  fs.writeFileSync(tmp, body({}));
+  fs.writeFileSync(yf, r.yose.join('\n') + (r.yose.length ? '\n' : ''));
+  const meta = { gates: MON4, pref, zips: r.zips, others: r.others, hyou: r.hyou, poly: pm };
+  r.pts = null;
+  r.yose = null;
+  const cp = require('child_process').spawnSync(
+    process.execPath,
+    [
+      '--max-old-space-size=12000',
+      path.join(__dirname, 'jusho-kensa.js'),
+      '--pref',
+      pref,
+      '--src',
+      src,
+      '--ten',
+      tmp,
+      '--yose',
+      yf,
+    ],
+    { stdio: 'inherit' }
+  );
+  if (cp.status !== 0) owari('門 G0: 赤（kensa exit ' + cp.status + '）');
+
+  // 門 4つ 通った → mon を 入れて 名前替え
+  const j = JSON.parse(fs.readFileSync(tmp, 'utf8'));
+  fs.writeFileSync(
+    tmp,
+    JSON.stringify({ v: j.v, pref: j.pref, mon: meta, towns: j.towns, pts: j.pts })
+  );
+  fs.renameSync(tmp, out);
+  try {
+    fs.unlinkSync(yf);
+  } catch (e) {}
+  console.log(JSON.stringify({ out, towns: j.towns.length, pts: j.pts.length, gates: MON4 }));
+}
+
 function main() {
   const args = {};
   for (let i = 2; i < process.argv.length; i++) {
     const a = process.argv[i];
     if (a.startsWith('--')) args[a.slice(2)] = process.argv[++i];
   }
-  for (const k of ['mt-town', 'abr-rsdt', 'abr-rsdt-pos', 'abr-parcel', 'abr-parcel-pos', 'pref', 'taiou', 'out']) {
+  if (args.src != null) return mainJ3a(args);
+  for (const k of [
+    'mt-town',
+    'abr-rsdt',
+    'abr-rsdt-pos',
+    'abr-parcel',
+    'abr-parcel-pos',
+    'pref',
+    'taiou',
+    'out',
+  ]) {
     if (!args[k]) {
       console.error('引数が 足りない: --' + k);
       process.exit(2);
@@ -258,7 +487,10 @@ function main() {
     process.exit(2);
   }
   global.window = global.window || {};
-  new Function('window', fs.readFileSync(path.join(ROOT, 'data', 'town-polygons-' + args.pref + '.js'), 'utf8'))(global.window);
+  new Function(
+    'window',
+    fs.readFileSync(path.join(ROOT, 'data', 'town-polygons-' + args.pref + '.js'), 'utf8')
+  )(global.window);
   const B = global.window['TOWN_POLYGONS_' + args.pref.toUpperCase()];
   const rd = (f) => fs.readFileSync(f, 'utf8');
   let res;
@@ -281,8 +513,16 @@ function main() {
     throw e;
   }
   fs.writeFileSync(out, JSON.stringify(res));
-  console.log(JSON.stringify({ towns: res.towns.length, pts: res.pts.length, counts: res.counts, awanai: res.awanai, abrDake: res.abrDake }));
+  console.log(
+    JSON.stringify({
+      towns: res.towns.length,
+      pts: res.pts.length,
+      counts: res.counts,
+      awanai: res.awanai,
+      abrDake: res.abrDake,
+    })
+  );
 }
 
 if (require.main === module) main();
-module.exports = { build, decToInt, readCsv, H, MLIT_PREFS };
+module.exports = { build, decToInt, readCsv, H, MLIT_PREFS, polyMon };
