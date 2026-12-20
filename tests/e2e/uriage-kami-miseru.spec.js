@@ -123,7 +123,12 @@ test('★売上表＝紙を そのまま 見せる・はみ出さない・押す
   expect(ji1, '★売上（足した 実費も 引いた 後）が 出ていない★').toContain(
     KOTAE.uriage.toLocaleString('ja-JP')
   );
-  expect(ji1, '★実費が 出ていない★').toContain(KOTAE.jippi.toLocaleString('ja-JP'));
+  // 引いた 実費は 画面の 合計の 下の 行（紙の 札は 2026-12-20 司さんの 決めで 消した）
+  expect(ji1, '★紙に 引いた 実費の 札が 残っている★').not.toContain('引いた 実費');
+  const sub = await page.evaluate(
+    () => (document.querySelector('.totalrow .rsub') || {}).textContent || ''
+  );
+  expect(sub, '★実費が 出ていない★').toContain(KOTAE.jippi.toLocaleString('ja-JP'));
   expect(ji1, '★1月の 紙では ない★').toContain('2026年 1月');
 
   // 紙の 種類を 変えると 回数・距離の 紙

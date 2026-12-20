@@ -195,9 +195,13 @@ test('④ 売上表：紙の 数字は 一覧が 有っても 無くても 同�
   const kazu = (t) => (t.match(/\d{1,3}(,\d{3})+/g) || []).join(' ');
   // eslint-disable-next-line no-console
   console.log('★④★ ' + kazu(ari.kami));
-  // (40000−2220)+(25000−1520)＝61,260／実費 3,740
+  // (40000−2220)+(25000−1520)＝61,260／実費 3,740 は 画面の 合計の 下の 行（紙の 札は 2026-12-20 司さんの 決めで 消した）
   expect(ari.kami).toContain('61,260');
-  expect(ari.kami).toContain('3,740');
+  expect(ari.kami, '★紙に 引いた 実費の 札が 残っている★').not.toContain('引いた 実費');
+  const sub = await page.evaluate(
+    () => (document.querySelector('.totalrow .rsub') || {}).textContent || ''
+  );
+  expect(sub, '★引いた 実費が 全部で ない★').toContain('3,740');
   expect(kazu(ari.kami), '★一覧で 数字が 変わった★').toBe(kazu(nashi.kami));
 });
 
