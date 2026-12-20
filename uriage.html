@@ -899,6 +899,8 @@
         }
         // ★お金が 読めない 時の 紙の 字★ 2026-12-20 U2b2 R7（訳ごと・開き直して 直る 時だけ「もう一度読む」）
         function kaneDameJi(dame) {
+          if (dame === 'yomikomi')
+            return '読み込みに 失敗したので 紙は 出せません（上の「もう一度読む」を 押してください）';
           if (dame === 'yomenai')
             return '請求書・電子決済の 記録が 読めないので 紙は 出せません（上の「もう一度読む」を 押してください）';
           if (dame === 'nai')
@@ -1308,7 +1310,8 @@
               RAW.edits = [];
               NEN = null;
               KANE_IN = null;
-              KANE = { hi: {}, dame: 'yomenai' };
+              // 業務の 読みの 失敗＝お金の 元の 訳（請求書・電子決済）とは 別の 字（表を 切り替えても 訳を 取り違えない）
+              KANE = { hi: {}, dame: 'yomikomi' };
               window.__uriageKane = KANE;
               window.__editsById = {};
               ROWS = [];

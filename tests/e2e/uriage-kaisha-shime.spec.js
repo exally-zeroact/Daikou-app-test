@@ -35,7 +35,19 @@ function tsukuru(sales) {
   const co = { company_id: CO, name: '見張り用' };
   const T = {
     dk_shifts: SHIFTS,
-    dk_shift_edits: [{ shift_id: 's2', toll_yen: 500, bridge_yen: 0, other_yen: 0 }],
+    dk_shift_edits: [
+      {
+        shift_id: 's2',
+        toll_yen: 500,
+        bridge_yen: 0,
+        other_yen: 0,
+        denshi_uchi_yen: null,
+        denshi_uchi_kieta: null,
+        seikyu_yen: null,
+        uriage_yen: null,
+        uriage_at: null,
+      },
+    ],
     dk_device_labels: [{ device_id: 'd1', label: '1号車', sort_order: 1 }],
     dk_sales_settings: sales,
     dk_expense_kinds: [],

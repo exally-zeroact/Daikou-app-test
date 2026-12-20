@@ -42,8 +42,29 @@ const SHIFTS = [
 ];
 // ★高速代 3,000（既定で 引く）＋ 会社が 足した 実費 500（足した 物は いつも 引く）★
 const EDITS = [
-  { shift_id: 's1', toll_yen: 3000, bridge_yen: 0, other_yen: 0 },
-  { shift_id: 's2', toll_yen: 0, bridge_yen: 0, other_yen: 0, expenses: { kmx1: 500 } },
+  {
+    shift_id: 's1',
+    toll_yen: 3000,
+    bridge_yen: 0,
+    other_yen: 0,
+    denshi_uchi_yen: null,
+    denshi_uchi_kieta: null,
+    seikyu_yen: null,
+    uriage_yen: null,
+    uriage_at: null,
+  },
+  {
+    shift_id: 's2',
+    toll_yen: 0,
+    bridge_yen: 0,
+    other_yen: 0,
+    expenses: { kmx1: 500 },
+    denshi_uchi_yen: null,
+    denshi_uchi_kieta: null,
+    seikyu_yen: null,
+    uriage_yen: null,
+    uriage_at: null,
+  },
 ];
 const LABELS = [
   { device_id: 'd1', label: '4987', sort_order: 1 },
@@ -98,7 +119,7 @@ test('★売上表＝紙を そのまま 見せる・はみ出さない・押す
   const ji1 = (await kami.first().textContent()) || '';
   // eslint-disable-next-line no-console
   console.log('★売上の 紙★ ' + ji1.replace(/\s+/g, ' ').slice(0, 160));
-  expect(ji1, '★売上の 紙では ない★').toContain('売上表（車ごと・日ごと）');
+  expect(ji1, '★売上の 紙では ない★').toContain('売上表（日ごと）');
   expect(ji1, '★売上（足した 実費も 引いた 後）が 出ていない★').toContain(
     KOTAE.uriage.toLocaleString('ja-JP')
   );

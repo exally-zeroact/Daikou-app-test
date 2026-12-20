@@ -29,7 +29,19 @@ const SHIFTS = [
 ];
 // 倉庫の 高速代 1000・橋代 2220・電子決済 300
 const EDITS = [
-  { shift_id: 's1', toll_yen: 1000, bridge_yen: 2220, other_yen: 0, denshi_yen: 300, hours: 8 },
+  {
+    shift_id: 's1',
+    toll_yen: 1000,
+    bridge_yen: 2220,
+    other_yen: 0,
+    denshi_yen: 300,
+    hours: 8,
+    denshi_uchi_yen: null,
+    denshi_uchi_kieta: null,
+    seikyu_yen: null,
+    uriage_yen: null,
+    uriage_at: null,
+  },
 ];
 const LABELS = [{ device_id: 'd1', label: '4987', sort_order: 1 }];
 
