@@ -41,7 +41,17 @@ const T = {
     shift('s3', 'd1', '2027-01-05', 9000, null),
   ],
   dk_shift_edits: [
-    { shift_id: 's2', company_id: CO, toll_yen: 500, seikyu_yen: 1200, denshi_uchi_yen: 5000 },
+    // ★倉庫の 行と 同じ 列★（空の 列も null で 在る＝無い 列は 月次集計が「読めない」で 止める）
+    {
+      shift_id: 's2',
+      company_id: CO,
+      toll_yen: 500,
+      seikyu_yen: 1200,
+      denshi_uchi_yen: 5000,
+      denshi_uchi_kieta: null,
+      uriage_yen: null,
+      uriage_at: null,
+    },
   ],
   dk_manual_days: [
     // メーターの 日に 手で 入れた 電子決済・請求書（売上は 数えない・お金は 数える）
@@ -278,10 +288,13 @@ test('★c) 売上表の お金の 日ごと＝月次集計（1円も）・保�
 
   // ★保存の 後（S-a）★ 2号車の 高速代を 800 に ⇒ 5日目だけ 変わる・他の 日は 月次集計の まま
   await p2.evaluate(() => {
+    // 元の 表は 閉じた <details> の 中＝開いてから 押す（閉じたままだと 欄が 見えない）
+    const m = document.getElementById('motoHyou');
+    if (m) m.open = true;
     const b = document.querySelector('.rmore[data-key="d2"]');
     if (b) b.click();
   });
-  const yen = p2.locator('.yen[data-sid="s2"][data-f="toll_yen"]');
+  const yen = p2.locator('.yen[data-sid="s2"][data-f="toll"]');
   await expect(yen).toHaveCount(1, { timeout: 10000 });
   await yen.fill('800');
   await yen.dispatchEvent('change');
