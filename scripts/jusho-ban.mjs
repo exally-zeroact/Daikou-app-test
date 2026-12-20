@@ -206,9 +206,13 @@ export function parityOk(sha, repo, gh) {
 export const metaBytes = (meta) => Buffer.from(canon(meta), 'utf8');
 export const setIdOf = (meta) => sha256(metaBytes(meta)).slice(0, 16);
 
-export function nextBan(prev, { state, set, metaSha, head, at }) {
-  const rireki = [...((prev && prev.rireki) || []), { set, state, head, at }].slice(-RIREKI_MAX);
-  return { v: 1, state, set, metaSha, head, at, rireki };
+// J3c-b2a v2 要件1：ban v2＝state off|shadow|on・履歴の 行に by（dasu|tsukau|modosu）
+export const STATES = ['off', 'shadow', 'on'];
+export function nextBan(prev, { state, set, metaSha, head, at, by }) {
+  const row = { set, state, head, at };
+  if (by) row.by = by;
+  const rireki = [...((prev && prev.rireki) || []), row].slice(-RIREKI_MAX);
+  return { v: 2, state, set, metaSha, head, at, rireki };
 }
 
 export function parseBan(st, buf) {
@@ -220,8 +224,202 @@ export function parseBan(st, buf) {
   } catch (e) {
     throw new Mon('ban.json が JSON で ない');
   }
-  if (!b || b.v !== 1 || !Array.isArray(b.rireki)) throw new Mon('ban.json の v が 1 で ない');
+  if (!b || !Array.isArray(b.rireki)) throw new Mon('ban.json の 形が 違う');
+  const okState =
+    (b.v === 1 && (b.state === 'on' || b.state === 'off')) ||
+    (b.v === 2 && STATES.includes(b.state));
+  if (!okState) throw new Mon(`ban.json の v/state が 知らない 物（v ${b.v}・${b.state}）`);
   return b;
+}
+
+// 要件2：dasu は shadow を 書く。書かないのは 同じ 一式が shadow の 時と、tsukau が 測って on に した 時だけ
+export function lastRowOf(ban, set) {
+  const rows = ((ban && ban.rireki) || []).filter((r) => r.set === set);
+  return rows.length ? rows[rows.length - 1] : null;
+}
+export function dasuWrites(ban, id) {
+  if (!ban || ban.set !== id) return true;
+  if (ban.state === 'shadow') return false;
+  if (ban.state === 'on' && ban.v === 2) {
+    const r = lastRowOf(ban, id);
+    if (r && r.state === 'on' && r.by === 'tsukau') return false;
+  }
+  return true;
+}
+
+// ---------- J3c-b2a 要件3 tsukau（shadow → on）の 門（全部 書く 前）----------
+export function tsukauBanGate(ban, id) {
+  if (!ban) throw new Mon('ban.json が 無い');
+  if (ban.v !== 2 || ban.state !== 'shadow' || ban.set !== id)
+    throw new Mon(`ban が この 一式の shadow で ない（v ${ban.v}・${ban.state}・${ban.set}）`);
+}
+// (c)：一式の 道（g3.code ＋ g3.files）＝端末で 町を 決める 道 全部
+export function tilePaths(g3) {
+  return [...new Set([...Object.keys(g3.code || {}), ...Object.keys(g3.files || {})])].sort();
+}
+// (c)：shadow を 書いた 頭から 今の 頭まで、道に 1本も commit が 無い（変えて 戻した 物も 拾う）
+export function codeStill(banHead, head, paths, gitFn) {
+  if (!SHA40.test(banHead || '')) throw new Mon('ban.head が 40桁で ない');
+  if (!paths.length) throw new Mon('見る 道が 0本');
+  try {
+    gitFn(['merge-base', '--is-ancestor', banHead, head]);
+  } catch (e) {
+    throw new Mon(`shadow の 頭 ${banHead.slice(0, 12)} が 今の 頭の 先祖で ない`);
+  }
+  const out = String(gitFn(['log', '--format=%H', `${banHead}..${head}`, '--', ...paths])).trim();
+  if (out)
+    throw new Mon(
+      `shadow の 間に 道が 動いた（${out.split(/\s+/).length}本）＝kesu → 見直し → dasu`
+    );
+}
+export const SHADOW_MAX_MS = 30 * 24 * 3600 * 1000;
+export function atGate(at, now) {
+  const t = Date.parse(at);
+  if (!Number.isFinite(t)) throw new Mon('ban.at が 読めない');
+  if (now.getTime() - t > SHADOW_MAX_MS) throw new Mon('shadow が 30日より 古い＝kesu then dasu（新しい at）');
+}
+
+// (d)：Sentry の 数（要件5）
+export const SENTRY_HOST = 'https://us.sentry.io';
+export const MSG_START = 'jusho-prepare-start';
+export const MSG_SUM = 'jusho-shadow-sum';
+export const SENTRY_FIELDS = [
+  'message',
+  'jusho.set',
+  'jusho.at',
+  'jusho.run',
+  'daikome.line',
+  'jusho.os',
+  'jusho.dev',
+  'jusho.n',
+  'jusho.throw',
+  'jusho.diff',
+];
+export const SENTRY_PAGES_MAX = 20;
+export const SUM_N_MIN = 20;
+export function sentryCfg(text) {
+  let c;
+  try {
+    c = JSON.parse(String(text));
+  } catch (e) {
+    throw new Mon('~/.sentry-token が JSON で ない');
+  }
+  if (!c || typeof c.token !== 'string' || !c.token.trim()) throw new Mon('~/.sentry-token に token が 無い');
+  if (typeof c.org !== 'string' || !/^[a-z0-9][a-z0-9_-]*$/.test(c.org))
+    throw new Mon('~/.sentry-token に org（slug）が 無い');
+  return { token: c.token.trim(), org: c.org };
+}
+export function sentryUrl(cfg, id, start, end) {
+  const q = new URLSearchParams();
+  q.set('start', start);
+  q.set('end', end);
+  q.set('per_page', '100');
+  for (const f of SENTRY_FIELDS) q.append('field', f);
+  q.set('query', `jusho.set:${id}`);
+  return `${SENTRY_HOST}/api/0/organizations/${cfg.org}/events/?${q.toString()}`;
+}
+// Link：rel="next" で results="true" の 時だけ 次が 在る
+export function nextLink(link) {
+  for (const part of String(link || '').split(',')) {
+    const m = /<([^>]+)>/.exec(part);
+    if (m && /rel="next"/.test(part) && /results="true"/.test(part)) return m[1];
+  }
+  return null;
+}
+export async function sentryRows(cfg, id, start, end, fetchFn) {
+  let url = sentryUrl(cfg, id, start, end);
+  const rows = [];
+  for (let page = 1; url; page++) {
+    if (page > SENTRY_PAGES_MAX) throw new Mon(`Sentry の 頁が ${SENTRY_PAGES_MAX} を 越える`);
+    let r;
+    try {
+      r = await fetchFn(url, { headers: { authorization: `Bearer ${cfg.token}` } });
+    } catch (e) {
+      throw new Mon(`Sentry に 届かない: ${e.message}`);
+    }
+    if (r.status !== 200) throw new Mon(`Sentry が ${r.status}`);
+    let j;
+    try {
+      j = JSON.parse(await r.text());
+    } catch (e) {
+      throw new Mon('Sentry の 返しが JSON で ない');
+    }
+    if (!j || !Array.isArray(j.data)) throw new Mon('Sentry の 返しに data が 無い');
+    rows.push(...j.data);
+    url = nextLink(r.headers && r.headers.get ? r.headers.get('link') : null);
+  }
+  return rows;
+}
+export const runTag = (run) => sha256(Buffer.from(canon(run), 'utf8'));
+const BASE_F = ['jusho.set', 'jusho.at', 'jusho.run', 'daikome.line', 'jusho.os', 'jusho.dev'];
+const SUM_F = ['jusho.n', 'jusho.throw', 'jusho.diff'];
+const str = (v) => typeof v === 'string' && v !== '';
+// 行ごとに 4つの 札を 見直す・端末は jusho.dev で 1台・os は ios/android だけ 数える
+export function countDevices(rows, { id, at, run, line }) {
+  const c = { ignored: 0, other: 0 };
+  for (const os of ['ios', 'android']) c[os] = { started: new Set(), sums: new Map() };
+  for (const r of rows) {
+    if (!r || (r.message !== MSG_START && r.message !== MSG_SUM)) {
+      c.ignored++;
+      continue;
+    }
+    for (const f of BASE_F) if (!str(r[f])) throw new Mon(`Sentry の 行に ${f} が 無い`);
+    if (r['jusho.set'] !== id || r['jusho.at'] !== at || r['jusho.run'] !== run || r['daikome.line'] !== line) {
+      c.ignored++;
+      continue;
+    }
+    const os = r['jusho.os'];
+    if (os !== 'ios' && os !== 'android') {
+      c.other++;
+      continue;
+    }
+    const dev = r['jusho.dev'];
+    if (r.message === MSG_START) {
+      c[os].started.add(dev);
+      continue;
+    }
+    const v = {};
+    for (const f of SUM_F) {
+      const n = Number(r[f]);
+      if (r[f] == null || r[f] === '' || !Number.isInteger(n) || n < 0)
+        throw new Mon(`Sentry の sum の 行に ${f} が 無い／数で ない`);
+      v[f] = n;
+    }
+    const prev = c[os].sums.get(dev) || { n: 0, throw: 0, diff: 0 };
+    c[os].sums.set(dev, {
+      n: Math.max(prev.n, v['jusho.n']),
+      throw: prev.throw + v['jusho.throw'],
+      diff: prev.diff + v['jusho.diff'],
+    });
+  }
+  return c;
+}
+export function summaryOf(c) {
+  const o = { ignored: c.ignored, other: c.other, throw: 0, diff: 0 };
+  for (const os of ['ios', 'android']) {
+    const sums = [...c[os].sums.values()];
+    const noSum = [...c[os].started].filter((d) => !c[os].sums.has(d)).length;
+    o[os] = {
+      devs: new Set([...c[os].started, ...c[os].sums.keys()]).size,
+      started: c[os].started.size,
+      summed: sums.length,
+      good: sums.filter((s) => s.n >= SUM_N_MIN && s.throw === 0).length,
+      noSum,
+    };
+    for (const s of sums) {
+      o.throw += s.throw;
+      o.diff += s.diff;
+    }
+  }
+  return o;
+}
+export function deviceGate(sm) {
+  for (const os of ['ios', 'android']) {
+    if (sm[os].noSum > 0)
+      throw new Mon(`${os}: prepare-start の 後に sum が 来ない 端末 ${sm[os].noSum}台（落ちた／殺された）`);
+    if (sm[os].good < 1) throw new Mon(`${os}: n>=${SUM_N_MIN}・throw 0 の 端末が 0台`);
+  }
+  if (sm.throw > 0) throw new Mon(`throw が ${sm.throw}件`);
 }
 
 // 要件3 [S2]：2回目の 公開は J3c2 まで 止める（--kasane は テストだけ）
@@ -241,7 +439,7 @@ export function parseArgs(argv) {
     else if (a.startsWith('--')) o[a.slice(2)] = argv[++i];
     else throw new Mon(`知らない 引数: ${a}`);
   }
-  if (!['junbi', 'dasu', 'kesu', 'modosu', 'miru'].includes(o.cmd))
+  if (!['junbi', 'dasu', 'kesu', 'modosu', 'miru', 'tsukau'].includes(o.cmd))
     throw new Mon(`知らない 命令: ${o.cmd}`);
   if (o.to !== 'test' && o.to !== 'prod') throw new Mon('--to test|prod が 要る');
   if (o.to === 'prod' && o.cmd !== 'miru')
@@ -250,8 +448,8 @@ export function parseArgs(argv) {
   if (o.cmd === 'dasu' && !o.dir) throw new Mon('dasu は --dir が 要る');
   if (o.cmd === 'dasu' && !/^[0-9a-f]{40}$/.test(o.parity || ''))
     throw new Mon('dasu は --parity <40桁>（job parity が 緑の commit）が 要る');
-  if (o.cmd === 'modosu' && !/^[0-9a-f]{16}$/.test(o.set || ''))
-    throw new Mon('modosu は --set <16桁> が 要る');
+  if ((o.cmd === 'modosu' || o.cmd === 'tsukau') && !/^[0-9a-f]{16}$/.test(o.set || ''))
+    throw new Mon(`${o.cmd} は --set <16桁> が 要る`);
   if (o['stop-after'] && o['stop-after'] !== 'meta') throw new Mon('--stop-after は meta だけ');
   return o;
 }
@@ -411,8 +609,8 @@ async function readBan(store, allowId) {
 
 // 要件7 [S5]：読み直して 同じ・頭が 動いていない 時だけ 書き、読み戻して 同じ 中身か
 //   J3c-b0 要件5：頭（git fetch・数秒）を 先に 見る＝読み直しと 書く の 間に git を 挟まない（kesu と 競らない）
-async function writeBan(store, first, to, head, nb) {
-  if (headOf(to) !== head) throw new Mon('頭が 途中で 動いた');
+async function writeBan(store, first, to, head, nb, headFn = headOf) {
+  if (headFn(to) !== head) throw new Mon('頭が 途中で 動いた');
   const again = await readBan(store, first.ban ? null : nb.set);
   if (again.sha !== first.sha) throw new Mon('ban.json が 途中で 変わった');
   const buf = Buffer.from(JSON.stringify(nb), 'utf8');
@@ -520,8 +718,63 @@ async function dasu(o) {
     JSON.stringify({ set: id, uploaded: up, skipped: NAMES.length - up, bytesAdded: add })
   );
   if (o['stop-after'] === 'meta') return console.log('stop-after meta（ban は そのまま）');
-  if (first.ban && first.ban.state === 'on' && first.ban.set === id)
-    return console.log('もう この 一式が on');
+  // J3c-b2a 要件2：shadow を 書く（同じ 一式の shadow／tsukau の on は そのまま）
+  if (!dasuWrites(first.ban, id))
+    return console.log(`もう この 一式が ${first.ban.state}（書かない）`);
+  await writeBan(
+    store,
+    first,
+    o.to,
+    head,
+    nextBan(first.ban, {
+      state: 'shadow',
+      set: id,
+      metaSha: sha256(mb),
+      head,
+      at: new Date().toISOString(),
+      by: 'dasu',
+    })
+  );
+}
+
+// J3c-b2a 要件3：shadow → on。門は 全部 書く 前（1つでも 外れたら exit3・0 書き）
+export async function tsukau(o, deps = {}) {
+  const d = {
+    headOf,
+    git,
+    runAt,
+    loadSet,
+    checkSet,
+    fetch: (u, i) => fetch(u, i),
+    now: () => new Date(),
+    readToken: () => fs.readFileSync(`${KEYDIR}/.sentry-token`, 'utf8'),
+    log: console.log,
+    ...deps,
+  };
+  const head = d.headOf(o.to);
+  const store = d.store || new Store(targetOf(head, o.to).url, keyOf(o.to));
+  const first = await readBan(store);
+  tsukauBanGate(first.ban, o.set);
+  const s = await d.loadSet((n) => store.get(n), o.set);
+  checkMetaRun(s.meta, d.runAt(head));
+  const g3 = d.checkSet(s.bufs);
+  const bad = headDiff(g3, (p) => d.git(['show', `${head}:${p}`]));
+  if (bad.length) throw new Mon(`頭と 違う 道: ${bad.join(',')}＝kesu → 見直し → dasu`);
+  codeStill(first.ban.head, head, tilePaths(g3), d.git);
+  atGate(first.ban.at, d.now());
+  let tok;
+  try {
+    tok = d.readToken();
+  } catch (e) {
+    throw new Mon('~/.sentry-token が 無い（Sentry の 数が 読めない＝on に しない）');
+  }
+  const cfg = sentryCfg(tok);
+  const rows = await sentryRows(cfg, o.set, first.ban.at, d.now().toISOString(), d.fetch);
+  const sm = summaryOf(
+    countDevices(rows, { id: o.set, at: first.ban.at, run: runTag(s.meta.run), line: o.to })
+  );
+  d.log(JSON.stringify({ tsukau: o.set, ...sm }));
+  deviceGate(sm);
   await writeBan(
     store,
     first,
@@ -529,11 +782,13 @@ async function dasu(o) {
     head,
     nextBan(first.ban, {
       state: 'on',
-      set: id,
-      metaSha: sha256(mb),
+      set: o.set,
+      metaSha: s.metaSha,
       head,
-      at: new Date().toISOString(),
-    })
+      at: d.now().toISOString(),
+      by: 'tsukau',
+    }),
+    d.headOf
   );
 }
 
@@ -630,12 +885,14 @@ async function modosu(o) {
     first,
     o.to,
     head,
+    // J3c-b2a 要件4：modosu は いつも shadow（on へは tsukau だけ）
     nextBan(first.ban, {
-      state: 'on',
+      state: 'shadow',
       set: o.set,
       metaSha: s.metaSha,
       head,
       at: new Date().toISOString(),
+      by: 'modosu',
     })
   );
 }
@@ -665,6 +922,7 @@ async function miru(o) {
       set: ban.set,
       head: ban.head && ban.head.slice(0, 12),
       rireki: ban.rireki.length,
+      states: ban.rireki.map((r) => r.state + (r.by ? ':' + r.by : '')).join(','),
       files: 'sha ok',
       metaV: s.meta.v,
       metaRun: s.meta.run || null,
@@ -678,7 +936,7 @@ async function miru(o) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   (async () => {
     const o = parseArgs(process.argv.slice(2));
-    await { junbi, dasu, kesu, modosu, miru }[o.cmd](o);
+    await { junbi, dasu, kesu, modosu, miru, tsukau }[o.cmd](o);
   })().then(
     () => (process.exitCode = 0),
     (e) => {

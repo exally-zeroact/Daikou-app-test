@@ -283,13 +283,13 @@ describe('要件6・7 ban', () => {
     expect(b.rireki.length).toBe(50);
     expect(b.rireki[0].set).toBe('s3');
     expect(b.rireki[49].set).toBe('s52');
-    expect(b.v).toBe(1);
+    expect(b.v).toBe(2); // J3c-b2a：v2 だけ 書く
   });
   it('404＝無し・5xx／壊れた JSON／v 違い＝止め', () => {
     expect(B.parseBan(404, Buffer.from(''))).toBe(null);
     expect(() => B.parseBan(503, Buffer.from(''))).toThrow(/503/);
     expect(() => B.parseBan(200, Buffer.from('{x'))).toThrow(/JSON/);
-    expect(() => B.parseBan(200, Buffer.from('{"v":2,"rireki":[]}'))).toThrow(/v が 1/);
+    expect(() => B.parseBan(200, Buffer.from('{"v":2,"rireki":[]}'))).toThrow(/v\/state/);
   });
   it('ban 無しで 通すのは sets/ が 空か 今の 一式 だけ（meta の 後で 止まった 続き）', () => {
     expect(B.orphanOk([], null)).toBe(true);
