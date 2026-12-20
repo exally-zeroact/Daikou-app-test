@@ -168,6 +168,13 @@ export function parseArgs(argv) {
 }
 
 // 倉庫は「無い」を 400＋statusCode 404 で 返す 版が 在る
+// ban は CDN の 写しを 読まない：中身の md5 が 一覧（倉庫の 表）の eTag と 同じ 時だけ 今の 物（12-20 通しで 古い 写しが 履歴を 消した）
+export function freshOk(etag, st, buf) {
+  if (etag == null) return st === 404;
+  if (st !== 200) return false;
+  return crypto.createHash('md5').update(buf).digest('hex') === String(etag).replace(/"/g, '');
+}
+
 export function notFound(st, buf) {
   if (st === 404) return true;
   if (st !== 400) return false;
@@ -233,6 +240,18 @@ class Store {
       },
     });
   }
+  async getFresh(name, tries = 13, waitMs = 10000) {
+    const dir = name.includes('/') ? name.slice(0, name.lastIndexOf('/')) : '';
+    const base = name.slice(dir ? dir.length + 1 : 0);
+    for (let i = 0; i < tries; i++) {
+      const hit = (await this.list(dir)).find((x) => x.name === base);
+      const etag = hit ? (hit.metadata && hit.metadata.eTag) || '' : null;
+      const r = await this.get(name);
+      if (freshOk(etag, r.st, r.buf)) return r;
+      if (i < tries - 1) await new Promise((ok) => setTimeout(ok, waitMs));
+    }
+    throw new Mon(`${name} の 今の 中身が 読めない（CDN の 写しが 古いまま）`);
+  }
   async list(prefix) {
     const out = [];
     for (let off = 0; ; off += 1000) {
@@ -269,23 +288,29 @@ async function probe(url, anon) {
   return r.status;
 }
 
-async function readBan(store) {
-  const r = await store.get('ban.json');
+// ban が 無い 時に 通すのは sets/ が 空か、今 出す 一式 だけ（最初の 公開が meta の 後で 止まった 続き）
+export function orphanOk(names, allowId) {
+  if (!names.length) return true;
+  return !!allowId && names.length === 1 && names[0] === `${allowId}.json`;
+}
+
+async function readBan(store, allowId) {
+  const r = await store.getFresh('ban.json');
   const ban = parseBan(r.st, r.buf);
-  if (!ban && (await store.list('sets')).length)
+  if (!ban && !orphanOk((await store.list('sets')).map((x) => x.name), allowId))
     throw new Mon('ban.json が 無いのに sets/ に 物が 在る');
   return { ban, sha: r.st === 200 ? sha256(r.buf) : null };
 }
 
 // 要件7 [S5]：読み直して 同じ・頭が 動いていない 時だけ 書き、読み戻して 同じ 中身か
 async function writeBan(store, first, to, head, nb) {
-  const again = await readBan(store);
+  const again = await readBan(store, first.ban ? null : nb.set);
   if (again.sha !== first.sha) throw new Mon('ban.json が 途中で 変わった');
   if (headOf(to) !== head) throw new Mon('頭が 途中で 動いた');
   const buf = Buffer.from(JSON.stringify(nb), 'utf8');
   const w = await store.put('ban.json', buf, { upsert: true, cache: 0, type: 'application/json' });
   if (w.st !== 200) throw new Mon(`ban.json を 書けない（${w.st}）`);
-  const back = await store.get('ban.json');
+  const back = await store.getFresh('ban.json');
   if (back.st !== 200 || !back.buf.equals(buf)) throw new Mon('ban.json を 読み戻すと 違う');
   console.log(
     JSON.stringify({
@@ -355,7 +380,7 @@ async function dasu(o) {
   const { url, anon } = targetOf(head);
   const store = new Store(url, keyOf(o.to));
   await probe(url, anon);
-  const first = await readBan(store);
+  const first = await readBan(store, id);
   secondPub(first.ban, id, o.kasane, o.to);
   // 要件1：置く 前に 5GB を 見る
   const have = new Map(

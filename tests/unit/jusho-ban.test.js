@@ -178,6 +178,26 @@ describe('要件6・7 ban', () => {
     expect(() => B.parseBan(200, Buffer.from('{x'))).toThrow(/JSON/);
     expect(() => B.parseBan(200, Buffer.from('{"v":2,"rireki":[]}'))).toThrow(/v が 1/);
   });
+  it('ban 無しで 通すのは sets/ が 空か 今の 一式 だけ（meta の 後で 止まった 続き）', () => {
+    expect(B.orphanOk([], null)).toBe(true);
+    expect(B.orphanOk(['ca75341489dbd900.json'], 'ca75341489dbd900')).toBe(true);
+    expect(B.orphanOk(['ca75341489dbd900.json'], null)).toBe(false);
+    expect(B.orphanOk(['ca75341489dbd900.json'], 'ffffffffffffffff')).toBe(false);
+    expect(B.orphanOk(['ca75341489dbd900.json', 'ffffffffffffffff.json'], 'ca75341489dbd900')).toBe(
+      false
+    );
+  });
+  it('ban は md5＝一覧の eTag の 時だけ 今の 物（CDN の 古い 写しは 読み直し）', () => {
+    const b = Buffer.from('{"v":1}');
+    const md5 = crypto.createHash('md5').update(b).digest('hex');
+    expect(B.freshOk(`"${md5}"`, 200, b)).toBe(true);
+    expect(B.freshOk(md5, 200, b)).toBe(true);
+    expect(B.freshOk('"d47e20a40f282cf147e6ccc5a224a07b"', 200, b)).toBe(false);
+    expect(B.freshOk(`"${md5}"`, 404, Buffer.from(''))).toBe(false);
+    expect(B.freshOk(null, 404, Buffer.from(''))).toBe(true);
+    expect(B.freshOk(null, 200, b)).toBe(false);
+    expect(B.freshOk('', 200, b)).toBe(false);
+  });
   it('倉庫の 400＋statusCode 404 は 無し・400 の 他は 無しで ない', () => {
     expect(B.notFound(400, Buffer.from('{"statusCode":"404","error":"not_found"}'))).toBe(true);
     expect(B.notFound(400, Buffer.from('{"statusCode":"403","error":"Unauthorized"}'))).toBe(false);
