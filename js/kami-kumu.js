@@ -132,6 +132,10 @@
     '.dk-kami .hiyoko+h2{margin-top:11px}',
     // ★列が 少ない 表を A4横いっぱいに 伸ばさない★（右が 丸ごと 空く）
     '.dk-kami .hanbun{max-width:560px}',
+    // ★売上表（日ごと）A4縦★ 2026-12-20 U2b2＝31行が 1枚に 入る 背（行 22px・字 12px）
+    '.dk-kami .uritate{margin-top:12px}',
+    '.dk-kami .uritate table{font-size:12px}',
+    '.dk-kami .uritate th,.dk-kami .uritate td{padding:1px 6px;height:22px;line-height:1.3}',
     '.dk-kami .big{display:flex;gap:12px;margin-top:14px}',
     '.dk-kami .big>div{flex:1;border:1.5px solid #dbe7f7;border-radius:8px;padding:9px 12px;background:#f7fbff}',
     '.dk-kami .big .k{font-size:13px;color:#5a6b82;font-weight:700}',

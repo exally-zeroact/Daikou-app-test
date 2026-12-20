@@ -347,54 +347,72 @@
     return [{ el: K.ita('yoko', h), muki: 'yoko' }];
   }
 
-  // ── 売上表（車ごと・日ごと）A4横 ── 2026-10-05（売上表の 画面に 出す 紙）──
-  //   ★お金の 欄だけ★（司さんの 決め：回数と 距離は 別の 紙＝soukouTsuki）
-  //   ★売上の 画面が 持つ 数だけ★＝売上（実費を 引いた 後）と 実費。
-  //     現金／請求書／電子決済は ★月次集計の「売上表（月ごと）」の 紙だけ★（2か所に しない）
-  //   d = { uriage, jippi, cars:[{name, uriage, jippi}], hi:{日:{uriage, jippi}} }
-  function uriageHyou(k, d) {
-    const cars = d.cars || [];
-    let h =
-      K.atama(k, '売上表（車ごと・日ごと）', ym(k)) +
-      '<div class="big">' +
-      K.box('売上', en(d.uriage)) +
-      K.box('引いた 実費', en(d.jippi), true) +
-      '</div>';
-    const ths = ['<th>車</th>', '<th>売上</th>', '<th>引いた 実費</th>'];
-    const rows = cars.map(function (c) {
+  // ── 売上表（日ごと）A4縦 ── 2026-12-20 U2b2（紙 reports/daikome_uriage_a4_u2b2_v3）
+  //   司さん「売上表は A4 縦・日ごとに 現金／請求書／電子決済」＝車ごとの 表は 出さない
+  //   ★お金は 月次集計と 同じ 元★（uriage.html の KANE＝js/kane-hi.js の uriageHi）
+  //   ★札・合計の 行は 出した 行の 和★（紙の 中で 必ず 足し算が 合う＝別の 元から 持ってこない）
+  //   0＝空・マイナスは そのまま・日曜の 行だけ 薄い 赤・税は 出さない
+  //   d = { hi:{日の 番:{uriage, keihi, seikyu, denshi, genkin}} }（日の 番＝期間の 何番目の 日・1から）
+  function yenKara(v) {
+    const r = Math.round(n(v));
+    return r === 0 ? '' : r.toLocaleString('ja-JP');
+  }
+  function uriageTate(k, d) {
+    const hibi = hibiOf(k);
+    const hi = (d && d.hi) || {};
+    const kei = { uriage: 0, keihi: 0, genkin: 0, seikyu: 0, denshi: 0 };
+    const rows = hibi.map(function (iso, i) {
+      const o = hi[i + 1] || {};
+      Object.keys(kei).forEach(function (x) {
+        kei[x] += Math.round(n(o[x]));
+      });
+      const y = +iso.slice(0, 4);
+      const m = +iso.slice(5, 7);
+      const dd = +iso.slice(8, 10);
       return (
-        '<tr><td>' +
-        esc(c.name) +
+        '<tr' +
+        (K.nichiyo(y, m, dd) ? ' class="nichi"' : '') +
+        '><td>' +
+        m +
+        '/' +
+        dd +
+        '<span class="yb">（' +
+        K.YOUBI[K.youbi(y, m, dd)] +
+        '）</span></td><td>' +
+        yenKara(o.genkin) +
         '</td><td>' +
-        en(c.uriage) +
+        yenKara(o.seikyu) +
         '</td><td>' +
-        en(c.jippi) +
+        yenKara(o.denshi) +
         '</td></tr>'
       );
     });
-    const sum =
-      '<tr class="sum"><td>合計</td><td>' + en(d.uriage) + '</td><td>' + en(d.jippi) + '</td></tr>';
-    h +=
-      '<h2>車ごと</h2>' +
-      (cars.length < K.KURUMA_2RETSU
-        ? '<div class="hanbun">' + K.hyou(ths, rows, sum) + '</div>'
-        : '<div class="nibun"><div>' +
-          K.hyou(ths, rows.slice(0, Math.ceil(rows.length / 2))) +
-          '</div><div>' +
-          K.hyou(ths, rows.slice(Math.ceil(rows.length / 2)), sum) +
-          '</div></div>');
-    // ★日ごとは「上に 日付・左に 項目・前半／後半」★（司さん 09-25・10-06）
-    h += hiGotoYoko(k, d.hi, [
-      { name: '売上', key: 'uriage' },
-      { name: '引いた 実費', key: 'jippi' },
-    ]);
-    h += K.ashi(
-      k,
-      '売上表（車ごと・日ごと）',
-      ym(k),
-      '売上 ＝ メーターの 合計 − 引くと 決めた 実費'
-    );
-    return [{ el: K.ita('yoko', h), muki: 'yoko' }];
+    const h =
+      K.atama(k, '売上表（日ごと）', ym(k)) +
+      '<div class="big">' +
+      K.box('売上', en(kei.uriage)) +
+      K.box('引いた 実費', en(kei.keihi), true) +
+      '</div>' +
+      '<div class="uritate">' +
+      K.hyou(
+        ['<th>日付</th>', '<th>現金</th>', '<th>請求書</th>', '<th>電子決済</th>'],
+        rows,
+        '<tr class="sum"><td>合計</td><td>' +
+          en(kei.genkin) +
+          '</td><td>' +
+          en(kei.seikyu) +
+          '</td><td>' +
+          en(kei.denshi) +
+          '</td></tr>'
+      ) +
+      '</div>' +
+      K.ashi(
+        k,
+        '売上表（日ごと）',
+        ym(k),
+        '売上 ＝ メーターの 合計 − 実費　現金 ＝ 売上 − 請求書 − 電子決済'
+      );
+    return [{ el: K.ita('tate', h), muki: 'tate' }];
   }
 
   // ★★年間の 合計（その 年の 1月〜 この 月）★★ 2026-12-20（司さん「今年間の合計が分からない」）
@@ -1006,7 +1024,7 @@
     uriageTsuki: uriageTsuki,
     uriageNen: uriageNen,
     soukouTsuki: soukouTsuki,
-    uriageHyou: uriageHyou,
+    uriageTate: uriageTate,
     soukouNen: soukouNen,
     kyuryoTsuki: kyuryoTsuki,
     kyuryoNen: kyuryoNen,

@@ -123,18 +123,38 @@ test('★売上表（月ごと・月次集計の 紙）★ 見切れない', asy
   mon('売上表（月ごと）', r);
 });
 
-test('★売上表（車ごと・日ごと＝売上表の 画面の 紙）★ 見切れない', async ({ page }) => {
+// ★売上表（日ごと・A4縦）★ 2026-12-20 U2b2＝31日・6桁と 7桁の マイナス・合計の 行まで 1枚に 入る
+test('★売上表（日ごと・A4縦＝売上表の 画面の 紙）★ 見切れない（31日）', async ({ page }) => {
   await shikomu(page);
   const r = await hakaru(
     page,
     new Function(
       ZAIRYO +
         `
-    return window.KamiHyou.uriageHyou(K, { uriage: 3827136, jippi: 382695,
-      cars: CARS.map(function (c) { return { name: c, uriage: 956784, jippi: 95673 }; }), hi: hi });`
+    var h2 = {}; for (var d = 1; d <= 31; d++) h2[d] = { uriage: 1234567, keihi: 123456, genkin: -1234567, seikyu: 987654, denshi: 876543 };
+    return window.KamiHyou.uriageTate(K, { hi: h2 });`
     )
   );
-  mon('売上表（車ごと・日ごと）', r);
+  mon('売上表（日ごと・A4縦）', r);
+  expect(r.length).toBe(1);
+  expect(r[0].muki).toBe('tate');
+  // 合計の 行が 紙の 中（A4縦の 高さ 1123 の 中）
+  const sum = await page.evaluate(() => {
+    const el = window.KamiHyou.uriageTate(
+      { name: 'ZERO代行', year: 2026, month: 10, kinds: [] },
+      { hi: {} }
+    )[0].el;
+    el.style.position = 'absolute';
+    el.style.width = window.KamiPdf.A4.tate.bw + 'px';
+    document.body.appendChild(el);
+    const top = el.getBoundingClientRect().top;
+    const b = el.querySelector('tr.sum').getBoundingClientRect().bottom - top;
+    const rows = el.querySelectorAll('tbody tr').length;
+    el.remove();
+    return { b: b, rows: rows, bh: window.KamiPdf.A4.tate.bh };
+  });
+  expect(sum.rows).toBe(32);
+  expect(sum.b).toBeLessThanOrEqual(sum.bh);
 });
 
 test('★回数・距離（月ごと）★ 見切れない', async ({ page }) => {

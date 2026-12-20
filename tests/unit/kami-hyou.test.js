@@ -414,3 +414,51 @@ describe('★★紙の 下に 要らん物を 出さない★★', () => {
     });
   });
 });
+
+// ★★売上表（日ごと）A4縦★★ 2026-12-20 U2b2（紙 reports/daikome_uriage_a4_u2b2_v3）
+//   わざと壊す 案：合計の 行を 札の 額で 出す・0 を「0」で 出す・日曜の 印を 外す ⇒ 下の どれかが 赤
+describe('★売上表（日ごと・A4縦）＝uriageTate★', () => {
+  const hi = {
+    1: { uriage: 12000, keihi: 500, genkin: 7000, seikyu: 3000, denshi: 2000 },
+    6: { uriage: 8000, keihi: 0, genkin: -1500, seikyu: 6000, denshi: 3500 }, // 9/6＝日曜・現金 マイナス
+    30: { uriage: 0, keihi: 0, genkin: 0, seikyu: 0, denshi: 0 },
+  };
+  const mai = H.uriageTate(KAISHA, { hi: hi });
+  const el = mai[0].el;
+  const tr = [...el.querySelectorAll('tr')];
+  const td = (r) => [...r.querySelectorAll('td')].map((x) => x.textContent);
+  it('★1枚・A4縦★', () => {
+    expect(mai.length).toBe(1);
+    expect(mai[0].muki).toBe('tate');
+  });
+  it('★列は 日付｜現金｜請求書｜電子決済（経費・税・車ごとは 無い）★', () => {
+    const th = [...el.querySelectorAll('th')].map((x) => x.textContent);
+    expect(th).toEqual(['日付', '現金', '請求書', '電子決済']);
+    expect(el.textContent).not.toContain('車ごと');
+    expect(el.textContent).not.toContain('税');
+  });
+  it('★行＝期間の 日 全部（9月＝30日）＋合計★', () => {
+    expect(tr.length).toBe(32); // 見出し 1 ＋ 30日 ＋ 合計 1
+    expect(td(tr[1])[0]).toBe('9/1（火）');
+    expect(td(tr[30])[0]).toBe('9/30（水）');
+  });
+  it('★0 は 空・マイナスは そのまま★', () => {
+    expect(td(tr[1]).slice(1)).toEqual(['7,000', '3,000', '2,000']);
+    expect(td(tr[6]).slice(1)).toEqual(['-1,500', '6,000', '3,500']);
+    expect(td(tr[2]).slice(1)).toEqual(['', '', '']); // 何も 無い 日
+    expect(td(tr[30]).slice(1)).toEqual(['', '', '']); // 0円の 日
+  });
+  it('★日曜の 行だけ 薄い 赤（9/6・13・20・27）★', () => {
+    expect(el.querySelectorAll('.nichi').length).toBe(4);
+    expect(td(tr[6])[0]).toBe('9/6（日）');
+  });
+  it('★★合計の 行・札＝出した 行の 和（手で 書いた 円）★★', () => {
+    expect(td(tr[31])).toEqual(['合計', '5,500', '9,000', '5,500']);
+    expect(el.textContent).toContain('20,000'); // 売上 12000＋8000
+    expect(el.textContent).toContain('引いた 実費');
+  });
+  it('★期間の 外の 番（31番目）は 出さない★', () => {
+    const m2 = H.uriageTate(KAISHA, { hi: { 31: { uriage: 99999, genkin: 99999 } } });
+    expect(m2[0].el.textContent).not.toContain('99,999');
+  });
+});

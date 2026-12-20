@@ -797,7 +797,8 @@
           if (el) el.textContent = t || '';
         }
         // ★★どの 紙を 組むかは ここ 1か所★★ 2026-10-05（見せる 時も PDF に する 時も 同じ 物）
-        //   ★数え直さない★＝画面が 出した ROWS / DAYS（UriageAgg）を そのまま 渡す。
+        //   回数・距離＝画面が 出した ROWS / DAYS（UriageAgg）を そのまま 渡す。
+        //   売上表＝お金の 日ごと KANE（月次集計と 同じ 元）だけ 2026-12-20 U2b2
         var KAMI_SHU = 'uri';
         var KAMI_TSUKI = ''; // ★読み終わった 月★（月を 替えた 直後に 前の 月の 紙を 出さない）
         function kamiK() {
@@ -866,22 +867,10 @@
               na: na + '_回数距離_' + mm,
             };
           }
-          var hi2 = {};
-          (DAYS || []).forEach(function (d) {
-            var i = hiNo(d);
-            if (!i) return;
-            hi2[i] = { uriage: d.net_fare_yen, jippi: d.deduct_yen };
-          });
-          var t = UriageAgg.total(ROWS);
+          // ★売上表（日ごと・A4縦）＝お金は KANE だけ★ 2026-12-20 U2b2（月次集計と 同じ 元・読めない＝出さない）
+          if (!KANE || KANE.dame) return null;
           return {
-            mai: KamiHyou.uriageHyou(k, {
-              uriage: t.net_fare_yen,
-              jippi: t.deduct_yen,
-              cars: ROWS.map(function (r) {
-                return { name: r.label, uriage: r.net_fare_yen, jippi: r.deduct_yen };
-              }),
-              hi: hi2,
-            }),
+            mai: KamiHyou.uriageTate(k, { hi: KANE.hi }),
             na: na + '_売上表_' + mm,
           };
         }
@@ -908,6 +897,17 @@
               );
             });
         }
+        // ★お金が 読めない 時の 紙の 字★ 2026-12-20 U2b2 R7（訳ごと・開き直して 直る 時だけ「もう一度読む」）
+        function kaneDameJi(dame) {
+          if (dame === 'yomenai')
+            return '請求書・電子決済の 記録が 読めないので 紙は 出せません（上の「もう一度読む」を 押してください）';
+          if (dame === 'nai')
+            return '紙の 部品が 読めないので 出せません（画面を 開き直してください）';
+          if (dame === 'keisan') return 'お金の 計算が できないので 紙は 出せません';
+          if (dame === 'kaisha')
+            return '会社の 締め日が 読めないので 紙は 出せません（開き直してください）';
+          return String(dame) + '。紙は 出せません';
+        }
         // ★選んだ 紙を 画面に 出す★（押すと その場で 作り直して PDF）
         function kamiMiseru() {
           Array.prototype.forEach.call(document.querySelectorAll('#kamiSeg .segb'), function (b) {
@@ -926,7 +926,9 @@
                       'の 記録が 読めないので 紙は 出せません（上の「もう一度読む」を 押してください）'
                     : YOMICHU || !LOAD_NO
                       ? '読み込み中…'
-                      : '読み込みに 失敗したので 紙は 出せません（上の「もう一度読む」を 押してください）'
+                      : KAMI_SHU === 'uri' && KANE && KANE.dame
+                        ? kaneDameJi(KANE.dame)
+                        : '読み込みに 失敗したので 紙は 出せません（上の「もう一度読む」を 押してください）'
             );
           }
           KamiPdf.mise($('kamiMado'), r.mai, function () {
@@ -1828,6 +1830,7 @@
           return JippiHozon.goukei(e, kinds, hiku);
         }
 
+        // 倉庫で 既定値の 無い 空に なれる 列（apply-denshi-uchi*.sql・apply-uriage-naoshi.sql・apply-seikyu-kuruma-goto.sql）
         var NULL_KAGI = [
           'denshi_uchi_yen',
           'denshi_uchi_kieta',
