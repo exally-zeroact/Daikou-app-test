@@ -145,7 +145,7 @@ test('★R10d 札＝画面の 合計・合計の 行＝出した 行の 和・31
   const uri = yen(r.v[0]);
   const hiku = yen(r.v[1]);
   expect(uri, '★紙の 売上 ≠ 画面の 合計★').toBe(yen(r.gamen));
-  const m = r.gamenSub.match(/引いた分 −([\d,]+)/);
+  const m = r.gamenSub.match(/引いた分 −\D*([\d,]+)/);
   expect(hiku, '★紙の 引いた 実費 ≠ 画面の 引いた分★').toBe(m ? yen(m[1]) : 0);
   // 手で 書いた 円：売上 10000＋7500＋7000＋5700＋6000（除いた 4000 は 入らない）
   expect(uri).toBe(36200);
@@ -169,11 +169,16 @@ test('★R10d 札＝画面の 合計・合計の 行＝出した 行の 和・31
 });
 
 async function hozon(page, sid, v) {
-  await page.evaluate(() => {
+  // 開いて いない 時だけ 押す（2回目に 押すと 閉じる）
+  await page.evaluate((sid) => {
+    // 元の 表は 閉じた <details> の 中＝開いてから（閉じたままだと 欄が 見えない）
+    const m = document.getElementById('motoHyou');
+    if (m) m.open = true;
+    if (document.querySelector('.yen[data-sid="' + sid + '"]')) return;
     const b = document.querySelector('.rmore[data-key="d2"]');
     if (b) b.click();
-  });
-  const i = page.locator('.yen[data-sid="' + sid + '"][data-f="toll_yen"]');
+  }, sid);
+  const i = page.locator('.yen[data-sid="' + sid + '"][data-f="toll"]');
   await expect(i).toHaveCount(1, { timeout: 10000 });
   await i.fill(String(v));
   await i.dispatchEvent('change');
