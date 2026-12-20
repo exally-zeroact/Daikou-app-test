@@ -32,7 +32,7 @@
 //   ★端末が どの版かは shindan.html の 一番上で 見る★（見立ての 1行）
 // ===========================================
 
-const CACHE_NAME = 'daikome-12b8f4e';
+const CACHE_NAME = 'daikome-da89883';
 // ★設計変更宣言 (2026-05-13): 47県データを固定名 cache に分離
 //   旧: アプリコード CACHE_NAME が hash で毎デプロイ更新 → 旧 cache 全削除 →
 //       47県データ (/data/roads-*.js) も全削除 → 全欠落・204MB 再 DL
@@ -133,6 +133,7 @@ const CORE_CODE_FILES = [
   '/js/kami-kumu.js',
   '/js/kami-hyou.js',
   '/js/kami-shukei.js',
+  '/js/kane-hi.js', // お金の 日ごと（集計の 画面・2026-12-20 U2a）
   '/js/kami-egaku.js',
   '/js/pdf-okuru.js',
   '/lib/font-slim.js',

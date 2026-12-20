@@ -81,6 +81,10 @@
       "destination": "https://daikou-app-test.vercel.app/js/kami-shukei.js"
     },
     {
+      "source": "/js/kane-hi.js",
+      "destination": "https://daikou-app-test.vercel.app/js/kane-hi.js"
+    },
+    {
       "source": "/js/kyori-nen.js",
       "destination": "https://daikou-app-test.vercel.app/js/kyori-nen.js"
     },

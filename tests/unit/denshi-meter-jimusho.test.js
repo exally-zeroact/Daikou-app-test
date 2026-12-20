@@ -4,6 +4,9 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const yomu = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\r\n/g, '\n');
@@ -15,6 +18,8 @@ function kansuu(src, na, mae) {
   return new Function((mae || '') + src.slice(a, b + 11) + '\nreturn ' + na + ';')();
 }
 const sk = yomu('shukei.html');
+// 2026-12-20 U2a＝お金の 日ごとは js/kane-hi.js（本体は 元の まま 切り出した）
+const K = require(path.join(ROOT, 'js', 'kane-hi.js'));
 const ny = yomu('nyuryoku.html');
 const dateOf = (t) => String(t).slice(0, 10);
 const zen = () => true;
@@ -27,7 +32,7 @@ const gyo = (hi, fare, meter, ex) => ({
 });
 
 describe('meterHiTsukuru（日ごとの メーター分）', () => {
-  const f = kansuu(sk, 'meterHiTsukuru');
+  const f = K.meterHiTsukuru;
   it('日ごとに 足す・null と 無い 列は 0円・除いた 業務は 数えない', () => {
     const r = f(
       [
@@ -59,7 +64,7 @@ describe('meterHiTsukuru（日ごとの メーター分）', () => {
 });
 
 describe('denshiPaysTsukuru（手入力の 優先に メーター分を 巻き込まない）', () => {
-  const f = kansuu(sk, 'denshiPaysTsukuru');
+  const f = K.denshiPaysTsukuru;
   const o = (x) =>
     Object.assign(
       {
@@ -108,13 +113,10 @@ describe('denshiPaysTsukuru（手入力の 優先に メーター分を 巻き�
   });
 });
 
-describe('日の 表（kamiUriageHi）＝売上 30000・請求書 8000・メーター 5000・手入力 2000', () => {
+describe('日の 表（KaneHi.uriageHi）＝売上 30000・請求書 8000・メーター 5000・手入力 2000', () => {
   it('電子 7000・現金 15000', () => {
     const pays = [{ pay_date: '2026-03-01', invoice_yen: 8000, denshi_yen: 0 }].concat(
-      kansuu(
-        sk,
-        'denshiPaysTsukuru'
-      )({
+      K.denshiPaysTsukuru({
         kuruma: { '2026-03-01': 2000 },
         hiDe: {},
         pp: {},
@@ -125,26 +127,20 @@ describe('日の 表（kamiUriageHi）＝売上 30000・請求書 8000・メー�
         year: 2026,
       })
     );
-    const f = kansuu(
-      sk,
-      'kamiUriageHi',
-      'var CTX = { byDate: { "2026-03-01": { car1: { sales: 30000, expense: 0 } } } };\n' +
-        'var PAYS = ' +
-        JSON.stringify(pays) +
-        ';\n' +
-        'function kikanOf() { return { dates: ["2026-03-01", "2026-03-02"] }; }\n'
-    );
-    expect(f(3)[1]).toEqual({ uriage: 30000, keihi: 0, seikyu: 8000, denshi: 7000, genkin: 15000 });
+    const hi = K.uriageHi({
+      pays,
+      kikanDates: ['2026-03-01', '2026-03-02'],
+      byDate: { '2026-03-01': { car1: { sales: 30000, expense: 0 } } },
+    });
+    expect(hi[1]).toEqual({ uriage: 30000, keihi: 0, seikyu: 8000, denshi: 7000, genkin: 15000 });
   });
   it('現金が マイナスでも 0に しない', () => {
-    const f = kansuu(
-      sk,
-      'kamiUriageHi',
-      'var CTX = { byDate: { "2026-03-01": { car1: { sales: 3000, expense: 0 } } } };\n' +
-        'var PAYS = [{ pay_date: "2026-03-01", invoice_yen: 0, denshi_yen: 5000, meter: true }];\n' +
-        'function kikanOf() { return { dates: ["2026-03-01"] }; }\n'
-    );
-    expect(f(3)[1].genkin).toBe(-2000);
+    const hi = K.uriageHi({
+      pays: [{ pay_date: '2026-03-01', invoice_yen: 0, denshi_yen: 5000, meter: true }],
+      kikanDates: ['2026-03-01'],
+      byDate: { '2026-03-01': { car1: { sales: 3000, expense: 0 } } },
+    });
+    expect(hi[1].genkin).toBe(-2000);
   });
 });
 
@@ -172,8 +168,9 @@ describe('止めと 読みの 形（shukei・nyuryoku）', () => {
   });
   it('読めない メーター分は 年を 止め、訳に 日を 出す', () => {
     // DENSHI1（12-19）：打った 車日は 飛ばす＝4つ目の 引数
-    expect(sk).toContain(
-      'METER = meterHiTsukuru(RAW.shifts, PayrollDaily.dateOf, tsukiNoHi, function (s, d) {'
+    // U2a（12-20）：本体は js/kane-hi.js＝recalc は KaneHi.* を 直に 呼ぶ（包みを 残さない）
+    expect(sk).toMatch(
+      /METER = KaneHi\.meterHiTsukuru\(\s*RAW\.shifts,\s*PayrollDaily\.dateOf,\s*tsukiNoHi,\s*function \(s, d\) \{/
     );
     expect(sk).toContain('!!METER.dame');
     expect(sk).toContain('if (METER.dame) return METER.dame;');

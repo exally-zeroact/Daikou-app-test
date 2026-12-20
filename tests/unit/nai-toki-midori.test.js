@@ -119,10 +119,15 @@ const NOKORI = [
   'tests/truedist-kp-gate.js',
   'tests/unit/dk-config-single-source.test.js',
   'tests/pdf-font-weight.test.mjs',
+  'tests/unit/_kane-hi-mae.js',
 ];
 
 // ★対象外＝そのままで よい物と その理由★（★11本とも 理由が 要ります★）
 const RIYUU = {
+  'tests/unit/_kane-hi-mae.js':
+    '★凍らせた 元の 本体（試験では ない）★ … 6994d6bad の shukei.html から 1回だけ 切った お金の 日ごとの 関数（2026-12-20 U2a・触らない）。' +
+    '拾われたのは 本体の「null なら その 行を 飛ばす（return;）」＝1行ずつの 当たり前の 飛ばし。tests/fixtures の 凍らせた 複製と 同じ 扱い。' +
+    '比べる 試験（kane-hi.test.js）は 期待値と expect で 赤に する。',
   'tests/pdf-font-weight.test.mjs':
     '★材料の話では ない★ … 全アプリ共通の 見張り（2026-09-26 に ダイコメへ 戻した）。' +
     '拾われたのは ★repo を 歩いて PDFを 作る所を 探す 輪★の ' +

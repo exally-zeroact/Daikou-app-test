@@ -1,0 +1,512 @@
+'use strict';
+// ============================================================
+// ★★js/kane-hi.js（お金の 日ごと）＝元の 本体と 1円も 違わない★★ 2026-12-20 U2a
+//   紙 reports/daikome_uriage_a4_u2a_v3.1_2026-12-20.md R4
+//   物差し＝tests/unit/_kane-hi-mae.js（6994d6bad の shukei.html から 1回だけ 切った 元の 本体・触らない）
+//   ①mae==kane-hi の 場合分け ②電子決済の 4つの 入り口を 別の 値で（優先が 効く 月・20日締めの 月ごとだけ）
+//   ③繋ぎの 字（shukei.html が 正しい 物を 渡す）④売上表の 請求書の 欄 ⑤空の グローバルで 読める
+//   期待値は 手で 書いた 物も 置く（式から 作らない）。わざと壊して 赤に なった 記録は 紙の 末
+// ============================================================
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+globalThis.window = globalThis;
+const ROOT = path.resolve(__dirname, '..', '..');
+const PD = require('../../js/payroll-daily.js');
+require('../../js/jippi-hozon.js');
+const KK = require('../../js/payroll-period.js').KaishaKikan;
+const J = globalThis.JippiHozon;
+const KANE_SRC = fs.readFileSync(path.join(ROOT, 'js', 'kane-hi.js'), 'utf8');
+const K = require('../../js/kane-hi.js');
+const M = require('./_kane-hi-mae.js');
+const sk = fs.readFileSync(path.join(ROOT, 'shukei.html'), 'utf8').replace(/\r\n/g, '\n');
+
+// shukei.html の num（1か所）を そのまま 使う
+const num = (() => {
+  const a = sk.indexOf('        function num(');
+  const b = sk.indexOf('\n        }\n', a);
+  expect(a).toBeGreaterThan(0);
+  // eslint-disable-next-line no-new-func
+  return new Function(sk.slice(a, b + 11) + '\nreturn num;')();
+})();
+
+// ── 場面を 作る：同じ 物から 元（maePays）と 新（KaneHi.paysTsukuru）の 入りを 作る ──
+function bamen(x) {
+  const YEAR = x.year || 2026;
+  const hi = x.shime === undefined ? null : x.shime;
+  const kikanOf = (t) => KK.kikan(YEAR, t, hi);
+  const tsukiNoHi = (d) => {
+    const t = KK.tsukiOf(d, hi);
+    return t && t.year === YEAR ? t.month : 0;
+  };
+  const tsukiKagi = (d) => {
+    const t = KK.tsukiOf(d, hi);
+    return t ? t.year + '-' + ('0' + t.month).slice(-2) : '';
+  };
+  const RAW = {
+    shifts: x.shifts || [],
+    edits: x.edits || [],
+    manualDays: x.manualDays || [],
+    gyoumuSeikyu: x.gyoumuSeikyu || [],
+  };
+  const CTX = { byDate: x.byDate || {} };
+  const MEISAI_HI = x.meisai || {};
+  const DENSHI_HI = x.denshiHi || {};
+  const PP = x.pp || {};
+  const METER = { hi: x.meterHi || {}, dame: '' };
+  const DENSHI = { uchi: x.uchi || {} };
+  const PAYMENTS = x.payments || [];
+  const KAZU = x.kaishaKazu === undefined ? 1 : x.kaishaKazu;
+  const mae = () =>
+    M.maePays(
+      PAYMENTS,
+      RAW,
+      PD,
+      num,
+      J,
+      KAZU,
+      CTX,
+      MEISAI_HI,
+      tsukiNoHi,
+      tsukiKagi,
+      kikanOf,
+      DENSHI_HI,
+      PP,
+      METER,
+      DENSHI,
+      YEAR
+    );
+  const o = {
+    shifts: RAW.shifts,
+    edits: RAW.edits,
+    manualDays: RAW.manualDays,
+    gyoumuSeikyu: RAW.gyoumuSeikyu,
+    ctxByDate: CTX.byDate,
+    meisaiHi: MEISAI_HI,
+    kaishaKazu: KAZU,
+    tsukiNoHi,
+    tsukiKagi,
+    kikanStart: (km) => kikanOf(km).start,
+    year: YEAR,
+    denshiHi: DENSHI_HI,
+    pp: PP,
+    meterHi: METER.hi,
+    uchi: DENSHI.uchi,
+    basePays: PAYMENTS,
+    num,
+    dateOf: PD.dateOf,
+    seikyuUtta: J.seikyuUtta,
+  };
+  return { mae, o, kikanOf, CTX, tsukiNoHi };
+}
+function onaji(b) {
+  const m = b.mae();
+  const r = K.paysTsukuru(b.o);
+  expect(Object.keys(r).sort()).toEqual(['kuichigai', 'kurumaNoHi', 'pays', 'shaHi', 'uriNashi']);
+  expect(r.pays, 'pays（並びも）').toEqual(m.pays);
+  expect(r.kuichigai, 'kuichigai').toEqual(m.kuichigai);
+  expect(r.uriNashi, 'uriNashi').toEqual(m.uriNashi);
+  expect(r.shaHi, 'shaHi').toEqual(m.shaHi);
+  expect(r.kurumaNoHi, 'kurumaNoHi').toEqual(m.kurumaNoHi);
+  return r;
+}
+const sumBy = (pays, d, k) =>
+  pays.filter((p) => p.pay_date === d).reduce((a, p) => a + (p[k] || 0), 0);
+const gyo = (id, hi, dev, ex) => ({
+  shift_id: id,
+  device_id: dev,
+  started_at: hi + 'T20:00:00+09:00',
+  fare_total_yen: 20000,
+  excluded: ex || false,
+});
+const ed = (id, f) =>
+  Object.assign(
+    { shift_id: id, seikyu_yen: null, denshi_uchi_yen: null, denshi_uchi_kieta: null },
+    f
+  );
+const uri = (hi, dev, sales) => ({ [hi]: { [dev]: { sales, expense: 0 } } });
+
+describe('①元の 本体（6994d6bad）と 同じ 数（mae==kane-hi）', () => {
+  it('20日締め・次の 年の 1月の 期間（2027-01＝2026-12-21〜2027-01-20）と 期間の 外', () => {
+    const b = bamen({
+      year: 2027,
+      shime: 20,
+      shifts: [
+        gyo('a', '2026-12-22', 'A'),
+        gyo('b', '2027-01-20', 'A'),
+        gyo('c', '2027-12-25', 'A'), // 2028 年 1月の 期間＝入らない
+        gyo('z', '2026-12-20', 'A'), // 2026 年 12月の 期間＝入らない
+      ],
+      edits: [
+        ed('a', { seikyu_yen: 3000 }),
+        ed('c', { seikyu_yen: 9000 }),
+        ed('z', { seikyu_yen: 7000 }),
+      ],
+      gyoumuSeikyu: [{ shift_id: 'b', date: '2027-01-20', goukei: 4000 }],
+      byDate: Object.assign(
+        {},
+        uri('2026-12-22', 'A', 20000),
+        uri('2027-01-20', 'A', 20000),
+        uri('2027-12-25', 'A', 20000)
+      ),
+      meisai: { '2026-12-22': 3000, '2027-01-20': 4500, '2027-12-25': 9000 },
+      pp: { '2027-01': 1111 },
+    });
+    const r = onaji(b);
+    // 手で 書いた 期待値：12/22＝打った 3000・1/20＝打って いない 日＝明細 4500（会社 1つ）
+    expect(sumBy(r.pays, '2026-12-22', 'invoice_yen')).toBe(3000);
+    expect(sumBy(r.pays, '2027-01-20', 'invoice_yen')).toBe(4500);
+    expect(sumBy(r.pays, '2027-12-25', 'invoice_yen')).toBe(0);
+    expect(sumBy(r.pays, '2026-12-20', 'invoice_yen')).toBe(0);
+    // 月ごとの 電子決済＝期間の 頭の 日
+    expect(sumBy(r.pays, '2026-12-21', 'denshi_yen')).toBe(1111);
+  });
+  it('手で 入れた 日（車の 無い 日）・手で 入れた 日が メーターの 日', () => {
+    const b = bamen({
+      shifts: [gyo('m', '2026-03-05', 'A')],
+      gyoumuSeikyu: [{ shift_id: 'm', date: '2026-03-05', goukei: 2500 }],
+      manualDays: [
+        { work_date: '2026-03-04', seikyu_yen: 1200, denshi_yen: 300 },
+        { work_date: '2026-03-05', seikyu_yen: 800, denshi_yen: 0 },
+      ],
+      byDate: Object.assign({}, uri('2026-03-04', 'X', 5000), uri('2026-03-05', 'A', 9000)),
+      meisai: { '2026-03-05': 2500 },
+    });
+    const r = onaji(b);
+    // 3/5＝メーターの 車 2500＋手 800＝3300（明細 2500 と 違う＝食い違い）
+    expect(sumBy(r.pays, '2026-03-05', 'invoice_yen')).toBe(3300);
+    expect(sumBy(r.pays, '2026-03-04', 'invoice_yen')).toBe(1200);
+    expect(sumBy(r.pays, '2026-03-04', 'denshi_yen')).toBe(300);
+    expect(r.kuichigai).toEqual([{ hi: '2026-03-05', utta: 3300, meisai: 2500, musubenai: 0 }]);
+  });
+  it('古い 車ごとの 電子決済（edits.denshi_yen）・除いた 業務・明細の 日と 違う 業務の 請求書', () => {
+    const b = bamen({
+      shifts: [
+        gyo('p', '2026-04-01', 'A'),
+        gyo('q', '2026-04-01', 'B', true), // 除いた
+        gyo('r', '2026-04-02', 'A'),
+      ],
+      edits: [
+        ed('p', { denshi_yen: 600 }),
+        ed('q', { seikyu_yen: 5000, denshi_yen: 400 }),
+        ed('r', {}),
+      ],
+      gyoumuSeikyu: [
+        { shift_id: 'r', date: '2026-04-03', goukei: 7000 }, // 業務の 日（4/2）と 違う＝入らない
+      ],
+      byDate: Object.assign({}, uri('2026-04-01', 'A', 9000), uri('2026-04-02', 'A', 9000)),
+      kaishaKazu: 2,
+    });
+    const r = onaji(b);
+    expect(r.kurumaNoHi).toEqual({ '2026-04-01': 1000 }); // 除いた 業務の 古い 電子決済も 元は 足す（元の まま）
+    expect(sumBy(r.pays, '2026-04-01', 'invoice_yen')).toBe(0);
+    expect(sumBy(r.pays, '2026-04-02', 'invoice_yen')).toBe(0);
+  });
+  it('前の 年の 12月の 明細は 数えず 知らせにも 出さない／売上の 無い 日の 明細（uriNashi）', () => {
+    const b = bamen({
+      shifts: [gyo('s', '2026-01-10', 'A')],
+      byDate: uri('2026-01-10', 'A', 9000),
+      meisai: { '2025-12-30': 5000, '2026-01-10': 2000, '2026-01-11': 900, '2026-02-01': 700 },
+    });
+    const r = onaji(b);
+    expect(r.uriNashi).toEqual([{ hi: '2026-01-11', meisai: 900 }]);
+    expect(sumBy(r.pays, '2025-12-30', 'invoice_yen')).toBe(0);
+    expect(sumBy(r.pays, '2026-01-10', 'invoice_yen')).toBe(2000);
+    expect(sumBy(r.pays, '2026-01-11', 'invoice_yen')).toBe(0);
+  });
+  it('会社 2つ・打って いない 日＝車ごとの メーターの 額（明細の 日の 額は 使わない）・食い違い', () => {
+    const b = bamen({
+      kaishaKazu: 2,
+      shifts: [
+        gyo('t', '2026-06-01', 'A'),
+        gyo('u', '2026-06-01', 'B'),
+        gyo('v', '2026-06-02', 'A'),
+      ],
+      edits: [ed('v', { seikyu_yen: 1500 })],
+      gyoumuSeikyu: [
+        { shift_id: 't', date: '2026-06-01', goukei: 2000 },
+        { shift_id: 'u', date: '2026-06-01', goukei: 1000 },
+        { shift_id: 'v', date: '2026-06-02', goukei: 900 },
+      ],
+      byDate: Object.assign({}, uri('2026-06-01', 'A', 9000), uri('2026-06-02', 'A', 9000)),
+      meisai: { '2026-06-01': 9999, '2026-06-02': 2400 },
+      payments: [{ pay_date: '2026-06-03', invoice_yen: 50, denshi_yen: 0 }],
+    });
+    const r = onaji(b);
+    expect(sumBy(r.pays, '2026-06-01', 'invoice_yen')).toBe(3000);
+    expect(sumBy(r.pays, '2026-06-02', 'invoice_yen')).toBe(1500);
+    expect(r.pays[0]).toEqual({ pay_date: '2026-06-03', invoice_yen: 50, denshi_yen: 0 }); // PAYMENTS が 先頭
+    expect(r.kuichigai.map((k) => k.hi)).toEqual(['2026-06-01', '2026-06-02']);
+    expect(r.kuichigai[1]).toEqual({ hi: '2026-06-02', utta: 1500, meisai: 2400, musubenai: 1500 });
+  });
+  it('元の 4つの 関数も 同じ（meterHiTsukuru・denshiKurumaHi・denshiPaysTsukuru・uriageHi）', () => {
+    const dateOf = PD.dateOf;
+    const shifts = [
+      Object.assign(gyo('w1', '2026-03-01', 'A'), { denshi_meter_yen: 3000 }),
+      Object.assign(gyo('w2', '2026-03-02', 'B'), { denshi_meter_yen: 500 }),
+      Object.assign(gyo('w3', '2026-03-03', 'A'), { denshi_meter_yen: -1 }),
+    ];
+    const utta = (s) => s.shift_id === 'w2';
+    expect(K.meterHiTsukuru(shifts, dateOf, () => true, utta)).toEqual(
+      M.meterHiTsukuru(shifts, dateOf, () => true, utta)
+    );
+    const ko = {
+      shifts,
+      edits: [ed('w1', { denshi_uchi_yen: 1200 }), ed('w2', { denshi_uchi_kieta: 1 })],
+      sen: 'aru',
+      ochi: [],
+      dateOf,
+      ireru: () => true,
+      na: (d) => d,
+    };
+    expect(K.denshiKurumaHi(ko)).toEqual(M.denshiKurumaHi(ko));
+    const b = bamen({ byDate: uri('2026-03-01', 'A', 9000) });
+    const po = {
+      kuruma: { '2026-03-01': 1 },
+      hiDe: { '2026-03-02': 2 },
+      pp: { '2026-03': 3, '2026-04': 4 },
+      meter: { '2026-03-03': 5 },
+      uchi: { '2026-03-04': 6 },
+      tsukiNoHi: b.tsukiNoHi,
+      tsukiKagi: b.o.tsukiKagi,
+      kikanStart: b.o.kikanStart,
+      year: 2026,
+    };
+    expect(K.denshiPaysTsukuru(po)).toEqual(M.denshiPaysTsukuru(po));
+    const pays = [
+      { pay_date: '2026-03-01', invoice_yen: 800, denshi_yen: 0 },
+      { pay_date: '2026-03-01', invoice_yen: 0, denshi_yen: 300, meter: true },
+      null,
+    ];
+    const kd = b.kikanOf(3).dates;
+    expect(K.uriageHi({ pays, kikanDates: kd, byDate: b.CTX.byDate })).toEqual(
+      M.maeUriageHi(b.CTX, pays, b.kikanOf, 3)
+    );
+  });
+});
+
+describe('②電子決済の 4つの 入り口を 別の 値で（優先＝車＞日＞月・メーター分と 打った 額は いつも 足す）', () => {
+  it('3月＝車が 在る 月（日・月を 使わない）／4月＝日が 在る 月（月を 使わない）／5月＝月だけ', () => {
+    const b = bamen({
+      shifts: [gyo('k', '2026-03-01', 'A')],
+      edits: [ed('k', { denshi_yen: 2000 })],
+      byDate: uri('2026-03-01', 'A', 30000),
+      denshiHi: { '2026-03-02': 500, '2026-04-02': 600 },
+      pp: { '2026-03': 9999, '2026-04': 8000, '2026-05': 4000 },
+      meterHi: { '2026-03-05': 300, '2026-04-07': 70 },
+      uchi: { '2026-03-06': 700, '2026-04-08': 11 },
+    });
+    const r = onaji(b);
+    const tsuki = (k) =>
+      r.pays.filter((p) => p.pay_date.slice(0, 7) === k).reduce((a, p) => a + p.denshi_yen, 0);
+    expect(tsuki('2026-03')).toBe(2000 + 300 + 700);
+    expect(tsuki('2026-04')).toBe(600 + 70 + 11);
+    expect(tsuki('2026-05')).toBe(4000);
+    expect(sumBy(r.pays, '2026-05-01', 'denshi_yen')).toBe(4000);
+    expect(r.pays.filter((p) => p.meter === true).map((p) => p.denshi_yen)).toEqual([300, 70]);
+  });
+  it('20日締め・月ごとだけ（2027-01 の 期間の 頭＝2026-12-21）', () => {
+    const b = bamen({ year: 2027, shime: 20, pp: { '2027-01': 5000, '2026-12': 7777 } });
+    const r = onaji(b);
+    expect(r.pays).toEqual([{ pay_date: '2026-12-21', invoice_yen: 0, denshi_yen: 5000 }]);
+  });
+});
+
+describe('③入りの 形が 違えば throw（0円に 倒さない）', () => {
+  const b = bamen({});
+  it('kaishaKazu が 無い・数で ない', () => {
+    const o1 = Object.assign({}, b.o);
+    delete o1.kaishaKazu;
+    expect(() => K.paysTsukuru(o1)).toThrow(/kaishaKazu/);
+    expect(() => K.paysTsukuru(Object.assign({}, b.o, { kaishaKazu: '2' }))).toThrow(/kaishaKazu/);
+    expect(() => K.paysTsukuru(Object.assign({}, b.o, { kaishaKazu: NaN }))).toThrow(/kaishaKazu/);
+  });
+  it('どの 鍵が 無くても throw', () => {
+    Object.keys(b.o).forEach((k) => {
+      const o1 = Object.assign({}, b.o);
+      delete o1[k];
+      expect(() => K.paysTsukuru(o1), k).toThrow();
+    });
+  });
+  it('uriageHi は pays・kikanDates が 配列で ない⇒throw（[] に 倒さない）', () => {
+    expect(() => K.uriageHi({ pays: null, kikanDates: [], byDate: {} })).toThrow(/pays/);
+    expect(() => K.uriageHi({ pays: [], kikanDates: undefined, byDate: {} })).toThrow(/kikanDates/);
+    expect(K.uriageHi({ pays: [], kikanDates: ['2026-03-01'], byDate: null })).toEqual({});
+  });
+});
+
+describe('④shukei.html の 繋ぎ（正しい 物を 渡す・包みを 残さない）', () => {
+  const kiru = (mark) => {
+    const a = sk.indexOf(mark);
+    expect(a, mark).toBeGreaterThan(0);
+    return sk.slice(a, sk.indexOf('});', a) + 3);
+  };
+  const call = kiru('var r = KaneHi.paysTsukuru({');
+  it('paysTsukuru に 渡す 物（KAISHA_KAZU・CTX.byDate・DENSHI_HI・PP 等）', () => {
+    [
+      'shifts: RAW.shifts,',
+      'edits: RAW.edits,',
+      'manualDays: RAW.manualDays,',
+      'gyoumuSeikyu: RAW.gyoumuSeikyu,',
+      'ctxByDate: CTX.byDate,',
+      'meisaiHi: MEISAI_HI,',
+      'kaishaKazu: KAISHA_KAZU,',
+      'tsukiNoHi: tsukiNoHi,',
+      'tsukiKagi: tsukiKagi,',
+      'return kikanOf(km).start;',
+      'year: YEAR,',
+      'denshiHi: DENSHI_HI,',
+      'pp: PP,',
+      'meterHi: METER.hi,',
+      'uchi: DENSHI.uchi,',
+      'basePays: PAYMENTS,',
+      'num: num,',
+      'dateOf: PayrollDaily.dateOf,',
+      'seikyuUtta: JippiHozon.seikyuUtta,',
+    ].forEach((w) => expect(call, w).toContain(w));
+    expect(call, '給料用の CTX_KYU を 渡さない').not.toContain('CTX_KYU');
+  });
+  it('受けて 入れる だけ（知らせの 順は 今と 同じ）', () => {
+    const a = sk.indexOf('var r = KaneHi.paysTsukuru({');
+    const ato = sk.slice(a, sk.indexOf('YR = GetsujiAgg.year(', a));
+    const jun = [
+      'SEIKYU_KUICHIGAI = r.kuichigai;',
+      'SEIKYU_URI_NASHI = r.uriNashi;',
+      'DENSHI_SHIRASE = denshiShiraseTsukuru(r.shaHi);',
+      'seikyuShirase();',
+      'var pays = r.pays;',
+      'PAYS = pays;',
+    ].map((w) => ato.indexOf(w));
+    jun.forEach((i) => expect(i).toBeGreaterThan(0));
+    expect([...jun].sort((x, y) => x - y)).toEqual(jun);
+  });
+  it('売上表の 日は PAYS を 渡す', () => {
+    const c = kiru('KaneHi.uriageHi({');
+    expect(c).toContain('pays: PAYS,');
+    expect(c).toContain('kikanDates: kikanOf(tsuki).dates,');
+    expect(c).toContain('byDate: CTX && CTX.byDate,');
+  });
+  it('元の 関数・包みを shukei に 残さない・recalc は KaneHi.* を 直に', () => {
+    [
+      'meterHiTsukuru',
+      'denshiKurumaHi',
+      'denshiPaysTsukuru',
+      'kamiUriageHi',
+      'uriageHi',
+      'paysTsukuru',
+    ].forEach((na) => expect(sk, na).not.toMatch(new RegExp('function ' + na + '\\(')));
+    expect(sk).toContain('DENSHI = KaneHi.denshiKurumaHi({');
+    expect(sk).toMatch(/METER = KaneHi\.meterHiTsukuru\(/);
+    expect(sk).not.toMatch(/var pays = PAYMENTS\.slice\(\)/);
+    expect(sk).toContain('<script src="js/kane-hi.js"></script>');
+    expect(sk.indexOf('<script src="js/kane-hi.js"></script>')).toBeLessThan(
+      sk.indexOf("'use strict';", sk.indexOf('<script src="js/kami-pdf.js"></script>'))
+    );
+  });
+  it('kane-hi が 無い・作れない⇒止めの 字（他の 止めの 印は 下ろす・前の 年の 額を 消す）', () => {
+    expect(sk).toContain("var KANE_HI_E = '読み込みに失敗しました。通信を確認してください。';");
+    const a = sk.indexOf('function kaneHiDame() {');
+    const body = sk.slice(a, sk.indexOf('\n        }\n', a));
+    [
+      'SHIME_DAME = KANE_HI_E;',
+      'SHIME_JIPPI = false;',
+      'SHIME_URIAGE = false;',
+      'SHIME_YAKU = false;',
+      'SHIME_TSUSHIN = false;',
+      'SHIME_KIROKU = false;',
+      'SHIME_AKI = false;',
+      'SHIME_KAISHA = false;',
+      'SHIME_HABA = false;',
+      'PAYS = [];',
+      'YR = null;',
+      'SEIKYU_KUICHIGAI = [];',
+      'SEIKYU_URI_NASHI = [];',
+      'DENSHI_SHIRASE = [];',
+      'seikyuShirase();',
+    ].forEach((w) => expect(body, w).toContain(w));
+    // load と recalc の 頭で 無い 時は 止める・recalc の 中身は try/catch
+    expect(sk).toMatch(/function load\(\) \{\n\s+if \(!window\.KaneHi\) \{\n\s+kaneHiNai\(\);/);
+    expect(sk).toMatch(
+      /function recalc\(\) \{\n\s+if \(!window\.KaneHi\) \{\n\s+kaneHiNai\(\);\n\s+return;\n\s+\}\n\s+try \{/
+    );
+    expect(sk).toMatch(/\} catch \(_\) \{\n\s+kaneHiDame\(\);/);
+    // render は この 字を そのまま 出す（showErr・kamiMsg の 頭の 分かれ）
+    const r = sk.indexOf('function render() {');
+    const rb = sk.slice(r, r + 4000);
+    expect(rb.match(/SHIME_DAME === KANE_HI_E\s+\? KANE_HI_E/g)).toHaveLength(2);
+  });
+});
+
+describe('⑤売上表（月ごと）の 紙＝請求書の 欄が kane-hi の pays と 同じ', () => {
+  it('請求書の 在る 日＝0で ない・pays の 和と 同じ', () => {
+    const { parseHTML } = require('./_kami-dom.js');
+    const saki = global.document;
+    global.document = {
+      createElement() {
+        const el = { className: '', _html: '' };
+        Object.defineProperty(el, 'innerHTML', {
+          get() {
+            return el._html;
+          },
+          set(v) {
+            el._html = String(v);
+            Object.assign(el, parseHTML(el._html));
+          },
+        });
+        return el;
+      },
+    };
+    try {
+      const KU = require('../../js/kami-kumu.js');
+      global.KamiKumu = KU;
+      const H = require('../../js/kami-hyou.js');
+      const KS = require('../../js/kami-shukei.js');
+      const b = bamen({
+        shifts: [gyo('i1', '2026-03-03', 'A'), gyo('i2', '2026-03-03', 'B')],
+        edits: [ed('i1', { seikyu_yen: 4300 }), ed('i2', { seikyu_yen: 1700 })],
+        byDate: uri('2026-03-03', 'A', 30000),
+      });
+      const r = K.paysTsukuru(b.o);
+      const hi = K.uriageHi({ pays: r.pays, kikanDates: b.kikanOf(3).dates, byDate: b.CTX.byDate });
+      const wa = sumBy(r.pays, '2026-03-03', 'invoice_yen');
+      expect(wa).toBe(6000);
+      const kaisha = {
+        name: '見本',
+        year: 2026,
+        month: 3,
+        kinds: [],
+        settings: {},
+        hibi: b.kikanOf(3).dates,
+      };
+      const el = H.uriageTsuki(kaisha, KS.uriageTsukiData({}, [], hi))[0].el;
+      const t = [...el.querySelectorAll('.hiyoko')][0];
+      const trs = [...t.querySelectorAll('tr')];
+      const ue = [...trs[0].querySelectorAll('th')].map((x) => x.textContent);
+      const col = ue.indexOf('3火'); // 2026-03-03（火）
+      expect(col, '日付の 列').toBeGreaterThan(0);
+      const sei = trs.find((tr) => tr.querySelectorAll('td')[0]?.textContent === '請求書');
+      const v = [...sei.querySelectorAll('td')][col].textContent;
+      expect(v).toBe('6,000');
+      expect(Number(v.replace(/,/g, ''))).toBe(wa);
+    } finally {
+      global.document = saki;
+    }
+  });
+});
+
+describe('⑥空の グローバルで 読める（window も module も 無い）', () => {
+  it('KaneHi が 出来て 同じ 数を 出す', () => {
+    const ctx = {};
+    vm.createContext(ctx);
+    vm.runInContext(KANE_SRC, ctx);
+    expect(typeof ctx.KaneHi.paysTsukuru).toBe('function');
+    expect(Object.keys(ctx.KaneHi).sort()).toEqual(
+      ['denshiKurumaHi', 'denshiPaysTsukuru', 'meterHiTsukuru', 'paysTsukuru', 'uriageHi'].sort()
+    );
+    const b = bamen({ pp: { '2026-02': 1234 } });
+    expect(JSON.stringify(ctx.KaneHi.paysTsukuru(b.o).pays)).toBe(
+      JSON.stringify([{ pay_date: '2026-02-01', invoice_yen: 0, denshi_yen: 1234 }])
+    );
+  });
+});

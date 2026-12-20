@@ -4,20 +4,18 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const yomu = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\r\n/g, '\n');
-function kansuu(src, na) {
-  const a = src.indexOf('function ' + na + '(');
-  const b = src.indexOf('\n        }\n', a);
-  expect(a).toBeGreaterThan(0);
-  // eslint-disable-next-line no-new-func
-  return new Function(src.slice(a, b + 11) + '\nreturn ' + na + ';')();
-}
 const sk = yomu('shukei.html');
-const kuruma = kansuu(sk, 'denshiKurumaHi');
-const meterHi = kansuu(sk, 'meterHiTsukuru');
-const pays = kansuu(sk, 'denshiPaysTsukuru');
+// 2026-12-20 U2a＝お金の 日ごとは js/kane-hi.js（本体は 元の まま 切り出した）
+const K = require(path.join(ROOT, 'js', 'kane-hi.js'));
+const kuruma = K.denshiKurumaHi;
+const meterHi = K.meterHiTsukuru;
+const pays = K.denshiPaysTsukuru;
 const dateOf = (t) => String(t).slice(0, 10);
 const zen = () => true;
 const na = (dev) => ({ A: '1号車', B: '2号車' })[dev] || '車';
