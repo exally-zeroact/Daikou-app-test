@@ -1007,6 +1007,7 @@
     <script src="js/daiko-payroll.js"></script>
     <script src="js/payroll-period.js"></script>
     <script src="js/payroll-daily.js"></script>
+    <script src="js/kyori-nen.js"></script>
     <script src="js/jippi-hozon.js"></script>
     <script src="js/getsuji-agg.js"></script>
     <!-- ★紙（A4のPDF）★ 2026-09-25 … 押した時だけ vendor を読む（js/kami-pdf.js の中） -->
@@ -2443,39 +2444,14 @@
         // ★★回数・距離の 元＝メーターの 記録 ＋ 手で 入れた 1日ぶん★★ 2026-10-05
         //   前は ★メーターの 記録だけ★ を 足していた＝手入力の 日の 回数・距離が 月次集計に 入らなかった。
         //   ★同じ 車・同じ 日に メーターの 記録が 在れば 手入力は 足さない★（給料・売上表と 同じ 決まり＝二重に 数えない）
+        //   ★中身は js/kyori-nen.js の 1か所★ 2026-12-20（売上表の 回数・距離の 年間の 合計も 同じ 関数＝食い違わない）
         function kyoriMoto() {
-          var sh = RAW.shifts || [];
-          var aru = {};
-          sh.forEach(function (x) {
-            // ★使わない 印の 業務は「その日 走った」に 数えない★ 2026-10-07（数えると 同じ日の 手入力の 距離が 消える）
-            if (x && x.excluded !== true)
-              aru[x.device_id + '|' + PayrollDaily.dateOf(x.started_at)] = 1;
-          });
-          var tebiki = (RAW.manualDays || []).filter(function (m) {
-            if (!m || !m.work_date) return false;
-            var hi = String(m.work_date).slice(0, 10); // ★数える 鍵だけ（画面には 出さない）★
-            return !aru[m.device_id + '|' + hi];
-          });
           // ★その年の 日だけ★ 2026-10-07（締めの 為に 前後の 月も 読む＝距離の 年の 合計に 混ぜない）
-          return sh.concat(PayrollDaily.manualAsShifts(tebiki).shifts).filter(function (x) {
-            return x && tsukiNoHi(PayrollDaily.dateOf(x.started_at) || '') > 0; // ★その年の 会社の 期間★
-          });
+          return KyoriNen.moto(RAW, tsukiNoHi); // ★その年の 会社の 期間★
         }
         function kyoriTasu(list) {
-          var k = { kaisuu: 0, jissha: 0, sou: 0 };
           // ★事務所が 直した 回数・距離（dk_shift_edits）を 使う★ 2026-10-25（UriageAgg.kazuOf の 1か所・給料と 同じ）
-          var ed = {};
-          (RAW.edits || []).forEach(function (e) {
-            if (e && e.shift_id) ed[e.shift_id] = e;
-          });
-          (list || []).forEach(function (x) {
-            if (!x || x.excluded) return;
-            var kz = UriageAgg.kazuOf(x, ed[x.shift_id] || null);
-            k.kaisuu += kz.trip_count;
-            k.jissha += kz.actual_total_m;
-            k.sou += kz.total_distance_m;
-          });
-          return k;
+          return KyoriNen.tasu(list, RAW.edits);
         }
 
         // ★km は 小数1桁★（Excel と 同じ 出し方）

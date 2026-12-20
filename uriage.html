@@ -601,6 +601,7 @@
     <!-- ★会社の 締め日（KaishaKikan）も この 1本★ 2026-10-24 -->
     <script src="js/payroll-period.js"></script>
     <script src="js/payroll-daily.js"></script>
+    <script src="js/kyori-nen.js"></script>
     <!-- ★紙（A4のPDF）★ 2026-09-25 … vendor は 押した時だけ 読む（js/kami-pdf.js の中）
          ★本体より 前に 読む★ 2026-10-05：開いた 時に 紙を 描くので、後ろに 置くと 読み終わる 前に 描いて 落ちた -->
     <script src="js/kami-kumu.js"></script>
@@ -689,6 +690,11 @@
         var MODE = 'car'; // 'car' = 車ごと / 'day' = 日ごと
         var OPEN = {}; // 開いている行（車ごとは端末ID・日ごとは日付）
         var RAW = { shifts: [], edits: [], labels: [] };
+        // ★★回数・距離の 年間の 合計★★ 2026-12-20（司さん「今年間の合計が分からない」）
+        //   その 年の 1月の 期間の 頭〜 見ている 月の 期間の 終わり（先の 月は 入れない）
+        //   数え方は 月次集計の 回数・距離と 同じ 関数（js/kyori-nen.js）
+        //   ★読めない＝{ dame: true }（0 に しない）★・月の 表と 紙の 月の 数は 今の まま
+        var NEN = null;
 
         var $ = function (id) {
           return document.getElementById(id);
@@ -842,6 +848,7 @@
             var g = UriageAgg.total(ROWS);
             return {
               mai: KamiHyou.soukouTsuki(k, {
+                nen: NEN,
                 cars: cars,
                 hi: hi,
                 kaisuu: g.trip_count,
@@ -1009,6 +1016,41 @@
         //   実費が 読めない 月に 紙・表の 数字（引く 前の 額）と 押せる 欄が 出て 0 で 上書きした）
         //   読みごとに 箱（LOAD・実費・設定・手で 入れた 日）を 作り、古い 読みの 返事は 捨てる
         var LOAD_NO = 0;
+        // ★★年間の 合計を 数える★★ 2026-12-20（res＝load の 読みの 返り・会社の 締め日が 決まった 後に 呼ぶ）
+        //   ★月次集計と 同じ 道★＝KyoriNen.moto（手入力は 同じ 車・同じ 日の メーターが 在れば 足さない）→ KyoriNen.tasu（直した 回数・距離）
+        //   読めない（前の 月までの 業務・実費・手入力・締め日 の どれか・2000行の 上限に 着いた）＝{ dame: true }
+        function nenKazoeru(res, yomenai) {
+          var y = MONTH.getFullYear();
+          var made = MONTH.getMonth() + 1;
+          var nen = { year: y, made: made };
+          var ed = res[1];
+          var md = res[5];
+          if (
+            yomenai ||
+            !Array.isArray(res[0]) ||
+            !Array.isArray(res[6]) ||
+            !Array.isArray(ed) ||
+            !Array.isArray(md) ||
+            ed.length >= 2000 ||
+            md.length >= 2000 ||
+            !KAISHA ||
+            KAISHA.dame
+          ) {
+            nen.dame = true;
+            return nen;
+          }
+          var hi = kHi();
+          function nenNoHi(d) {
+            var t = KaishaKikan.tsukiOf(d, hi);
+            return t && t.year === y && t.month <= made ? t.month : 0;
+          }
+          var list = KyoriNen.moto({ shifts: res[6].concat(res[0]), manualDays: md }, nenNoHi);
+          var k = KyoriNen.tasu(list, ed);
+          nen.kaisuu = k.kaisuu;
+          nen.jissha = k.jissha / 1000;
+          nen.sou = k.sou / 1000;
+          return nen;
+        }
         function load() {
           MIETA = {}; // 月を 替えたら 前の 月に 出した 欄の 控えを 空に（対立役 4回目 指2）
           if (window.PdfOkuru) PdfOkuru.kesu(); // 月を 読み直す＝前の 月の 紙の 帯を 消す（送らない）
@@ -1034,15 +1076,20 @@
           showErr('');
           showMsg('読み込み中…');
           var r = yomuHaba(MONTH);
-          var q =
-            // ★使わない 印（excluded）も 取る★ 2026-10-07（司さん「前からある2つもやれ」＝どの 画面でも 印の 業務は 数えない）
-            'dk_shifts?select=shift_id,device_id,started_at,total_distance_m,actual_total_m,fare_total_yen,trip_count,excluded' +
-            '&started_at=gte.' +
-            encodeURIComponent(r.from) +
-            '&started_at=lt.' +
-            encodeURIComponent(r.to) +
-            // ★順番は 表の 鍵★（1000行 ずつ 読む 時に 読み落とし・2回 読み を 出さない）
-            '&order=started_at.asc,shift_id.asc';
+          // 業務の 読み（from 以上 to 未満）＝月の 読みと 年間の 合計の 読みで 同じ 形 2026-12-20
+          function shiftQ(from, to) {
+            return (
+              // ★使わない 印（excluded）も 取る★ 2026-10-07（司さん「前からある2つもやれ」＝どの 画面でも 印の 業務は 数えない）
+              'dk_shifts?select=shift_id,device_id,started_at,total_distance_m,actual_total_m,fare_total_yen,trip_count,excluded' +
+              '&started_at=gte.' +
+              encodeURIComponent(from) +
+              '&started_at=lt.' +
+              encodeURIComponent(to) +
+              // ★順番は 表の 鍵★（1000行 ずつ 読む 時に 読み落とし・2回 読み を 出さない）
+              '&order=started_at.asc,shift_id.asc'
+            );
+          }
+          var q = shiftQ(r.from, r.to);
 
           // ★1つ失敗しても画面を殺さない★
           //   手入力(dk_shift_edits)や車名(dk_device_labels)がまだ無くても、
@@ -1091,28 +1138,44 @@
                   '（電子決済は メーターの 分も 含めた その 車の その 日の 合計を 打つ・空＝メーターの 額）';
             });
 
+          // ★★1000行 ずつ 全部 読む★★ 2026-10-06（前は limit=2000 で 黙って 切れた・対立役）
+          //   読めなければ 今まで通り 止めて「読み込みに失敗」（0 と 見せない）
+          function shiftsZenbu(q) {
+            var out = [];
+            function tsugi(from) {
+              return DKSession.rest(SESS, kaishaDake(q) + '&limit=1000&offset=' + from)
+                .then(function (x) {
+                  if (!x.ok) throw new Error('shifts');
+                  return x.json();
+                })
+                .then(function (a) {
+                  a = Array.isArray(a) ? a : [];
+                  out = out.concat(a);
+                  if (a.length < 1000) return out;
+                  // ★20万行で 黙って 打ち切らない★ 2026-10-25（届いたら 読み込みに 失敗＝抜けた 売上を 出さない）
+                  if (from + 1000 >= 200000) throw new Error('shifts');
+                  return tsugi(from + 1000);
+                });
+            }
+            return tsugi(0);
+          }
+          // ★年間の 合計の 為に 足りない 分だけ 読む★ 2026-12-20＝前の 年の 12月の 頭（1月の 期間の 頭は 12月に かかる）〜 月の 読みの 頭
+          //   1月・2月は 月の 読み（前の 月の 頭〜）が もう 含む＝読まない。★失敗しても 月の 表は 止めない★（年間の 行だけ「読めません」）
+          var nenFrom = monthRange(new Date(MONTH.getFullYear() - 1, 11, 1)).from;
+          var nenYomi =
+            nenFrom < r.from
+              ? shiftsZenbu(shiftQ(nenFrom, r.from)).then(
+                  function (a) {
+                    return a;
+                  },
+                  function () {
+                    return null;
+                  }
+                )
+              : Promise.resolve([]);
+
           Promise.all([
-            // ★★1000行 ずつ 全部 読む★★ 2026-10-06（前は limit=2000 で 黙って 切れた・対立役）
-            //   読めなければ 今まで通り 止めて「読み込みに失敗」（0 と 見せない）
-            (function shiftsZenbu() {
-              var out = [];
-              function tsugi(from) {
-                return DKSession.rest(SESS, kaishaDake(q) + '&limit=1000&offset=' + from)
-                  .then(function (x) {
-                    if (!x.ok) throw new Error('shifts');
-                    return x.json();
-                  })
-                  .then(function (a) {
-                    a = Array.isArray(a) ? a : [];
-                    out = out.concat(a);
-                    if (a.length < 1000) return out;
-                    // ★20万行で 黙って 打ち切らない★ 2026-10-25（届いたら 読み込みに 失敗＝抜けた 売上を 出さない）
-                    if (from + 1000 >= 200000) throw new Error('shifts');
-                    return tsugi(from + 1000);
-                  });
-              }
-              return tsugi(0);
-            })(),
+            shiftsZenbu(q),
             // 実費は 読めたかを 別に 数える（読めない 時は 欄を 押せなく する）
             DKSession.softList(SESS, kaishaDake('dk_shift_edits?select=*&limit=2000'), edYomi),
             soft('dk_device_labels?select=*&limit=500'),
@@ -1124,7 +1187,9 @@
             soft('dk_expense_kinds?select=*&order=sort_order.asc&limit=200'),
             // 手で 入れた 日も 読めたかを 別に 数える（読めない 月は 紙・表を 止める・対立役 D-2：その 車の 売上が 抜けた 額で 出た）
             DKSession.softList(SESS, kaishaDake('dk_manual_days?select=*&limit=2000'), mdYomi),
-            // ★売上から 引く 物の 変えた 記録（dk_uriage_rireki）も 2026-10-24 件J で 読まなくした（res[6] は 無い）
+            // ★売上から 引く 物の 変えた 記録（dk_uriage_rireki）も 2026-10-24 件J で 読まなくした
+            // res[6]＝年間の 合計の 為の 前の 月までの 業務（読めない＝null）2026-12-20
+            nenYomi,
           ])
             .then(function (res) {
               if (no !== LOAD_NO) return; // ★古い 読みの 返事は 捨てる★
@@ -1144,6 +1209,12 @@
                   render();
                   return load();
                 }
+              }
+              // ★年間の 合計が 転んでも 月の 表は 止めない★（年間の 行だけ「読めません」）
+              try {
+                NEN = nenKazoeru(res, edYomi.failed > 0 || mdYomi.failed > 0);
+              } catch (_) {
+                NEN = { year: MONTH.getFullYear(), made: MONTH.getMonth() + 1, dame: true };
               }
               // ★その 月の 期間の 日の 業務だけ★（広く 読んだ 分を 落とす）
               RAW.shifts = (Array.isArray(res[0]) ? res[0] : []).filter(function (sh) {
@@ -1211,6 +1282,7 @@
               if ($('kamiMado')) $('kamiMado').innerHTML = '';
               RAW.shifts = [];
               RAW.edits = [];
+              NEN = null;
               window.__editsById = {};
               ROWS = [];
               DAYS = [];

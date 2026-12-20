@@ -286,8 +286,8 @@
       '<div class="big">' +
       K.box('回数', kaz(d.kaisuu)) +
       K.box('実車 km', km(d.jissha)) +
-      K.box('総走行 km', km(d.sou)) +
-      K.box('迎え・戻り km', km(kara), true) +
+      // ★「迎え・戻り km」の 札は 出さない★ 2026-12-20（司さん 絵の 緑丸＝要らない・車ごとの 表の 列は 残す）
+      K.box('総走行 km', km(d.sou), true) +
       '</div>';
     const ths = [
       '<th>車</th>',
@@ -337,6 +337,7 @@
       { name: '実車 km', key: 'jissha', fmt: kmHi },
       { name: '総走行 km', key: 'sou', fmt: kmHi },
     ]);
+    h += nenGoukei(d.nen);
     h += K.ashi(
       k,
       '回数・距離（月ごと）',
@@ -394,6 +395,39 @@
       '売上 ＝ メーターの 合計 − 引くと 決めた 実費'
     );
     return [{ el: K.ita('yoko', h), muki: 'yoko' }];
+  }
+
+  // ★★年間の 合計（その 年の 1月〜 この 月）★★ 2026-12-20（司さん「今年間の合計が分からない」）
+  //   nen＝{ year, made（月）, kaisuu, jissha（km）, sou（km） }／読めない＝{ year, made, dame: true }
+  //   ★読めない 時は 0 に しない★（「読めません」と 出す）・nen が 無い 呼び方は 何も 出さない
+  function nenGoukei(nen) {
+    if (!nen) return '';
+    const dai =
+      '<h2>年間の 合計（' +
+      nen.year +
+      '年 ' +
+      (nen.made === 1 ? '1月' : '1月〜' + nen.made + '月') +
+      '）</h2>';
+    if (nen.dame)
+      return (
+        dai +
+        '<p class="nen-dame">読めません（年の 記録が 読めなかった ので 合計を 出していません）</p>'
+      );
+    return (
+      dai +
+      K.hyou(
+        ['<th>回数</th>', '<th>実車 km</th>', '<th>総走行 km</th>'],
+        [
+          '<tr class="sum"><td>' +
+            kaz(nen.kaisuu) +
+            '</td><td>' +
+            km(nen.jissha) +
+            '</td><td>' +
+            km(nen.sou) +
+            '</td></tr>',
+        ]
+      )
+    );
   }
 
   // ── ⑤回数・距離（年ごと）A4縦 ─────────────────────
