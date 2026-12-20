@@ -427,12 +427,100 @@
     };
   }
 
+  // ★★売上表（uriage.html）が 月次集計と 同じ お金の 元を 読む★★ 2026-12-20 U2b1（紙 reports/daikome_uriage_a4_u2b1_v4.1 R4）
+  //   読みの 組み立てだけ（試験で 本物の DKSession.softList を 動かす 為に ここに 置く）。数は 変えない
+  //   o = { DK, sess, kara, made（'YYYY-MM-DD'・made 未満）, from, to（業務の 始まりの 幅）, kaishaDake, kaishaKazu, st }
+  //   返り＝[meisai, gyoumu, monthEx, dayEx, sen, ochi]。読めない 物は st.failed に 数える（0円に 倒さない）
+  function uriageYomu(o) {
+    const DK = o.DK;
+    const S = o.sess;
+    const st = o.st;
+    const kd = o.kaishaDake;
+    const hab = '&date=gte.' + o.kara + '&date=lt.' + o.made;
+    // 請求書アプリの 明細の 日ごと（会社で 絞らない＝窓に company_id が 無い・2社 以上は [] ＝shukei meisaiZenbu）
+    const meisai =
+      o.kaishaKazu > 1
+        ? Promise.resolve([])
+        : DK.softList(
+            S,
+            'dk_meisai_hi_goukei?select=date,goukei' + hab + '&order=date.asc&limit=1000',
+            st
+          ).then(function (r) {
+            const a = Array.isArray(r) ? r : [];
+            if (a.length >= 1000) {
+              st.failed++;
+              return [];
+            }
+            return a;
+          });
+    // メーターで 請求書を 押した 額（業務ごと・会社で 絞らない＝shukei gyoumuZenbu）★順番は 鍵★
+    const gyoumu = DK.softList(
+      S,
+      'dk_meisai_gyoumu_goukei?select=shift_id,date,goukei' +
+        hab +
+        '&order=shift_id.asc,date.asc&limit=200000',
+      st
+    );
+    const monthEx = DK.softList(S, kd('dk_month_extras?select=*&limit=200'), st);
+    const dayEx = DK.softList(
+      S,
+      kd(
+        'dk_day_extras?select=*&pay_date=gte.' +
+          o.kara +
+          '&pay_date=lt.' +
+          o.made +
+          '&order=pay_date.asc&limit=5000'
+      ),
+      st
+    );
+    // 電子決済の 打った 額の 列（在る／無い＝400 かつ 42703 だけ／読めない）＝shukei denshiSenHakaru
+    const sen = DK.rest(S, kd('dk_shift_edits?select=denshi_uchi_yen&limit=1'))
+      .then(function (x) {
+        if (x && x.ok) return 'aru';
+        if (!x || x.status !== 400) return 'yomenai';
+        return x.json().then(
+          function (j) {
+            return j && j.code === '42703' ? 'nai' : 'yomenai';
+          },
+          function () {
+            return 'yomenai';
+          }
+        );
+      })
+      .catch(function () {
+        return 'yomenai';
+      });
+    // 空に 戻せなかった 印＝shukei res[20] と 同じ
+    const ochi = DK.rest(
+      S,
+      kd(
+        'dk_shifts?select=shift_id,denshi_uchi_ochi_at&denshi_uchi_ochi_at=not.is.null' +
+          '&started_at=gte.' +
+          encodeURIComponent(o.from) +
+          '&started_at=lt.' +
+          encodeURIComponent(o.to) +
+          '&order=shift_id.asc&limit=5000'
+      )
+    )
+      .then(function (x) {
+        return x && x.ok ? x.json() : 'yomenai';
+      })
+      .then(function (j) {
+        return Array.isArray(j) && j.length < 5000 ? j : 'yomenai';
+      })
+      .catch(function () {
+        return 'yomenai';
+      });
+    return Promise.all([meisai, gyoumu, monthEx, dayEx, sen, ochi]);
+  }
+
   const api = {
     meterHiTsukuru: meterHiTsukuru,
     denshiKurumaHi: denshiKurumaHi,
     denshiPaysTsukuru: denshiPaysTsukuru,
     uriageHi: uriageHi,
     paysTsukuru: paysTsukuru,
+    uriageYomu: uriageYomu,
   };
   /* eslint-disable no-undef */
   if (global) global.KaneHi = api;

@@ -601,6 +601,7 @@
     <!-- ★会社の 締め日（KaishaKikan）も この 1本★ 2026-10-24 -->
     <script src="js/payroll-period.js"></script>
     <script src="js/payroll-daily.js"></script>
+    <script src="js/kane-hi.js"></script>
     <script src="js/kyori-nen.js"></script>
     <!-- ★紙（A4のPDF）★ 2026-09-25 … vendor は 押した時だけ 読む（js/kami-pdf.js の中）
          ★本体より 前に 読む★ 2026-10-05：開いた 時に 紙を 描くので、後ろに 置くと 読み終わる 前に 描いて 落ちた -->
@@ -695,6 +696,13 @@
         //   数え方は 月次集計の 回数・距離と 同じ 関数（js/kyori-nen.js）
         //   ★読めない＝{ dame: true }（0 に しない）★・月の 表と 紙の 月の 数は 今の まま
         var NEN = null;
+        // ★★お金の 日ごと（売上・請求書・電子決済・現金）★★ 2026-12-20 U2b1（紙 reports/daikome_uriage_a4_u2b1_v4.1）
+        //   月次集計と 同じ 関数（js/kane-hi.js）に 同じ 形の 元を 渡す＝1円も 違わない
+        //   KANE_IN＝読むたびに 作り直す 元（RAW.shifts は 使わない＝手で 入れた 日が 混ざって いる・保存の 後の recalc も これを 見る）
+        //   KANE＝{ hi: {日の 番: {uriage,keihi,seikyu,denshi,genkin}}, dame: '' }（dame が 在る＝出さない・0 に しない）
+        var KAISHA_KAZU = 1; // 持ち主の 会社の 数（2つ 以上＝明細を どの 会社の 物か 決められない＝shukei と 同じ）
+        var KANE_IN = null;
+        var KANE = { hi: {}, dame: 'yomenai' };
 
         var $ = function (id) {
           return document.getElementById(id);
@@ -1002,6 +1010,7 @@
                 return;
               }
               COMPANY = picked.company;
+              KAISHA_KAZU = (picked.list || []).length || 1;
               $('sub').textContent = COMPANY.name || '';
               render();
               load();
@@ -1080,7 +1089,8 @@
           function shiftQ(from, to) {
             return (
               // ★使わない 印（excluded）も 取る★ 2026-10-07（司さん「前からある2つもやれ」＝どの 画面でも 印の 業務は 数えない）
-              'dk_shifts?select=shift_id,device_id,started_at,total_distance_m,actual_total_m,fare_total_yen,trip_count,excluded' +
+              //   denshi_meter_yen＝メーターで 電子決済を 押した 額（お金の 日ごと・2026-12-20 U2b1）
+              'dk_shifts?select=shift_id,device_id,started_at,total_distance_m,actual_total_m,fare_total_yen,trip_count,excluded,denshi_meter_yen' +
               '&started_at=gte.' +
               encodeURIComponent(from) +
               '&started_at=lt.' +
@@ -1115,29 +1125,6 @@
           function afterLoad(retry) {
             DKSession.showUnknownBar(ld, retry);
           }
-          // ★DENSHI1 案内の 字★ 2026-12-19（入力と 同じ 測り＝列が 無い 線は 今の 字の まま・400 かつ 42703 だけ 無い）
-          DKSession.rest(SESS, kaishaDake('dk_shift_edits?select=denshi_uchi_yen&limit=1'))
-            .then(function (x) {
-              if (x && x.ok) return 'aru';
-              if (!x || x.status !== 400) return 'yomenai';
-              return x.json().then(
-                function (j) {
-                  return j && j.code === '42703' ? 'nai' : 'yomenai';
-                },
-                function () {
-                  return 'yomenai';
-                }
-              );
-            })
-            .catch(function () {
-              return 'yomenai';
-            })
-            .then(function (sen) {
-              if (sen !== 'nai' && $('denshiNote'))
-                $('denshiNote').textContent =
-                  '（電子決済は メーターの 分も 含めた その 車の その 日の 合計を 打つ・空＝メーターの 額）';
-            });
-
           // ★★1000行 ずつ 全部 読む★★ 2026-10-06（前は limit=2000 で 黙って 切れた・対立役）
           //   読めなければ 今まで通り 止めて「読み込みに失敗」（0 と 見せない）
           function shiftsZenbu(q) {
@@ -1173,6 +1160,28 @@
                   }
                 )
               : Promise.resolve([]);
+          // ★お金の 元★（読めない＝KANE.dame・帯 ld には 入れない＝月の 表は 今まで 通り）2026-12-20 U2b1
+          var kaneYomi = { tried: 0, failed: 0 };
+          function hiJi(y, m0) {
+            var t = new Date(y, m0, 1);
+            return t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-01';
+          }
+          var kaneP = window.KaneHi
+            ? KaneHi.uriageYomu({
+                DK: DKSession,
+                sess: SESS,
+                kara: hiJi(MONTH.getFullYear(), MONTH.getMonth() - 1),
+                made: hiJi(MONTH.getFullYear(), MONTH.getMonth() + 1),
+                from: r.from,
+                to: r.to,
+                kaishaDake: kaishaDake,
+                kaishaKazu: KAISHA_KAZU,
+                st: kaneYomi,
+              }).catch(function () {
+                kaneYomi.failed++;
+                return null;
+              })
+            : Promise.resolve(null);
 
           Promise.all([
             shiftsZenbu(q),
@@ -1190,6 +1199,8 @@
             // ★売上から 引く 物の 変えた 記録（dk_uriage_rireki）も 2026-10-24 件J で 読まなくした
             // res[6]＝年間の 合計の 為の 前の 月までの 業務（読めない＝null）2026-12-20
             nenYomi,
+            // res[7]＝お金の 元 [明細の 日, 業務の 請求書, 月の 電子決済, 日の 電子決済, 列の 線, 空に 戻せなかった 印]
+            kaneP,
           ])
             .then(function (res) {
               if (no !== LOAD_NO) return; // ★古い 読みの 返事は 捨てる★
@@ -1252,6 +1263,17 @@
                   );
                 });
               });
+              // ★お金の 元★ 手で 入れた 日を 足す 前に 作る（月次集計と 同じ 形）2026-12-20 U2b1
+              KANE_IN = kaneInTsukuru(
+                res[7],
+                kaneYomi,
+                res[5],
+                edYomi.failed > 0 || mdYomi.failed > 0
+              );
+              // 列の 線＝案内の 字（無い 線は 今の 字の まま）
+              if (KANE_IN.sen !== 'nai' && $('denshiNote'))
+                $('denshiNote').textContent =
+                  '（電子決済は メーターの 分も 含めた その 車の その 日の 合計を 打つ・空＝メーターの 額）';
               var conv = PayrollDaily.manualAsShifts(manual);
               RAW.shifts = RAW.shifts.concat(conv.shifts);
               RAW.edits = RAW.edits.concat(conv.edits);
@@ -1283,6 +1305,9 @@
               RAW.shifts = [];
               RAW.edits = [];
               NEN = null;
+              KANE_IN = null;
+              KANE = { hi: {}, dame: 'yomenai' };
+              window.__uriageKane = KANE;
               window.__editsById = {};
               ROWS = [];
               DAYS = [];
@@ -1297,8 +1322,149 @@
             });
         }
 
+        function num(v) {
+          var x = parseFloat(v);
+          return isFinite(x) ? x : 0;
+        }
+        // ★お金の 元を 作る★ 2026-12-20 U2b1（紙 R2）＝読みの 度に 作り直す・RAW.shifts（手で 入れた 日が 混ざる）は 使わない
+        //   kane＝KaneHi.uriageYomu の 返り（null＝読めない）・md＝dk_manual_days の 生の 行（重複を 除く 前＝shukei 1956）
+        function kaneInTsukuru(kane, st, md, motoDame) {
+          var my = MONTH.getFullYear();
+          var mm = MONTH.getMonth() + 1;
+          var hi = kHi();
+          function tsukiNoHi(d) {
+            var t = KaishaKikan.tsukiOf(d, hi);
+            return t && t.year === my && t.month === mm ? mm : 0;
+          }
+          var k = Array.isArray(kane) ? kane : [];
+          var o = {
+            // 実費・手で 入れた 日が 読めない 月も 止める（引かない 額で 出さない＝shukei SHIME_JIPPI）
+            dame: motoDame || !Array.isArray(kane) || st.failed > 0 ? 'yomenai' : '',
+            tsukiNoHi: tsukiNoHi,
+            shifts: RAW.shifts.slice(), // ★手で 入れた 日を 足す 前★（月の 期間の 日の 業務だけ）
+            manualDays: (Array.isArray(md) ? md : []).filter(function (m) {
+              return m && m.work_date && tsukiNoHi(String(m.work_date).slice(0, 10)) > 0;
+            }),
+            gyoumu: Array.isArray(k[1]) ? k[1] : [],
+            sen: typeof k[4] === 'string' ? k[4] : 'yomenai',
+            ochi: k[5] === undefined ? 'yomenai' : k[5],
+            meisaiHi: {},
+            pp: {},
+            denshiHi: {},
+          };
+          // ↓ shukei 1961-1983 と 同じ 作り
+          (Array.isArray(k[0]) ? k[0] : []).forEach(function (m) {
+            if (!m || !m.date) return;
+            var d = String(m.date).slice(0, 10);
+            o.meisaiHi[d] = (o.meisaiHi[d] || 0) + num(m.goukei);
+          });
+          (Array.isArray(k[2]) ? k[2] : []).forEach(function (r) {
+            if (r && r.ym) o.pp[r.ym] = num(r.denshi_yen);
+          });
+          (Array.isArray(k[3]) ? k[3] : []).forEach(function (r) {
+            if (r && r.pay_date) o.denshiHi[String(r.pay_date).slice(0, 10)] = num(r.denshi_yen);
+          });
+          return o;
+        }
+        // ★車の 名前（電子決済の 止めの 字）★＝shukei denshiShaNa の 写し（KANE_IN の 業務で 番を 振る・額には 効かない）
+        function denshiShaNa() {
+          var ids = {};
+          ((KANE_IN && KANE_IN.shifts) || []).forEach(function (s) {
+            if (s && s.device_id && s.excluded !== true) ids[s.device_id] = true;
+          });
+          var m = window.CarName ? CarName.nameMap(Object.keys(ids).sort(), RAW.labels || []) : {};
+          return function (dev) {
+            return m[dev] || '車';
+          };
+        }
+        // ★お金の 日ごと★（shukei recalc と 同じ 順・投げない）2026-12-20 U2b1 紙 R5
+        function kaneKeisan() {
+          var K = { hi: {}, dame: '' };
+          try {
+            if (!window.KaneHi) K.dame = 'nai';
+            else if (!KANE_IN) K.dame = 'yomenai';
+            else if (KAISHA && KAISHA.dame) K.dame = 'kaisha';
+            else if (KANE_IN.dame) K.dame = KANE_IN.dame;
+            else {
+              var I = KANE_IN;
+              var my = MONTH.getFullYear();
+              var hi = kHi();
+              var edits = Object.keys(window.__editsById || {})
+                .filter(function (id) {
+                  return id.indexOf('manual:') !== 0;
+                })
+                .map(function (id) {
+                  return window.__editsById[id];
+                });
+              var DENSHI = KaneHi.denshiKurumaHi({
+                shifts: I.shifts,
+                edits: edits,
+                sen: I.sen,
+                ochi: I.ochi,
+                dateOf: PayrollDaily.dateOf,
+                ireru: I.tsukiNoHi,
+                na: denshiShaNa(),
+              });
+              var METER = KaneHi.meterHiTsukuru(
+                I.shifts,
+                PayrollDaily.dateOf,
+                I.tsukiNoHi,
+                function (s, d) {
+                  return !!(DENSHI.utta[d] && DENSHI.utta[d][s.device_id]);
+                }
+              );
+              if (METER.dame || DENSHI.dame) K.dame = String(METER.dame || DENSHI.dame);
+              else {
+                var CTX = PayrollDaily.buildCtx({
+                  shifts: I.shifts,
+                  edits: edits,
+                  manualDays: I.manualDays,
+                  labels: RAW.labels,
+                });
+                var r = KaneHi.paysTsukuru({
+                  shifts: I.shifts,
+                  edits: edits,
+                  manualDays: I.manualDays,
+                  gyoumuSeikyu: I.gyoumu,
+                  ctxByDate: CTX.byDate,
+                  meisaiHi: I.meisaiHi,
+                  kaishaKazu: KAISHA_KAZU,
+                  tsukiNoHi: I.tsukiNoHi,
+                  tsukiKagi: function (d) {
+                    var t = KaishaKikan.tsukiOf(d, hi);
+                    return t ? t.year + '-' + ('0' + t.month).slice(-2) : '';
+                  },
+                  kikanStart: function (km) {
+                    return KaishaKikan.kikan(my, km, hi).start;
+                  },
+                  year: my,
+                  denshiHi: I.denshiHi,
+                  pp: I.pp,
+                  meterHi: METER.hi,
+                  uchi: DENSHI.uchi,
+                  basePays: [],
+                  num: num,
+                  dateOf: PayrollDaily.dateOf,
+                  seikyuUtta: JippiHozon.seikyuUtta,
+                });
+                K.hi = KaneHi.uriageHi({
+                  pays: r.pays,
+                  kikanDates: kikanOf(MONTH).dates,
+                  byDate: CTX.byDate,
+                });
+              }
+            }
+          } catch (_) {
+            K = { hi: {}, dame: 'keisan' };
+          }
+          if (K.dame) K.hi = {};
+          KANE = K;
+          window.__uriageKane = K; // 試験の 口
+        }
+
         // 手元のデータから集計し直す（通信し直さない）
         function recalc() {
+          kaneKeisan(); // ★画面の 数とは 別★（止めても 表は 今まで 通り）
           var edits = Object.keys(window.__editsById || {}).map(function (k) {
             return window.__editsById[k];
           });

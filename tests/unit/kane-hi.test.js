@@ -502,7 +502,14 @@ describe('⑥空の グローバルで 読める（window も module も 無い�
     vm.runInContext(KANE_SRC, ctx);
     expect(typeof ctx.KaneHi.paysTsukuru).toBe('function');
     expect(Object.keys(ctx.KaneHi).sort()).toEqual(
-      ['denshiKurumaHi', 'denshiPaysTsukuru', 'meterHiTsukuru', 'paysTsukuru', 'uriageHi'].sort()
+      [
+        'denshiKurumaHi',
+        'denshiPaysTsukuru',
+        'meterHiTsukuru',
+        'paysTsukuru',
+        'uriageHi',
+        'uriageYomu',
+      ].sort()
     );
     const b = bamen({ pp: { '2026-02': 1234 } });
     expect(JSON.stringify(ctx.KaneHi.paysTsukuru(b.o).pays)).toBe(
