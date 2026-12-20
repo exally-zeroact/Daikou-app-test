@@ -269,6 +269,8 @@ jobs:
           git diff --quiet -- data/ tests/replay-mm-worker/fixtures/ || { echo "::error::見張りの後に data/ か fixture が変わった"; exit 1; }
           [ -z "$(git ls-files --others --exclude-standard -- data/ tests/replay-mm-worker/fixtures/)" ] || { echo "::error::見張りの後に data/ か fixture に新しいファイルが増えた"; exit 1; }
           git commit -m "chore(roads): OSM自動更新 $(date -u +'%Y-%m-%d') v4都道府県別 + replay fixture remap [skip ci]"
+          # ★J3c-b2b S2★ bot の commit は CI を 飛ばす 印つき＝CI の 門が 走らない＝押す前に 住所タイルの 門（on/shadow の 線で 守る道が 変わる＝押さず 赤）
+          node scripts/jusho-mon.mjs --ci --tree HEAD --base "$GITHUB_SHA" || { echo "::error::住所タイルの 門（jusho-mon）が 断った＝押さない"; exit 1; }
           git push
 
       - name: 失敗時のサマリ

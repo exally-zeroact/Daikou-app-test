@@ -14,4 +14,7 @@ printf '%s\n' "$input" | node scripts/kinshi-commit-msg.mjs --pre-push "$@" || e
 printf '%s\n' "$input" | node .githooks/pre-push-kinshi.mjs "$@" || exit 1
 # ★2026-12-20★ 試験の前に GIT_* を全部消す（worktree から押した時の GIT_DIR 漏れで core.bare=true になった・中身は git-kankyo-kesu.sh）。
 . ./.husky/git-kankyo-kesu.sh
+# ★2026-12-20 J3c-b2b★ 住所タイルの 押す門：指し札（ban.json）が on/shadow の 線で 守る道を 変える main への push を 断る。
+#   門は base（押す先の 今の 頭）の 版で 走る＝押す 木で 門を 弱めても 効かない。断られたら 出る 命令（kesu）を 先に。
+printf '%s\n' "$input" | node scripts/jusho-mon.mjs --pre-push "$1" || exit 1
 npm run test && npm run test:replay

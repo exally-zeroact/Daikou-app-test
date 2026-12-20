@@ -344,6 +344,7 @@ function world(over = {}) {
   };
   const rows = over.rows || GOOD;
   const deps = {
+    waitPub: async () => 0,
     store,
     headOf: () => 'b'.repeat(40),
     git: (args) => {

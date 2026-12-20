@@ -162,6 +162,31 @@ jobs:
         env:
           CI: true
 
+  # ★J3c-b2b 住所タイルの 押す門（2026-12-20・定め reports/daikome_j3c_b2b_v2）★
+  #   指し札（ban.json）が on/shadow の 線で、守る道（CODE6＋registry の タイル＋門 自身）を 変えた push・PR は 赤。
+  #   門は base の 版で 走る（S1）。読めない（網・5xx）も 赤（Jusho-Kinkyu の 印は 手元の 門だけ 通す・ここは 読み直す）。
+  jusho-mon:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: 住所タイルの 押す門
+        shell: bash
+        env:
+          EV: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EV" = "pull_request" ]; then T="$PR_HEAD"; B="$PR_BASE"
+          else T="$GITHUB_SHA"; B="${BEFORE:-none}"; fi
+          node scripts/jusho-mon.mjs --ci --tree "$T" --base "$B"
+
   unit-and-replay:
     runs-on: ubuntu-24.04
     timeout-minutes: 10

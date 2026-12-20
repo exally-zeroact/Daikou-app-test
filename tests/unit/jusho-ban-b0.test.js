@@ -38,7 +38,7 @@ const ok = (o) => ({ st: 200, buf: Buffer.from(typeof o === 'string' ? o : JSON.
 const run = (store, sleeps = []) =>
   B.kesu(
     { cmd: 'kesu', to: 'test' },
-    { store, sleep: async (ms) => sleeps.push(ms), log: () => {} }
+    { store, sleep: async (ms) => sleeps.push(ms), log: () => {}, waitPub: async () => 0 }
   );
 const SRC = fs.readFileSync(path.resolve(__dirname, '../../scripts/jusho-ban.mjs'), 'utf8');
 

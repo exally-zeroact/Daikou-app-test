@@ -469,6 +469,28 @@ export function notFound(st, buf) {
   return /"statusCode":"404"|not_found|Object not found/i.test(t);
 }
 
+// J3c-b2b S5：書いた ban.json が 公開の 読み（?t=今・押す門が 読む 道）で 見えるまで 待つ（5秒ごと・120秒まで）
+//   見えないまま＝exit3「not visible」。押す門は 公開の 道を 読む＝ここで 見えた 後なら 門も 同じ 物を 読む
+export const PUB_WAIT_MS = 5000;
+export const PUB_WAIT_MAX_MS = 120000;
+export const pubBanUrl = (url) => `${trimUrl(url)}/storage/v1/object/public/${BUCKET}/ban.json`;
+export async function waitPublic(url, buf, fetchFn, sleep, now = () => Date.now()) {
+  for (let waited = 0; ; waited += PUB_WAIT_MS) {
+    try {
+      const r = await fetchFn(`${url}?t=${now()}`, { cache: 'no-store' });
+      const got = Buffer.from(await r.arrayBuffer());
+      if (r.status === 200 && got.equals(buf)) return waited;
+    } catch (e) {
+      /* 網＝見えて いない と 同じ・待つ */
+    }
+    if (waited >= PUB_WAIT_MAX_MS)
+      throw new Mon(`ban.json not visible（公開の 読みで ${PUB_WAIT_MAX_MS / 1000}秒 見えない）`);
+    await sleep(PUB_WAIT_MS);
+  }
+}
+const realSleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
+const realWaitPub = (to) => (buf) => waitPublic(pubBanUrl(HOSTS[to].url), buf, fetch, realSleep);
+
 // ---------- git と 倉庫（ここから 下は 外に 触る）----------
 const git = (args) => execFileSync('git', ['-C', REPO, ...args], { maxBuffer: 1 << 30 });
 const gh = (args) => String(execFileSync('gh', args, { maxBuffer: 1 << 26 }));
@@ -609,7 +631,7 @@ async function readBan(store, allowId) {
 
 // 要件7 [S5]：読み直して 同じ・頭が 動いていない 時だけ 書き、読み戻して 同じ 中身か
 //   J3c-b0 要件5：頭（git fetch・数秒）を 先に 見る＝読み直しと 書く の 間に git を 挟まない（kesu と 競らない）
-async function writeBan(store, first, to, head, nb, headFn = headOf) {
+async function writeBan(store, first, to, head, nb, headFn = headOf, waitPub = realWaitPub(to)) {
   if (headFn(to) !== head) throw new Mon('頭が 途中で 動いた');
   const again = await readBan(store, first.ban ? null : nb.set);
   if (again.sha !== first.sha) throw new Mon('ban.json が 途中で 変わった');
@@ -618,6 +640,7 @@ async function writeBan(store, first, to, head, nb, headFn = headOf) {
   if (w.st !== 200) throw new Mon(`ban.json を 書けない（${w.st}）`);
   const back = await store.getFresh('ban.json');
   if (back.st !== 200 || !back.buf.equals(buf)) throw new Mon('ban.json を 読み戻すと 違う');
+  await waitPub(buf);
   console.log(
     JSON.stringify({
       ban: nb.state,
@@ -788,7 +811,8 @@ export async function tsukau(o, deps = {}) {
       at: d.now().toISOString(),
       by: 'tsukau',
     }),
-    d.headOf
+    d.headOf,
+    d.waitPub || realWaitPub(o.to)
   );
 }
 
@@ -827,6 +851,7 @@ async function kesuBody(o, deps) {
   const sleep = deps.sleep || ((ms) => new Promise((ok) => setTimeout(ok, ms)));
   const store = deps.store || new Store(trimUrl(HOSTS[o.to].url), keyOf(o.to));
   const log = deps.log || console.log;
+  const waitPub = deps.waitPub || realWaitPub(o.to);
   const r = await store.getFresh('ban.json', 13, 10000, sleep);
   const plan = kesuPlan(r.st, r.buf, new Date().toISOString());
   if (plan.skip) return log(plan.skip);
@@ -846,6 +871,7 @@ async function kesuBody(o, deps) {
       throw new Mon(`OFF NOT DONE（kesu の 後で ban が 変わった: ${st}）`);
     }
   }
+  await waitPub(buf);
   log(
     JSON.stringify({ ban: 'off', set: plan.ban.set, head: 'nogit', rireki: plan.ban.rireki.length })
   );

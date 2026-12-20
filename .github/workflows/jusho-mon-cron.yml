@@ -1,0 +1,27 @@
+# ★J3c-b2b S2 住所タイルの 門の 見回り（2026-12-20・定め reports/daikome_j3c_b2b_v2）★
+#   CI を 飛ばす 印と --no-verify を 両方 使った push・画面での 直しは CI も 手元の 門も 通らない。
+#   schedule は その 印で 止まらない＝1時間ごとに、この線の 指し札が on/shadow なら、その head から 今の 頭まで 守る道が 変わっていないか。
+#   変わっていた＝赤＝ダイコメ席が すぐ kesu（S10）。指し札が off／無い＝何も しない。
+name: jusho-mon-cron
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  jusho-mon:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: 指し札と 守る道
+        run: node scripts/jusho-mon.mjs --cron

@@ -205,6 +205,8 @@ jobs:
           # 並行ワークフロー（auto-version 等）と衝突したときは
           # 「rebase ではなく cherry-pick で main 先端の上に積み直す」方式を採用。
           # （rebase は working tree が dirty だと失敗するため・cherry-pick の方が状態管理が単純）
+          # ★J3c-b2b S2★ bot の commit は CI を 飛ばす 印つき＝CI の 門が 走らない＝押す前に 住所タイルの 門（on/shadow の 線で 守る道が 変わる＝押さず 赤）
+          node scripts/jusho-mon.mjs --ci --tree HEAD --base "$GITHUB_SHA" || { echo "::error::住所タイルの 門（jusho-mon）が 断った＝押さない"; exit 1; }
           MY_COMMIT=$(git rev-parse HEAD)
           push_ok=0
           for i in 1 2 3 4 5; do
