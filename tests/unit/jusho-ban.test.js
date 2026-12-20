@@ -1,0 +1,208 @@
+// ★住所タイルの 置き場の 道具（J3c-a）の 試験★ 2026-12-20
+//   定め＝C:/Users/zeroa/reports/daikome_j3c_a_v2_2026-12-20.md（## Tests）
+//   期待は 紙から 手で 書いた（g3 の 数は 作り物・passOf の 床 90000・null 15% で 決まる）
+import { describe, it, expect } from 'vitest';
+import crypto from 'crypto';
+import { createRequire } from 'module';
+import * as B from '../../scripts/jusho-ban.mjs';
+
+const require = createRequire(import.meta.url);
+const K = require('../../scripts/jusho-g3-kensa.js');
+const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
+
+function pref(over = {}) {
+  const r = (v) => Object.fromEntries(K.DS.map((D) => [D, v]));
+  const p = {
+    n: 1000,
+    newIn: r(95000),
+    newOut: r(95000),
+    prod: r(91000),
+    devIn: r(95000),
+    devOut: r(95000),
+    newNullIn: r(10),
+    newNullOut: r(10),
+    prodNull: r(5),
+    ...over,
+  };
+  p.pass = K.passOf(p);
+  return p;
+}
+function world() {
+  const bufs = {};
+  const tiles = {};
+  for (const P of K.PREFS) {
+    bufs[`tile-${P}.dkjt`] = Buffer.from(`tile ${P}`);
+    tiles[P] = sha(bufs[`tile-${P}.dkjt`]);
+  }
+  bufs['kaku.json'] = Buffer.from('{"kaku":1}');
+  const g3 = {
+    g3v: 7,
+    kijun: 'PROD-only',
+    mode: 'build',
+    tiles,
+    kaku: sha(bufs['kaku.json']),
+    code: { 'js/business.js': sha('biz'), 'js/jusho-tile.js': sha('tile') },
+    files: { 'data/a.js': { sha256: sha('a'), items: 1 } },
+    prefs: Object.fromEntries(K.PREFS.map((P) => [P, pref()])),
+  };
+  return { bufs, g3 };
+}
+const withG3 = (bufs, g3) => ({ ...bufs, 'g3.json': Buffer.from(JSON.stringify(g3)) });
+
+describe('要件4b 数から 計り直す', () => {
+  it('緑の g3 は 通る', () => {
+    const { g3 } = world();
+    expect(() => B.checkG3Full(g3)).not.toThrow();
+  });
+  it('1県の 1距離だけ dev が 本番より 下＝赤（旗も 赤）', () => {
+    const { g3 } = world();
+    const D = K.DS[0];
+    g3.prefs['13'] = pref({ devIn: { ...pref().devIn, [D]: 90500 } });
+    expect(g3.prefs['13'].pass).toBe(false);
+    expect(() => B.checkG3Full(g3)).toThrow(/赤 1県: 13/);
+  });
+  it('旗が 嘘（数は 赤・旗は true）＝止め', () => {
+    const { g3 } = world();
+    g3.prefs['01'] = pref({ devOut: { ...pref().devOut, [K.DS[0]]: 80000 } });
+    g3.prefs['01'].pass = true;
+    expect(() => B.checkG3Full(g3)).toThrow(/pass/);
+  });
+  it('null が 15% を 越える＝赤', () => {
+    const { g3 } = world();
+    g3.prefs['47'] = pref({ newNullIn: { ...pref().newNullIn, [K.DS[0]]: 151 } });
+    expect(() => B.checkG3Full(g3)).toThrow(/赤 1県: 47/);
+  });
+  it('46県＝止め', () => {
+    const { g3 } = world();
+    delete g3.prefs['47'];
+    expect(() => B.checkG3Full(g3)).toThrow(/県の 鍵/);
+  });
+  it('率が 100000 を 越える＝止め', () => {
+    const { g3 } = world();
+    g3.prefs['02'].prod[K.DS[0]] = 100001;
+    expect(() => B.checkG3Full(g3)).toThrow(/0〜100000/);
+  });
+  it('g3v6・kijun 違い＝止め', () => {
+    const { g3 } = world();
+    expect(() => B.checkG3Full({ ...g3, g3v: 6 })).toThrow(/g3v/);
+    expect(() => B.checkG3Full({ ...g3, kijun: 'NEW' })).toThrow(/kijun/);
+  });
+});
+
+describe('要件4a 一式', () => {
+  it('ちょうど 49 個で sha が 合えば 通る', () => {
+    const { bufs, g3 } = world();
+    expect(B.checkSet(withG3(bufs, g3)).g3v).toBe(7);
+  });
+  it('タイルが 1枚 無い＝止め', () => {
+    const { bufs, g3 } = world();
+    delete bufs['tile-05.dkjt'];
+    expect(() => B.checkSet(withG3(bufs, g3))).toThrow(/足りない=tile-05.dkjt/);
+  });
+  it('余分な 物＝止め', () => {
+    const { bufs, g3 } = world();
+    bufs['x.txt'] = Buffer.from('x');
+    expect(() => B.checkSet(withG3(bufs, g3))).toThrow(/余分=x.txt/);
+  });
+  it('kaku が 1字 違う＝止め', () => {
+    const { bufs, g3 } = world();
+    bufs['kaku.json'] = Buffer.from('{"kaku":2}');
+    expect(() => B.checkSet(withG3(bufs, g3))).toThrow(/kaku.json の sha/);
+  });
+  it('タイルの sha が 違う＝止め', () => {
+    const { bufs, g3 } = world();
+    bufs['tile-30.dkjt'] = Buffer.from('other');
+    expect(() => B.checkSet(withG3(bufs, g3))).toThrow(/tile-30/);
+  });
+});
+
+describe('要件4c 頭と 比べる', () => {
+  const tree = { 'js/business.js': 'biz', 'js/jusho-tile.js': 'tile', 'data/a.js': 'a' };
+  const show = (t) => (p) => {
+    if (!(p in t)) throw new Error('no');
+    return Buffer.from(t[p]);
+  };
+  it('同じ 木＝違い 0', () => {
+    expect(B.headDiff(world().g3, show(tree))).toEqual([]);
+  });
+  it('business.js が 変わった・data が 消えた＝その 道', () => {
+    const t = { ...tree, 'js/business.js': 'biz2' };
+    delete t['data/a.js'];
+    expect(B.headDiff(world().g3, show(t))).toEqual(['data/a.js', 'js/business.js']);
+  });
+  it('--g3 は recheck で 違い 0 の 時だけ', () => {
+    const { g3 } = world();
+    expect(() => B.acceptG3File(g3, [])).toThrow(/recheck/);
+    expect(() => B.acceptG3File({ ...g3, mode: 'recheck' }, ['js/business.js'])).toThrow(
+      /頭と 違う/
+    );
+    expect(() => B.acceptG3File({ ...g3, mode: 'recheck' }, [])).not.toThrow();
+  });
+});
+
+describe('要件2・6 meta と SETID', () => {
+  it('鍵の 並びが 変わっても 同じ SETID・時刻は 入らない', () => {
+    const { bufs, g3 } = world();
+    const all = withG3(bufs, g3);
+    const m1 = B.makeMeta(all, g3);
+    const rev = Object.fromEntries(Object.entries(all).reverse());
+    const g3r = { ...g3, code: Object.fromEntries(Object.entries(g3.code).reverse()) };
+    const m2 = B.makeMeta(rev, g3r);
+    expect(B.setIdOf(m1)).toBe(B.setIdOf(m2));
+    expect(B.setIdOf(m1)).toMatch(/^[0-9a-f]{16}$/);
+    expect(Object.keys(m1).sort()).toEqual(['code', 'files', 'g3Sha', 'v']);
+    expect(m1.g3Sha).toBe(m1.files['g3.json']);
+  });
+  it('g3 が 1字 違えば 別の SETID', () => {
+    const { bufs, g3 } = world();
+    const a = B.makeMeta(withG3(bufs, g3), g3);
+    const g3b = { ...g3, mode: 'recheck' };
+    const b = B.makeMeta(withG3(bufs, g3b), g3b);
+    expect(B.setIdOf(a)).not.toBe(B.setIdOf(b));
+  });
+});
+
+describe('要件6・7 ban', () => {
+  it('履歴は 最後の 50', () => {
+    let b = null;
+    for (let i = 0; i < 53; i++)
+      b = B.nextBan(b, { state: 'on', set: `s${i}`, metaSha: 'm', head: 'h', at: 't' });
+    expect(b.rireki.length).toBe(50);
+    expect(b.rireki[0].set).toBe('s3');
+    expect(b.rireki[49].set).toBe('s52');
+    expect(b.v).toBe(1);
+  });
+  it('404＝無し・5xx／壊れた JSON／v 違い＝止め', () => {
+    expect(B.parseBan(404, Buffer.from(''))).toBe(null);
+    expect(() => B.parseBan(503, Buffer.from(''))).toThrow(/503/);
+    expect(() => B.parseBan(200, Buffer.from('{x'))).toThrow(/JSON/);
+    expect(() => B.parseBan(200, Buffer.from('{"v":2,"rireki":[]}'))).toThrow(/v が 1/);
+  });
+  it('倉庫の 400＋statusCode 404 は 無し・400 の 他は 無しで ない', () => {
+    expect(B.notFound(400, Buffer.from('{"statusCode":"404","error":"not_found"}'))).toBe(true);
+    expect(B.notFound(400, Buffer.from('{"statusCode":"403","error":"Unauthorized"}'))).toBe(false);
+    expect(B.notFound(500, Buffer.from('not_found'))).toBe(false);
+  });
+});
+
+describe('要件3 本番と 2回目の 公開', () => {
+  it('本番は miru だけ', () => {
+    for (const c of ['junbi', 'dasu', 'kesu', 'modosu'])
+      expect(() =>
+        B.parseArgs([c, '--to', 'prod', '--dir', 'x', '--set', '0123456789abcdef'])
+      ).toThrow(/本番/);
+    expect(B.parseArgs(['miru', '--to', 'prod']).cmd).toBe('miru');
+  });
+  it('--to が 無い／知らない 命令＝止め', () => {
+    expect(() => B.parseArgs(['miru'])).toThrow(/--to/);
+    expect(() => B.parseArgs(['kowasu', '--to', 'test'])).toThrow(/知らない/);
+  });
+  it('別の 一式が 出ていれば 止め・--kasane は テストだけ', () => {
+    const ban = B.nextBan(null, { state: 'off', set: 'aaaa', metaSha: 'm', head: 'h', at: 't' });
+    expect(() => B.secondPub(ban, 'bbbb', false, 'test')).toThrow(/2回目/);
+    expect(() => B.secondPub(ban, 'bbbb', true, 'prod')).toThrow(/2回目/);
+    expect(() => B.secondPub(ban, 'bbbb', true, 'test')).not.toThrow();
+    expect(() => B.secondPub(ban, 'aaaa', false, 'test')).not.toThrow();
+    expect(() => B.secondPub(null, 'aaaa', false, 'test')).not.toThrow();
+  });
+});
