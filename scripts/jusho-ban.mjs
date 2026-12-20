@@ -17,6 +17,12 @@ const K = require('./jusho-g3-kensa.js');
 export const BUCKET = 'jusho';
 export const CAP = 5 * 1024 * 1024 * 1024; // 要件1：置き場は 5GB まで（使う額の 上限が API で 読めない 代わり）
 export const RIREKI_MAX = 50;
+// J3c-b0 要件1：向き先の 表（ここだけ）。dk-config の SB_URL と 合わなければ 止める・kesu は 表だけで 動く
+export const HOSTS = {
+  test: { url: 'https://khawdrnvssdenumbiwfg.supabase.co', repo: 'exally-zeroact/Daikou-app-test' },
+  prod: { url: 'https://tnfwipbgfgjaymlszeid.supabase.co', repo: 'exally-zeroact/Daikou-app' },
+};
+export const trimUrl = (u) => String(u || '').trim().replace(/\/+$/, '');
 export const NAMES = [...K.PREFS.map((P) => `tile-${P}.dkjt`), 'kaku.json', 'g3.json'];
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const KEYDIR = 'C:/Users/zeroa';
@@ -140,7 +146,8 @@ export function parseBan(st, buf) {
 
 // 要件3 [S2]：2回目の 公開は J3c2 まで 止める（--kasane は テストだけ）
 export function secondPub(ban, setId, kasane, to) {
-  const other = ban && ban.rireki.some((r) => r.set !== setId);
+  // J3c-b0 要件5b：set が 無い 行は 数えない（守り・今は null を 書く 道が 無い）
+  const other = ban && ban.rireki.some((r) => r.set != null && r.set !== setId);
   if (!other) return;
   if (kasane && to === 'test') return;
   throw new Mon('別の 一式が もう 出ている＝2回目の 公開は J3c2（OLD 線）の 後');
@@ -189,12 +196,19 @@ function headOf(to) {
   git(['fetch', '-q', rem, 'main']);
   return String(git(['rev-parse', '--verify', `${rem}/main`])).trim();
 }
-function targetOf(head) {
+// J3c-b0 要件2：頭の dk-config（git の 中身）の SB_URL が 表の 向き先と 同じ 時だけ 通す
+export function checkHost(to, url) {
+  const want = HOSTS[to] && trimUrl(HOSTS[to].url);
+  if (!want || trimUrl(url) !== want)
+    throw new Mon(`向き先が 表と 違う（${to}: 表 ${want || '無し'} ／ 頭の dk-config ${trimUrl(url)}）`);
+}
+function targetOf(head, to) {
   const cfg = String(git(['show', `${head}:js/dk-config.js`]));
   const url = (/const SB_URL = '([^']+)'/.exec(cfg) || [])[1];
   const anon = (/const ANON_KEY =\s*'([^']+)'/.exec(cfg) || [])[1];
   if (!url || !anon) throw new Mon('頭の js/dk-config.js に SB_URL／ANON_KEY が 無い');
-  return { url, anon };
+  checkHost(to, url);
+  return { url: trimUrl(url), anon };
 }
 function keyOf(to) {
   const f = `${KEYDIR}/.dk-storage-${to}`;
@@ -240,7 +254,7 @@ class Store {
       },
     });
   }
-  async getFresh(name, tries = 13, waitMs = 10000) {
+  async getFresh(name, tries = 13, waitMs = 10000, sleep) {
     const dir = name.includes('/') ? name.slice(0, name.lastIndexOf('/')) : '';
     const base = name.slice(dir ? dir.length + 1 : 0);
     for (let i = 0; i < tries; i++) {
@@ -248,7 +262,7 @@ class Store {
       const etag = hit ? (hit.metadata && hit.metadata.eTag) || '' : null;
       const r = await this.get(name);
       if (freshOk(etag, r.st, r.buf)) return r;
-      if (i < tries - 1) await new Promise((ok) => setTimeout(ok, waitMs));
+      if (i < tries - 1) await (sleep ? sleep(waitMs) : new Promise((ok) => setTimeout(ok, waitMs)));
     }
     throw new Mon(`${name} の 今の 中身が 読めない（CDN の 写しが 古いまま）`);
   }
@@ -303,10 +317,11 @@ async function readBan(store, allowId) {
 }
 
 // 要件7 [S5]：読み直して 同じ・頭が 動いていない 時だけ 書き、読み戻して 同じ 中身か
+//   J3c-b0 要件5：頭（git fetch・数秒）を 先に 見る＝読み直しと 書く の 間に git を 挟まない（kesu と 競らない）
 async function writeBan(store, first, to, head, nb) {
+  if (headOf(to) !== head) throw new Mon('頭が 途中で 動いた');
   const again = await readBan(store, first.ban ? null : nb.set);
   if (again.sha !== first.sha) throw new Mon('ban.json が 途中で 変わった');
-  if (headOf(to) !== head) throw new Mon('頭が 途中で 動いた');
   const buf = Buffer.from(JSON.stringify(nb), 'utf8');
   const w = await store.put('ban.json', buf, { upsert: true, cache: 0, type: 'application/json' });
   if (w.st !== 200) throw new Mon(`ban.json を 書けない（${w.st}）`);
@@ -335,7 +350,7 @@ async function putOnce(store, name, buf, type) {
 
 async function junbi(o) {
   const head = headOf(o.to);
-  const { url, anon } = targetOf(head);
+  const { url, anon } = targetOf(head, o.to);
   const store = new Store(url, keyOf(o.to));
   const r = await store.req('POST', '/bucket', {
     body: JSON.stringify({ id: BUCKET, name: BUCKET, public: true, file_size_limit: 52428800 }),
@@ -377,7 +392,7 @@ async function dasu(o) {
   const meta = makeMeta(bufs, g3);
   const mb = metaBytes(meta);
   const id = setIdOf(meta);
-  const { url, anon } = targetOf(head);
+  const { url, anon } = targetOf(head, o.to);
   const store = new Store(url, keyOf(o.to));
   await probe(url, anon);
   const first = await readBan(store, id);
@@ -424,21 +439,61 @@ async function dasu(o) {
   );
 }
 
-async function kesu(o) {
-  const head = headOf(o.to);
-  const { url } = targetOf(head);
-  const store = new Store(url, keyOf(o.to));
-  const first = await readBan(store);
-  if (!first.ban) throw new Mon('ban.json が 無い（引っ込める 物が 無い）');
-  if (first.ban.state === 'off') return console.log('もう off');
-  const b = first.ban;
-  await writeBan(
-    store,
-    first,
-    o.to,
-    head,
-    nextBan(b, { state: 'off', set: b.set, metaSha: b.metaSha, head, at: new Date().toISOString() })
-  );
+// J3c-b0 要件4：版に 縛られない 非常の off。git も 頭も parseBan も 使わない（表と 鍵だけ）
+//   404＝書かない／もう off＝書かない／壊れた＝書かずに 大きく 止める／書いたら すぐと 15秒後に 読み戻す
+export const KESU_RECHECK_MS = 15000;
+const SET_RE = /^[0-9a-f]{16}$/;
+export function kesuPlan(st, buf, at) {
+  if (st === 404) return { skip: 'ban.json が 無い（引っ込める 物が 無い）' };
+  let b;
+  try {
+    b = JSON.parse(buf.toString('utf8'));
+  } catch (e) {
+    throw new Mon('ban.json が 壊れている（JSON で ない）＝OFF NOT DONE・ban.json を 手で 消す');
+  }
+  if (!b || typeof b !== 'object' || Array.isArray(b))
+    throw new Mon('ban.json が 壊れている（物で ない）＝OFF NOT DONE・ban.json を 手で 消す');
+  if (b.state === 'off') return { skip: 'もう off' };
+  if (typeof b.set !== 'string' || !SET_RE.test(b.set) || !Array.isArray(b.rireki))
+    throw new Mon('ban.json が 壊れている（set／rireki）＝OFF NOT DONE・ban.json を 手で 消す');
+  const v = Number.isInteger(b.v) && b.v >= 1 ? b.v : 1;
+  const rireki = [...b.rireki, { set: b.set, state: 'off', head: 'nogit', at }].slice(-RIREKI_MAX);
+  return {
+    ban: { v, state: 'off', set: b.set, metaSha: b.metaSha, head: 'nogit', at, rireki },
+  };
+}
+export async function kesu(o, deps = {}) {
+  try {
+    return await kesuBody(o, deps);
+  } catch (e) {
+    const m = (e && e.message) || String(e);
+    throw new Mon(/OFF NOT DONE/.test(m) ? m : `OFF NOT DONE（${m}）`);
+  }
+}
+async function kesuBody(o, deps) {
+  const sleep = deps.sleep || ((ms) => new Promise((ok) => setTimeout(ok, ms)));
+  const store = deps.store || new Store(trimUrl(HOSTS[o.to].url), keyOf(o.to));
+  const log = deps.log || console.log;
+  const r = await store.getFresh('ban.json', 13, 10000, sleep);
+  const plan = kesuPlan(r.st, r.buf, new Date().toISOString());
+  if (plan.skip) return log(plan.skip);
+  const buf = Buffer.from(JSON.stringify(plan.ban), 'utf8');
+  const w = await store.put('ban.json', buf, { upsert: true, cache: 0, type: 'application/json' });
+  if (w.st !== 200) throw new Mon(`OFF NOT DONE（ban.json を 書けない ${w.st}）`);
+  for (const wait of [0, KESU_RECHECK_MS]) {
+    if (wait) await sleep(wait);
+    const back = await store.getFresh('ban.json', 13, 10000, sleep);
+    if (back.st !== 200 || !back.buf.equals(buf)) {
+      let st = '?';
+      try {
+        st = JSON.parse(back.buf.toString('utf8')).state;
+      } catch (e) {
+        /* 読めない まま 名前だけ */
+      }
+      throw new Mon(`OFF NOT DONE（kesu の 後で ban が 変わった: ${st}）`);
+    }
+  }
+  log(JSON.stringify({ ban: 'off', set: plan.ban.set, head: 'nogit', rireki: plan.ban.rireki.length }));
 }
 
 async function loadSet(get, id) {
@@ -459,7 +514,7 @@ async function loadSet(get, id) {
 
 async function modosu(o) {
   const head = headOf(o.to);
-  const { url } = targetOf(head);
+  const { url } = targetOf(head, o.to);
   const store = new Store(url, keyOf(o.to));
   const first = await readBan(store);
   if (!first.ban || !first.ban.rireki.some((r) => r.set === o.set))
@@ -487,7 +542,7 @@ async function modosu(o) {
 // 要件9：読むだけ（公開の 道で 読む＝鍵 要らない）。probe は テストだけ（本番に 書きに 行かない）
 async function miru(o) {
   const head = headOf(o.to);
-  const { url, anon } = targetOf(head);
+  const { url, anon } = targetOf(head, o.to);
   if (o.to === 'test') await probe(url, anon);
   const get = async (n) => {
     const r = await fetch(`${url}/storage/v1/object/public/${BUCKET}/${n}?t=${Date.now()}`);
