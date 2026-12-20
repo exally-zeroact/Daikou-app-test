@@ -1,10 +1,10 @@
 // ★端末と node の 答え合わせ（parity・J3c-b1 v11b 要件6・2026-12-20）★
 //   定め＝C:/Users/zeroa/reports/daikome_j3c_b1_v11b_2026-12-20.md 要件6
-//   (a) 頁の RUNHASH（kotae・tile・sochi・io の 字の sha256）＝runOf(押した 木＝HEAD)
+//   (a) 頁の RUNHASH（J4a RUN6：business・registry・kotae・tile・sochi・io の 字の sha256）＝runOf(押した 木＝HEAD)
 //   (b) 頁は 配った jusho-io.js（DecompressionStream・crypto.subtle）＋sochi で 3県を prepare し、300 点を answer
 //       各点の {ok, why, town} が node（同じ sochi・zlib・crypto）と 同じ。1つでも 違えば 赤
 //   置き場の 4つは scripts/parity-fetch.mjs が sha を 見て parity-dl/ に 置いた 物（無ければ 赤＝飛ばさない）
-/* global JushoKotae, JushoTile, JushoSochi, JushoIo */
+/* global Business, DataRegistry, JushoKotae, JushoTile, JushoSochi, JushoIo */
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
@@ -60,6 +60,8 @@ test('parity：端末の io と node の io で 300 点の 答えが 同じ・RU
         return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
       };
       const run = {
+        business: await hex(Business.__src),
+        registry: await hex(DataRegistry.__src),
         kotae: await hex(JushoKotae.__src + '\0' + JushoKotae.__cutSrc),
         tile: await hex(JushoTile.__src),
         sochi: await hex(JushoSochi.__src),

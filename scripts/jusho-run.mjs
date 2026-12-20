@@ -9,30 +9,34 @@ import { execFileSync } from 'child_process';
 import { fileURLToPath } from 'url';
 
 export const RUN_PATHS = {
+  registry: 'js/data-registry.js',
   business: 'js/business.js',
   kotae: 'js/jusho-kotae.js',
   tile: 'js/jusho-tile.js',
   sochi: 'js/jusho-sochi.js',
   io: 'js/jusho-io.js',
 };
-export const RUN_PARTS = ['kotae', 'tile', 'sochi', 'io'];
+// J4a RUN6（2026-12-21・daikome_j4a_v2 要件1）：端末が 走らせて いる CODE6 の 6本 全部（business・registry も 包みの __src）
+export const RUN_PARTS = ['business', 'registry', 'kotae', 'tile', 'sochi', 'io'];
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 export const hashUtf8 = (s) => crypto.createHash('sha256').update(Buffer.from(s, 'utf8')).digest('hex');
 
-// 字の 束 {business, kotae, tile, sochi, io}（どれも 字）→ 動かした 物（同じ 包みで）
+// 字の 束 {registry, business, kotae, tile, sochi, io}（どれも 字）→ 動かした 物（同じ 包みで）
 export function loadRun(srcs) {
   const ctx = { console };
   ctx.self = ctx;
   ctx.window = ctx; // 端末と 同じ（window === self）
   vm.createContext(ctx);
-  for (const k of ['business', 'kotae', 'tile', 'sochi', 'io']) {
+  for (const k of ['registry', 'business', 'kotae', 'tile', 'sochi', 'io']) {
     const s = srcs[k];
     if (typeof s !== 'string') throw new Error(`RUN の 部品が 無い: ${k}`);
     if (s.includes('\r')) throw new Error(`RUN の 部品に CR が 在る: ${k}`);
     vm.runInContext(s, ctx, { filename: RUN_PATHS[k] });
   }
   return {
+    business: ctx.Business,
+    registry: ctx.DataRegistry,
     kotae: ctx.JushoKotae,
     tile: ctx.JushoTile,
     sochi: ctx.JushoSochi,
@@ -40,12 +44,14 @@ export function loadRun(srcs) {
   };
 }
 
-// 動かした 物 → RUN {kotae, tile, sochi, io}
+// 動かした 物 → RUN {business, registry, kotae, tile, sochi, io}
 export function runOfLoaded(m) {
   for (const k of RUN_PARTS)
     if (!m[k] || typeof m[k].__src !== 'string') throw new Error(`RUN の __src が 無い: ${k}`);
   if (typeof m.kotae.__cutSrc !== 'string') throw new Error('RUN の __cutSrc が 無い');
   return {
+    business: hashUtf8(m.business.__src),
+    registry: hashUtf8(m.registry.__src),
     kotae: hashUtf8(m.kotae.__src + '\0' + m.kotae.__cutSrc),
     tile: hashUtf8(m.tile.__src),
     sochi: hashUtf8(m.sochi.__src),

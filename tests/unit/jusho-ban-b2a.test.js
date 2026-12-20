@@ -17,6 +17,8 @@ const H1 = 'a'.repeat(40);
 const AT = '2026-12-20T00:00:00.000Z';
 const NOW = new Date('2026-12-22T00:00:00.000Z');
 const RUN = {
+  business: '5'.repeat(64),
+  registry: '6'.repeat(64),
   kotae: '1'.repeat(64),
   tile: '2'.repeat(64),
   sochi: '3'.repeat(64),
@@ -25,7 +27,7 @@ const RUN = {
 // jusho.run の 札＝sha256(canon(RUN))：canon は 鍵の 順に 並べた JSON（手で 書いた）
 const RUNTAG = B.sha256(
   Buffer.from(
-    `{"io":"${'4'.repeat(64)}","kotae":"${'1'.repeat(64)}","sochi":"${'3'.repeat(64)}","tile":"${'2'.repeat(64)}"}`,
+    `{"business":"${'5'.repeat(64)}","io":"${'4'.repeat(64)}","kotae":"${'1'.repeat(64)}","registry":"${'6'.repeat(64)}","sochi":"${'3'.repeat(64)}","tile":"${'2'.repeat(64)}"}`,
     'utf8'
   )
 );
@@ -187,6 +189,7 @@ const start = (os, dev, over = {}) => ({
   'jusho.n': null,
   'jusho.throw': null,
   'jusho.diff': null,
+  'jusho.town': null,
   ...over,
 });
 const sum = (os, dev, n = 20, thr = 0, diff = 1, over = {}) =>
@@ -195,6 +198,7 @@ const sum = (os, dev, n = 20, thr = 0, diff = 1, over = {}) =>
     'jusho.n': String(n),
     'jusho.throw': String(thr),
     'jusho.diff': String(diff),
+    'jusho.town': '3',
     ...over,
   });
 const GOOD = [start('ios', 'i1'), sum('ios', 'i1'), start('android', 'a1'), sum('android', 'a1')];
@@ -214,6 +218,24 @@ describe('要件3 (d) 端末の 数', () => {
       gate([...GOOD.slice(0, 2), start('android', 'a1'), sum('android', 'a1', 19)])
     ).toThrow(/android/);
     expect(() => gate([...GOOD, sum('android', 'a2', 30, 1)])).toThrow(/throw/);
+  });
+  it('J4a 要件6：town 0 の 端末は 数えない・town 欄 無し＝止め', () => {
+    expect(() =>
+      gate([
+        ...GOOD.slice(0, 2),
+        start('android', 'a1'),
+        sum('android', 'a1', 20, 0, 1, { 'jusho.town': '0' }),
+      ])
+    ).toThrow(/town>=1/);
+    expect(() =>
+      gate([
+        ...GOOD.slice(0, 2),
+        start('android', 'a1'),
+        sum('android', 'a1', 20, 0, 1, { 'jusho.town': null }),
+      ])
+    ).toThrow(/jusho.town/);
+    expect(B.SENTRY_FIELDS).toContain('jusho.town');
+    expect(B.SENTRY_FIELDS).toContain('jusho.why');
   });
   it('start 2台・sum 1台＝止め（落ちた／殺された）', () => {
     expect(() => gate([...GOOD, start('ios', 'i2')])).toThrow(/sum が 来ない/);
@@ -355,7 +377,7 @@ function world(over = {}) {
     },
     runAt: () => over.headRun || RUN,
     loadSet: async () => ({
-      meta: over.meta || { v: 2, run: RUN },
+      meta: over.meta || { v: 3, run: RUN },
       metaSha: 'm'.repeat(64),
       bufs: {},
     }),

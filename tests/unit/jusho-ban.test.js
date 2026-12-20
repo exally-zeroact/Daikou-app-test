@@ -28,13 +28,29 @@ function pref(over = {}) {
   p.pass = K.passOf(p);
   return p;
 }
-const RUN0 = { kotae: sha('k'), tile: sha('t'), sochi: sha('s'), io: sha('i') };
+const RUN0 = {
+  business: sha('b'),
+  registry: sha('r'),
+  kotae: sha('k'),
+  tile: sha('t'),
+  sochi: sha('s'),
+  io: sha('i'),
+};
+// J4a：本物の 形の タイル（"DKJT"＋版1＋頭の 長さ＋頭＋塊）
+function mkTile(P, body = 'leafbytes') {
+  const h = Buffer.from(JSON.stringify({ v: 1, towns: [P], leaves: [] }), 'utf8');
+  const n = Buffer.alloc(12);
+  n.write('DKJT', 0, 'latin1');
+  n.writeUInt32LE(1, 4);
+  n.writeUInt32LE(h.length, 8);
+  return Buffer.concat([n, h, Buffer.from(body)]);
+}
 const PAR = 'a'.repeat(40);
 function world() {
   const bufs = {};
   const tiles = {};
   for (const P of K.PREFS) {
-    bufs[`tile-${P}.dkjt`] = Buffer.from(`tile ${P}`);
+    bufs[`tile-${P}.dkjt`] = mkTile(P);
     tiles[P] = sha(bufs[`tile-${P}.dkjt`]);
   }
   bufs['kaku.json'] = Buffer.from('{"kaku":1}');
@@ -154,8 +170,16 @@ describe('要件2・6 meta と SETID', () => {
     const m2 = B.makeMeta(rev, g3r, PAR);
     expect(B.setIdOf(m1)).toBe(B.setIdOf(m2));
     expect(B.setIdOf(m1)).toMatch(/^[0-9a-f]{16}$/);
-    expect(Object.keys(m1).sort()).toEqual(['code', 'files', 'g3Sha', 'paritySha', 'run', 'v']);
-    expect(m1.v).toBe(2);
+    expect(Object.keys(m1).sort()).toEqual([
+      'code',
+      'files',
+      'g3Sha',
+      'hdr',
+      'paritySha',
+      'run',
+      'v',
+    ]);
+    expect(m1.v).toBe(3);
     expect(m1.run).toEqual(RUN0);
     expect(m1.paritySha).toBe(PAR);
     expect(m1.g3Sha).toBe(m1.files['g3.json']);
@@ -199,9 +223,11 @@ describe('J3c-b1 v11b 要件4 meta v2・run の 門', () => {
   });
   it('checkMetaRun：v1＝古い 一式・run 違い＝止め・v2 同じ＝通る', () => {
     expect(() => B.checkMetaRun({ v: 1, files: {} }, RUN0)).toThrow(/v1/);
-    expect(() => B.checkMetaRun({ v: 2, run: { ...RUN0, kotae: sha('k2') } }, RUN0)).toThrow(/run/);
-    expect(() => B.checkMetaRun({ v: 2 }, RUN0)).toThrow(/run/);
-    expect(() => B.checkMetaRun({ v: 2, run: RUN0 }, RUN0)).not.toThrow();
+    expect(() => B.checkMetaRun({ v: 3, run: { ...RUN0, kotae: sha('k2') } }, RUN0)).toThrow(/run/);
+    expect(() => B.checkMetaRun({ v: 3 }, RUN0)).toThrow(/run/);
+    expect(() => B.checkMetaRun({ v: 3, run: RUN0 }, RUN0)).not.toThrow();
+    // J4a 要件2：v2 は 古い（同じ run でも）
+    expect(() => B.checkMetaRun({ v: 2, run: RUN0 }, RUN0)).toThrow(/v2/);
   });
   it('parityOk：job parity が success の 時だけ・走り 無し／失敗／gh が 落ちる＝止め', () => {
     const calls = [];
@@ -319,12 +345,17 @@ describe('要件6・7 ban', () => {
 });
 
 describe('要件3 本番と 2回目の 公開', () => {
-  it('本番は miru だけ', () => {
-    for (const c of ['junbi', 'dasu', 'kesu', 'modosu'])
-      expect(() =>
-        B.parseArgs([c, '--to', 'prod', '--dir', 'x', '--set', '0123456789abcdef'])
-      ).toThrow(/本番/);
-    expect(B.parseArgs(['miru', '--to', 'prod']).cmd).toBe('miru');
+  it('J4a 要件3：本番は miru・kesu・junbi・dasu（--g3 要る）だけ・modosu／tsukau は 閉じる', () => {
+    const S = '0123456789abcdef';
+    for (const c of ['modosu', 'tsukau'])
+      expect(() => B.parseArgs([c, '--to', 'prod', '--set', S])).toThrow(/本番/);
+    for (const c of ['miru', 'kesu', 'junbi']) expect(B.parseArgs([c, '--to', 'prod']).cmd).toBe(c);
+    expect(() => B.parseArgs(['dasu', '--to', 'prod', '--dir', 'x', '--parity', PAR])).toThrow(
+      /--g3/
+    );
+    expect(
+      B.parseArgs(['dasu', '--to', 'prod', '--dir', 'x', '--parity', PAR, '--g3', 'g.json']).g3
+    ).toBe('g.json');
   });
   it('--to が 無い／知らない 命令＝止め', () => {
     expect(() => B.parseArgs(['miru'])).toThrow(/--to/);

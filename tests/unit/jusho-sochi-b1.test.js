@@ -295,7 +295,7 @@ describe('J3c-b1 要件4・5 RUN と 外の 名', async () => {
   it('同じ 字 → 同じ RUN・1バイト 違う → その 部品だけ 違う', () => {
     const a = R.runOfSrcs(srcs);
     expect(R.runOfSrcs({ ...srcs })).toEqual(a);
-    expect(Object.keys(a).sort()).toEqual(['io', 'kotae', 'sochi', 'tile']);
+    expect(Object.keys(a).sort()).toEqual(['business', 'io', 'kotae', 'registry', 'sochi', 'tile']);
     const b = R.runOfSrcs({ ...srcs, sochi: srcs.sochi.replace('why: why', 'why:  why') });
     expect(b.sochi).not.toBe(a.sochi);
     expect(b.kotae).toBe(a.kotae);

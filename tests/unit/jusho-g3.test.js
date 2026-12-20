@@ -43,9 +43,10 @@ function regText(k) {
         `{kind:'${kind}',template:'/data/${kind}-{pref}.js',globalKeyFn:function(p){return '${g}'+p.toUpperCase();},target:'main',optional:true,prefs:${JSON.stringify(prefs)}}`
     )
     .join(',');
-  return `(function(global){const P=${JSON.stringify(NAMES)};
+  return `(function RegistryF(global){const P=${JSON.stringify(NAMES)};
 function ex(d){return (Array.isArray(d.prefs)?d.prefs:P).map(function(p){return {url:d.template.replace('{pref}',p),globalKey:d.globalKeyFn(p),kind:d.kind,pref:p};});}
 global.DataRegistry={PREFECTURES_47:P,DATA_REGISTRY:{global:[],perPref:[${defs}]},expandPerPref:ex,VERSION:'t'};
+global.DataRegistry.__src=RegistryF.toString();
 })(typeof window!=='undefined'?window:globalThis);\n`;
 }
 
@@ -570,7 +571,14 @@ describe('J3b2 走り（作り物の 本番 repo・滋賀の 本物の 町）', 
     ]);
     // J3c-b1 v11b 要件2：木と RUN
     expect(j.tree).toBe(R0.sha);
-    expect(Object.keys(j.run).sort()).toEqual(['io', 'kotae', 'sochi', 'tile']);
+    expect(Object.keys(j.run).sort()).toEqual([
+      'business',
+      'io',
+      'kotae',
+      'registry',
+      'sochi',
+      'tile',
+    ]);
     expect(p.fail).toEqual({ 4: 0, 10: 0, 15: 0 });
     expect(j.ten['25']).toBe(sha(fs.readFileSync(path.join(W0.ten, 'ten-25.json'))));
   }, 120000);

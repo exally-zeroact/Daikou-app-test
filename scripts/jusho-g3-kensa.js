@@ -568,6 +568,7 @@ async function main(argv, opts) {
       require('url').pathToFileURL(path.join(__dirname, 'jusho-run.mjs')).href
     );
     const run = RUN.runOfSrcs({
+      registry: srcs['js/data-registry.js'],
       business: srcs['js/business.js'],
       kotae: srcs['js/jusho-kotae.js'],
       tile: srcs['js/jusho-tile.js'],

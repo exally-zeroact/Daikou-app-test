@@ -15,7 +15,8 @@
 //   target='main'   なら window[globalKey] に格納 (main 側で findNearest 等)
 // ============================================================
 
-(function (global) {
+// J4a（2026-12-21）RUN6：包みの 関数に 名を 付け、DataRegistry.__src＝その 字（端末の RUN の 部品）
+(function RegistryF(global) {
   'use strict';
 
   const PREFECTURES_47 = [
@@ -299,6 +300,7 @@
     expandPerPref: expandPerPref,
     VERSION: VERSION,
   };
+  global.DataRegistry.__src = RegistryF.toString();
 })(
   typeof window !== 'undefined'
     ? window

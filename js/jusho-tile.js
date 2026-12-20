@@ -42,6 +42,23 @@
     return Buffer.from(bytes).toString('utf8');
   }
 
+  // J4a（daikome_j4b1_v4 要件1）：先頭 12バイト → 頭の 終わり（12＋hl）。hl は 1MB まで・違えば null
+  //   meta.hdr（jusho-ban の makeMeta）と 端末の Range GET が 同じ この 関数で 長さを 決める
+  const HDR_MAX = 1048576;
+  function hdrEnd(first12) {
+    try {
+      const b = first12 instanceof Uint8Array ? first12 : new Uint8Array(first12);
+      if (b.length < 12) return null;
+      for (let i = 0; i < 4; i++) if (b[i] !== MAGIC[i]) return null;
+      if (u32(b, 4) !== 1) return null;
+      const hl = u32(b, 8);
+      if (!isInt(hl) || hl < 1 || hl > HDR_MAX) return null;
+      return 12 + hl;
+    } catch (e) {
+      return null;
+    }
+  }
+
   // buf＝ファイル 全部か 先頭（頭まで 在れば よい）。返り＝頭（base＝塊の 始まりの 位置 を 足す）か null
   function parseHeader(buf) {
     try {
@@ -176,5 +193,17 @@
     return t.startsWith('M:') ? t.slice(2) : t;
   }
 
-  return { v: 1, parseHeader, decodeLeaf, boxOf, leavesFor, gridIndex, need, usable, shown };
+  return {
+    v: 1,
+    HDR_MAX,
+    hdrEnd,
+    parseHeader,
+    decodeLeaf,
+    boxOf,
+    leavesFor,
+    gridIndex,
+    need,
+    usable,
+    shown,
+  };
 });

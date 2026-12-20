@@ -10,7 +10,8 @@
 //   IIFE 本体 (function () { ... })() の構造は完全に無変更。外側の代入だけを env 両対応に拡張。
 //   browser context: const Business + window.Business 両方が同じ参照を指す (旧挙動と等価)
 //   Node test context: const Business + module.exports = Business で require 経由 load 可能
-const Business = (function () {
+// J4a（2026-12-21）RUN6：包みの 関数を 名で 持ち、動いて いる 字の hash を 端末が 取れる ように（本体は 1 byte 不変）
+const BusinessF = function () {
   // ─────────────────────────────────────────
   // 状態
   // ─────────────────────────────────────────
@@ -2214,7 +2215,9 @@ const Business = (function () {
     // ★現在地フリーズ根治 (2026-06-20): 位置源選定の純粋関数を公開 (ユニット試験 seam・read-only)
     _pickLiveAddrPos: _pickLiveAddrPos,
   };
-})();
+};
+const Business = BusinessF();
+Business.__src = BusinessF.toString();
 
 // ★設計変更宣言 (2026-05-15・Phase C): browser global expose + Node module.exports 両対応
 if (typeof window !== 'undefined') window.Business = Business;

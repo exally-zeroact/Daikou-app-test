@@ -1,6 +1,6 @@
 // ★住所タイルの 置き場と 出す／引っ込める／戻す／見る（J3c-a・テスト版だけ）★ 2026-12-20
 //   定め＝C:/Users/zeroa/reports/daikome_j3c_a_v2_2026-12-20.md（要件1〜10）・契約 daikome_j3c_keiyaku_2026-12-20.md
-//   まだ アプリには 繋がない（J4）＝運転手への 影響 0。--to prod は miru だけ（他は J4 本番＋J3c-b＋別件の 後）
+//   J4a（12-21）：--to prod は miru・kesu・junbi・dasu（--g3 要る・shadow だけ）。tsukau・modosu の 本番は まだ 閉じる
 //   使い方: node scripts/jusho-ban.mjs <junbi|dasu|kesu|modosu|miru> --to test|prod
 //            dasu --dir DIR [--g3 FILE] [--kasane] [--stop-after meta] ／ modosu --set SETID
 //   鍵＝C:/Users/zeroa/.dk-storage-<test|prod>（repo の 外・表に 出さない）。終わりの 番号 0＝良い・3＝止めた
@@ -13,6 +13,7 @@ import { fileURLToPath } from 'url';
 
 const require = createRequire(import.meta.url);
 const K = require('./jusho-g3-kensa.js');
+const TL = require('../js/jusho-tile.js'); // J4a：meta.hdr の 長さは 端末と 同じ TL.hdrEnd
 import { runOfShow, sameRun, RUN_PARTS } from './jusho-run.mjs';
 
 export const BUCKET = 'jusho';
@@ -142,6 +143,17 @@ const runShape = (r) =>
 
 // 要件6：meta は 中身だけ（時刻・頭は 入れない）→ 同じ 中身＝同じ SETID
 //   J3c-b1 v11b 要件4：v2＝{v:2, files, g3Sha, code, run, paritySha}
+//   J4a v2 要件1：v3＝v2 ＋ hdr{tile名:{sha,len}}（len＝TL.hdrEnd・sha＝頭の バイト [0,len) の sha256）・run は 6部品
+export function hdrOf(bufs) {
+  const hdr = {};
+  for (const n of NAMES.filter((x) => x.endsWith('.dkjt')).sort()) {
+    const b = bufs[n];
+    const len = b && TL.hdrEnd(new Uint8Array(b.buffer, b.byteOffset, Math.min(12, b.length)));
+    if (!len || len > b.length) throw new Mon(`${n} の 頭の 長さが 読めない（hdrEnd）`);
+    hdr[n] = { sha: sha256(b.subarray(0, len)), len };
+  }
+  return hdr;
+}
 export function makeMeta(bufs, g3, paritySha) {
   checkCode6(g3);
   if (!runShape(g3.run)) throw new Mon('g3.run が 無い／形が 違う＝b1 の 見直しを 回す');
@@ -152,7 +164,7 @@ export function makeMeta(bufs, g3, paritySha) {
   for (const p of Object.keys(g3.code).sort()) code[p] = g3.code[p];
   const run = {};
   for (const k of RUN_PARTS) run[k] = g3.run[k];
-  return { v: 2, files, g3Sha: files['g3.json'], code, run, paritySha };
+  return { v: 3, files, hdr: hdrOf(bufs), g3Sha: files['g3.json'], code, run, paritySha };
 }
 
 // 要件4 (b)(c)：g3.run・parity の 木の run が 頭の run と 同じ 時だけ
@@ -161,9 +173,10 @@ export function gateRun(g3Run, headRun, parityRun) {
   if (!sameRun(parityRun, headRun)) throw new Mon('parity の commit の run が 頭の run と 違う');
 }
 
-// 要件4：dasu/modosu/miru は meta.v==2 かつ meta.run＝頭の run の 時だけ
+// 要件4：dasu/modosu/miru は meta.v==3（J4a 要件2：v1/v2 は 古い）かつ meta.run＝頭の run の 時だけ
 export function checkMetaRun(meta, headRun) {
-  if (!meta || meta.v !== 2) throw new Mon('古い 一式（meta v1）＝出し直す（dasu で 新しい 一式）');
+  if (!meta || meta.v !== 3)
+    throw new Mon(`古い 一式（meta v${meta && meta.v}）＝出し直す（dasu で 新しい 一式）`);
   if (!sameRun(meta.run, headRun))
     throw new Mon('一式の run が 頭の run と 違う＝見直しを 回して 出し直す');
 }
@@ -294,6 +307,8 @@ export const SENTRY_FIELDS = [
   'jusho.n',
   'jusho.throw',
   'jusho.diff',
+  'jusho.town',
+  'jusho.why',
 ];
 export const SENTRY_PAGES_MAX = 20;
 export const SUM_N_MIN = 20;
@@ -352,7 +367,7 @@ export async function sentryRows(cfg, id, start, end, fetchFn) {
 }
 export const runTag = (run) => sha256(Buffer.from(canon(run), 'utf8'));
 const BASE_F = ['jusho.set', 'jusho.at', 'jusho.run', 'daikome.line', 'jusho.os', 'jusho.dev'];
-const SUM_F = ['jusho.n', 'jusho.throw', 'jusho.diff'];
+const SUM_F = ['jusho.n', 'jusho.throw', 'jusho.diff', 'jusho.town'];
 const str = (v) => typeof v === 'string' && v !== '';
 // 行ごとに 4つの 札を 見直す・端末は jusho.dev で 1台・os は ios/android だけ 数える
 export function countDevices(rows, { id, at, run, line }) {
@@ -385,9 +400,10 @@ export function countDevices(rows, { id, at, run, line }) {
         throw new Mon(`Sentry の sum の 行に ${f} が 無い／数で ない`);
       v[f] = n;
     }
-    const prev = c[os].sums.get(dev) || { n: 0, throw: 0, diff: 0 };
+    const prev = c[os].sums.get(dev) || { n: 0, throw: 0, diff: 0, town: 0 };
     c[os].sums.set(dev, {
       n: Math.max(prev.n, v['jusho.n']),
+      town: Math.max(prev.town, v['jusho.town']),
       throw: prev.throw + v['jusho.throw'],
       diff: prev.diff + v['jusho.diff'],
     });
@@ -403,7 +419,8 @@ export function summaryOf(c) {
       devs: new Set([...c[os].started, ...c[os].sums.keys()]).size,
       started: c[os].started.size,
       summed: sums.length,
-      good: sums.filter((s) => s.n >= SUM_N_MIN && s.throw === 0).length,
+      // J4a 要件6：町を 1つ 以上 出した 端末だけ（town>=1）
+      good: sums.filter((s) => s.n >= SUM_N_MIN && s.throw === 0 && s.town >= 1).length,
       noSum,
     };
     for (const s of sums) {
@@ -417,7 +434,7 @@ export function deviceGate(sm) {
   for (const os of ['ios', 'android']) {
     if (sm[os].noSum > 0)
       throw new Mon(`${os}: prepare-start の 後に sum が 来ない 端末 ${sm[os].noSum}台（落ちた／殺された）`);
-    if (sm[os].good < 1) throw new Mon(`${os}: n>=${SUM_N_MIN}・throw 0 の 端末が 0台`);
+    if (sm[os].good < 1) throw new Mon(`${os}: n>=${SUM_N_MIN}・throw 0・town>=1 の 端末が 0台`);
   }
   if (sm.throw > 0) throw new Mon(`throw が ${sm.throw}件`);
 }
@@ -442,9 +459,11 @@ export function parseArgs(argv) {
   if (!['junbi', 'dasu', 'kesu', 'modosu', 'miru', 'tsukau'].includes(o.cmd))
     throw new Mon(`知らない 命令: ${o.cmd}`);
   if (o.to !== 'test' && o.to !== 'prod') throw new Mon('--to test|prod が 要る');
-  if (o.to === 'prod' && o.cmd !== 'miru')
-    throw new Mon('本番は J4 本番＋J3c-b＋別件の 後（J3c-a は miru だけ）');
-  if (o.cmd === 'junbi' && o.to !== 'test') throw new Mon('junbi は テストだけ');
+  // J4a v2 要件3：本番は miru・kesu・junbi・dasu（--g3 見直しが 要る・shadow だけ）。tsukau・modosu は まだ 閉じる
+  if (o.to === 'prod' && !['miru', 'kesu', 'junbi', 'dasu'].includes(o.cmd))
+    throw new Mon(`本番の ${o.cmd} は まだ 閉じて いる（J4a は miru・kesu・junbi・dasu だけ）`);
+  if (o.to === 'prod' && o.cmd === 'dasu' && !o.g3)
+    throw new Mon('本番の dasu は --g3（本番の 頭で 回した 見直し）が 要る');
   if (o.cmd === 'dasu' && !o.dir) throw new Mon('dasu は --dir が 要る');
   if (o.cmd === 'dasu' && !/^[0-9a-f]{40}$/.test(o.parity || ''))
     throw new Mon('dasu は --parity <40桁>（job parity が 緑の commit）が 要る');
@@ -516,8 +535,8 @@ function targetOf(head, to) {
   checkHost(to, url);
   return { url: trimUrl(url), anon };
 }
-function keyOf(to) {
-  const f = `${KEYDIR}/.dk-storage-${to}`;
+export function keyOf(to, dir = KEYDIR) {
+  const f = `${dir}/.dk-storage-${to}`;
   if (!fs.existsSync(f)) throw new Mon(`鍵の 紙が 無い: ${f}`);
   const k = fs.readFileSync(f, 'utf8').trim();
   if (!k) throw new Mon('鍵の 紙が 空');
@@ -589,8 +608,8 @@ class Store {
 }
 
 // 要件1 [S8]：客の 鍵（anon）で 書けない 事を 確かめる（403/RLS だけ 良い・404＝置き場が 無い）
-async function probe(url, anon) {
-  const r = await fetch(`${url}/storage/v1/object/${BUCKET}/probe`, {
+export async function probe(url, anon, fetchFn = fetch) {
+  const r = await fetchFn(`${url}/storage/v1/object/${BUCKET}/probe`, {
     method: 'POST',
     headers: {
       authorization: `Bearer ${anon}`,
