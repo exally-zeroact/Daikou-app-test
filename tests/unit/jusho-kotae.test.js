@@ -12,18 +12,31 @@ const require = createRequire(import.meta.url);
 const ROOT = path.resolve(__dirname, '..', '..');
 const J = require(path.join(ROOT, 'js', 'jusho-kotae.js'));
 const T = require(path.join(ROOT, 'scripts', 'build-jusho-ten.js'));
-const TAIOU = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'jusho-machi-taiou.json'), 'utf8'));
+const TAIOU = JSON.parse(
+  fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'jusho-machi-taiou.json'), 'utf8')
+);
 
 function polygons(pref) {
   const w = {};
-  new Function('window', fs.readFileSync(path.join(ROOT, 'data', 'town-polygons-' + pref + '.js'), 'utf8'))(w);
+  new Function(
+    'window',
+    fs.readFileSync(path.join(ROOT, 'data', 'town-polygons-' + pref + '.js'), 'utf8')
+  )(w);
   return w['TOWN_POLYGONS_' + pref.toUpperCase()].items;
 }
 
 describe('(a) 町の字＝ABR 公式（S1 決め A）と 今の 地図を 対応表で 寄せる', () => {
-  const rows = T.readCsv(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'mt_town_382027.csv'), 'utf8'), T.H.mtTown, 'mt_town');
+  const rows = T.readCsv(
+    fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'mt_town_382027.csv'), 'utf8'),
+    T.H.mtTown,
+    'mt_town'
+  );
   const abr = new Set(rows.filter((r) => !r[34]).map((r) => J.townKey(r[9], r[12], r[15], r[18])));
-  const poly = new Set(polygons('ehime').filter((it) => it.c === '今治市').map((it) => J.townKey(it.c, '', it.n, '')));
+  const poly = new Set(
+    polygons('ehime')
+      .filter((it) => it.c === '今治市')
+      .map((it) => J.townKey(it.c, '', it.n, ''))
+  );
 
   it('今治 ABR 221 町・多角形 218 町（測った 数）', () => {
     expect(abr.size).toBe(221);
@@ -42,7 +55,9 @@ describe('(a) 町の字＝ABR 公式（S1 決め A）と 今の 地図を 対応
   });
   it('ABR だけの 町は 八町・大浜・蔵敷 の 3 つ', () => {
     const yoseta = new Set([...poly].map((p) => TAIOU[p] || p));
-    expect([...abr].filter((a) => !yoseta.has(a)).sort()).toEqual(['今治市八町', '今治市大浜', '今治市蔵敷'].sort());
+    expect([...abr].filter((a) => !yoseta.has(a)).sort()).toEqual(
+      ['今治市八町', '今治市大浜', '今治市蔵敷'].sort()
+    );
   });
   it('ヶ は ヶ の まま（ケ に 寄せない）', () => {
     expect(abr.has('今治市宮ヶ崎')).toBe(true);
@@ -77,54 +92,90 @@ describe('(b) 整数の 距離（S6 手計算）', () => {
     expect(dy).toBe(3276800);
     expect(dx * dx + dy * dy).toBe(21348073000000);
     expect((Math.sqrt(dx * dx + dy * dy) / 65536) * 1.1132).toBe(78.48245986957137);
-    expect(J.decide({ la: 3406000, lo: 13299000 }, [{ la: 3406050, lo: 13299060, t: 'A' }])).toEqual({ t: 'A', how: 'w5' });
+    expect(
+      J.decide({ la: 3406000, lo: 13299000 }, [{ la: 3406050, lo: 13299060, t: 'A' }])
+    ).toEqual({ t: 'A', how: 'w7' });
   });
   it('1km の 点は 箱で 外れる（null）', () => {
-    expect(J.decide({ la: 3406000, lo: 13299000 }, [{ la: 3406900, lo: 13299000, t: 'A' }])).toBe(null);
+    expect(J.decide({ la: 3406000, lo: 13299000 }, [{ la: 3406900, lo: 13299000, t: 'A' }])).toBe(
+      null
+    );
   });
 });
 
-describe('(c) H15 の 決め', () => {
+describe('(c) 決め（J3b1d v1.1 要件1・H15 から 替えた）', () => {
   const q = { la: 3400000, lo: 13300000 };
+  const P = (dla, t) => ({ la: q.la + dla, lo: q.lo, t });
+  it('定数＝近い 7 点・65%', () => {
+    expect(J.K7).toBe(7);
+    expect(J.SHARE).toBe(0.65);
+  });
   it('80m の 外だけ → null・整数で ない q → null', () => {
     expect(J.decide(q, [{ la: 3400073, lo: 13300000, t: 'A' }])).toBe(null); // 81.3m
-    expect(J.decide({ la: 3400000.5, lo: 13300000 }, [{ la: 3400000, lo: 13300000, t: 'A' }])).toBe(null);
+    expect(J.decide({ la: 3400000.5, lo: 13300000 }, [{ la: 3400000, lo: 13300000, t: 'A' }])).toBe(
+      null
+    );
   });
-  it('15m 以内で 他の 町が より 遠い → その 町（近い5点の 重みより 先）', () => {
-    const pts = [
-      { la: 3400010, lo: 13300000, t: 'B' }, // 11m
-      { la: 3400020, lo: 13300000, t: 'A' },
-      { la: 3400021, lo: 13300000, t: 'A' },
-      { la: 3400022, lo: 13300000, t: 'A' },
-      { la: 3400023, lo: 13300000, t: 'A' },
-    ];
-    expect(J.decide(q, pts)).toEqual({ t: 'B', how: 'near15' });
+  it('(a) 同じ 座標の 点が 1つの 町 → その 町（周りが 他の 町ばかりでも）', () => {
+    const pts = [P(0, 'B'), P(1, 'A'), P(-1, 'A'), P(2, 'A'), P(-2, 'A'), P(3, 'A'), P(-3, 'A')];
+    expect(J.decide(q, pts)).toEqual({ t: 'B', how: 'exact' });
+    expect(J.decide(q, pts.slice().reverse())).toEqual({ t: 'B', how: 'exact' });
   });
-  it('15m を 越えたら 近い 5 点の 重み', () => {
-    const pts = [
-      { la: 3400014, lo: 13300000, t: 'B' }, // 15.6m
-      { la: 3400020, lo: 13300000, t: 'A' },
-      { la: 3400021, lo: 13300000, t: 'A' },
-    ];
-    expect(J.decide(q, pts)).toEqual({ t: 'A', how: 'w5' });
+  it('(b) 同じ 座標に 2 町 → その 2 町の どちらか・割合が 65% 未満でも null に しない', () => {
+    // D2=0 に A・B（G1 の 重なり）＋近くに C が 5 点＝C は 数えない。A と B は 同じ 重み → 町名の 小さい方 A
+    const pts = [P(0, 'B'), P(0, 'A'), P(1, 'C'), P(-1, 'C'), P(2, 'C'), P(-2, 'C'), P(3, 'C')];
+    expect(J.decide(q, pts)).toEqual({ t: 'A', how: 'exact2' });
+    expect(J.decide(q, pts.slice().reverse())).toEqual({ t: 'A', how: 'exact2' });
+    // B が D2=0 に 2 点 → B の 重みが 大きい
+    expect(J.decide(q, [P(0, 'A'), P(0, 'B'), P(0, 'B')])).toEqual({ t: 'B', how: 'exact2' });
   });
-  it('一番 近いが 同じ 距離で 2 町 → 15m の 決めは 使わず・同じ 重みは 町名の 小さい方', () => {
-    const pts = [
-      { la: 3400005, lo: 13300000, t: 'B' },
-      { la: 3399995, lo: 13300000, t: 'A' },
-    ];
-    expect(J.decide(q, pts)).toEqual({ t: 'A', how: 'w5' });
-    expect(J.decide(q, pts.slice().reverse())).toEqual({ t: 'A', how: 'w5' });
+  it('(c) 65% の 境：すぐ 上 → 答える・すぐ 下 → null（手で 選んだ 並び・割合は 試験の 中で 数え直す）', () => {
+    const lay = (a, b) =>
+      [0, 1, 2, 3].map((i) => P(a + i, 'A')).concat([0, 1, 2].map((i) => P(-(b + i), 'B')));
+    const share = (pts) => {
+      const ds = pts
+        .map((p) => ({ d: Math.abs(p.la - q.la) * 1.1132, t: p.t }))
+        .sort((u, v) => u.d - v.d);
+      let tot = 0;
+      let wa = 0;
+      for (const x of ds.slice(0, 7)) {
+        tot += 1 / (x.d + 3);
+        if (x.t === 'A') wa += 1 / (x.d + 3);
+      }
+      return wa / tot;
+    };
+    const hi = lay(10, 16); // A 11.1〜14.5m・B 17.8〜20.0m
+    const lo = lay(13, 20);
+    expect(share(hi)).toBeGreaterThan(0.65);
+    expect(share(hi)).toBeLessThan(0.652);
+    expect(share(lo)).toBeLessThan(0.65);
+    expect(share(lo)).toBeGreaterThan(0.648);
+    expect(J.decide(q, hi)).toEqual({ t: 'A', how: 'w7' });
+    expect(J.decide(q, lo)).toBe(null);
   });
-  it('6 点目は 数えない', () => {
-    const pts = [1, 2, 3, 4, 5].map((i) => ({ la: 3400020 + i, lo: 13300000, t: 'A' }));
-    pts.push(...[6, 7, 8, 9].map((i) => ({ la: 3400020 + i, lo: 13300000, t: 'B' })));
+  it('8 点目は 数えない', () => {
+    // 近い 7 点＝A 5・B 2（A 71%）→ A。8〜12 点目の B を 数えたら A は 65% 未満
+    const pts = [1, 2, 3, 4, 5]
+      .map((i) => P(20 + i, 'A'))
+      .concat([6, 7, 8, 9, 10, 11, 12].map((i) => P(20 + i, 'B')));
+    expect(J.decide(q, pts)).toEqual({ t: 'A', how: 'w7' });
+  });
+  it('同じ 重みの 2 町 → 町名の 小さい方…だが 50% は 65% 未満 → null（迷う＝今の 道）', () => {
+    const pts = [P(5, 'B'), P(-5, 'A')];
+    expect(J.decide(q, pts)).toBe(null);
+    expect(J.decide(q, pts.slice().reverse())).toBe(null);
+  });
+  it('並びを 逆にしても 同じ 答え', () => {
+    const pts = [P(10, 'A'), P(11, 'A'), P(12, 'A'), P(-20, 'B'), P(13, 'A'), P(30, 'C')];
+    expect(J.decide(q, pts)).toEqual(J.decide(q, pts.slice().reverse()));
     expect(J.decide(q, pts).t).toBe('A');
   });
 });
 
 describe('(d) 黒田 72 か所 → 今治市郷桜井（司さんの 例）', () => {
-  const fx = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'jusho-ten-kuroda.json'), 'utf8'));
+  const fx = JSON.parse(
+    fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'jusho-ten-kuroda.json'), 'utf8')
+  );
   const pts = fx.pts.map((p) => ({ la: p[0], lo: p[1], t: fx.towns[p[2]] }));
   it('4/8/12m × 24 方向 = 72/72', () => {
     const [cla, clo] = fx.center;
@@ -167,17 +218,44 @@ describe('(e) 台本 build-jusho-ten.js の 門', () => {
   };
   const posRow = (id, n, lon, lat, srid) => {
     const r = new Array(15).fill('');
-    [r[0], r[1], r[2], r[3], r[7], r[8], r[9]] = ['382027', id, '001', n, lon, lat, srid || 'EPSG:6668'];
+    [r[0], r[1], r[2], r[3], r[7], r[8], r[9]] = [
+      '382027',
+      id,
+      '001',
+      n,
+      lon,
+      lat,
+      srid || 'EPSG:6668',
+    ];
     return r.join(',');
   };
   const base = () => ({
-    mtTown: [T.H.mtTown, town('0001', '今治市', '', '阿方', ''), town('0002', '今治市', '', '宮ヶ崎', ''), town('0003', '今治市', '', '旧町', '', '2020-01-01')].join('\n'),
-    rsdt: [T.H.rsdt, rsdtRow('0001', '001'), rsdtRow('0002', '002'), rsdtRow('0001', '003', '2020-01-01')].join('\n'),
-    rsdtPos: [T.H.rsdtPos, posRow('0001', '001', '133.000004', '34.000005'), posRow('0002', '002', '133.000004', '34.000005'), posRow('0001', '003', '133.1', '34.1')].join('\n'),
+    mtTown: [
+      T.H.mtTown,
+      town('0001', '今治市', '', '阿方', ''),
+      town('0002', '今治市', '', '宮ヶ崎', ''),
+      town('0003', '今治市', '', '旧町', '', '2020-01-01'),
+    ].join('\n'),
+    rsdt: [
+      T.H.rsdt,
+      rsdtRow('0001', '001'),
+      rsdtRow('0002', '002'),
+      rsdtRow('0001', '003', '2020-01-01'),
+    ].join('\n'),
+    rsdtPos: [
+      T.H.rsdtPos,
+      posRow('0001', '001', '133.000004', '34.000005'),
+      posRow('0002', '002', '133.000004', '34.000005'),
+      posRow('0001', '003', '133.1', '34.1'),
+    ].join('\n'),
     parcel: T.H.parcel,
     parcelPos: T.H.parcelPos,
     mlit: null,
-    polygons: [{ c: '今治市', n: '阿方' }, { c: '今治市', n: '宮ケ崎' }, { c: '松山市', n: '石手' }],
+    polygons: [
+      { c: '今治市', n: '阿方' },
+      { c: '今治市', n: '宮ケ崎' },
+      { c: '松山市', n: '石手' },
+    ],
     taiou: { 今治市宮ケ崎: '今治市宮ヶ崎' },
   });
   const mon = (f) => {
@@ -196,7 +274,7 @@ describe('(e) 台本 build-jusho-ten.js の 門', () => {
     expect(r.counts.rsdtHaishi).toBe(1);
     expect(r.counts.kasanariChigau).toBe(1);
     expect(r.pts).toEqual([[3400001, 13300000, 0]]);
-    expect(r.towns).toEqual(['今治市宮ヶ崎' < '今治市阿方' ? '今治市宮ヶ崎' : '今治市阿方']);
+    expect(r.towns).toEqual([['今治市宮ヶ崎', '今治市阿方'].sort()[0]]);
     expect(r.abrDake).toEqual([]);
   });
   it('門①：見出しが 1 つ 違う', () => {
@@ -265,10 +343,33 @@ describe('(e) 台本 build-jusho-ten.js の 門', () => {
     expect(T.decToInt('1e5')).toBe(null);
   });
   it('--out が data/ の 中なら exit 2（J2 は 配らない）', () => {
-    const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'build-jusho-ten.js'), '--mt-town', 'x', '--abr-rsdt', 'x', '--abr-rsdt-pos', 'x', '--abr-parcel', 'x', '--abr-parcel-pos', 'x', '--pref', 'ehime', '--taiou', 'x', '--out', path.join(ROOT, 'data', 'x.json')], { encoding: 'utf8' });
+    const r = spawnSync(
+      process.execPath,
+      [
+        path.join(ROOT, 'scripts', 'build-jusho-ten.js'),
+        '--mt-town',
+        'x',
+        '--abr-rsdt',
+        'x',
+        '--abr-rsdt-pos',
+        'x',
+        '--abr-parcel',
+        'x',
+        '--abr-parcel-pos',
+        'x',
+        '--pref',
+        'ehime',
+        '--taiou',
+        'x',
+        '--out',
+        path.join(ROOT, 'data', 'x.json'),
+      ],
+      { encoding: 'utf8' }
+    );
     expect(r.status).toBe(2);
   });
   it('部品は J2 では どこからも 読まない（index.html・sw.js）', () => {
-    for (const f of ['index.html', 'sw.js']) expect(fs.readFileSync(path.join(ROOT, f), 'utf8').includes('jusho-kotae')).toBe(false);
+    for (const f of ['index.html', 'sw.js'])
+      expect(fs.readFileSync(path.join(ROOT, f), 'utf8').includes('jusho-kotae')).toBe(false);
   });
 });

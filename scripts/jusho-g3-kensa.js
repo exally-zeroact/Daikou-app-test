@@ -7,9 +7,10 @@
 //   2 SIM：家から D=4/10/15m 離れた 車・GPS の 片寄り σ5/軸＋白い 揺れ 0.3・15回 1秒ごと → 本番の business.js の stopPoint → q
 //   3 NEW：q で need(q) の 県の タイルの 葉の 点 → decide → shown(t)==s.t（字 ぴったり）
 //          IN＝タイルの 点 そのまま・OUT＝家 そのものの 点（la,lo が s と 同じ）を 抜いた 点
-//   4 PROD：同じ q で 本番の chimeiAt → cutChomeSuffix → MAP（標本で 一番 多い t）→ ==s.t
+//   4 PROD：同じ 呼びの sp（丸めない＝端末と 同じ・g3v7）で 本番の chimeiAt → cutChomeSuffix → MAP（標本で 一番 多い t）→ ==s.t
 //          本番の 符号と データは `git show 本番の SHA:道` で 取る（手元の business.js は 使わない）
-//   5 門：県ごと・D ごとに NEW(IN)≥PROD・NEW(OUT)≥PROD・NEW≥90000（10万分率）。1県でも 赤＝exit 4
+//   5 門（g3v7・紙 daikome_j3b1d_g3v7_2026-12-20.md 要件4）：県ごと・D ごとに dev(IN/OUT)≥PROD・dev≥90000・NEW が null の 数≦15%
+//     dev＝NEW が 町を 返せば その 正否・null なら その 標本の PROD の 正否（端末は null で 本番の 道へ）。1県でも 赤＝exit 4
 // 使い方: node scripts/jusho-g3-kensa.js --tiles DIR --ten SRC (--honban SHA | --cand SHA) [--workers N] --g3out FILE
 //   build の 中＝FILE が DIR の 直下（DIR.tmp/g3.json）・見直し（recheck）＝FILE は DIR の 外・DIR は 読むだけ
 //   --cand（テスト線の commit）は 見直しの 時だけ。その時は 符号も データも 全部 cand の 木から
@@ -36,7 +37,8 @@ const HEAD_RE = /(?:^|[ /])(町|件数) (\d+)/;
 const MIN_RATE = 90000;
 const T0 = 1e12;
 const M = 111320;
-const G3V = 6;
+const G3V = 7;
+const NULL_CAP = 15000; // 紙 g3v7 要件4：タイルが 答えない 数は 15% まで（製品の 床）
 
 class Mon extends Error {
   constructor(msg) {
@@ -78,7 +80,7 @@ function sampleOf(ten) {
   return out;
 }
 
-// 1点 × 1距離 → q（{la,lo} 1e-5 度の 整数）か null。Date.now は 必ず 戻す
+// 1点 × 1距離 → {sp, q} か null。sp＝stopPoint の 物（端末が 使う 丸めない 値）・q＝同じ 呼びの 1e-5 度の 整数（紙 g3v7 要件1・2）。Date.now は 必ず 戻す
 function simQ(B, s, D) {
   const F = B.__addressFormatter;
   const u = rng(hashPt(s.la, s.lo) ^ Math.imul(D, 0x9e3779b9));
@@ -103,13 +105,14 @@ function simQ(B, s, D) {
   }
   const sp = F.stopPoint(T0 + 14000);
   if (!sp || !Number.isFinite(sp.lat) || !Number.isFinite(sp.lng)) return null;
-  return { la: Math.round(sp.lat * 1e5), lo: Math.round(sp.lng * 1e5) };
+  return { sp, q: { la: Math.round(sp.lat * 1e5), lo: Math.round(sp.lng * 1e5) } };
 }
 
 // ---------- 数える（要件3・4）----------
 const rate = (ok, n) => Math.floor((ok * 100000) / n);
 
-// o＝{sample, pre:[{s,D,q}], F, J, TL, cands(q)→[{la,lo,t}]}
+// o＝{sample, pre:[{s,D,q,sp}], F, J, TL, cands(q)→[{la,lo,t}]}
+// PROD＝chimeiAt(sp) 丸めない（端末と 同じ）・dev＝NEW が null なら その 標本の PROD の 正否（紙 g3v7 要件2・3）
 function scorePref(o) {
   const { sample, pre, F, J, TL } = o;
   // MAP：本番の 字 X → 標本で 一番 多い 本当の 町（同じ 数は 字の 小さい 方）
@@ -134,8 +137,8 @@ function scorePref(o) {
     MAP.set(X, bt);
   }
   const R = {};
-  for (const D of DS) R[D] = { n: 0, ni: 0, no: 0, p: 0, nni: 0, nno: 0, pn: 0 };
-  for (const { s, D, q } of pre) {
+  for (const D of DS) R[D] = { n: 0, ni: 0, no: 0, p: 0, nni: 0, nno: 0, pn: 0, di: 0, dn: 0 };
+  for (const { s, D, q, sp } of pre) {
     const r = R[D];
     r.n++;
     if (!q) {
@@ -144,21 +147,47 @@ function scorePref(o) {
       r.pn++;
       continue;
     }
+    if (!sp || !Number.isFinite(sp.lat) || !Number.isFinite(sp.lng))
+      throw new Mon('q が 在るのに sp が 無い');
+    const c = F.chimeiAt(sp.lat, sp.lng);
+    const X = c ? F.cutChomeSuffix(c.s) : null;
+    let pOk = false;
+    if (X == null) r.pn++;
+    else if ((MAP.has(X) ? MAP.get(X) : X) === s.t) {
+      r.p++;
+      pOk = true;
+    }
     const cs = o.cands(q);
     const di = J.decide(q, cs);
-    if (!di) r.nni++;
-    else if (TL.shown(di.t) === s.t) r.ni++;
+    if (!di) {
+      r.nni++;
+      if (pOk) r.di++;
+    } else if (TL.shown(di.t) === s.t) {
+      r.ni++;
+      r.di++;
+    }
     const co = cs.filter((x) => !(x.la === s.la && x.lo === s.lo));
     const dn = J.decide(q, co);
-    if (!dn) r.nno++;
-    else if (TL.shown(dn.t) === s.t) r.no++;
-    const c = F.chimeiAt(q.la / 1e5, q.lo / 1e5);
-    const X = c ? F.cutChomeSuffix(c.s) : null;
-    if (X == null) r.pn++;
-    else if ((MAP.has(X) ? MAP.get(X) : X) === s.t) r.p++;
+    if (!dn) {
+      r.nno++;
+      if (pOk) r.dn++;
+    } else if (TL.shown(dn.t) === s.t) {
+      r.no++;
+      r.dn++;
+    }
   }
   const n = sample.length;
-  const out = { n, newIn: {}, newOut: {}, prod: {}, newNullIn: {}, newNullOut: {}, prodNull: {} };
+  const out = {
+    n,
+    newIn: {},
+    newOut: {},
+    prod: {},
+    devIn: {},
+    devOut: {},
+    newNullIn: {},
+    newNullOut: {},
+    prodNull: {},
+  };
   for (const D of DS) {
     const r = R[D];
     if (r.n !== n) throw new Mon(`D=${D} の 数が 標本と 違う（${r.n}≠${n}）`);
@@ -167,6 +196,8 @@ function scorePref(o) {
     out.newIn[D] = rate(r.ni, n);
     out.newOut[D] = rate(r.no, n);
     out.prod[D] = rate(r.p, n);
+    out.devIn[D] = rate(r.di, n);
+    out.devOut[D] = rate(r.dn, n);
     out.newNullIn[D] = r.nni;
     out.newNullOut[D] = r.nno;
     out.prodNull[D] = r.pn;
@@ -174,12 +205,15 @@ function scorePref(o) {
   return out;
 }
 
+// 紙 g3v7 要件4：dev（端末の 道）で 比べる・タイルが 答えない 数は 15% まで
 function passOf(p) {
   for (const D of DS) {
-    const a = p.newIn[D];
-    const b = p.newOut[D];
+    const a = p.devIn[D];
+    const b = p.devOut[D];
     const c = p.prod[D];
     if (!(a >= c && b >= c && a >= MIN_RATE && b >= MIN_RATE)) return false;
+    if (p.newNullIn[D] * 100000 > NULL_CAP * p.n) return false;
+    if (p.newNullOut[D] * 100000 > NULL_CAP * p.n) return false;
   }
   return true;
 }
@@ -250,8 +284,9 @@ function child(task) {
   const Ls = new Set(L);
   for (const s of sample)
     for (const D of DS) {
-      const q = simQ(B, s, D);
-      pre.push({ s, D, q });
+      const z = simQ(B, s, D);
+      const q = z ? z.q : null;
+      pre.push({ s, D, q, sp: z ? z.sp : null });
       if (q)
         for (const p of TL.need(gi, q))
           if (!Ls.has(p)) {
@@ -392,13 +427,14 @@ function checkG3(g3, prefs) {
   for (const P of keys) {
     const p = g3.prefs[P];
     if (!isInt(p.n) || p.n <= 0) throw new Mon(`n が 正の 整数で ない: ${P}`);
-    for (const k of ['newIn', 'newOut', 'prod'])
+    for (const k of ['newIn', 'newOut', 'prod', 'devIn', 'devOut'])
       for (const D of DS)
-        if (!isInt(p[k][D]) || p[k][D] < 0 || p[k][D] > 100000)
+        if (!p[k] || !isInt(p[k][D]) || p[k][D] < 0 || p[k][D] > 100000)
           throw new Mon(`率が 0〜100000 の 整数で ない: ${P} ${k} ${D}`);
     for (const k of ['newNullIn', 'newNullOut', 'prodNull'])
       for (const D of DS)
-        if (!isInt(p[k][D]) || p[k][D] < 0) throw new Mon(`数が 整数で ない: ${P} ${k} ${D}`);
+        if (!p[k] || !isInt(p[k][D]) || p[k][D] < 0 || p[k][D] > p.n)
+          throw new Mon(`数が 0〜n の 整数で ない: ${P} ${k} ${D}`);
     if (p.pass !== passOf(p)) throw new Mon(`pass が 数と 合わない: ${P}`);
   }
 }
@@ -544,7 +580,7 @@ async function main(argv, opts) {
         });
         res[P] = r;
         process.stderr.write(
-          `G3 ${P} ${r.ok ? `n=${r.n} IN ${DS.map((D) => r.newIn[D]).join('/')} OUT ${DS.map((D) => r.newOut[D]).join('/')} PROD ${DS.map((D) => r.prod[D]).join('/')}` : `落ちた exit ${r.code}`} ${((Date.now() - t0) / 1000) | 0}s\n`
+          `G3 ${P} ${r.ok ? `n=${r.n} IN ${DS.map((D) => r.newIn[D]).join('/')} OUT ${DS.map((D) => r.newOut[D]).join('/')} dIN ${DS.map((D) => r.devIn[D]).join('/')} dOUT ${DS.map((D) => r.devOut[D]).join('/')} PROD ${DS.map((D) => r.prod[D]).join('/')}` : `落ちた exit ${r.code}`} ${((Date.now() - t0) / 1000) | 0}s\n`
         );
       }
     };
@@ -579,6 +615,8 @@ async function main(argv, opts) {
         newIn: r.newIn,
         newOut: r.newOut,
         prod: r.prod,
+        devIn: r.devIn,
+        devOut: r.devOut,
         newNullIn: r.newNullIn,
         newNullOut: r.newNullOut,
         prodNull: r.prodNull,

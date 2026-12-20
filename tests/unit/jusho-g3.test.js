@@ -234,10 +234,16 @@ describe('J3b2 手の 値（要件1・5）', () => {
     };
     expect(G3.sampleOf(ten)).toEqual([{ la: 0, lo: 0, t: 'ア' }]);
   });
+  // v7：門は dev（端末の 道）で 比べる（紙 g3v7 要件4）
   const P = (ni, no, pr) => ({
-    newIn: { 4: ni, 10: ni, 15: ni },
-    newOut: { 4: no, 10: no, 15: no },
+    n: 100,
+    newIn: { 4: 0, 10: 0, 15: 0 },
+    newOut: { 4: 0, 10: 0, 15: 0 },
+    devIn: { 4: ni, 10: ni, 15: ni },
+    devOut: { 4: no, 10: no, 15: no },
     prod: { 4: pr, 10: pr, 15: pr },
+    newNullIn: { 4: 0, 10: 0, 15: 0 },
+    newNullOut: { 4: 0, 10: 0, 15: 0 },
   });
   it('門の 端：同じ＝緑・PROD+1＝赤・NEW 89999＝赤・OUT だけ 負け＝赤', () => {
     expect(G3.passOf(P(95000, 95000, 95000))).toBe(true);
@@ -249,6 +255,21 @@ describe('J3b2 手の 値（要件1・5）', () => {
     const p = P(99000, 99000, 95000);
     p.prod[15] = 99001;
     expect(G3.passOf(p)).toBe(false);
+  });
+  it('v7 答えない 上限：15000 ちょうど＝緑・15001＝赤（IN も OUT も・n＝100000 で ぴったり）', () => {
+    const p = P(95000, 95000, 95000);
+    p.n = 100000;
+    p.newNullIn[10] = 15000;
+    p.newNullOut[4] = 15000;
+    expect(G3.passOf(p)).toBe(true);
+    expect(G3.passOf({ ...p, newNullIn: { ...p.newNullIn, 10: 15001 } })).toBe(false);
+    expect(G3.passOf({ ...p, newNullOut: { ...p.newNullOut, 4: 15001 } })).toBe(false);
+  });
+  it('v7：v6 の 式（raw）では 赤でも dev が 緑なら pass＝true（旗は 要件4 の 式に 従う）', () => {
+    const p = P(95000, 95000, 95000);
+    p.newIn = { 4: 80000, 10: 80000, 15: 80000 };
+    p.newOut = { 4: 80000, 10: 80000, 15: 80000 };
+    expect(G3.passOf(p)).toBe(true);
   });
 });
 
@@ -272,23 +293,27 @@ describe('J3b2 数え方（要件2・3・4）', () => {
     return { F, J: Jx, TL: JT, calls };
   }
   const s0 = { la: 3500000, lo: 13600000, t: '町A' };
+  // 丸める 前の sp（q は その 丸め）
+  const SP = { lat: 35.0001012, lng: 136.0000534 };
+  const Q = { la: 3500010, lo: 13600005 };
   const other = { la: 3500003, lo: 13600000, t: '町A' };
-  it('NEW と PROD は 同じ q・家の 点を 抜いても q は 変わらない・OUT は 家の 点を 抜く', () => {
+  it('v7：PROD は 丸めない sp（端末と 同じ）・NEW は q・OUT は 家の 点を 抜く', () => {
     const st = stub({});
-    const q = { la: 3500010, lo: 13600005 };
+    const q = Q;
     const r = G3.scorePref({
       sample: [s0],
-      pre: [4, 10, 15].map((D) => ({ s: s0, D, q })),
+      pre: [4, 10, 15].map((D) => ({ s: s0, D, q, sp: SP })),
       ...st,
       cands: () => [s0, other],
     });
-    // 標本の MAP 1回＋D 3つ
+    // 標本の MAP 1回＋D 3つ（sp の 丸めない 値で 呼ぶ）
     expect(st.calls.chimei[0]).toEqual([s0.la / 1e5, s0.lo / 1e5]);
     expect(st.calls.chimei.slice(1)).toEqual([
-      [q.la / 1e5, q.lo / 1e5],
-      [q.la / 1e5, q.lo / 1e5],
-      [q.la / 1e5, q.lo / 1e5],
+      [SP.lat, SP.lng],
+      [SP.lat, SP.lng],
+      [SP.lat, SP.lng],
     ]);
+    expect(SP.lat).not.toBe(q.la / 1e5);
     expect(st.calls.decide.length).toBe(6);
     for (const [qq] of st.calls.decide) expect(qq).toBe(q);
     expect(st.calls.decide[0][1]).toEqual([s0, other]);
@@ -296,13 +321,61 @@ describe('J3b2 数え方（要件2・3・4）', () => {
     expect(r.newIn[4]).toBe(100000);
     expect(r.newOut[4]).toBe(100000);
     expect(r.prod[4]).toBe(100000);
+    expect(r.devIn[4]).toBe(100000);
+    expect(r.devOut[4]).toBe(100000);
+  });
+  it('v7 dev：NEW が null の 標本は その 標本の PROD の 正否・raw は 不正解のまま', () => {
+    // 2標本：s0 は PROD 正解、s1 は PROD 不正解（字が 違う）。タイルは 2つとも 答えない（null）
+    const s1 = { la: 3500100, lo: 13600100, t: '町B' };
+    const st = stub({ chimei: (la) => ({ s: la === s1.la / 1e5 ? '町B' : '町A' }) });
+    const sp1 = { lat: 35.0010004, lng: 136.0010004 };
+    const r = G3.scorePref({
+      sample: [s0, s1],
+      pre: [4, 10, 15].flatMap((D) => [
+        { s: s0, D, q: Q, sp: SP },
+        { s: s1, D, q: { la: 3500100, lo: 13600100 }, sp: sp1 },
+      ]),
+      ...st,
+      cands: () => [],
+    });
+    // s0：PROD 町A 正解／s1：PROD は sp1 で 町A（la が 違う）＝不正解
+    expect(r.prod[4]).toBe(50000);
+    expect(r.newIn[4]).toBe(0);
+    expect(r.newOut[4]).toBe(0);
+    expect(r.newNullIn[4]).toBe(2);
+    expect(r.newNullOut[4]).toBe(2);
+    expect(r.devIn[4]).toBe(50000);
+    expect(r.devOut[4]).toBe(50000);
+  });
+  it('v7 dev：NEW が 答えて 違えば PROD が 正解でも 不正解（PROD に 戻らない）', () => {
+    const st = stub({ t: '町Z' });
+    const r = G3.scorePref({
+      sample: [s0],
+      pre: [4, 10, 15].map((D) => ({ s: s0, D, q: Q, sp: SP })),
+      ...st,
+      cands: () => [s0, other],
+    });
+    expect(r.prod[4]).toBe(100000);
+    expect(r.devIn[4]).toBe(0);
+    expect(r.devOut[4]).toBe(0);
+  });
+  it('v7：q が 在るのに sp が 無い → exit 3', () => {
+    const st = stub({});
+    expect(() =>
+      G3.scorePref({
+        sample: [s0],
+        pre: [4, 10, 15].map((D) => ({ s: s0, D, q: Q, sp: null })),
+        ...st,
+        cands: () => [s0],
+      })
+    ).toThrow(/sp/);
   });
   it('OUT の 列：家の 点しか 無い＝OUT は null（不正解）・IN は 正解', () => {
     const st = stub({});
     const q = { la: 3500010, lo: 13600005 };
     const r = G3.scorePref({
       sample: [s0],
-      pre: [4, 10, 15].map((D) => ({ s: s0, D, q })),
+      pre: [4, 10, 15].map((D) => ({ s: s0, D, q, sp: SP })),
       ...st,
       cands: () => [s0],
     });
@@ -317,7 +390,7 @@ describe('J3b2 数え方（要件2・3・4）', () => {
     const q = { la: 3500010, lo: 13600005 };
     const r = G3.scorePref({
       sample: [s],
-      pre: [4, 10, 15].map((D) => ({ s, D, q })),
+      pre: [4, 10, 15].map((D) => ({ s, D, q, sp: SP })),
       ...st,
       cands: () => [s, other],
     });
@@ -330,7 +403,7 @@ describe('J3b2 数え方（要件2・3・4）', () => {
     expect(() =>
       G3.scorePref({
         sample: [s0],
-        pre: [4, 10, 15].map((D) => ({ s: s0, D, q })),
+        pre: [4, 10, 15].map((D) => ({ s: s0, D, q, sp: SP })),
         ...st,
         cands: () => [s0],
       })
@@ -347,7 +420,16 @@ describe('J3b2 数え方（要件2・3・4）', () => {
     const b = run(ss);
     const c = run([...ss].reverse());
     global.window = save;
-    expect(a.every((q) => q && Number.isInteger(q.la))).toBe(true);
+    // v7：{sp, q}・q は 同じ 呼びの sp の 丸め
+    expect(
+      a.every(
+        (z) =>
+          z &&
+          Number.isFinite(z.sp.lat) &&
+          z.q.la === Math.round(z.sp.lat * 1e5) &&
+          z.q.lo === Math.round(z.sp.lng * 1e5)
+      )
+    ).toBe(true);
     expect(b).toEqual(a);
     const back = [];
     for (let i = ss.length - 1; i >= 0; i--) back.push(...a.slice(i * 3, i * 3 + 3));
@@ -395,6 +477,8 @@ describe('J3b2 データの 頭の 数（[W1]・[V2]）', () => {
       newIn: { 4: 95000, 10: 95000, 15: 95000 },
       newOut: { 4: 95000, 10: 95000, 15: 95000 },
       prod: { 4: 95000, 10: 95000, 15: 95000 },
+      devIn: { 4: 95000, 10: 95000, 15: 95000 },
+      devOut: { 4: 95000, 10: 95000, 15: 95000 },
       newNullIn: { 4: 0, 10: 0, 15: 0 },
       newNullOut: { 4: 0, 10: 0, 15: 0 },
       prodNull: { 4: 0, 10: 0, 15: 0 },
@@ -406,6 +490,12 @@ describe('J3b2 データの 頭の 数（[W1]・[V2]）', () => {
     expect(() =>
       G3.checkG3({ prefs: { 25: { ...p, newIn: { ...p.newIn, 4: 100001 } } } }, ['25'])
     ).toThrow(/率/);
+    const { devOut, ...noDev } = p;
+    expect(devOut).toBeTruthy();
+    expect(() => G3.checkG3({ prefs: { 25: noDev } }, ['25'])).toThrow(/率/);
+    expect(() =>
+      G3.checkG3({ prefs: { 25: { ...p, newNullIn: { ...p.newNullIn, 4: 4 } } } }, ['25'])
+    ).toThrow(/0〜n/);
   });
 });
 
@@ -414,7 +504,7 @@ describe('J3b2 走り（作り物の 本番 repo・滋賀の 本物の 町）', 
     const r = await g3(W0, ['--honban', R0.sha, ...buildOut(W0)], { repo: R0.repo });
     expect(r.code).toBe(0);
     const j = readG3(path.join(W0.tiles, 'g3.json'));
-    expect(j.g3v).toBe(6);
+    expect(j.g3v).toBe(7);
     expect(j.kijun).toBe('PROD-only');
     expect(j.mode).toBe('build');
     expect(j.honban).toBe(R0.sha);
@@ -425,6 +515,9 @@ describe('J3b2 走り（作り物の 本番 repo・滋賀の 本物の 町）', 
     expect(p.pass).toBe(true);
     expect(p.loadOrder).toEqual(['25']);
     expect(p.newIn[4]).toBe(100000);
+    for (const k of ['devIn', 'devOut'])
+      for (const D of [4, 10, 15]) expect(Number.isInteger(p[k][D])).toBe(true);
+    expect(p.devIn[4]).toBe(100000);
     expect(Object.keys(j.files).sort()).toEqual([
       'data/addresses-fine-shiga.js',
       'data/town-polygons-shiga.js',
@@ -483,6 +576,7 @@ describe('J3b2 走り（作り物の 本番 repo・滋賀の 本物の 町）', 
     const p = readG3(path.join(w.tiles, 'g3.json')).prefs['25'];
     expect(p.pass).toBe(false);
     expect(p.newIn[4]).toBeLessThan(p.prod[4]);
+    expect(p.devIn[4]).toBeLessThan(p.prod[4]);
   }, 120000);
 });
 

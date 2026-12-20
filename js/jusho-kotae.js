@@ -8,8 +8,8 @@
 //   前の 記録の 字は 書き換えない。今の 地図（多角形）の 字とは 対応表で 寄せる（揺れの 規則は 作らない＝表だけ）
 // 距離（X6）＝1e-5 度の 整数。kx＝round(cos((帯+0.5)/100 度)×2^16)、帯＝floor(緯度×100)＝下の 表（端末で Math.cos を 呼ばない）
 //   D2＝(dx×kx)²＋(dy×2^16)²。先に 整数の 箱 |dy|≦80 単位・|dx×kx|≦80×2^16 で 絞る＝D2 の 最大 5.5e13＜2^53（どの 機械でも 正確）
-// H15（V3・変えない）：80m 以内を D2 の 順（同じなら 町名の 小さい方）。一番 近いが 15m 以内で 他の 町の 一番 近い 点が
-//   より 遠ければ その 町。他は 近い 5 点で 1/(d+3)（d＝√D2/2^16×1.1132 m）・同じ 重みは 町名の 小さい方。80m に 点が 無ければ null
+// 決め（J3b1d v1.1・2026-12-20・前の H15 から 替えた）：80m 以内を D2 の 順（同じなら 町名の 小さい方）。同じ 座標の 点→その 町。
+//   他は 近い 7 点で 1/(d+3)（d＝√D2/2^16×1.1132 m）・1位が 合計の 65% 未満／80m に 点が 無い → null（端末は 今の 本番の 道）
 // ============================================================
 /* global module, require */
 (function (root, factory) {
@@ -190,7 +190,35 @@
   }
 
   // q＝{la, lo}（1e-5 度の 整数）、pts＝[{la, lo, t}]（t＝町の字）
-  // 返り＝{t, how:'near15'|'w5', c:[…]} か null
+  // 返り＝{t, how:'exact'|'exact2'|'w7'} か null（J3b1d v1.1 要件1・2026-12-20・H15 は やめた）
+  //   null＝80m に 点が 無い／迷う（1位の 重みが 7点の 合計の 65% 未満）＝端末は 今の 本番の 道（J3c 約束 J2）
+  //   (a) D2=0 の 点が 1つの 町だけ → その 町（exact）
+  //   (b) D2=0 に 町が 2つ 以上（同じ 座標・G1 の 重なりの 表）→ 近い 7点の 重みを その 町だけで 数える・null に しない（exact2）
+  //   (c) 他は 近い 7点で 1/(d+3)・同じ 重みは 町名の 小さい方・1位 < 0.65×合計 → null（w7）
+  //   使う 演算は + − × ÷ と √ だけ・足す 順は 候補の 順（どの 端末でも 同じ 答え）
+  const K7 = 7;
+  const SHARE = 0.65;
+  function vote(c, only) {
+    const w = {};
+    let tot = 0;
+    const top = c.slice(0, K7);
+    for (let k = 0; k < top.length; k++) {
+      if (only && !Object.prototype.hasOwnProperty.call(only, top[k].t)) continue;
+      const v = 1 / (top[k].d + 3);
+      w[top[k].t] = (w[top[k].t] || 0) + v;
+      tot += v;
+    }
+    const names = Object.keys(w).sort(cmpName);
+    let bt = null;
+    let bw = -1;
+    for (let n = 0; n < names.length; n++) {
+      if (w[names[n]] > bw) {
+        bw = w[names[n]];
+        bt = names[n];
+      }
+    }
+    return { t: bt, bw: bw, tot: tot };
+  }
   function decide(q, pts) {
     if (!q || !Number.isInteger(q.la) || !Number.isInteger(q.lo)) return null;
     const kx = kxOf(q.la);
@@ -213,30 +241,19 @@
     c.sort(function (u, v) {
       return u.D2 - v.D2 || cmpName(u.t, v.t);
     });
-    const f = c[0];
-    if (f.d <= 15) {
-      let o = null;
-      for (let j = 1; j < c.length; j++) {
-        if (c[j].t !== f.t) {
-          o = c[j];
-          break;
-        }
+    if (c[0].D2 === 0) {
+      const z = {};
+      let nz = 0;
+      for (let j = 0; j < c.length && c[j].D2 === 0; j++) {
+        if (!Object.prototype.hasOwnProperty.call(z, c[j].t)) nz++;
+        z[c[j].t] = true;
       }
-      if (!o || o.D2 > f.D2) return { t: f.t, how: 'near15' };
+      if (nz === 1) return { t: c[0].t, how: 'exact' };
+      return { t: vote(c, z).t, how: 'exact2' };
     }
-    const w = {};
-    const top = c.slice(0, 5);
-    for (let k = 0; k < top.length; k++) w[top[k].t] = (w[top[k].t] || 0) + 1 / (top[k].d + 3);
-    const names = Object.keys(w).sort(cmpName);
-    let bt = null;
-    let bw = -1;
-    for (let n = 0; n < names.length; n++) {
-      if (w[names[n]] > bw) {
-        bw = w[names[n]];
-        bt = names[n];
-      }
-    }
-    return { t: bt, how: 'w5' };
+    const r = vote(c, null);
+    if (r.bw < SHARE * r.tot) return null;
+    return { t: r.t, how: 'w7' };
   }
 
   // 10進の 字 → 1e-5 度の 整数（浮動を 通さない・6 桁目で 四捨五入）。形が 違う→null（J2 要件6・J3a で build と kensa が 共有）
@@ -257,5 +274,7 @@
     townKey: townKey,
     sameTown: sameTown,
     decide: decide,
+    K7: K7,
+    SHARE: SHARE,
   };
 });
