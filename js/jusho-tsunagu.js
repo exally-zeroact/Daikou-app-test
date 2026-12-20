@@ -27,6 +27,11 @@
   } else {
     api = factory(root.JushoSochi, root.JushoTile);
     root.JushoTsunagu = api;
+    // J4c：load の 後に 1回（DKConfig・Sentry は business.js より 後に 読まれる）
+    if (root && typeof root.addEventListener === 'function' && root.document)
+      root.addEventListener('load', function () {
+        api.boot(root);
+      });
   }
   api.__src = factory.toString();
 })(typeof self !== 'undefined' ? self : this, function (S, TL) {
@@ -610,6 +615,592 @@
     };
   }
 
+  // ============================================================
+  // J4c v2（2026-12-21）＝画面の 1つ（page）。定め＝C:/Users/zeroa/reports/daikome_j4c_v2_2026-12-21.md
+  //   要件1 pick(sp)＝同期。字は state 'on'・RUN6 一致・180秒 以内に 良く 読めた・答え ok・町 の 時だけ
+  //     shadow＝数える（setTimeout 0）だけで null。他 → null（＝business は 今の 道）
+  //   要件3 ban.json?t=今 を 始め・業務開始・見えている 間 60秒ごと → sets/<id>.json（sha256＝ban.metaSha）
+  //     meta v3 だけ・meta.run＝端末の RUN6 → create の setMeta。読めない／古い → off
+  //   要件5 送り＝v2c（自前の BrowserClient・札だけ・webdriver／DKConfig.ENV 無し → 送らない）
+  // ============================================================
+  const BAN_EVERY = 60000;
+  const BAN_FRESH = 180000;
+  const PAGE_TICK = 5000;
+  const SUM_N = 20;
+  const RUN6 = ['business', 'registry', 'kotae', 'tile', 'sochi', 'io'];
+  const CNT_LS = 'jusho-shadow-cnt';
+  const SENT_LS = 'jusho-sent';
+  const PWHY_LS = 'jusho-why-page';
+  const DEV_LS = 'jusho-dev';
+  const ONCE = { 'jusho-prepare-start': 1, 'jusho-shadow-sum': 1 };
+
+  function canon(v) {
+    if (Array.isArray(v)) return '[' + v.map(canon).join(',') + ']';
+    if (v && typeof v === 'object')
+      return (
+        '{' +
+        Object.keys(v)
+          .sort()
+          .map(function (k) {
+            return JSON.stringify(k) + ':' + canon(v[k]);
+          })
+          .join(',') +
+        '}'
+      );
+    return JSON.stringify(v);
+  }
+  function hexOf(buf) {
+    const u = new Uint8Array(buf);
+    let h = '';
+    for (let i = 0; i < u.length; i++) h += (u[i] < 16 ? '0' : '') + u[i].toString(16);
+    return h;
+  }
+  function sha256Hex(subtle, bytes) {
+    return subtle.digest('SHA-256', bytes).then(hexOf);
+  }
+  function utf8(s) {
+    return new TextEncoder().encode(s);
+  }
+  // 端末の RUN6（scripts/jusho-run.mjs runOfLoaded と 同じ 字）。どれか 無い → null
+  function runOfPage(subtle, g) {
+    const m = {
+      business: g.Business,
+      registry: g.DataRegistry,
+      kotae: g.JushoKotae,
+      tile: g.JushoTile,
+      sochi: g.JushoSochi,
+      io: g.JushoIo,
+    };
+    for (const k of RUN6) if (!m[k] || typeof m[k].__src !== 'string') return Promise.resolve(null);
+    if (typeof m.kotae.__cutSrc !== 'string') return Promise.resolve(null);
+    const src = {
+      business: m.business.__src,
+      registry: m.registry.__src,
+      kotae: m.kotae.__src + '\0' + m.kotae.__cutSrc,
+      tile: m.tile.__src,
+      sochi: m.sochi.__src,
+      io: m.io.__src,
+    };
+    return Promise.all(
+      RUN6.map(function (k) {
+        return sha256Hex(subtle, utf8(src[k]));
+      })
+    ).then(function (hs) {
+      const r = {};
+      RUN6.forEach(function (k, i) {
+        r[k] = hs[i];
+      });
+      return r;
+    });
+  }
+  function sameRun6(a, b) {
+    if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+    if (Object.keys(a).length !== RUN6.length || Object.keys(b).length !== RUN6.length)
+      return false;
+    return RUN6.every(function (k) {
+      return typeof a[k] === 'string' && a[k] === b[k];
+    });
+  }
+  function osOf(nav) {
+    const ua = (nav && nav.userAgent) || '';
+    if (/Android/.test(ua)) return 'android';
+    if (/iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && nav.maxTouchPoints > 1)) return 'ios';
+    return 'other';
+  }
+
+  // 送り（v2c）。env＝{root, ls, now, rnd16()}。送れない → 黙る
+  function sender(env) {
+    const g = env.root;
+    let client = null;
+    let scope = null;
+    function lsGet(k) {
+      try {
+        return env.ls ? JSON.parse(env.ls.getItem(k) || 'null') : null;
+      } catch (e) {
+        return null;
+      }
+    }
+    function lsSet(k, v) {
+      try {
+        if (env.ls) env.ls.setItem(k, JSON.stringify(v));
+      } catch (e) {
+        /* 一杯 → 黙る */
+      }
+    }
+    function dev() {
+      let d = null;
+      try {
+        d = env.ls ? env.ls.getItem(DEV_LS) : null;
+      } catch (e) {
+        d = null;
+      }
+      if (typeof d === 'string' && /^[0-9a-f]{16}$/.test(d)) return d;
+      d = env.rnd16();
+      try {
+        if (env.ls) env.ls.setItem(DEV_LS, d);
+      } catch (e) {
+        /* 黙る */
+      }
+      return d;
+    }
+    function dsnOf() {
+      if (typeof g.SENTRY_DSN === 'string' && g.SENTRY_DSN) return g.SENTRY_DSN;
+      const el = g.document && g.document.querySelector('meta[name="sentry-dsn"]');
+      return (el && el.getAttribute('content')) || '';
+    }
+    function ready() {
+      if (client) return true;
+      const S8 = g.Sentry;
+      const dsn = dsnOf();
+      if (!S8 || typeof S8.BrowserClient !== 'function' || !dsn) return false;
+      client = new S8.BrowserClient({
+        dsn: dsn,
+        sampleRate: 1,
+        integrations: [],
+        sendDefaultPii: false,
+        transport: S8.makeFetchTransport,
+        stackParser: S8.defaultStackParser,
+      });
+      scope = new S8.Scope();
+      scope.setClient(client);
+      client.init();
+      return true;
+    }
+    // msg＋札（数は 字に）。base＝{set, at, run}
+    function send(msg, tags, base) {
+      try {
+        if (g.navigator && g.navigator.webdriver === true) return false;
+        const C = g.DKConfig;
+        const line = C && typeof C.ENV === 'string' ? C.ENV : '';
+        if (!line) return false;
+        if (!base || !base.set || !base.at || !base.run) return false;
+        const onceKey = ONCE[msg] ? msg + '|' + base.set + '|' + base.at : null;
+        const sent = lsGet(SENT_LS) || {};
+        if (onceKey && sent[onceKey]) return false;
+        if (!ready()) return false;
+        const t = {
+          'jusho.set': base.set,
+          'jusho.at': base.at,
+          'jusho.run': base.run,
+          'jusho.dev': dev(),
+          'jusho.os': osOf(g.navigator),
+          'daikome.line': line,
+        };
+        for (const k of Object.keys(tags || {})) if (k !== 'jusho.set') t[k] = String(tags[k]);
+        const sc = scope.clone();
+        sc.setTags(t);
+        sc.captureMessage(msg, 'info');
+        if (onceKey) {
+          sent[onceKey] = env.now();
+          lsSet(SENT_LS, sent);
+        }
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+    return { send: send, _dev: dev };
+  }
+
+  // env＝{fetch, caches, ls, now, setTimeout, clearTimeout, subtle, host, visible(), idle(), today(sp), run, send(msg,tags,base), io}
+  //   host＝<線の 倉庫>/storage/v1/object/public/jusho/ ・ idle()＝Business.jushoIdle()・today(sp)＝今の 道の 止まりの 字（無い＝null）
+  function page(env) {
+    const ps = {
+      state: 'off',
+      set: null,
+      at: null,
+      metaSha: null,
+      goodAt: -Infinity,
+      readAt: -Infinity,
+      reading: null,
+      run: env.run || null,
+      runTag: null,
+      active: false,
+      timer: null,
+      stopped: true,
+    };
+    function base() {
+      return ps.set && ps.at && ps.runTag ? { set: ps.set, at: ps.at, run: ps.runTag } : null;
+    }
+    const inner = create({
+      fetch: env.fetch,
+      caches: env.caches,
+      ls: env.ls,
+      now: env.now,
+      setTimeout: env.setTimeout,
+      clearTimeout: env.clearTimeout,
+      AbortController: env.AbortController,
+      base: env.host + 'f/',
+      io: env.io,
+      report: function (msg, tags) {
+        env.send(msg, tags, base());
+      },
+      visible: env.visible,
+      pos: function () {
+        const r = env.idle().raw;
+        return r ? { lat: r.lat, lng: r.lng, at: r.t } : null;
+      },
+      trip: function () {
+        return env.idle().trip ? true : null;
+      },
+    });
+    function lsGet(k) {
+      try {
+        return env.ls ? JSON.parse(env.ls.getItem(k) || 'null') : null;
+      } catch (e) {
+        return null;
+      }
+    }
+    function lsSet(k, v) {
+      try {
+        if (env.ls) env.ls.setItem(k, JSON.stringify(v));
+      } catch (e) {
+        /* 黙る */
+      }
+    }
+    function why(w) {
+      if (!ps.set) return;
+      const day = dayOf(env.now());
+      const k = w + '|' + ps.set + '|' + day;
+      const m = lsGet(PWHY_LS) || {};
+      if (m[k]) return;
+      const keep = {};
+      for (const x of Object.keys(m)) if (x.slice(-day.length - 1) === '|' + day) keep[x] = 1;
+      keep[k] = 1;
+      lsSet(PWHY_LS, keep);
+      env.send('jusho-why', { 'jusho.why': w }, base());
+    }
+    function goOff(w) {
+      if (w) why(w);
+      ps.state = 'off';
+      ps.metaSha = null;
+      inner.off();
+    }
+    function getText(url, opt) {
+      return env.fetch(url, opt).then(function (r) {
+        if (r.status === 404) return { st: 404 };
+        if (r.status !== 200) return { st: r.status };
+        return r.arrayBuffer().then(function (b) {
+          return { st: 200, bytes: new Uint8Array(b) };
+        });
+      });
+    }
+    async function readOnce() {
+      const t = env.now();
+      let r;
+      try {
+        r = await getText(env.host + 'ban.json?t=' + t, { cache: 'no-store' });
+      } catch (e) {
+        r = { st: 0 };
+      }
+      if (r.st === 404) {
+        ps.set = null;
+        ps.at = null;
+        goOff(null);
+        ps.goodAt = t;
+        return;
+      }
+      if (r.st !== 200) {
+        if (env.now() - ps.goodAt >= BAN_FRESH) goOff(null);
+        return;
+      }
+      let ban = null;
+      try {
+        ban = JSON.parse(new TextDecoder().decode(r.bytes));
+      } catch (e) {
+        ban = null;
+      }
+      const okBan =
+        ban && ban.v === 2 && (ban.state === 'off' || ban.state === 'shadow' || ban.state === 'on');
+      if (!okBan) {
+        goOff('pointer');
+        ps.goodAt = t;
+        return;
+      }
+      if (ban.state === 'off') {
+        goOff(null);
+        ps.goodAt = t;
+        return;
+      }
+      if (
+        typeof ban.set !== 'string' ||
+        !/^[0-9a-f]{16}$/.test(ban.set) ||
+        typeof ban.at !== 'string' ||
+        !/^[0-9a-f]{64}$/.test(ban.metaSha || '')
+      ) {
+        goOff('pointer');
+        ps.goodAt = t;
+        return;
+      }
+      if (ban.set !== ps.set || ban.at !== ps.at) {
+        ps.set = ban.set;
+        ps.at = ban.at;
+        ps.metaSha = null;
+      }
+      if (ps.metaSha === ban.metaSha && (ps.state === 'on' || ps.state === 'shadow')) {
+        ps.state = ban.state;
+        ps.goodAt = t;
+        return;
+      }
+      let m;
+      try {
+        m = await getText(env.host + 'sets/' + ban.set + '.json');
+      } catch (e) {
+        m = { st: 0 };
+      }
+      if (m.st !== 200) {
+        if (m.st === 0) {
+          if (env.now() - ps.goodAt >= BAN_FRESH) goOff(null);
+          return;
+        }
+        goOff('pointer');
+        ps.goodAt = t;
+        return;
+      }
+      let meta = null;
+      try {
+        if ((await sha256Hex(env.subtle, m.bytes)) !== ban.metaSha) throw new Error('sha');
+        meta = JSON.parse(new TextDecoder().decode(m.bytes));
+      } catch (e) {
+        meta = null;
+      }
+      if (!meta || meta.v !== 3) {
+        goOff('pointer');
+        ps.goodAt = t;
+        return;
+      }
+      if (!ps.run || !sameRun6(meta.run, ps.run)) {
+        goOff('run');
+        ps.goodAt = t;
+        return;
+      }
+      if (!inner.setMeta(ban.set, meta)) {
+        goOff('pointer');
+        ps.goodAt = t;
+        return;
+      }
+      ps.metaSha = ban.metaSha;
+      ps.state = ban.state;
+      ps.goodAt = t;
+    }
+    function read() {
+      if (ps.reading) return ps.reading;
+      ps.readAt = env.now();
+      ps.reading = readOnce().then(
+        function () {
+          ps.reading = null;
+        },
+        function () {
+          ps.reading = null;
+        }
+      );
+      return ps.reading;
+    }
+    function fresh() {
+      return env.now() - ps.goodAt < BAN_FRESH;
+    }
+    function count(sp, a, threw) {
+      try {
+        const k = ps.set + '|' + ps.at;
+        let c = lsGet(CNT_LS);
+        if (!c || c.k !== k) c = { k: k, n: 0, throw: 0, diff: 0, town: 0 };
+        c.n++;
+        if (threw || (a && a.ok === false && a.why === 'throw')) c.throw++;
+        const town = a && a.ok === true && typeof a.town === 'string' && a.town ? a.town : null;
+        if (town) {
+          c.town++;
+          let today = null;
+          try {
+            today = env.today(sp);
+          } catch (e) {
+            today = null;
+          }
+          if (today !== town) c.diff++;
+        }
+        lsSet(CNT_LS, c);
+        if (c.n >= SUM_N)
+          env.send(
+            'jusho-shadow-sum',
+            { 'jusho.n': c.n, 'jusho.throw': c.throw, 'jusho.diff': c.diff, 'jusho.town': c.town },
+            base()
+          );
+      } catch (e) {
+        /* 数えが 落ちても 黙る */
+      }
+    }
+    function pick(sp) {
+      if (!sp) return null;
+      const s = ps.state;
+      if (s !== 'on' && s !== 'shadow') return null;
+      if (!ps.run || !fresh()) return null;
+      if (s === 'shadow') {
+        // 影＝押した 時は 何も 足さない（答えと 数えは 後で）
+        const q = Object.assign({}, sp);
+        env.setTimeout(function () {
+          let a0 = null;
+          let t0 = false;
+          try {
+            a0 = inner.answer(q);
+          } catch (e) {
+            t0 = true;
+          }
+          count(q, a0, t0);
+        }, 0);
+        return null;
+      }
+      let a = null;
+      let threw = false;
+      try {
+        a = inner.answer(sp);
+      } catch (e) {
+        threw = true;
+      }
+      if (threw || !a || a.ok !== true) return null;
+      return typeof a.town === 'string' && a.town ? a.town : null;
+    }
+    function tick() {
+      if (ps.stopped) return;
+      try {
+        const id = env.idle();
+        const rose = !!id.active && !ps.active;
+        ps.active = !!id.active;
+        if (env.visible() && (rose || env.now() - ps.readAt >= BAN_EVERY)) read();
+      } catch (e) {
+        /* 黙る */
+      }
+    }
+    function loop() {
+      if (ps.stopped) return;
+      ps.timer = env.setTimeout(function () {
+        tick();
+        loop();
+      }, PAGE_TICK);
+    }
+    function start() {
+      if (!ps.stopped) return read();
+      ps.stopped = false;
+      try {
+        ps.active = !!env.idle().active;
+      } catch (e) {
+        ps.active = false;
+      }
+      inner.start();
+      loop();
+      return read();
+    }
+    function stop() {
+      ps.stopped = true;
+      if (ps.timer && env.clearTimeout) env.clearTimeout(ps.timer);
+      ps.timer = null;
+      inner.stop();
+    }
+    function onVisible(v) {
+      if (v) {
+        inner.start();
+        if (env.now() - ps.readAt >= BAN_EVERY) read();
+      } else inner.hidden();
+    }
+    function setRun(run) {
+      ps.run = run || null;
+      ps.runTag = null;
+      if (!run) return Promise.resolve(null);
+      return sha256Hex(env.subtle, utf8(canon(run))).then(function (h) {
+        ps.runTag = h;
+        return h;
+      });
+    }
+    return {
+      pick: pick,
+      read: read,
+      tick: tick,
+      start: start,
+      stop: stop,
+      onVisible: onVisible,
+      setRun: setRun,
+      _ps: ps,
+      _inner: inner,
+    };
+  }
+
+  let pageOne = null;
+  function pick(sp) {
+    return pageOne ? pageOne.pick(sp) : null;
+  }
+  function rnd16(g) {
+    const u = new Uint8Array(8);
+    g.crypto.getRandomValues(u);
+    return hexOf(u.buffer);
+  }
+  // 画面で 1回（load の 後）。要る 物が 無い → 何も しない（pick は null のまま）
+  function boot(g) {
+    try {
+      if (pageOne) return pageOne;
+      const B = g.Business;
+      const C = g.DKConfig;
+      const subtle = g.crypto && g.crypto.subtle;
+      if (!B || typeof B.jushoIdle !== 'function' || !C || typeof C.SB_URL !== 'string' || !subtle)
+        return null;
+      if (!g.JushoIo || !g.caches || typeof g.fetch !== 'function') return null;
+      const ls = g.localStorage;
+      const now = function () {
+        return Date.now();
+      };
+      const snd = sender({
+        root: g,
+        ls: ls,
+        now: now,
+        rnd16: function () {
+          return rnd16(g);
+        },
+      });
+      const af = B.__addressFormatter;
+      const doc = g.document;
+      const p = page({
+        fetch: g.fetch.bind(g),
+        caches: g.caches,
+        ls: ls,
+        now: now,
+        setTimeout: g.setTimeout.bind(g),
+        clearTimeout: g.clearTimeout.bind(g),
+        AbortController: g.AbortController,
+        subtle: subtle,
+        io: g.JushoIo,
+        host: C.SB_URL.replace(/\/+$/, '') + '/storage/v1/object/public/jusho/',
+        visible: function () {
+          return !doc || doc.visibilityState !== 'hidden';
+        },
+        idle: function () {
+          return B.jushoIdle();
+        },
+        today: function (sp) {
+          const r = af && af.chimeiAt ? af.chimeiAt(sp.lat, sp.lng) : null;
+          return r && typeof r.s === 'string' ? r.s : null;
+        },
+        send: snd.send,
+      });
+      pageOne = p;
+      if (doc && doc.addEventListener)
+        doc.addEventListener('visibilitychange', function () {
+          p.onVisible(doc.visibilityState !== 'hidden');
+        });
+      runOfPage(subtle, g)
+        .then(function (run) {
+          return p.setRun(run);
+        })
+        .then(
+          function () {
+            p.start();
+          },
+          function () {
+            /* RUN が 数えられない → off のまま */
+          }
+        );
+      return p;
+    } catch (e) {
+      return null;
+    }
+  }
+
   return {
     v: 1,
     CACHE: CACHE,
@@ -623,5 +1214,22 @@
     winBox: winBox,
     dist: dist,
     create: create,
+    page: page,
+    sender: sender,
+    runOfPage: runOfPage,
+    sameRun6: sameRun6,
+    canon: canon,
+    osOf: osOf,
+    pick: pick,
+    boot: boot,
+    BAN_FRESH: BAN_FRESH,
+    BAN_EVERY: BAN_EVERY,
+    SUM_N: SUM_N,
+    _reset: function () {
+      pageOne = null;
+    },
+    _one: function () {
+      return pageOne;
+    },
   };
 });

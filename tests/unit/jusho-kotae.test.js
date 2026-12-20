@@ -368,8 +368,9 @@ describe('(e) 台本 build-jusho-ten.js の 門', () => {
     );
     expect(r.status).toBe(2);
   });
-  it('部品は J2 では どこからも 読まない（index.html・sw.js）', () => {
+  // J4c v2 要件4（2026-12-21）：J2 の「読まない」は 終わり。index.html・sw.js が 読む（順は jusho-tsunagu-j4c.test.js）
+  it('部品は J4c から index.html・sw.js が 読む', () => {
     for (const f of ['index.html', 'sw.js'])
-      expect(fs.readFileSync(path.join(ROOT, f), 'utf8').includes('jusho-kotae')).toBe(false);
+      expect(fs.readFileSync(path.join(ROOT, f), 'utf8').includes('jusho-kotae')).toBe(true);
   });
 });

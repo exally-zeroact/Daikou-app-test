@@ -246,6 +246,7 @@
       //   実車(driving): btn-row [追加料金][確定]
       //   支払(fare)   : btn-back-portrait（縦画面）+ btn-back-landscape（横画面）+ btn-main [精算終了]
       function showScreen(name) {
+        window.__dkScreen = name; // J4c v2 要件2：今の 画面の 名（読む だけ）
         document.getElementById('screenIdle').style.display = name === 'idle' ? 'flex' : 'none';
         document.getElementById('screenDriving').style.display =
           name === 'driving' ? 'block' : 'none';

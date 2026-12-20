@@ -38,6 +38,8 @@ export const WEBKIT_KUMI = [
   'okuru-sw-keiyu.spec.js',
   // 新しい 版の SW が activate しても 住所の 置き場の 箱 jusho-f は 残る（12-21 J4b2）
   'jusho-f-sw-nokoru.spec.js',
+  // 住所の 置き場を 画面に 繋ぐ（webdriver は 送らない・送りの 形・shadow の 住所＝off・12-21 J4c）
+  'jusho-tsunagu-j4c.spec.js',
   'soukou-hozon-ippai.spec.js',
   'zenkai-tsuzuki-shirase.spec.js',
   // CAND3b-B1 24時間を 過ぎても 業務中・同じ 便なら 続きから（12-19）

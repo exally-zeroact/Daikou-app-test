@@ -1,3 +1,4 @@
+/* global JushoTsunagu */
 // 業務管理スーパー機能（2026/05/01新規）
 // 1業務単位で総走行距離・実車総距離・売上・営業回数を集計
 // meter.js には触らず、Meter.getState() を読むだけ
@@ -660,6 +661,13 @@ const BusinessF = function () {
       sp = null;
     }
     _stopSideCapture(press, sp);
+    // J4c v2 要件1：住所の 置き場の 答え（同期・字の 時だけ）。他は 全部 今の 道（落ちても 今の 道）
+    try {
+      const a = JushoTsunagu.pick(sp);
+      if (typeof a === 'string' && a) return a;
+    } catch (_) {
+      /* 今の 道 */
+    }
     if (sp) {
       const r = _chimeiAt(sp.lat, sp.lng);
       if (typeof dlog === 'function')
@@ -2160,6 +2168,14 @@ const BusinessF = function () {
     setTripCustomerNote,
     getTripCustomer,
     getState,
+    // J4c v2 要件2：住所の 置き場が 読む だけ（業務中か・便が 在るか・生の 位置の 写し）
+    jushoIdle: function () {
+      return {
+        active: !!state.active,
+        trip: !!state.current_trip,
+        raw: _lastRawGps ? { lat: _lastRawGps.lat, lng: _lastRawGps.lng, t: _lastRawGps.t } : null,
+      };
+    },
     getReport,
     save,
     onHozonShippai,

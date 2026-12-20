@@ -7102,6 +7102,12 @@
          ★距離と走った分の料金は触らない。足し引きする物だけ差し替える。★ -->
     <script src="js/trip-edit.js"></script>
     <script src="js/business.js"></script>
+    <!-- ★J4c（2026-12-21）住所の 置き場（ban.json が off／無い 間は 何も しない・今の 道のまま）★ -->
+    <script src="js/jusho-kotae.js"></script>
+    <script src="js/jusho-tile.js"></script>
+    <script src="js/jusho-io.js"></script>
+    <script src="js/jusho-sochi.js"></script>
+    <script src="js/jusho-tsunagu.js"></script>
     <script src="js/uriage-uchiwake.js"></script>
 
     <!-- ★business.js：業務管理スーパー機能（2026/05/01追加）-->
@@ -12053,6 +12059,7 @@
       //   実車(driving): btn-row [追加料金][確定]
       //   支払(fare)   : btn-back-portrait（縦画面）+ btn-back-landscape（横画面）+ btn-main [精算終了]
       function showScreen(name) {
+        window.__dkScreen = name; // J4c v2 要件2：今の 画面の 名（読む だけ）
         document.getElementById('screenIdle').style.display = name === 'idle' ? 'flex' : 'none';
         document.getElementById('screenDriving').style.display =
           name === 'driving' ? 'block' : 'none';

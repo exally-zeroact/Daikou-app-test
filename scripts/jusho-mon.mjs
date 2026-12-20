@@ -28,6 +28,7 @@ export const SELF = [
   '.github/workflows/test.yml',
   '.husky/git-kankyo-kesu.sh',
   '.husky/pre-push',
+  'js/jusho-tsunagu.js', // J4 v1 P1：on／shadow の 間は 繋ぎも 守る
   'scripts/jusho-ban.mjs',
   'scripts/jusho-g3-kensa.js',
   'scripts/jusho-mon.mjs',

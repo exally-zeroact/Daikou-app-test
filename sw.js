@@ -32,7 +32,7 @@
 //   ★端末が どの版かは shindan.html の 一番上で 見る★（見立ての 1行）
 // ===========================================
 
-const CACHE_NAME = 'daikome-f08bf5c';
+const CACHE_NAME = 'daikome-59a466e';
 // J4b2 v4 要件1：住所の 置き場の 箱（js/jusho-tsunagu.js の CACHE と 同じ 字）。activate で 消さない
 const JUSHO_CACHE = 'jusho-f';
 // ★設計変更宣言 (2026-05-13): 47県データを固定名 cache に分離
@@ -127,6 +127,12 @@ const CORE_CODE_FILES = [
   '/js/meter.js',
   '/js/gps.js',
   '/js/business.js',
+  // J4c：住所の 置き場（index.html と 同じ 5本）
+  '/js/jusho-kotae.js',
+  '/js/jusho-tile.js',
+  '/js/jusho-io.js',
+  '/js/jusho-sochi.js',
+  '/js/jusho-tsunagu.js',
   '/js/uriage-uchiwake.js',
   '/js/kyori-nen.js',
   '/js/veh-registry.js',
