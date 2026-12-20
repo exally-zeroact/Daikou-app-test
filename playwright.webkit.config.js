@@ -36,6 +36,8 @@ export const WEBKIT_KUMI = [
   'verup-ban.spec.js',
   'shuryo-tsuzukeru-okuru.spec.js',
   'okuru-sw-keiyu.spec.js',
+  // 新しい 版の SW が activate しても 住所の 置き場の 箱 jusho-f は 残る（12-21 J4b2）
+  'jusho-f-sw-nokoru.spec.js',
   'soukou-hozon-ippai.spec.js',
   'zenkai-tsuzuki-shirase.spec.js',
   // CAND3b-B1 24時間を 過ぎても 業務中・同じ 便なら 続きから（12-19）
