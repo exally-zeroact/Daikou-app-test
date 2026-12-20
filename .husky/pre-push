@@ -12,4 +12,6 @@ input=$(cat)
 printf '%s\n' "$input" | node scripts/kinshi-commit-msg.mjs --pre-push "$@" || exit 1
 #   押す門には "$@"（$1＝押す先の遠くの名・$2＝その道）を渡す＝新しい枝の範囲を 押す先の今の頭から決める（c30af57 から）。
 printf '%s\n' "$input" | node .githooks/pre-push-kinshi.mjs "$@" || exit 1
+# ★2026-12-20★ 試験の前に GIT_* を全部消す（worktree から押した時の GIT_DIR 漏れで core.bare=true になった・中身は git-kankyo-kesu.sh）。
+. ./.husky/git-kankyo-kesu.sh
 npm run test && npm run test:replay
