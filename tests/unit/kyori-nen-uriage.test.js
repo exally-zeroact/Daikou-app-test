@@ -91,7 +91,29 @@ describe('②年間の 合計の 表', () => {
     const s = html(Object.assign({}, D, { nen: { year: 2026, made: 3, dame: true } }));
     expect(s).toContain('読めません');
     const i = s.indexOf('年間の 合計');
-    expect(s.slice(i)).not.toContain('<table');
+    const j = s.indexOf('<h2>', i);
+    expect(s.slice(i, j)).not.toContain('<table');
+    expect(s.slice(i, j)).not.toContain('class="big"');
+  });
+  // 2026-12-20 司さん＝年間の 合計は 上の 札と 同じ 形・並びは 年間 → その 月 → 日ごと → 車ごと（一番 下）
+  it('年間の 合計は 札 3つ（表に しない）・並びは 年間→月→日ごと→車ごと', () => {
+    const s = html(
+      Object.assign({}, D, {
+        nen: { year: 2026, made: 3, kaisuu: 321, jissha: 1234.5, sou: 2345.6 },
+      })
+    );
+    const i = s.indexOf('年間の 合計');
+    const j = s.indexOf('<h2>', i);
+    const nen = s.slice(i, j);
+    expect(nen).not.toContain('<table');
+    expect((nen.match(/class="k"/g) || []).length).toBe(3);
+    expect(nen).toContain('321');
+    const tsuki = s.indexOf('<div class="big">', j);
+    const hi = s.indexOf('前半');
+    const kuruma = s.indexOf('<h2>車ごと</h2>');
+    expect(i).toBeGreaterThan(-1);
+    expect(i < j && j < tsuki && tsuki < hi && hi < kuruma).toBe(true);
+    expect(s.slice(kuruma)).not.toContain('前半');
   });
   it('nen が 無い 呼び方は 何も 足さない', () => {
     expect(html(D)).not.toContain('年間の 合計');

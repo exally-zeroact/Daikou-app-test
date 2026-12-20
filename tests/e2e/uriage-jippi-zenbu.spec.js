@@ -128,7 +128,12 @@ test('① 売上表：前の 設定・記録が 在っても 入れた 実費は
   console.log('★①★ ' + ji.slice(0, 200));
   // (40000−3000)+(25000−1000−1000)＝60,000／実費 5,000
   expect(ji, '★入れた 実費が 全部 引かれていない★').toContain(yen(60000));
-  expect(ji).toContain(yen(5000));
+  // 引いた 実費 5,000 は 画面の 合計の 下の 行（紙の 札は 2026-12-20 司さんの 決めで 消した）
+  const sub = await page.evaluate(
+    () => (document.querySelector('.totalrow .rsub') || {}).textContent || ''
+  );
+  expect(sub, '★引いた 実費が 全部で ない★').toContain(yen(5000));
+  expect(ji, '★紙に 引いた 実費の 札が 残っている★').not.toContain('引いた 実費');
   // その他を 引かない 設定の 額（61,000）・記録で 高速を 引かない 額（61,000／62,000）は 出ない
   expect(ji).not.toContain(yen(61000));
   expect(ji).not.toContain(yen(62000));
@@ -137,7 +142,7 @@ test('① 売上表：前の 設定・記録が 在っても 入れた 実費は
       document.getElementById(id)
     ),
     chk: document.querySelectorAll('.setrow input').length,
-    na: document.getElementById('dHiku').textContent,
+    na: document.getElementById('dHiku'),
     yonda: window.__yonda.filter(
       // dk_sales_settings は 件K（会社の 締め日）で 読む＝もう 使わないのは 記録の 表だけ（引く 額は 上の 数で 縛る）
       (p) => p.indexOf('dk_uriage_rireki') === 0
@@ -145,7 +150,7 @@ test('① 売上表：前の 設定・記録が 在っても 入れた 実費は
   }));
   expect(r.eran, '★選ぶ 欄が 残っている★').toEqual([]);
   expect(r.chk, '★引く 物の 行に 押せる 欄が 在る★').toBe(0);
-  expect(r.na).toContain('その他');
+  expect(r.na, '★「売上から引くもの」の 行が 残っている★').toBeNull();
   expect(r.yonda, '★もう 使わない 表を 読んでいる★').toEqual([]);
   expect(await okutta(page)).toEqual([]);
   expect(err).toEqual([]);

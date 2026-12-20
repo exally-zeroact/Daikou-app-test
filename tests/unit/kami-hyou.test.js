@@ -455,7 +455,9 @@ describe('★売上表（日ごと・A4縦）＝uriageTate★', () => {
   it('★★合計の 行・札＝出した 行の 和（手で 書いた 円）★★', () => {
     expect(td(tr[31])).toEqual(['合計', '5,500', '9,000', '5,500']);
     expect(el.textContent).toContain('20,000'); // 売上 12000＋8000
-    expect(el.textContent).toContain('引いた 実費');
+    // 2026-12-20 司さん（絵の 赤丸）＝「引いた 実費」の 札は 要らない・売上の 札だけ
+    expect(el.textContent).not.toContain('引いた 実費');
+    expect((el._html.match(/class="k"/g) || []).length).toBe(1);
   });
   it('★期間の 外の 番（31番目）は 出さない★', () => {
     const m2 = H.uriageTate(KAISHA, { hi: { 31: { uriage: 99999, genkin: 99999 } } });

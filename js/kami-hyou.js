@@ -283,6 +283,9 @@
     const kara = n(d.sou) - n(d.jissha);
     let h =
       K.atama(k, '回数・距離（月ごと）', ym(k)) +
+      // ★並び★ 2026-12-20（司さん）＝年間の 合計 → その 月 → 日ごと → 車ごと（一番 下）
+      nenGoukei(d.nen) +
+      (d.nen ? '<h2>' + esc(ym(k)) + '</h2>' : '') +
       '<div class="big">' +
       K.box('回数', kaz(d.kaisuu)) +
       K.box('実車 km', km(d.jissha)) +
@@ -321,6 +324,12 @@
       '</td><td>' +
       km(kara) +
       '</td></tr>';
+    // ★日ごとは「上に 日付・左に 項目・前半／後半」★（司さん 09-25・10-06）
+    h += hiGotoYoko(k, d.hi, [
+      { name: '回数', key: 'kaisuu', fmt: kaz },
+      { name: '実車 km', key: 'jissha', fmt: kmHi },
+      { name: '総走行 km', key: 'sou', fmt: kmHi },
+    ]);
     h +=
       '<h2>車ごと</h2>' +
       (cars.length < K.KURUMA_2RETSU
@@ -330,14 +339,6 @@
           '</div><div>' +
           K.hyou(ths, rows.slice(Math.ceil(rows.length / 2)), sum) +
           '</div></div>');
-
-    // ★日ごとは「上に 日付・左に 項目・前半／後半」★（司さん 09-25・10-06）
-    h += hiGotoYoko(k, d.hi, [
-      { name: '回数', key: 'kaisuu', fmt: kaz },
-      { name: '実車 km', key: 'jissha', fmt: kmHi },
-      { name: '総走行 km', key: 'sou', fmt: kmHi },
-    ]);
-    h += nenGoukei(d.nen);
     h += K.ashi(
       k,
       '回数・距離（月ごと）',
@@ -390,8 +391,8 @@
     const h =
       K.atama(k, '売上表（日ごと）', ym(k)) +
       '<div class="big">' +
-      K.box('売上', en(kei.uriage)) +
-      K.box('引いた 実費', en(kei.keihi), true) +
+      // ★「引いた 実費」の 札は 出さない★ 2026-12-20（司さん 絵の 赤丸＝売上の 紙・計算は 変えない）
+      K.box('売上', en(kei.uriage), true) +
       '</div>' +
       '<div class="uritate">' +
       K.hyou(
@@ -431,20 +432,14 @@
         dai +
         '<p class="nen-dame">読めません（年の 記録が 読めなかった ので 合計を 出していません）</p>'
       );
+    // ★上の 札と 同じ 形★ 2026-12-20（司さん「余白が多くて分かりにくい」）
     return (
       dai +
-      K.hyou(
-        ['<th>回数</th>', '<th>実車 km</th>', '<th>総走行 km</th>'],
-        [
-          '<tr class="sum"><td>' +
-            kaz(nen.kaisuu) +
-            '</td><td>' +
-            km(nen.jissha) +
-            '</td><td>' +
-            km(nen.sou) +
-            '</td></tr>',
-        ]
-      )
+      '<div class="big">' +
+      K.box('回数', kaz(nen.kaisuu)) +
+      K.box('実車 km', km(nen.jissha)) +
+      K.box('総走行 km', km(nen.sou), true) +
+      '</div>'
     );
   }
 

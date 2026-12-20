@@ -142,11 +142,12 @@ test('★R10d 札＝画面の 合計・合計の 行＝出した 行の 和・31
   expect(r.rows[0][0]).toBe('12/21（月）');
   expect(r.rows[30][0]).toBe('1/20（水）');
   // 札＝画面の 合計（別の 作り）
+  // 札は 売上 1つ（引いた 実費の 札は 2026-12-20 司さんの 決めで 消した）・引いた 額は 画面の 行で 見る
+  expect(r.v.length, '★紙の 札が 売上 1つで ない★').toBe(1);
   const uri = yen(r.v[0]);
-  const hiku = yen(r.v[1]);
   expect(uri, '★紙の 売上 ≠ 画面の 合計★').toBe(yen(r.gamen));
   const m = r.gamenSub.match(/引いた分 −\D*([\d,]+)/);
-  expect(hiku, '★紙の 引いた 実費 ≠ 画面の 引いた分★').toBe(m ? yen(m[1]) : 0);
+  const hiku = m ? yen(m[1]) : 0;
   // 手で 書いた 円：売上 10000＋7500＋7000＋5700＋6000（除いた 4000 は 入らない）
   expect(uri).toBe(36200);
   expect(hiku).toBe(800);

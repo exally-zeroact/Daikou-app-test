@@ -392,29 +392,6 @@
         margin-top: 10px;
       }
 
-      .setrow {
-        display: flex;
-        align-items: center;
-        gap: 14px;
-        flex-wrap: wrap;
-        font-size: 14px;
-      }
-
-      .setlabel {
-        font-weight: 700;
-        color: var(--muted);
-        font-size: 13px;
-      }
-
-      .hiku-na {
-        font-weight: 700;
-      }
-
-      .hiku-chui {
-        font-size: 12px;
-        color: var(--muted);
-      }
-
       /* ★★紙の 表★★ 2026-09-05（司さん「紙にして スクロールせんでええようにしろ」）
          ★司さんの 代行計算表2026.xlsb「売上表」と 同じ 罫線の 表★
          ★横に すべらせない★＝列の 幅を 決める（table-layout: fixed）
@@ -526,14 +503,7 @@
           <div class="m" id="monthLabel">—</div>
           <button class="navb" id="nextM">次の月 ›</button>
         </div>
-        <div class="setrow" style="margin-top: 10px">
-          <span class="setlabel">売上から引くもの</span>
-          <!-- ★★入れた 実費は 全部 引く★★ 2026-10-24 件J（司さん「実費は足したもの全て引く形やないと経費の意味ないやないか」）
-               前の「引く／引かない」の チェック・「何日から」・記録は 消した（選ぶ 形を やめた）。
-               名前は 会社設定の「実費」の 名前（消した 物は 出さない・その 月に 額が 在れば 出す＝hikiNaNuru） -->
-          <span class="hiku-na" id="dHiku"></span>
-          <span class="hiku-chui">入れた 実費は 全部 引きます</span>
-        </div>
+        <!-- ★「売上から引くもの」の 行は 出さない★ 2026-12-20（司さん 絵の 赤丸＝売上の 紙やけん 要らない・計算は 変えない＝入れた 実費は 今まで通り 全部 引く） -->
 
         <!-- ★★売上表は PDF と 同じ 紙を そのまま 見せる★★ 2026-10-05
              （司さん「PDFつくっとんやけんそれを見せろや」「何をくどくど訳わからんこと見せとんど」）
@@ -1521,12 +1491,6 @@
           return l;
         }
         function hikiNaNuru() {
-          $('dHiku').textContent =
-            mieruNo({ mieta: MIETA })
-              .map(function (x) {
-                return x.label || '';
-              })
-              .join('・') || 'なし';
           if ($('jippiNa'))
             $('jippiNa').textContent =
               uteruKinds()

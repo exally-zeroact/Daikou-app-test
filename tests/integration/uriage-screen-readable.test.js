@@ -74,8 +74,11 @@ describe('★今できていた事を落としていない★', () => {
 
   // 2026-10-24 件J：入れた 実費は 全部 引く＝「引く／引かない」の チェック・何日から・記録は 消した。
   //   残すのは 引く 物の 名前の 欄（dHiku）だけ。選ぶ 欄・書く 口が 戻って いない 事も 見る
-  it('売上から引く物の名前が残っている・選ぶ所は無い', () => {
-    expect(HTML).toContain('id="dHiku"');
+  // 2026-12-20 司さん（絵の 赤丸）＝「売上から引くもの」の 行は 要らない（売上の 紙）・計算は 変えない
+  it('売上から引く物の行は無い・選ぶ所も無い', () => {
+    expect(HTML).not.toContain('id="dHiku"');
+    expect(HTML).not.toContain('売上から引くもの</span>');
+    expect(HTML).not.toContain('入れた 実費は 全部 引きます');
     for (const id of ['dToll', 'dBridge', 'dOther', 'dHi', 'dRireki'])
       expect(HTML).not.toContain('id="' + id + '"');
     expect(HTML).not.toMatch(/dk_sales_settings\?on_conflict|dk_uriage_rireki\?/);

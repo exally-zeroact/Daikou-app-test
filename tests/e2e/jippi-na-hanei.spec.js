@@ -145,7 +145,7 @@ async function uriage(page, o) {
     const mieru = (el) => !!el && el.offsetParent !== null;
     const row = document.getElementById('dHiku');
     return {
-      na: mieru(row) ? row.textContent.split('・').map((t) => t.trim()) : [],
+      na: row ? (mieru(row) ? row.textContent.split('・').map((t) => t.trim()) : []) : null,
       // 引く／引かないを 選ぶ 欄は 無い（2026-10-24 件J）
       oseru: document.querySelectorAll('.setrow input').length,
       kami: (document.querySelector('#kamiMado .kami-mise-waku').textContent || '').replace(
@@ -156,18 +156,20 @@ async function uriage(page, o) {
   });
 }
 
-test('① 売上表：出る 名前は 会社設定の「経費」だけ・押せる 欄は 無い', async ({ page }) => {
+// 2026-12-20 司さん（絵の 赤丸）＝売上表の「売上から引くもの」の 行は 消した（売上の 紙）。名前だけを 見ていた ③⑧⑰ は 外した。
+//   引く 額（お金）は ④・uriage-jippi-zenbu で、名前・欄・道順は ⑪（直す 欄）で 見続ける。
+test('① 売上表：「売上から引くもの」の 行は 無い・押せる 欄も 無い', async ({ page }) => {
   const err = [];
   page.on('pageerror', (e) => err.push(e.message));
   const r = await uriage(page, { kinds: ZERO_KINDS });
   // eslint-disable-next-line no-console
   console.log('★①★ ' + JSON.stringify({ na: r.na, oseru: r.oseru }));
-  expect(r.na, '★会社設定の 名前で ない★').toEqual(['経費']);
+  expect(r.na, '★「売上から引くもの」の 行が 残っている★').toBeNull();
   expect(r.oseru, '★引く／引かないを 選ぶ 欄が 在る★').toBe(0);
   expect(err).toEqual([]);
 });
 
-test('② 売上表：会社が 足した 物も 名前が 並ぶ（いつも 引く）', async ({ page }) => {
+test('② 売上表：会社が 足した 物が 在っても 押せる 欄は 無い', async ({ page }) => {
   const r = await uriage(page, {
     kinds: ZERO_KINDS.concat([
       { kind_id: 'p1', label: '駐車場代', sort_order: 40, active: true, deleted_at: null },
@@ -182,15 +184,8 @@ test('② 売上表：会社が 足した 物も 名前が 並ぶ（いつも �
   });
   // eslint-disable-next-line no-console
   console.log('★②★ ' + JSON.stringify({ na: r.na }));
-  expect(r.na).toEqual(['経費', '駐車場代']);
+  expect(r.na).toBeNull();
   expect(r.oseru).toBe(0);
-});
-
-test('③ 売上表：一覧が 読めない（空）⇒ 今までの 3つ', async ({ page }) => {
-  const r = await uriage(page, { kinds: [] });
-  // eslint-disable-next-line no-console
-  console.log('★③★ ' + JSON.stringify({ na: r.na }));
-  expect(r.na).toEqual(['高速代', '橋代', 'その他']);
 });
 
 test('④ 売上表：紙の 数字は 一覧が 有っても 無くても 同じ（お金を 変えない）', async ({ page }) => {
@@ -286,19 +281,6 @@ test('⑦ 売上表「日ごと」の 欄も「経費」だけ・打つと bridg
   expect(err).toEqual([]);
 });
 
-test('⑧ 消した 高速代でも その 月に 額が 在れば 隠さない', async ({ page }) => {
-  const r = await uriage(page, {
-    kinds: ZERO_KINDS,
-    edits: [
-      { shift_id: 's1', toll_yen: 800, bridge_yen: 2220, other_yen: 0, hours: 8 },
-      { shift_id: 's2', toll_yen: 0, bridge_yen: 1520, other_yen: 0, hours: 8 },
-    ],
-  });
-  // eslint-disable-next-line no-console
-  console.log('★⑧★ ' + JSON.stringify({ na: r.na }));
-  expect(r.na, '★額が 在るのに 隠した（隠れたまま 引かれる）★').toEqual(['高速代', '経費']);
-});
-
 test('⑨ 月次集計の 画面の 内わけ：会社の 名前で 出す', async ({ page }) => {
   await getsujiKami(page, {
     kinds: ZERO_KINDS.concat([
@@ -345,7 +327,6 @@ test('⑪ 一覧に 古い 3つの 行が 無く 額が 在る ⇒ 名前・欄�
   // eslint-disable-next-line no-console
   console.log('★⑪★ ' + JSON.stringify({ na: r.na, d }));
   // 並びは 欄・道順と 同じ 1か所（JippiHozon.mieruKinds）2026-10-24 件J
-  expect(r.na).toEqual(['駐車場代', '高速代', '橋代']);
   expect(d.f, '★額が 在るのに 直す 欄が 無い★').toEqual(['kabc', 'toll', 'bridge']);
   expect(d.note).toBe('駐車場代・高速代・橋代');
 });
@@ -370,15 +351,10 @@ test('⑬ 消した 物の 欄に 0 を 打っても その 場では 欄が 消
   await page.waitForTimeout(600);
   const r = await page.evaluate(() => ({
     f: [...document.querySelectorAll('.dedit input.yen')].map((i) => i.getAttribute('data-f')),
-    na: document
-      .getElementById('dHiku')
-      .textContent.split('・')
-      .map((t) => t.trim()),
   }));
   // eslint-disable-next-line no-console
   console.log('★⑬★ ' + JSON.stringify(r));
   expect(r.f, '★0 を 打ったら 欄が 消えた（打ち直せない）★').toContain('toll');
-  expect(r.na).toContain('高速代');
 });
 
 test('⑭「使う」を 外した 物（消していない）は 日ごとの 欄に 出さない', async ({ page }) => {
@@ -420,24 +396,6 @@ test('⑯ 月次集計の 画面：会社が 付けた 名前の「（平日）�
   // eslint-disable-next-line no-console
   console.log('★⑯★ ' + t.slice(0, 300));
   expect(t, '★会社の 名前を 削った★').toContain('経費（高速（平日））');
-});
-
-test('⑰ 売上表：月を 替えると 前の 月だけに 額が 在った 消した 物は 消える', async ({ page }) => {
-  const r = await uriage(page, { kinds: ZERO_KINDS, edits: GAKU_ARI });
-  expect(r.na).toEqual(['高速代', '経費']);
-  await page.click('#nextM');
-  await page.waitForTimeout(1500);
-  const na = await page.evaluate(() =>
-    document
-      .getElementById('dHiku')
-      .textContent.split('・')
-      .map((t) => t.trim())
-  );
-  // eslint-disable-next-line no-console
-  console.log(
-    '★⑰★ ' + JSON.stringify(na) + ' ' + (await page.locator('#monthLabel').textContent())
-  );
-  expect(na, '★前の 月の 欄が 残った★').toEqual(['経費']);
 });
 
 // ★★⑱ 売上表の 実費の 欄：崩れた 字（1-2・1.5・7 5）は 送らず 知らせる・「1,500」は 1500★★ 2026-10-30
