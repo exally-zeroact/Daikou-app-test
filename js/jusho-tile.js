@@ -12,11 +12,15 @@
 /* global module, require */
 (function (root, factory) {
   'use strict';
+  let api;
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = factory(require('./jusho-kotae.js'));
+    api = factory(require('./jusho-kotae.js'));
+    module.exports = api;
   } else {
-    root.JushoTile = factory(root.JushoKotae);
+    api = factory(root.JushoKotae);
+    root.JushoTile = api;
   }
+  api.__src = factory.toString(); // J3c-b1 RUN の 部品
 })(typeof self !== 'undefined' ? self : this, function (J) {
   'use strict';
 

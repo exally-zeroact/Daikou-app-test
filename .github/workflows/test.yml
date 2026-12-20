@@ -126,6 +126,42 @@ jobs:
           node .githooks/pre-push-kinshi.mjs --self-test | tee push24-self.out
           sh scripts/ci-yuka.sh push24-self.out 16 43
 
+  # ★端末と node の 答え合わせ（J3c-b1 v11b 要件6・2026-12-20）★ 定め＝reports/daikome_j3c_b1_v11b_2026-12-20.md
+  #   chromium と webkit で 本物の DecompressionStream・crypto.subtle を 通し、300 点の 答えが node と 同じか。1つ 違えば 赤
+  #   ★この job の 名 parity は jusho-ban dasu の 門（--parity の commit で success）が 読む＝名を 変えない★
+  #   置き場の 4つ（テストの 置き場の 一式 B・客の データ 無し）は sha を 見て 取る。404・sha 違い＝赤（飛ばさない）
+  #   手元では 回さない（CLAUDE.md 規則10）
+  parity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    container:
+      image: mcr.microsoft.com/playwright:v1.60.0-noble
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Playwright の 版が 箱と 同じか
+        run: node -e "const v=require('@playwright/test/package.json').version; if(v!=='1.60.0'){console.error('箱は 1.60.0・入ったのは '+v+'＝test.yml の image を 揃える');process.exit(1)}"
+
+      - name: git show HEAD が 読めるか（runOf の 元）
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE" && git rev-parse HEAD
+
+      - name: 置き場の 4つを 取る（sha を 見る）
+        run: node scripts/parity-fetch.mjs
+
+      - name: parity（chromium・webkit）
+        timeout-minutes: 12
+        run: npx playwright test --config=playwright.parity.config.js --retries=0
+        env:
+          CI: true
+
   unit-and-replay:
     runs-on: ubuntu-24.04
     timeout-minutes: 10

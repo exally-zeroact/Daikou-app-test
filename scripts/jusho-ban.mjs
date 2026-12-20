@@ -13,6 +13,7 @@ import { fileURLToPath } from 'url';
 
 const require = createRequire(import.meta.url);
 const K = require('./jusho-g3-kensa.js');
+import { runOfShow, sameRun, RUN_PARTS } from './jusho-run.mjs';
 
 export const BUCKET = 'jusho';
 export const CAP = 5 * 1024 * 1024 * 1024; // 要件1：置き場は 5GB まで（使う額の 上限が API で 読めない 代わり）
@@ -22,7 +23,10 @@ export const HOSTS = {
   test: { url: 'https://khawdrnvssdenumbiwfg.supabase.co', repo: 'exally-zeroact/Daikou-app-test' },
   prod: { url: 'https://tnfwipbgfgjaymlszeid.supabase.co', repo: 'exally-zeroact/Daikou-app' },
 };
-export const trimUrl = (u) => String(u || '').trim().replace(/\/+$/, '');
+export const trimUrl = (u) =>
+  String(u || '')
+    .trim()
+    .replace(/\/+$/, '');
 export const NAMES = [...K.PREFS.map((P) => `tile-${P}.dkjt`), 'kaku.json', 'g3.json'];
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const KEYDIR = 'C:/Users/zeroa';
@@ -115,13 +119,89 @@ export function acceptG3File(g3, bad) {
   if (bad.length) throw new Mon(`--g3 の code/files が 頭と 違う: ${bad.join(',')}`);
 }
 
+// J3c-b1 v11b 要件2：g3.code は この 6本 ちょうど（全部 1つの 木から）
+export const CODE6 = [
+  'js/business.js',
+  'js/data-registry.js',
+  'js/jusho-io.js',
+  'js/jusho-kotae.js',
+  'js/jusho-sochi.js',
+  'js/jusho-tile.js',
+];
+export function checkCode6(g3) {
+  const ks = Object.keys((g3 && g3.code) || {}).sort();
+  if (ks.length !== CODE6.length || ks.some((k, i) => k !== CODE6[i]))
+    throw new Mon(`g3.code が 6本で ない（${ks.join(',')}）＝b1 の 見直しを 回す`);
+}
+const SHA40 = /^[0-9a-f]{40}$/;
+const runShape = (r) =>
+  !!r &&
+  typeof r === 'object' &&
+  Object.keys(r).length === RUN_PARTS.length &&
+  RUN_PARTS.every((k) => /^[0-9a-f]{64}$/.test(r[k] || ''));
+
 // 要件6：meta は 中身だけ（時刻・頭は 入れない）→ 同じ 中身＝同じ SETID
-export function makeMeta(bufs, g3) {
+//   J3c-b1 v11b 要件4：v2＝{v:2, files, g3Sha, code, run, paritySha}
+export function makeMeta(bufs, g3, paritySha) {
+  checkCode6(g3);
+  if (!runShape(g3.run)) throw new Mon('g3.run が 無い／形が 違う＝b1 の 見直しを 回す');
+  if (!SHA40.test(paritySha || '')) throw new Mon('paritySha が 40桁で ない');
   const files = {};
   for (const n of [...NAMES].sort()) files[n] = sha256(bufs[n]);
   const code = {};
   for (const p of Object.keys(g3.code).sort()) code[p] = g3.code[p];
-  return { v: 1, files, g3Sha: files['g3.json'], code };
+  const run = {};
+  for (const k of RUN_PARTS) run[k] = g3.run[k];
+  return { v: 2, files, g3Sha: files['g3.json'], code, run, paritySha };
+}
+
+// 要件4 (b)(c)：g3.run・parity の 木の run が 頭の run と 同じ 時だけ
+export function gateRun(g3Run, headRun, parityRun) {
+  if (!sameRun(g3Run, headRun)) throw new Mon('g3.run が 頭の run と 違う＝見直しを 回す');
+  if (!sameRun(parityRun, headRun)) throw new Mon('parity の commit の run が 頭の run と 違う');
+}
+
+// 要件4：dasu/modosu/miru は meta.v==2 かつ meta.run＝頭の run の 時だけ
+export function checkMetaRun(meta, headRun) {
+  if (!meta || meta.v !== 2) throw new Mon('古い 一式（meta v1）＝出し直す（dasu で 新しい 一式）');
+  if (!sameRun(meta.run, headRun))
+    throw new Mon('一式の run が 頭の run と 違う＝見直しを 回して 出し直す');
+}
+
+// 要件4 (c) [S7-2]：parity の commit で test.yml の job "parity" が success か（gh(args)→字）
+export function parityOk(sha, repo, gh) {
+  if (!SHA40.test(sha || '')) throw new Mon('--parity は 40桁');
+  let runs;
+  try {
+    runs = JSON.parse(
+      gh([
+        'run',
+        'list',
+        '-R',
+        repo,
+        '--commit',
+        sha,
+        '--workflow',
+        'test.yml',
+        '--json',
+        'databaseId',
+      ])
+    );
+  } catch (e) {
+    throw new Mon(`gh run list が 読めない: ${e.message}`);
+  }
+  if (!Array.isArray(runs) || !runs.length)
+    throw new Mon(`parity の commit ${sha.slice(0, 12)} に test.yml の 走りが 無い`);
+  for (const r of runs) {
+    let v;
+    try {
+      v = JSON.parse(gh(['run', 'view', String(r.databaseId), '-R', repo, '--json', 'jobs']));
+    } catch (e) {
+      throw new Mon(`gh run view が 読めない: ${e.message}`);
+    }
+    if ((v.jobs || []).some((j) => j.name === 'parity' && j.conclusion === 'success')) return true;
+  }
+  throw new Mon(`parity の commit ${sha.slice(0, 12)} の job parity が success で ない`);
 }
 export const metaBytes = (meta) => Buffer.from(canon(meta), 'utf8');
 export const setIdOf = (meta) => sha256(metaBytes(meta)).slice(0, 16);
@@ -168,6 +248,8 @@ export function parseArgs(argv) {
     throw new Mon('本番は J4 本番＋J3c-b＋別件の 後（J3c-a は miru だけ）');
   if (o.cmd === 'junbi' && o.to !== 'test') throw new Mon('junbi は テストだけ');
   if (o.cmd === 'dasu' && !o.dir) throw new Mon('dasu は --dir が 要る');
+  if (o.cmd === 'dasu' && !/^[0-9a-f]{40}$/.test(o.parity || ''))
+    throw new Mon('dasu は --parity <40桁>（job parity が 緑の commit）が 要る');
   if (o.cmd === 'modosu' && !/^[0-9a-f]{16}$/.test(o.set || ''))
     throw new Mon('modosu は --set <16桁> が 要る');
   if (o['stop-after'] && o['stop-after'] !== 'meta') throw new Mon('--stop-after は meta だけ');
@@ -191,6 +273,8 @@ export function notFound(st, buf) {
 
 // ---------- git と 倉庫（ここから 下は 外に 触る）----------
 const git = (args) => execFileSync('git', ['-C', REPO, ...args], { maxBuffer: 1 << 30 });
+const gh = (args) => String(execFileSync('gh', args, { maxBuffer: 1 << 26 }));
+const runAt = (rev) => runOfShow((p) => git(['show', `${rev}:${p}`]));
 function headOf(to) {
   const rem = to === 'test' ? 'origin' : 'honban';
   git(['fetch', '-q', rem, 'main']);
@@ -200,7 +284,9 @@ function headOf(to) {
 export function checkHost(to, url) {
   const want = HOSTS[to] && trimUrl(HOSTS[to].url);
   if (!want || trimUrl(url) !== want)
-    throw new Mon(`向き先が 表と 違う（${to}: 表 ${want || '無し'} ／ 頭の dk-config ${trimUrl(url)}）`);
+    throw new Mon(
+      `向き先が 表と 違う（${to}: 表 ${want || '無し'} ／ 頭の dk-config ${trimUrl(url)}）`
+    );
 }
 function targetOf(head, to) {
   const cfg = String(git(['show', `${head}:js/dk-config.js`]));
@@ -262,7 +348,8 @@ class Store {
       const etag = hit ? (hit.metadata && hit.metadata.eTag) || '' : null;
       const r = await this.get(name);
       if (freshOk(etag, r.st, r.buf)) return r;
-      if (i < tries - 1) await (sleep ? sleep(waitMs) : new Promise((ok) => setTimeout(ok, waitMs)));
+      if (i < tries - 1)
+        await (sleep ? sleep(waitMs) : new Promise((ok) => setTimeout(ok, waitMs)));
     }
     throw new Mon(`${name} の 今の 中身が 読めない（CDN の 写しが 古いまま）`);
   }
@@ -311,7 +398,13 @@ export function orphanOk(names, allowId) {
 async function readBan(store, allowId) {
   const r = await store.getFresh('ban.json');
   const ban = parseBan(r.st, r.buf);
-  if (!ban && !orphanOk((await store.list('sets')).map((x) => x.name), allowId))
+  if (
+    !ban &&
+    !orphanOk(
+      (await store.list('sets')).map((x) => x.name),
+      allowId
+    )
+  )
     throw new Mon('ban.json が 無いのに sets/ に 物が 在る');
   return { ban, sha: r.st === 200 ? sha256(r.buf) : null };
 }
@@ -378,6 +471,7 @@ async function dasu(o) {
   }
   if (o.g3) bufs['g3.json'] = fs.readFileSync(path.resolve(o.g3));
   const g3 = checkSet(bufs);
+  checkCode6(g3);
   const head = headOf(o.to);
   const show = (p) => git(['show', `${head}:${p}`]);
   const bad = headDiff(g3, show);
@@ -389,7 +483,11 @@ async function dasu(o) {
     );
     throw new Mon('頭と 合わない（見直しを 回す）');
   }
-  const meta = makeMeta(bufs, g3);
+  // 要件4 (b)(c)：書く 前に 全部の 門（止めたら 0 書き）
+  const headRun = runAt(head);
+  gateRun(g3.run, headRun, runAt(o.parity));
+  parityOk(o.parity, HOSTS.test.repo, gh);
+  const meta = makeMeta(bufs, g3, o.parity);
   const mb = metaBytes(meta);
   const id = setIdOf(meta);
   const { url, anon } = targetOf(head, o.to);
@@ -493,7 +591,9 @@ async function kesuBody(o, deps) {
       throw new Mon(`OFF NOT DONE（kesu の 後で ban が 変わった: ${st}）`);
     }
   }
-  log(JSON.stringify({ ban: 'off', set: plan.ban.set, head: 'nogit', rireki: plan.ban.rireki.length }));
+  log(
+    JSON.stringify({ ban: 'off', set: plan.ban.set, head: 'nogit', rireki: plan.ban.rireki.length })
+  );
 }
 
 async function loadSet(get, id) {
@@ -520,6 +620,7 @@ async function modosu(o) {
   if (!first.ban || !first.ban.rireki.some((r) => r.set === o.set))
     throw new Mon(`${o.set} は 履歴に 無い`);
   const s = await loadSet((n) => store.get(n), o.set);
+  checkMetaRun(s.meta, runAt(head));
   const g3 = checkSet(s.bufs);
   const bad = headDiff(g3, (p) => git(['show', `${head}:${p}`]));
   if (bad.length)
@@ -555,6 +656,8 @@ async function miru(o) {
   const s = await loadSet(get, ban.set);
   if (s.metaSha !== ban.metaSha) throw new Mon('ban の metaSha が sets と 違う');
   checkSet(s.bufs);
+  // 要件7：一式の run と 配って いる 線の 頭の run を 並べる
+  const servedRun = runAt(head);
   console.log(
     JSON.stringify({
       to: o.to,
@@ -563,8 +666,13 @@ async function miru(o) {
       head: ban.head && ban.head.slice(0, 12),
       rireki: ban.rireki.length,
       files: 'sha ok',
+      metaV: s.meta.v,
+      metaRun: s.meta.run || null,
+      servedRun,
+      runSame: sameRun(s.meta.run, servedRun),
     })
   );
+  checkMetaRun(s.meta, servedRun);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

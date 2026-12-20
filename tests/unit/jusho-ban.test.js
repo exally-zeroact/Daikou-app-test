@@ -22,11 +22,14 @@ function pref(over = {}) {
     newNullIn: r(10),
     newNullOut: r(10),
     prodNull: r(5),
+    fail: r(0),
     ...over,
   };
   p.pass = K.passOf(p);
   return p;
 }
+const RUN0 = { kotae: sha('k'), tile: sha('t'), sochi: sha('s'), io: sha('i') };
+const PAR = 'a'.repeat(40);
 function world() {
   const bufs = {};
   const tiles = {};
@@ -41,7 +44,8 @@ function world() {
     mode: 'build',
     tiles,
     kaku: sha(bufs['kaku.json']),
-    code: { 'js/business.js': sha('biz'), 'js/jusho-tile.js': sha('tile') },
+    code: Object.fromEntries(B.CODE6.map((p) => [p, sha(p)])),
+    run: RUN0,
     files: { 'data/a.js': { sha256: sha('a'), items: 1 } },
     prefs: Object.fromEntries(K.PREFS.map((P) => [P, pref()])),
   };
@@ -117,7 +121,7 @@ describe('要件4a 一式', () => {
 });
 
 describe('要件4c 頭と 比べる', () => {
-  const tree = { 'js/business.js': 'biz', 'js/jusho-tile.js': 'tile', 'data/a.js': 'a' };
+  const tree = { ...Object.fromEntries(B.CODE6.map((p) => [p, p])), 'data/a.js': 'a' };
   const show = (t) => (p) => {
     if (!(p in t)) throw new Error('no');
     return Buffer.from(t[p]);
@@ -144,21 +148,130 @@ describe('要件2・6 meta と SETID', () => {
   it('鍵の 並びが 変わっても 同じ SETID・時刻は 入らない', () => {
     const { bufs, g3 } = world();
     const all = withG3(bufs, g3);
-    const m1 = B.makeMeta(all, g3);
+    const m1 = B.makeMeta(all, g3, PAR);
     const rev = Object.fromEntries(Object.entries(all).reverse());
     const g3r = { ...g3, code: Object.fromEntries(Object.entries(g3.code).reverse()) };
-    const m2 = B.makeMeta(rev, g3r);
+    const m2 = B.makeMeta(rev, g3r, PAR);
     expect(B.setIdOf(m1)).toBe(B.setIdOf(m2));
     expect(B.setIdOf(m1)).toMatch(/^[0-9a-f]{16}$/);
-    expect(Object.keys(m1).sort()).toEqual(['code', 'files', 'g3Sha', 'v']);
+    expect(Object.keys(m1).sort()).toEqual(['code', 'files', 'g3Sha', 'paritySha', 'run', 'v']);
+    expect(m1.v).toBe(2);
+    expect(m1.run).toEqual(RUN0);
+    expect(m1.paritySha).toBe(PAR);
     expect(m1.g3Sha).toBe(m1.files['g3.json']);
   });
   it('g3 が 1字 違えば 別の SETID', () => {
     const { bufs, g3 } = world();
-    const a = B.makeMeta(withG3(bufs, g3), g3);
+    const a = B.makeMeta(withG3(bufs, g3), g3, PAR);
     const g3b = { ...g3, mode: 'recheck' };
-    const b = B.makeMeta(withG3(bufs, g3b), g3b);
+    const b = B.makeMeta(withG3(bufs, g3b), g3b, PAR);
     expect(B.setIdOf(a)).not.toBe(B.setIdOf(b));
+  });
+});
+
+describe('J3c-b1 v11b 要件4 meta v2・run の 門', () => {
+  it('run が 1部品 違えば 別の SETID・parity が 違えば 別の SETID', () => {
+    const { bufs, g3 } = world();
+    const a = B.makeMeta(withG3(bufs, g3), g3, PAR);
+    const g3b = { ...g3, run: { ...RUN0, io: sha('i2') } };
+    expect(B.setIdOf(B.makeMeta(withG3(bufs, g3b), g3b, PAR))).not.toBe(B.setIdOf(a));
+    expect(B.setIdOf(B.makeMeta(withG3(bufs, g3), g3, 'b'.repeat(40)))).not.toBe(B.setIdOf(a));
+  });
+  it('g3.run 無し・形違い・paritySha 無し・code が 6本で ない＝止め', () => {
+    const { bufs, g3 } = world();
+    const all = withG3(bufs, g3);
+    expect(() => B.makeMeta(all, { ...g3, run: undefined }, PAR)).toThrow(/g3.run/);
+    expect(() => B.makeMeta(all, { ...g3, run: { ...RUN0, x: sha('x') } }, PAR)).toThrow(/g3.run/);
+    expect(() => B.makeMeta(all, { ...g3, run: { ...RUN0, io: 'zz' } }, PAR)).toThrow(/g3.run/);
+    expect(() => B.makeMeta(all, g3, 'abc')).toThrow(/40桁/);
+    const c5 = { ...g3.code };
+    delete c5['js/jusho-io.js'];
+    expect(() => B.makeMeta(all, { ...g3, code: c5 }, PAR)).toThrow(/6本/);
+    expect(() => B.checkCode6({ code: { ...g3.code, 'js/x.js': sha('x') } })).toThrow(/6本/);
+    expect(() => B.checkCode6(g3)).not.toThrow();
+  });
+  it('gateRun：g3.run≠頭・parity≠頭＝止め／全部 同じ＝通る', () => {
+    const other = { ...RUN0, sochi: sha('s2') };
+    expect(() => B.gateRun(RUN0, RUN0, RUN0)).not.toThrow();
+    expect(() => B.gateRun(other, RUN0, RUN0)).toThrow(/g3.run/);
+    expect(() => B.gateRun(RUN0, RUN0, other)).toThrow(/parity/);
+    expect(() => B.gateRun(RUN0, RUN0, null)).toThrow(/parity/);
+  });
+  it('checkMetaRun：v1＝古い 一式・run 違い＝止め・v2 同じ＝通る', () => {
+    expect(() => B.checkMetaRun({ v: 1, files: {} }, RUN0)).toThrow(/v1/);
+    expect(() => B.checkMetaRun({ v: 2, run: { ...RUN0, kotae: sha('k2') } }, RUN0)).toThrow(/run/);
+    expect(() => B.checkMetaRun({ v: 2 }, RUN0)).toThrow(/run/);
+    expect(() => B.checkMetaRun({ v: 2, run: RUN0 }, RUN0)).not.toThrow();
+  });
+  it('parityOk：job parity が success の 時だけ・走り 無し／失敗／gh が 落ちる＝止め', () => {
+    const calls = [];
+    const fake = (list, jobs) => (args) => {
+      calls.push(args);
+      if (args[1] === 'list') {
+        if (list instanceof Error) throw list;
+        return JSON.stringify(list);
+      }
+      return JSON.stringify({ jobs: jobs[args[2]] || [] });
+    };
+    expect(
+      B.parityOk(
+        PAR,
+        'o/r',
+        fake([{ databaseId: 1 }], { 1: [{ name: 'parity', conclusion: 'success' }] })
+      )
+    ).toBe(true);
+    expect(calls[0]).toEqual([
+      'run',
+      'list',
+      '-R',
+      'o/r',
+      '--commit',
+      PAR,
+      '--workflow',
+      'test.yml',
+      '--json',
+      'databaseId',
+    ]);
+    expect(calls[1]).toEqual(['run', 'view', '1', '-R', 'o/r', '--json', 'jobs']);
+    expect(() => B.parityOk(PAR, 'o/r', fake([], {}))).toThrow(/走りが 無い/);
+    expect(() =>
+      B.parityOk(
+        PAR,
+        'o/r',
+        fake([{ databaseId: 1 }], { 1: [{ name: 'parity', conclusion: 'failure' }] })
+      )
+    ).toThrow(/success/);
+    expect(() =>
+      B.parityOk(
+        PAR,
+        'o/r',
+        fake([{ databaseId: 1 }], { 1: [{ name: 'e2e (1)', conclusion: 'success' }] })
+      )
+    ).toThrow(/success/);
+    expect(() => B.parityOk(PAR, 'o/r', fake(new Error('net'), {}))).toThrow(/gh run list/);
+    expect(() => B.parityOk('abc', 'o/r', fake([], {}))).toThrow(/40桁/);
+    expect(
+      B.parityOk(
+        PAR,
+        'o/r',
+        fake([{ databaseId: 1 }, { databaseId: 2 }], {
+          2: [{ name: 'parity', conclusion: 'success' }],
+        })
+      )
+    ).toBe(true);
+  });
+  it('dasu は --parity 40桁が 要る', () => {
+    expect(() => B.parseArgs(['dasu', '--to', 'test', '--dir', 'x'])).toThrow(/--parity/);
+    expect(() => B.parseArgs(['dasu', '--to', 'test', '--dir', 'x', '--parity', 'abc'])).toThrow(
+      /--parity/
+    );
+    expect(B.parseArgs(['dasu', '--to', 'test', '--dir', 'x', '--parity', PAR]).parity).toBe(PAR);
+  });
+  it('G3 の fail が 1 でも 赤', () => {
+    const r = (v) => Object.fromEntries(K.DS.map((D) => [D, v]));
+    expect(K.passOf(pref())).toBe(true);
+    expect(K.passOf(pref({ fail: { ...r(0), 10: 1 } }))).toBe(false);
+    expect(K.passOf(pref({ fail: undefined }))).toBe(false);
   });
 });
 

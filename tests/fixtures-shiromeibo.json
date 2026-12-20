@@ -214,6 +214,14 @@
     "tests/fixtures/stop-side-addr-20.json": {
       "sha256": "d0bf30259f84509992a11892e1a851e833c3a4102a7440490434862291151b2a",
       "kind": "合成"
+    },
+    "tests/parity/fixture.json": {
+      "sha256": "75d1568b7492a50b77735f98407486df4d70a1f1ff1916b7e3f9e9b008c3edfb",
+      "kind": "公"
+    },
+    "tests/parity/points.json": {
+      "sha256": "88287f6c3f052888330a3c0d376b40320f01304c49ae92d3503ff0fffaa1b802",
+      "kind": "合成"
     }
   }
 }

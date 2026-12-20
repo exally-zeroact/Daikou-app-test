@@ -54,6 +54,8 @@ const BASE_FILES = () => ({
   'js/data-registry.js': regText({ polys: ['shiga'], fine: ['shiga'] }),
   'js/jusho-tile.js': fs.readFileSync(path.join(ROOT, 'js', 'jusho-tile.js')),
   'js/jusho-kotae.js': fs.readFileSync(path.join(ROOT, 'js', 'jusho-kotae.js')),
+  'js/jusho-sochi.js': fs.readFileSync(path.join(ROOT, 'js', 'jusho-sochi.js')),
+  'js/jusho-io.js': fs.readFileSync(path.join(ROOT, 'js', 'jusho-io.js')),
   'data/town-polygons-shiga.js': POLY,
   'data/addresses-fine-shiga.js': FINE,
 });
@@ -244,6 +246,13 @@ describe('J3b2 手の 値（要件1・5）', () => {
     prod: { 4: pr, 10: pr, 15: pr },
     newNullIn: { 4: 0, 10: 0, 15: 0 },
     newNullOut: { 4: 0, 10: 0, 15: 0 },
+    fail: { 4: 0, 10: 0, 15: 0 },
+  });
+  it('J3c-b1：answer の ok:false が 1つでも 在る → 赤', () => {
+    const p = P(95000, 95000, 95000);
+    expect(G3.passOf(p)).toBe(true);
+    expect(G3.passOf({ ...p, fail: { 4: 0, 10: 1, 15: 0 } })).toBe(false);
+    expect(G3.passOf({ ...p, fail: undefined })).toBe(false);
   });
   it('門の 端：同じ＝緑・PROD+1＝赤・NEW 89999＝赤・OUT だけ 負け＝赤', () => {
     expect(G3.passOf(P(95000, 95000, 95000))).toBe(true);
@@ -292,6 +301,19 @@ describe('J3b2 数え方（要件2・3・4）', () => {
     };
     return { F, J: Jx, TL: JT, calls };
   }
+  // J3c-b1：S（jusho-sochi）の 代わり＝answer は sp を 丸めて decide・candsOf は 列を そのまま（ok:false の 時は why）
+  function sx(st, list, why) {
+    const S = {
+      answer: (sp) => {
+        if (why) return { ok: false, why };
+        const q = { la: Math.round(sp.lat * 1e5), lo: Math.round(sp.lng * 1e5) };
+        const d = st.J.decide(q, list);
+        return { ok: true, town: d ? st.TL.shown(d.t) : null };
+      },
+      candsOf: () => (why ? { ok: false, why } : { ok: true, pts: list }),
+    };
+    return { S, ready: { gi: {}, prep: {} } };
+  }
   const s0 = { la: 3500000, lo: 13600000, t: '町A' };
   // 丸める 前の sp（q は その 丸め）
   const SP = { lat: 35.0001012, lng: 136.0000534 };
@@ -304,7 +326,7 @@ describe('J3b2 数え方（要件2・3・4）', () => {
       sample: [s0],
       pre: [4, 10, 15].map((D) => ({ s: s0, D, q, sp: SP })),
       ...st,
-      cands: () => [s0, other],
+      ...sx(st, [s0, other]),
     });
     // 標本の MAP 1回＋D 3つ（sp の 丸めない 値で 呼ぶ）
     expect(st.calls.chimei[0]).toEqual([s0.la / 1e5, s0.lo / 1e5]);
@@ -315,7 +337,7 @@ describe('J3b2 数え方（要件2・3・4）', () => {
     ]);
     expect(SP.lat).not.toBe(q.la / 1e5);
     expect(st.calls.decide.length).toBe(6);
-    for (const [qq] of st.calls.decide) expect(qq).toBe(q);
+    for (const [qq] of st.calls.decide) expect(qq).toEqual(q);
     expect(st.calls.decide[0][1]).toEqual([s0, other]);
     expect(st.calls.decide[1][1]).toEqual([other]);
     expect(r.newIn[4]).toBe(100000);
@@ -336,7 +358,7 @@ describe('J3b2 数え方（要件2・3・4）', () => {
         { s: s1, D, q: { la: 3500100, lo: 13600100 }, sp: sp1 },
       ]),
       ...st,
-      cands: () => [],
+      ...sx(st, []),
     });
     // s0：PROD 町A 正解／s1：PROD は sp1 で 町A（la が 違う）＝不正解
     expect(r.prod[4]).toBe(50000);
@@ -353,11 +375,25 @@ describe('J3b2 数え方（要件2・3・4）', () => {
       sample: [s0],
       pre: [4, 10, 15].map((D) => ({ s: s0, D, q: Q, sp: SP })),
       ...st,
-      cands: () => [s0, other],
+      ...sx(st, [s0, other]),
     });
     expect(r.prod[4]).toBe(100000);
     expect(r.devIn[4]).toBe(0);
     expect(r.devOut[4]).toBe(0);
+  });
+  it('J3c-b1：answer が ok:false → fail に 数え・dev は その 標本の PROD（端末は 本番の 道）', () => {
+    const st = stub({});
+    const r = G3.scorePref({
+      sample: [s0],
+      pre: [4, 10, 15].map((D) => ({ s: s0, D, q: Q, sp: SP })),
+      ...st,
+      ...sx(st, [s0, other], 'leaf'),
+    });
+    expect(r.fail).toEqual({ 4: 1, 10: 1, 15: 1 });
+    expect(r.newIn[4]).toBe(0);
+    expect(r.newNullIn[4]).toBe(1);
+    expect(r.devIn[4]).toBe(100000);
+    expect(st.calls.decide.length).toBe(0);
   });
   it('v7：q が 在るのに sp が 無い → exit 3', () => {
     const st = stub({});
@@ -366,7 +402,7 @@ describe('J3b2 数え方（要件2・3・4）', () => {
         sample: [s0],
         pre: [4, 10, 15].map((D) => ({ s: s0, D, q: Q, sp: null })),
         ...st,
-        cands: () => [s0],
+        ...sx(st, [s0]),
       })
     ).toThrow(/sp/);
   });
@@ -377,7 +413,7 @@ describe('J3b2 数え方（要件2・3・4）', () => {
       sample: [s0],
       pre: [4, 10, 15].map((D) => ({ s: s0, D, q, sp: SP })),
       ...st,
-      cands: () => [s0],
+      ...sx(st, [s0]),
     });
     expect(r.newIn[10]).toBe(100000);
     expect(r.newOut[10]).toBe(0);
@@ -392,7 +428,7 @@ describe('J3b2 数え方（要件2・3・4）', () => {
       sample: [s],
       pre: [4, 10, 15].map((D) => ({ s, D, q, sp: SP })),
       ...st,
-      cands: () => [s, other],
+      ...sx(st, [s, other]),
     });
     expect(r.newIn[4]).toBe(0);
     expect(r.prod[4]).toBe(100000);
@@ -405,7 +441,7 @@ describe('J3b2 数え方（要件2・3・4）', () => {
         sample: [s0],
         pre: [4, 10, 15].map((D) => ({ s: s0, D, q, sp: SP })),
         ...st,
-        cands: () => [s0],
+        ...sx(st, [s0]),
       })
     ).toThrow(/1%/);
   });
@@ -482,6 +518,7 @@ describe('J3b2 データの 頭の 数（[W1]・[V2]）', () => {
       newNullIn: { 4: 0, 10: 0, 15: 0 },
       newNullOut: { 4: 0, 10: 0, 15: 0 },
       prodNull: { 4: 0, 10: 0, 15: 0 },
+      fail: { 4: 0, 10: 0, 15: 0 },
       pass: true,
     };
     expect(() => G3.checkG3({ prefs: { 25: p } }, ['25'])).not.toThrow();
@@ -526,9 +563,15 @@ describe('J3b2 走り（作り物の 本番 repo・滋賀の 本物の 町）', 
     expect(Object.keys(j.code).sort()).toEqual([
       'js/business.js',
       'js/data-registry.js',
+      'js/jusho-io.js',
       'js/jusho-kotae.js',
+      'js/jusho-sochi.js',
       'js/jusho-tile.js',
     ]);
+    // J3c-b1 v11b 要件2：木と RUN
+    expect(j.tree).toBe(R0.sha);
+    expect(Object.keys(j.run).sort()).toEqual(['io', 'kotae', 'sochi', 'tile']);
+    expect(p.fail).toEqual({ 4: 0, 10: 0, 15: 0 });
     expect(j.ten['25']).toBe(sha(fs.readFileSync(path.join(W0.ten, 'ten-25.json'))));
   }, 120000);
   it('[W2] 手元の business.js が 変わっても 結果は 同じ（本番の 木の business.js で 測る）', async () => {
@@ -596,6 +639,19 @@ describe('J3b2 測れない → exit 3（要件3・4・6）', () => {
     const r = await g3(W0, ['--honban', 'a'.repeat(40), '--g3out', out()], { repo: R0.repo });
     expect(r.code).toBe(3);
     expect(r.msg).toMatch(/honban\/main/);
+  });
+  it('[v11b 要件2] --honban で HEAD ≠ honban/main（手元に 1 commit 先）＝exit 3', async () => {
+    const R = mkRepo(BASE_FILES());
+    fs.writeFileSync(path.join(R.repo, 'x.txt'), 'x');
+    gitc(R.repo, 'add', '-A');
+    gitc(R.repo, 'commit', '-q', '-m', 'ahead');
+    const r = await g3(W0, ['--honban', R.sha, '--g3out', out()], { repo: R.repo });
+    expect(r.code).toBe(3);
+    expect(r.msg).toMatch(/HEAD/);
+  });
+  it('[v11b 要件3] kensa は 自分で 葉を 解かない（decodeLeaf・leavesFor・subarray・TL.need が 無い）', () => {
+    const src = fs.readFileSync(path.join(ROOT, 'scripts', 'jusho-g3-kensa.js'), 'utf8');
+    expect(src.match(/decodeLeaf|leavesFor|subarray|TL\.need/g)).toBeNull();
   });
   it('--cand が origin/main に 無い', async () => {
     const r = await g3(W0, ['--cand', 'b'.repeat(40), '--g3out', out()], { repo: R0.repo });

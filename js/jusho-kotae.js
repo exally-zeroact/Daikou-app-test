@@ -14,11 +14,20 @@
 /* global module, require */
 (function (root, factory) {
   'use strict';
+  let api;
+  let B;
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = factory(require('./business.js'));
+    B = require('./business.js');
+    api = factory(B);
+    module.exports = api;
   } else {
-    root.JushoKotae = factory(root.Business);
+    B = root.Business;
+    api = factory(B);
+    root.JushoKotae = api;
   }
+  // J3c-b1 RUN の 部品＝芯の 字 ＋ "\0" ＋ cutChomeSuffix の 字（芯が 外から 使う 唯一の 符号）
+  api.__src = factory.toString();
+  api.__cutSrc = B.__addressFormatter.cutChomeSuffix.toString();
 })(typeof self !== 'undefined' ? self : this, function (Business) {
   'use strict';
 
