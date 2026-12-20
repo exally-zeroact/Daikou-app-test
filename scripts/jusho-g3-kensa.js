@@ -28,6 +28,7 @@ const { spawn, execFileSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
 const Y = require(path.join(__dirname, 'jusho-ten-yomu.js'));
+const MICHI = require(path.join(__dirname, 'jusho-michi.js'));
 
 const PREFS = Array.from({ length: 47 }, (_, i) => String(i + 1).padStart(2, '0'));
 const DS = [4, 10, 15];
@@ -149,7 +150,7 @@ function scorePref(o) {
   }
   const R = {};
   for (const D of DS)
-    R[D] = { n: 0, ni: 0, no: 0, p: 0, nni: 0, nno: 0, pn: 0, di: 0, dn: 0, fail: 0 };
+    R[D] = { n: 0, ni: 0, no: 0, p: 0, nni: 0, nno: 0, pn: 0, di: 0, dn: 0, fail: 0, pf: 0 };
   for (const { s, D, q, sp } of pre) {
     const r = R[D];
     r.n++;
@@ -170,6 +171,12 @@ function scorePref(o) {
       pOk = true;
     }
     const a = S.answer(sp, ready);
+    // J4b1 要件3（opt3）：箱で 篩った 答え＝篩わない 答え（違う 数は 0 で なければ 測れない）
+    if (a.ok) {
+      const ca = S.candsOf(ready, q, true);
+      const da = ca.ok ? J.decide(q, ca.pts) : null;
+      if ((da ? TL.shown(da.t) : null) !== a.town) r.pf++;
+    }
     if (!a.ok) {
       r.fail++;
       r.nni++;
@@ -181,7 +188,7 @@ function scorePref(o) {
       r.ni++;
       r.di++;
     }
-    const cs = S.candsOf(ready.gi, ready.prep, q);
+    const cs = S.candsOf(ready, q);
     const dn = cs.ok
       ? J.decide(
           q,
@@ -212,6 +219,7 @@ function scorePref(o) {
   for (const D of DS) {
     const r = R[D];
     if (r.n !== n) throw new Mon(`D=${D} の 数が 標本と 違う（${r.n}≠${n}）`);
+    if (r.pf) throw new Mon(`D=${D} 箱で 篩った 答えが 篩わない 答えと ${r.pf} 件 違う`);
     if (r.pn * 100 > n)
       throw new Mon(`本番の 道が null の 数が 1% を 超えた（D=${D}: ${r.pn}/${n}）`);
     out.newIn[D] = rate(r.ni, n);
@@ -294,11 +302,11 @@ async function child(task) {
   const TL = require(path.join(tmp, 'js', 'jusho-tile.js'));
   const J = require(path.join(tmp, 'js', 'jusho-kotae.js'));
   const S = require(path.join(tmp, 'js', 'jusho-sochi.js'));
-  if (!S || typeof S.answer !== 'function' || typeof S.prepare !== 'function')
-    throw new Mon('木の jusho-sochi.js に answer／prepare が 無い');
+  if (!S || typeof S.answer !== 'function' || typeof S.prepGi !== 'function')
+    throw new Mon('木の jusho-sochi.js に answer／prepGi が 無い');
   const kb = fs.readFileSync(task.kaku);
   if (sha256(kb) !== task.kakuSha) throw new Mon('kaku.json が 途中で 変わった');
-  const gi = TL.gridIndex(JSON.parse(kb.toString('utf8')));
+  const gi = TL.giBytes(new Uint8Array(kb));
   if (!gi) throw new Mon('kaku.json が 読めない');
   const ten = Y.readTenFile(path.join(task.ten, `ten-${P}.json`));
   if (ten.sha256 !== task.tenSha) throw new Mon(`ten-${P} が 途中で 変わった`);
@@ -329,20 +337,24 @@ async function child(task) {
         if (!fs.existsSync(f)) throw new Mon(`データが 無い: ${e.path}`);
         items[e.path] = loadData(global.window, e, fs.readFileSync(f, 'utf8'), p);
       }
-  // NEW の タイル（同じ L）＝S.prepare（葉の sha・ほどく）。1県でも 読めない＝測れない
+  // NEW の タイル（同じ L）＝端末の 道（J4b1 要件5：prepGi・頭は [0,len)・葉は leafRange で 切る）。1つでも 読めない＝測れない
   const nodeIo = {
     inflate: async (u) => new Uint8Array(zlib.inflateRawSync(u)),
     sha256: async (u) => sha256(u),
   };
-  const prep = {};
+  const tl = {};
   for (const p of L) {
     const f = path.join(task.tiles, `tile-${p}.dkjt`);
     if (!fs.existsSync(f)) throw new Mon(`タイルが 無い: tile-${p}.dkjt`);
-    const r = await S.prepare(p, new Uint8Array(fs.readFileSync(f)), nodeIo);
-    if (!r.ok) throw new Mon(`タイルが 読めない（${r.why}）: tile-${p}.dkjt`);
-    prep[p] = r;
+    tl[p] = new Uint8Array(fs.readFileSync(f));
   }
-  const sc = scorePref({ sample, pre, F, J, TL, S, ready: { gi, prep } });
+  const tag = { set: task.kakuSha.slice(0, 16), gen: 1 };
+  const ld = await MICHI.loadAll(S, TL, nodeIo, tag, new Uint8Array(kb), task.kakuSha, tl);
+  if (!ld.ok)
+    throw new Mon(
+      `タイルが 読めない（${ld.why}）: ${ld.p ? `tile-${ld.p}.dkjt` : 'kaku.json'}${ld.li != null ? ` 葉 ${ld.li}` : ''}`
+    );
+  const sc = scorePref({ sample, pre, F, J, TL, S, ready: ld.ready });
   return { P, ok: true, ...sc, loadOrder: L, items };
 }
 
@@ -584,6 +596,23 @@ async function main(argv, opts) {
         fs.writeFileSync(path.join(tmp, e.path), b);
         fileSha[e.path] = sha256(b);
       }
+    // J4b1 要件5：一式ごとに 在り表の バイト 読み（giBytes）＝JSON.parse の 引き（gridIndex）を 全部の 枡で
+    {
+      const TLt = require(path.join(tmp, 'js', 'jusho-tile.js'));
+      if (typeof TLt.giBytes !== 'function') throw new Mon('木の jusho-tile.js に giBytes が 無い');
+      const ga = TLt.gridIndex(kaku);
+      const gb = TLt.giBytes(new Uint8Array(kakuBuf));
+      if (!ga || !gb) throw new Mon('kaku.json が 読めない（giBytes／gridIndex）');
+      if (JSON.stringify(ga.srcs) !== JSON.stringify(gb.srcs))
+        throw new Mon('giBytes の srcs が gridIndex と 違う');
+      let nd = 0;
+      for (const [k, v] of ga.m) {
+        const w = gb.m.get(k);
+        if (!w || w.length !== v.length || w.some((x, i) => x !== v[i])) nd++;
+      }
+      if (nd || gb.size !== ga.m.size)
+        throw new Mon(`giBytes が gridIndex と ${nd} 枡 違う（${gb.size}／${ga.m.size}）`);
+    }
     // 子
     const t0 = Date.now();
     const queue = [...prefs];

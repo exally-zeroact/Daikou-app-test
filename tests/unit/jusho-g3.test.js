@@ -337,15 +337,34 @@ describe('J3b2 数え方（要件2・3・4）', () => {
       [SP.lat, SP.lng],
     ]);
     expect(SP.lat).not.toBe(q.la / 1e5);
-    expect(st.calls.decide.length).toBe(6);
+    // D ごとに 3回＝answer・篩わない 答え（J4b1 opt3）・OUT
+    expect(st.calls.decide.length).toBe(9);
     for (const [qq] of st.calls.decide) expect(qq).toEqual(q);
     expect(st.calls.decide[0][1]).toEqual([s0, other]);
-    expect(st.calls.decide[1][1]).toEqual([other]);
+    expect(st.calls.decide[1][1]).toEqual([s0, other]);
+    expect(st.calls.decide[2][1]).toEqual([other]);
     expect(r.newIn[4]).toBe(100000);
     expect(r.newOut[4]).toBe(100000);
     expect(r.prod[4]).toBe(100000);
     expect(r.devIn[4]).toBe(100000);
     expect(r.devOut[4]).toBe(100000);
+  });
+  it('J4b1 opt3：箱で 篩った 答えが 篩わない 答えと 違う → 測れない（Mon）', () => {
+    const st = stub({});
+    const far = { la: 3500010, lo: 13600005, t: '町Z' };
+    const S = {
+      answer: () => ({ ok: true, town: '町A' }),
+      candsOf: (ready, q, all) => ({ ok: true, pts: all ? [far] : [s0] }),
+    };
+    expect(() =>
+      G3.scorePref({
+        sample: [s0],
+        pre: [4, 10, 15].map((D) => ({ s: s0, D, q: Q, sp: SP })),
+        ...st,
+        S,
+        ready: {},
+      })
+    ).toThrow(/篩/);
   });
   it('v7 dev：NEW が null の 標本は その 標本の PROD の 正否・raw は 不正解のまま', () => {
     // 2標本：s0 は PROD 正解、s1 は PROD 不正解（字が 違う）。タイルは 2つとも 答えない（null）

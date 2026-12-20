@@ -144,9 +144,11 @@
     return [q.la - R80, q.la + R80, q.lo - d, q.lo + d];
   }
 
-  // 箱に 掛かる 葉の 番号
+  // 箱に 掛かる 葉の 番号（J4b1 要件2：箱で 引く leavesBox・leavesFor は その 包み）
   function leavesFor(hdr, q) {
-    const B = boxOf(q);
+    return leavesBox(hdr, boxOf(q));
+  }
+  function leavesBox(hdr, B) {
     if (!B || !hdr) return [];
     const out = [];
     for (let i = 0; i < hdr.leaves.length; i++) {
@@ -154,6 +156,13 @@
       if (L[0] <= B[1] && L[1] >= B[0] && L[2] <= B[3] && L[3] >= B[2]) out.push(i);
     }
     return out;
+  }
+
+  // 葉 i の 置き場の 中の 位置 [始め, 長さ]（端末の Range GET）。読めない → null
+  function leafRange(hdr, i) {
+    if (!hdr || !isInt(i) || i < 0 || i >= hdr.leaves.length || !isInt(hdr.base)) return null;
+    const L = hdr.leaves[i];
+    return [hdr.base + L[5], L[6]];
   }
 
   // 在り表（kaku.json）→ 引きの 表。cells＝[[la1000, lo1000, [県…]]]
@@ -164,9 +173,157 @@
     return { srcs: grid.srcs || {}, m };
   }
 
-  // 箱に 掛かる 枡の 県（小さい 順）
+  // J4b1 要件2：kaku.json の バイトを JSON.parse せずに 読む（端末の 5MB を 文字の 木に しない）
+  //   形は 作る 側（build-jusho-kaku）の 通り ぴったり：{"v":1,"srcs":{"NN":"64桁",…},"cells":[[a,o,["NN",…]],…]}
+  //   違う 形・同じ 枡 2回・県の 組 65536 以上 → null。返り＝{srcs, m:{get('a,o')}}（gridIndex と 同じ 引き方）
+  function giBytes(u8) {
+    try {
+      const b = u8 instanceof Uint8Array ? u8 : new Uint8Array(u8);
+      const n = b.length;
+      let p = 0;
+      const lit = function (s) {
+        for (let i = 0; i < s.length; i++) if (b[p + i] !== s.charCodeAt(i)) return false;
+        p += s.length;
+        return true;
+      };
+      const int = function () {
+        const s0 = p;
+        let neg = false;
+        if (b[p] === 45) {
+          neg = true;
+          p++;
+        }
+        let v = 0;
+        const d0 = p;
+        while (p < n && b[p] >= 48 && b[p] <= 57) {
+          v = v * 10 + (b[p] - 48);
+          p++;
+        }
+        if (p === d0 || p - d0 > 9 || (b[d0] === 48 && p - d0 > 1)) {
+          p = s0;
+          return null;
+        }
+        return neg ? -v : v;
+      };
+      const str = function () {
+        if (b[p] !== 34) return null;
+        let s = '';
+        p++;
+        while (p < n && b[p] !== 34) {
+          const c = b[p];
+          if (c < 32 || c > 126 || c === 92) return null;
+          s += String.fromCharCode(c);
+          p++;
+        }
+        if (p >= n) return null;
+        p++;
+        return s;
+      };
+      if (!lit('{"v":1,"srcs":{')) return null;
+      const srcs = {};
+      if (b[p] !== 125)
+        for (;;) {
+          const k = str();
+          if (k == null || !lit(':')) return null;
+          const v = str();
+          if (v == null || Object.prototype.hasOwnProperty.call(srcs, k)) return null;
+          srcs[k] = v;
+          if (b[p] === 44) {
+            p++;
+            continue;
+          }
+          break;
+        }
+      if (!lit('},"cells":[')) return null;
+      const keys = [];
+      const idx = [];
+      const combos = [];
+      const comboOf = new Map();
+      if (b[p] !== 93)
+        for (;;) {
+          if (!lit('[')) return null;
+          const a = int();
+          if (a == null || !lit(',')) return null;
+          const o = int();
+          if (o == null || !lit(',[')) return null;
+          if (a < 0 || a > 32767 || o < 0 || o > 65535) return null;
+          const ps = [];
+          if (b[p] !== 93)
+            for (;;) {
+              const s = str();
+              if (s == null) return null;
+              ps.push(s);
+              if (b[p] === 44) {
+                p++;
+                continue;
+              }
+              break;
+            }
+          if (!lit(']]')) return null;
+          const ck = ps.join(',');
+          let ci = comboOf.get(ck);
+          if (!comboOf.has(ck)) {
+            ci = combos.length;
+            if (ci > 65535) return null;
+            comboOf.set(ck, ci);
+            combos.push(ps);
+          }
+          keys.push(a * 65536 + o);
+          idx.push(ci);
+          if (b[p] === 44) {
+            p++;
+            continue;
+          }
+          break;
+        }
+      if (!lit(']}') || p !== n) return null;
+      const ord = keys.map(function (_, i) {
+        return i;
+      });
+      ord.sort(function (x, y) {
+        return keys[x] - keys[y];
+      });
+      const K = new Int32Array(keys.length);
+      const I = new Uint16Array(keys.length);
+      for (let i = 0; i < ord.length; i++) {
+        K[i] = keys[ord[i]];
+        I[i] = idx[ord[i]];
+        if (i > 0 && K[i] === K[i - 1]) return null;
+      }
+      const get = function (key) {
+        const m = /^(-?\d+),(-?\d+)$/.exec(String(key));
+        if (!m) return void 0;
+        const a = +m[1];
+        const o = +m[2];
+        if (a < 0 || a > 32767 || o < 0 || o > 65535) return void 0;
+        const want = a * 65536 + o;
+        let lo = 0;
+        let hi = K.length - 1;
+        while (lo <= hi) {
+          const mid = (lo + hi) >> 1;
+          if (K[mid] === want) return combos[I[mid]];
+          if (K[mid] < want) lo = mid + 1;
+          else hi = mid - 1;
+        }
+        return void 0;
+      };
+      return {
+        srcs: srcs,
+        m: { get: get },
+        size: K.length,
+        combos: combos.length,
+        bytes: K.byteLength + I.byteLength,
+      };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // 箱に 掛かる 枡の 県（小さい 順）。need(gi,q)＝needBox(gi, boxOf(q))
   function need(gi, q) {
-    const B = boxOf(q);
+    return needBox(gi, boxOf(q));
+  }
+  function needBox(gi, B) {
     if (!B || !gi) return [];
     const s = new Set();
     for (let a = Math.floor(B[0] / 1000); a <= Math.floor(B[1] / 1000); a++)
@@ -202,6 +359,10 @@
     boxOf,
     leavesFor,
     gridIndex,
+    giBytes,
+    needBox,
+    leavesBox,
+    leafRange,
     need,
     usable,
     shown,

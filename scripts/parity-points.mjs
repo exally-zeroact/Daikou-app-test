@@ -18,6 +18,7 @@ const TL = require(path.join(REPO, 'js', 'jusho-tile.js'));
 const S = require(path.join(REPO, 'js', 'jusho-sochi.js'));
 const K = require(path.join(REPO, 'scripts', 'jusho-g3-kensa.js'));
 const Y = require(path.join(REPO, 'scripts', 'jusho-ten-yomu.js'));
+const MICHI = require(path.join(REPO, 'scripts', 'jusho-michi.js'));
 
 export const PREFS3 = ['18', '26', '29'];
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
@@ -46,14 +47,22 @@ export async function ready(dir, fixture) {
     if (sha(b) !== want) throw new Error(`${n} の sha が fixture と 違う`);
     buf[n] = b;
   }
+  // J4b1 要件5：端末の 道（prepGi・頭 [0,len)・葉は leafRange で 切る）。gi＝点 選びの 枡 回し用（JSON の 引き）
   const gi = TL.gridIndex(JSON.parse(buf['kaku.json'].toString('utf8')));
-  const prep = {};
-  for (const p of PREFS3) {
-    const r = await S.prepare(p, new Uint8Array(buf[`tile-${p}.dkjt`]), nodeIo);
-    if (!r.ok) throw new Error(`prepare ${p}: ${r.why}`);
-    prep[p] = r;
-  }
-  return { gi, prep };
+  const ks = fixture.files['kaku.json'];
+  const tl = {};
+  for (const p of PREFS3) tl[p] = new Uint8Array(buf[`tile-${p}.dkjt`]);
+  const ld = await MICHI.loadAll(
+    S,
+    TL,
+    nodeIo,
+    { set: ks.slice(0, 16), gen: 1 },
+    new Uint8Array(buf['kaku.json']),
+    ks,
+    tl
+  );
+  if (!ld.ok) throw new Error(`loadAll ${ld.p || 'kaku'}: ${ld.why}`);
+  return { gi, prep: ld.ready.prep, ready: ld.ready };
 }
 
 const sp = (q) => ({ lat: q.la / 1e5, lng: q.lo / 1e5 });
@@ -116,7 +125,7 @@ async function main() {
       for (const d of [150, 300, 600]) {
         const q = { la: s.la + d, lo: s.lo };
         if (!inSet(TL.need(rd.gi, q))) continue;
-        const r = S.answer(sp(q), rd);
+        const r = S.answer(sp(q), rd.ready);
         if (r.ok && r.town === null) {
           nulls.push({ g: 'g3', p, ...q });
           break;
@@ -131,7 +140,7 @@ async function main() {
   fs.writeFileSync(out, JSON.stringify(doc, null, 0) + '\n');
   const cnt = { ok: 0, town: 0, null: 0, ng: 0 };
   for (const q of pts) {
-    const r = S.answer(sp(q), rd);
+    const r = S.answer(sp(q), rd.ready);
     if (!r.ok) cnt.ng++;
     else if (r.town === null) cnt.null++;
     else cnt.town++;
