@@ -33,7 +33,9 @@ async function nodeAnswers() {
   }
   // J4b1 要件5：端末と 同じ 道（scripts/jusho-michi.js）
   const MICHI = require(path.join(ROOT, 'scripts', 'jusho-michi.js'));
-  const ks = FX.files['kaku.json'];
+  const ks = FX.kakuBinSha;
+  const bin = fs.readFileSync(path.join(ROOT, 'parity-dl', 'kaku.bin'));
+  expect(sha(bin), 'kaku.bin の sha').toBe(ks);
   const tl = {};
   for (const p of PREFS3) tl[p] = new Uint8Array(buf[`tile-${p}.dkjt`]);
   const ld = await MICHI.loadAll(
@@ -41,7 +43,7 @@ async function nodeAnswers() {
     TL,
     io,
     { set: ks.slice(0, 16), gen: 1 },
-    new Uint8Array(buf['kaku.json']),
+    new Uint8Array(bin),
     ks,
     tl
   );
@@ -87,7 +89,7 @@ test('parity：端末の io と node の io で 300 点の 答えが 同じ・RU
       const tag = { set: ks.slice(0, 16), gen: 1 };
       const ready = S.newReady(tag.set, tag.gen);
       const why = {};
-      const g = await S.prepGi(await get('kaku.json'), ks, JushoIo, tag);
+      const g = await S.prepGi(await get('kaku.bin'), ks, JushoIo, tag);
       why.kaku = g.ok && S.accept(ready, g) ? 'ok' : g.why || 'accept';
       // 1県を 揃える。読めない＝その 訳（'ok' 以外は 下の expect で 赤）
       const one = async (p) => {
@@ -112,7 +114,7 @@ test('parity：端末の io と node の io で 300 点の 答えが 同じ・RU
       });
       return { run, why, ans };
     },
-    { pts: PTS.pts, prefs: PREFS3, ks: FX.files['kaku.json'] }
+    { pts: PTS.pts, prefs: PREFS3, ks: FX.kakuBinSha }
   );
 
   expect(got.run, 'RUNHASH＝runOf(HEAD)').toEqual(want);

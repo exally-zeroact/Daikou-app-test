@@ -216,7 +216,7 @@
       "kind": "合成"
     },
     "tests/parity/fixture.json": {
-      "sha256": "75d1568b7492a50b77735f98407486df4d70a1f1ff1916b7e3f9e9b008c3edfb",
+      "sha256": "375fbf5c5dd3f39ee81a9f34f2fd2c92efaf1f382577de8d7d7277774f8eb614",
       "kind": "公"
     },
     "tests/parity/points.json": {

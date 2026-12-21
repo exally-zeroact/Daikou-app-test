@@ -104,6 +104,13 @@ class H(http.server.SimpleHTTPRequestHandler):
                 st['sets'] += 1; save()
                 return self.body(200, open(f, 'rb').read(), 'application/json')
         if rest.startswith('f/') and len(rest) == 66:
+            lf = os.path.join(MDIR, 'f', os.path.basename(rest))  # meta.mjs が 作った kaku.bin
+            if os.path.exists(lf):
+                b = open(lf, 'rb').read()
+                with lock:
+                    st['f_get'] += 1; st['f_bytes'] += len(b)
+                save()
+                return self.body(200, b, 'application/octet-stream')
             req = urllib.request.Request(UP + rest[2:])
             if self.headers.get('Range'):
                 req.add_header('Range', self.headers['Range'])

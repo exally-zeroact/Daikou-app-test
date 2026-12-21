@@ -16,6 +16,7 @@ describe('parity の 点', () => {
       'tile-29.dkjt',
     ]);
     for (const v of Object.values(FX.files)) expect(v).toMatch(/^[0-9a-f]{64}$/);
+    expect(FX.kakuBinSha).toMatch(/^[0-9a-f]{64}$/); // S1b v5A：4つとは 別の 欄（parity-fetch が 作って 比べる）
     expect(FX.base).toBe(
       'https://khawdrnvssdenumbiwfg.supabase.co/storage/v1/object/public/jusho/f/'
     );

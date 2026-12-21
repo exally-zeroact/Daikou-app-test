@@ -38,7 +38,7 @@ const HEAD_RE = /(?:^|[ /])(町|件数) (\d+)/;
 const MIN_RATE = 90000;
 const T0 = 1e12;
 const M = 111320;
-const G3V = 7;
+const G3V = 8; // 8＝端末の 在り表が kaku.bin（g3.kakuBin）
 // J3c-b1 v11b 要件2：g3.code＝この 6本（全部 同じ 木から）
 const CODE_PATHS = [
   'js/business.js',
@@ -305,9 +305,9 @@ async function child(task) {
   if (!S || typeof S.answer !== 'function' || typeof S.prepGi !== 'function')
     throw new Mon('木の jusho-sochi.js に answer／prepGi が 無い');
   const kb = fs.readFileSync(task.kaku);
-  if (sha256(kb) !== task.kakuSha) throw new Mon('kaku.json が 途中で 変わった');
-  const gi = TL.giBytes(new Uint8Array(kb));
-  if (!gi) throw new Mon('kaku.json が 読めない');
+  if (sha256(kb) !== task.kakuSha) throw new Mon('kaku.bin が 途中で 変わった');
+  const gi = TL.giBin(new Uint8Array(kb));
+  if (!gi) throw new Mon('kaku.bin が 読めない');
   const ten = Y.readTenFile(path.join(task.ten, `ten-${P}.json`));
   if (ten.sha256 !== task.tenSha) throw new Mon(`ten-${P} が 途中で 変わった`);
   const sample = sampleOf(ten);
@@ -352,7 +352,7 @@ async function child(task) {
   const ld = await MICHI.loadAll(S, TL, nodeIo, tag, new Uint8Array(kb), task.kakuSha, tl);
   if (!ld.ok)
     throw new Mon(
-      `タイルが 読めない（${ld.why}）: ${ld.p ? `tile-${ld.p}.dkjt` : 'kaku.json'}${ld.li != null ? ` 葉 ${ld.li}` : ''}`
+      `タイルが 読めない（${ld.why}）: ${ld.p ? `tile-${ld.p}.dkjt` : 'kaku.bin'}${ld.li != null ? ` 葉 ${ld.li}` : ''}`
     );
   const sc = scorePref({ sample, pre, F, J, TL, S, ready: ld.ready });
   return { P, ok: true, ...sc, loadOrder: L, items };
@@ -539,6 +539,10 @@ async function main(argv, opts) {
   if (!fs.existsSync(kakuF)) throw new Mon('kaku.json が 無い');
   const kakuBuf = fs.readFileSync(kakuF);
   const kakuSha = sha256(kakuBuf);
+  const binF = path.join(tiles, 'kaku.bin');
+  if (!fs.existsSync(binF)) throw new Mon('kaku.bin が 無い');
+  const binBuf = fs.readFileSync(binF);
+  const binSha = sha256(binBuf);
   let kaku;
   try {
     kaku = JSON.parse(kakuBuf.toString('utf8'));
@@ -596,25 +600,26 @@ async function main(argv, opts) {
         fs.writeFileSync(path.join(tmp, e.path), b);
         fileSha[e.path] = sha256(b);
       }
-    // J4b1 要件5：一式ごとに 在り表の バイト 読み（giBytes）＝JSON.parse の 引き（gridIndex）を 全部の 枡で
+    // J4b1 要件5：一式ごとに 端末の 在り表（kaku.bin を giBin）＝JSON.parse の 引き（gridIndex）を 全部の 枡で
     {
       const TLt = require(path.join(tmp, 'js', 'jusho-tile.js'));
-      if (typeof TLt.giBytes !== 'function') throw new Mon('木の jusho-tile.js に giBytes が 無い');
+      if (typeof TLt.giBin !== 'function') throw new Mon('木の jusho-tile.js に giBin が 無い');
       const ga = TLt.gridIndex(kaku);
-      const gb = TLt.giBytes(new Uint8Array(kakuBuf));
-      if (!ga || !gb) throw new Mon('kaku.json が 読めない（giBytes／gridIndex）');
+      const gb = TLt.giBin(new Uint8Array(binBuf));
+      if (!ga) throw new Mon('kaku.json が 読めない（gridIndex）');
+      if (!gb) throw new Mon('kaku.bin が 読めない（giBin）');
       if (JSON.stringify(ga.srcs) !== JSON.stringify(gb.srcs))
-        throw new Mon('giBytes の srcs が gridIndex と 違う');
+        throw new Mon('kaku.bin の srcs が kaku.json と 違う');
       let nd = 0;
       for (const [k, v] of ga.m) {
         const w = gb.m.get(k);
         if (!w || w.length !== v.length || w.some((x, i) => x !== v[i])) nd++;
       }
       if (nd || gb.size !== ga.m.size)
-        throw new Mon(`giBytes が gridIndex と ${nd} 枡 違う（${gb.size}／${ga.m.size}）`);
+        throw new Mon(`kaku.bin が kaku.json と ${nd} 枡 違う（${gb.size}／${ga.m.size}）`);
       // 12-22 紙B T1：組の 数＝JSON の 県の 並びの 違う 物の 数
       const nc = new Set(kaku.cells.map((c) => JSON.stringify(c[2]))).size;
-      if (gb.combos !== nc) throw new Mon(`giBytes の 組 ${gb.combos} が JSON の ${nc} と 違う`);
+      if (gb.combos !== nc) throw new Mon(`kaku.bin の 組 ${gb.combos} が JSON の ${nc} と 違う`);
     }
     // 子
     const t0 = Date.now();
@@ -629,8 +634,8 @@ async function main(argv, opts) {
           tiles,
           ten: path.resolve(o.ten),
           tenSha: tenShas[P],
-          kaku: kakuF,
-          kakuSha,
+          kaku: binF,
+          kakuSha: binSha,
           files,
         });
         res[P] = r;
@@ -661,6 +666,7 @@ async function main(argv, opts) {
       ten: tenShas,
       tiles: tileShas,
       kaku: kakuSha,
+      kakuBin: binSha,
       code,
       files: filesOut,
       prefs: {},
