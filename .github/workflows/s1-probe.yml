@@ -1,0 +1,64 @@
+# S1 試し走り（手で起動した時だけ・アプリのコードは触らない・倉庫に書かない）
+# 紙: reports/daikome_s1_v1 の叩き S-1（シミュレータの Safari を safaridriver で動かせるか・WebContent の pid が1つに決まるか）
+#      と S-2（footprint を何 ms ごとに取れるか）を、数で確かめる。結果は artifact s1-probe に残す。
+name: S1 probe (iOS Simulator memory)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: probe
+        shell: bash
+        run: |
+          set -u
+          O=s1-probe; mkdir -p $O
+          log() { echo "$*" | tee -a $O/log.txt; }
+          log "macos $(sw_vers -productVersion) xcode $(xcodebuild -version | head -1)"
+          xcrun simctl list runtimes > $O/runtimes.txt
+          xcrun simctl list devices available > $O/devices.txt
+          SE=$(xcrun simctl list devices available | grep -m1 'iPhone SE' | grep -oE '[0-9A-F-]{36}')
+          log "SE udid=$SE line=$(grep -m1 'iPhone SE' $O/devices.txt)"
+          [ -n "$SE" ] || { log "RED no-SE"; exit 1; }
+          xcrun simctl boot "$SE"; xcrun simctl bootstatus "$SE" -b > /dev/null; log "booted"
+          # Remote Automation（シミュレータ内の Safari 設定）を入れる試し2通り
+          xcrun simctl spawn "$SE" defaults write com.apple.WebDriver RemoteAutomationEnabled -bool YES 2>>$O/log.txt
+          xcrun simctl spawn "$SE" defaults write com.apple.mobilesafari WebKitRemoteAutomationEnabled -bool YES 2>>$O/log.txt
+          sudo safaridriver --enable 2>>$O/log.txt; log "safaridriver enable exit=$?"
+          python3 -m http.server 8080 --bind 127.0.0.1 > $O/http.txt 2>&1 &
+          safaridriver -p 4444 > $O/sd.txt 2>&1 &
+          sleep 3
+          log "pids before session: $(pgrep -f 'com.apple.WebKit.WebContent' | tr '\n' ' ')"
+          R=$(curl -s -m 180 -X POST localhost:4444/session -H 'Content-Type: application/json' \
+            -d "{\"capabilities\":{\"alwaysMatch\":{\"browserName\":\"Safari\",\"platformName\":\"iOS\",\"safari:useSimulator\":true,\"safari:deviceUDID\":\"$SE\"}}}")
+          echo "$R" > $O/session.json; log "session: $(echo "$R" | head -c 400)"
+          SID=$(echo "$R" | python3 -c 'import sys,json;print(json.load(sys.stdin)["value"]["sessionId"])' 2>/dev/null)
+          [ -n "$SID" ] || { log "RED no-session"; exit 0; }
+          curl -s -m 60 -X POST localhost:4444/session/$SID/url -H 'Content-Type: application/json' -d '{"url":"http://127.0.0.1:8080/index.html"}' > $O/nav.json
+          sleep 10
+          T=$(curl -s -X POST localhost:4444/session/$SID/execute/sync -H 'Content-Type: application/json' -d '{"script":"return [document.title, location.href, navigator.userAgent, typeof JushoTsunagu]","args":[]}')
+          log "page: $T"
+          ps -axo pid,ppid,rss,command | grep -E 'WebContent|launchd_sim|Networking|GPU' | grep -v grep > $O/ps.txt
+          log "ps WebContent lines=$(grep -c WebContent $O/ps.txt)"
+          for P in $(pgrep -f 'com.apple.WebKit.WebContent'); do
+            a=$(python3 -c 'import time;print(time.time())')
+            sudo footprint -p $P > $O/fp-$P.txt 2>&1; e=$?
+            b=$(python3 -c 'import time;print(time.time())')
+            log "pid=$P footprint exit=$e ms=$(python3 -c "print(round(($b-$a)*1000))") $(grep -m1 -iE 'phys_footprint|Footprint' $O/fp-$P.txt | head -c 160)"
+          done
+          # 速く取れる代わりの読み（判定前の比べ用）
+          for P in $(pgrep -f 'com.apple.WebKit.WebContent'); do
+            a=$(python3 -c 'import time;print(time.time())'); for i in 1 2 3 4 5 6 7 8 9 10; do ps -o rss= -p $P > /dev/null; done; b=$(python3 -c 'import time;print(time.time())')
+            log "pid=$P ps-rss x10 ms=$(python3 -c "print(round(($b-$a)*1000))") rss=$(ps -o rss= -p $P)"
+          done
+          curl -s -X DELETE localhost:4444/session/$SID > /dev/null
+          log "DONE"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s1-probe
+          path: s1-probe/
