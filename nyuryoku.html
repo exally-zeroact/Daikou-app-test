@@ -505,17 +505,28 @@
         margin-top: 8px;
       }
 
+      /* 見た目は 車の 見出しの ▼（.sha-ya）と 同じ＝字だけ・枠なし（12-22 司さん「なんで▲の周り囲ったんど 統一させろ」）
+         押せる 所 44 は 見えない ::after で 取る */
       .sha-tojiru {
-        min-width: 44px;
+        position: relative;
         background: none;
-        border: 1px solid var(--line);
-        border-radius: 10px;
+        border: 0;
         font-family: inherit;
         font-size: 13px;
+        line-height: 1;
         color: var(--blue-d);
-        padding-left: 12px;
-        padding-right: 12px;
+        padding: 0;
         cursor: pointer;
+      }
+
+      .sha-tojiru::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 44px;
+        height: 44px;
+        transform: translate(-50%, -50%);
       }
 
       /* 駐車場代（立替）の 日の 行・明細の 印 2026-12-14 6番 6b */

@@ -102,6 +102,29 @@ test('★④ 車の 一番下の ▲ で 畳む・見出しが 見える★', as
     return !!(n && t && n.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING);
   });
   expect(ato).toBe(true);
+  // ▲ は 見出しの ▼ と 同じ 見た目＝枠も 地も 無い・字の 大きさと 色が 同じ・右の 端が そろう・押せる 所は 44（12-22 司さん「なんで▲の周り囲ったんど 統一させろ」）
+  const mi = await c1.evaluate((el) => {
+    const t = el.querySelector('.sha-tojiru');
+    const y = el.querySelector('.sha-atama .sha-ya');
+    const ts = getComputedStyle(t);
+    const ys = getComputedStyle(y);
+    const af = getComputedStyle(t, '::after');
+    return {
+      waku: [ts.borderTopWidth, ts.borderRightWidth, ts.borderBottomWidth, ts.borderLeftWidth],
+      ji: ts.backgroundColor,
+      ookisa: [ts.fontSize, ys.fontSize],
+      iro: [ts.color, ys.color],
+      migi: Math.abs(t.getBoundingClientRect().right - y.getBoundingClientRect().right),
+      osu: [parseFloat(af.width), parseFloat(af.height)],
+    };
+  });
+  expect(mi.waku).toEqual(['0px', '0px', '0px', '0px']);
+  expect(mi.ji).toBe('rgba(0, 0, 0, 0)');
+  expect(mi.ookisa[0]).toBe(mi.ookisa[1]);
+  expect(mi.iro[0]).toBe(mi.iro[1]);
+  expect(mi.migi).toBeLessThanOrEqual(1);
+  expect(mi.osu[0]).toBeGreaterThanOrEqual(44);
+  expect(mi.osu[1]).toBeGreaterThanOrEqual(44);
   await b.scrollIntoViewIfNeeded();
   await b.click();
   await expect(c1).not.toHaveClass(/\baku\b/);
