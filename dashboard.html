@@ -508,9 +508,14 @@
       }
 
       /* ★払い方の 2つの 釦★ 2026-12-21 GENKIN-KEIHI（選んだ 方＝塗り・選ばない 方＝ghost・高さは 下の 字×2.75 の 決まり） */
-      .btn.jippi-how {
-        /* 縦は 4px ずつ＝320 幅で 2段に 折れても 上下の 押す所 44（::after）が 重ならない（12-21 CI e2e(1) 赤 y21） */
-        margin: 4px 4px 4px 0;
+
+      /* 2つの 釦を 箱で 包み、折れた 時の 段の 間を 12px に＝上下の 押す所 44（::after）が 重ならない
+         （12-21 CI e2e(1) 赤 y21：inline の margin 4px では 行の 高さに 呑まれて 効かなかった） */
+      .jippi-how-botan {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 12px 4px;
+        vertical-align: middle;
       }
 
       /* ★★ボタン・入力枠の 見える 高さ＝字×2.75（13・14px→36・15px→40・16px→44／主ボタン data-takasa="shu" は 字×3＝16px→48）★★ 2026-12-13
@@ -1070,9 +1075,10 @@
           return (
             '<tr class="jippi-how-gyou"><td colspan="' +
             cols +
-            '"><span class="mada">払い方</span> ' +
+            '"><span class="mada">払い方</span> <span class="jippi-how-botan">' +
             botan('genkin', 'その場で 現金') +
             botan('atobarai', '会社が 後払い') +
+            '</span>' +
             (ok ? '' : ' <span class="mada" data-how-yomenai="1">払い方を 読めません</span>') +
             '</td></tr>'
           );
