@@ -102,13 +102,15 @@ def one_run(i, arm, last_pid):
         if R['caches0']:
             bad('caches-left')
         # pid＝この session で 新しく 出た WebContent 1本（v5#4 目印は 使わない）
-        # 12-21 run 50826750068：1 session で WebContent が 2〜3本 立つ＝頁は 1本だけ 大きい物（>=30MB・他は全部 <=10MB）。取り違えは 走りの 終わりの 他の 伸び（>5MB）で 赤
+        # 12-21 run 50826750068：1 session で WebContent が 2〜3本 立つ＝頁は 1本だけ 大きい物（>=30MB）。
+        # 12-22 run 50838967340 実測：頁 48〜67MB・他 9.4〜17.1MB（10MB 以下 は 外れ）・他の 終わり 16.3〜16.4MB
+        # ＝頁は >=30MB の 1本・他は 全部 <30MB。取り違えは 走りの 終わりに 他が 30MB 以上 なら 赤
         new = sorted(wc_pids() - before)
         fps = {p: (fp4(p) or (None,))[0] for p in new}
         R['pid_new'] = {str(p): v and round(v, 1) for p, v in fps.items()}
         big = [p for p, v in fps.items() if v is not None and v >= 30]
         others = [p for p in new if p not in big]
-        if len(big) != 1 or any(fps[p] is None or fps[p] > 10 for p in others):
+        if len(big) != 1 or any(fps[p] is None for p in others):
             bad('pid-pick'); return None
         pid = big[0]
         if pid == last_pid:
@@ -182,12 +184,19 @@ def one_run(i, arm, last_pid):
         for kk in pend:
             hit[kk] = False
         time.sleep(3)
+        # 12-22 run 50838967340：cap の 後の 点が 60 未満（走り 全体で 89〜115 点）。cap 後 120 点（cap の 窓 60＋尾 60 が 重ならない）まで
+        # 走りを 止めた まま 測り続ける（最大 60秒・足りなければ 下で cap<60／tail で 赤）
+        hold0 = time.time()
+        while arm == 'shadow' and cap_t is not None and time.time() - hold0 < 60 and \
+                sum(1 for x in list(samples) if x[1] is not None and x[0] + t0 >= cap_t) < 120:
+            time.sleep(1)
+        R['hold_s'] = round(time.time() - hold0, 1)
         stop.set(); th.join(2)
         v = fp4(pid)
         R['imax'] = v and round(v[1], 2)
         oend = {str(p): (fp4(p) or (None,))[0] for p in others}
         R['others_end'] = oend
-        if any(e is not None and fps[int(k)] is not None and e - fps[int(k)] > 5 for k, e in oend.items()):
+        if any(e is not None and e >= 30 for e in oend.values()):
             bad('pid-other-grew')
         vals = [x[1] for x in samples if x[1] is not None]
         R['n'] = len(samples); R['none_n'] = len(samples) - len(vals)
@@ -203,7 +212,9 @@ def one_run(i, arm, last_pid):
         R['pagerr'] = js('return (window.__s1err||[]).slice(0,10)')
         if errs or R['pagerr']:
             bad('page-err')
-        R['sentry'] = js('return performance.getEntriesByType("resource").filter(function(e){return /sentry/.test(e.name)}).length')
+        # 12-22 実測：sentry の 2件は SDK 本体（browser.sentry-cdn.com）と sentry-config.js の 読み込み＝両腕 同じ。数えるのは 送り（ingest）だけ
+        R['sentry_load'] = js('return performance.getEntriesByType("resource").filter(function(e){return /sentry/.test(e.name)}).map(function(e){return e.name.slice(0,80)})')
+        R['sentry'] = js('return performance.getEntriesByType("resource").filter(function(e){return /ingest[^/]*sentry|sentry[^/]*\\/api\\/|envelope/.test(e.name)}).length')
         if R['sentry']:
             bad('sentry')
         R['jusho_res'] = js('return performance.getEntriesByType("resource").filter(function(e){return /jusho/.test(e.name)}).length')
@@ -228,8 +239,9 @@ def one_run(i, arm, last_pid):
             if n_h < 0.9 * len(NEWL):
                 bad('C2')
             c = js('try{return JSON.parse(localStorage.getItem("jusho-shadow-cnt"))}catch(e){return null}')
-            R['C3'] = {'cnt': c, 'picks': picks}
-            if not c or c.get('n') != picks:
+            # 12-22：乗車の 押し（onTripStart→_addrAtPress→pick・business.js:666）も 1回 数える＝n は picks+1
+            R['C3'] = {'cnt': c, 'picks': picks, 'press': 1}
+            if not c or c.get('n') != picks + 1:
                 bad('C3')
             sv = R['srv']
             if not (sv.get('rw_a', 0) >= 1 and sv.get('rw_b', 0) >= 1 and sv.get('f_bad', 0) == 0 and sv.get('f_get', 0) >= 1):
