@@ -62,9 +62,13 @@ def kaku_steps(R, bad, js, ajs, pid):
     STEPS = [
         ('fetch', A + 'fetch("/jusho/f/"+a0).then(function(r){return r.arrayBuffer()}).then(function(b){window.__k=new Uint8Array(b);d({n:window.__k.length})},function(e){d({err:String(e)})})'),
         ('sha', A + 'JushoIo.sha256(window.__k).then(function(h){d({ok:h===a0})},function(e){d({err:String(e)})})'),
+        # 12-22 STEP C の 次：残りの 山（+21）を 分ける＝なめるだけ／Float64 の 並べ替えだけ／giBytes／2回目（1回きりの 費用か）
+        ('scan', A + 'var b=window.__k,n=b.length,c=0;for(var i=0;i+1<n;i++)if(b[i]===93&&b[i+1]===93)c++;d({c:c})'),
+        ('sort', A + 'var P=new Float64Array(255073),x=12345;for(var i=0;i<P.length;i++){x=(x*1103515245+12345)%2147483648;P[i]=x*65536+(i%117)}P.subarray(0,255072).sort();P=null;d({})'),
         ('gi', A + 'try{var g=JushoTile.giBytes(window.__k);window.__g=g;d(g?{n:g.size,b:g.bytes,c:g.combos}:{err:"null"})}catch(e){d({err:String(e)})}'),
+        ('gi2', A + 'try{var g=JushoTile.giBytes(window.__k);window.__g2=g;d(g?{n:g.size}:{err:"null"})}catch(e){d({err:String(e)})}'),
         ('drop_k', A + 'window.__k=null;d({})'),
-        ('drop_g', A + 'window.__g=null;d({})'),
+        ('drop_g', A + 'window.__g=null;window.__g2=null;d({})'),
     ]
     R['kaku_sha'] = ksha[:12]
     R['steps'] = []
