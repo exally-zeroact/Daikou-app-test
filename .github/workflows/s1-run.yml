@@ -38,6 +38,8 @@ jobs:
           xcrun simctl spawn "$SE" defaults write com.apple.WebDriver RemoteAutomationEnabled -bool YES
           xcrun simctl spawn "$SE" defaults write com.apple.mobilesafari WebKitRemoteAutomationEnabled -bool YES
           sudo safaridriver --enable
+          # 12-22 3回の run とも 最初の session で Safari が 見つからず 時間切れ（50834279156／50838967340／50844900494）＝一度も 起きていない Safari を 先に 1回 起こして 閉じる
+          xcrun simctl launch "$SE" com.apple.mobilesafari | tee -a $O/log.txt; sleep 20; xcrun simctl terminate "$SE" com.apple.mobilesafari; sleep 3
           echo off > $O/meta/mode
           python3 .github/s1/server.py . $O/meta $O/server.json > $O/server.txt 2>&1 &
           safaridriver -p 4444 > $O/sd.txt 2>&1 &
