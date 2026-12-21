@@ -36,7 +36,10 @@ jobs:
           for i in $(seq 1 60); do curl -s -m 2 http://127.0.0.1:4444/status > /dev/null && break; sleep 1; done
           python3 .github/s1/drive.py "$SE" $O "${{ inputs.ticks }}" > $O/drive.txt 2>&1; D=$?
           echo "drive exit=$D" | tee -a $O/log.txt; cat $O/drive.txt | head -c 3000; cat $O/server.json
-          exit $D
+          # S-7 配り口の 数も 判定に 入れる（書き換え 2か所が 当たった・他の /jusho 0・f の 失敗 0・f を 1回 以上 読んだ）
+          python3 -c "import json,sys;s=json.load(open('$O/server.json'));bad=[k for k,c in [('rw_a',s['rw_a']>=1),('rw_b',s['rw_b']>=1),('other_jusho',not s['other_jusho']),('f_bad',s['f_bad']==0),('f_get',s['f_get']>=1)] if not c];print('server red',bad);sys.exit(1 if bad else 0)"; S=$?
+          echo "server exit=$S" | tee -a $O/log.txt
+          [ $D -eq 0 ] && [ $S -eq 0 ]
       - uses: actions/upload-artifact@v4
         if: always()
         with:
