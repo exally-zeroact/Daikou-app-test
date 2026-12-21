@@ -56,8 +56,8 @@ def one_run(i, arm, last_pid):
     bad = lambda w: R['red'].append(w)
     open(os.path.join(MDIR, 'mode'), 'w').write('none' if arm == 'none' else 'off')
     # 12-22 run 50834279156：1本目で safaridriver が Safari を 見つけられず 時間切れ（session not created）＝起動の 揺れ。
-    # その 時だけ 20秒 待って 3回まで やり直す（before は 毎回 取り直す＝失敗で 立った WebContent を 新しい 物に 数えない）
-    for k in range(3):
+    # その 時だけ 30秒 待って 4回まで やり直す（before は 毎回 取り直す＝失敗で 立った WebContent を 新しい 物に 数えない）
+    for k in range(4):
         before = wc_pids()
         try:
             s = call('POST', '/session', {'capabilities': {'alwaysMatch': {'browserName': 'Safari', 'platformName': 'iOS',
@@ -65,10 +65,10 @@ def one_run(i, arm, last_pid):
             break
         except urllib.error.HTTPError as e:
             body = e.read().decode(errors='replace')[:300]
-            if k == 2 or 'session not created' not in body:
+            if k == 3 or 'session not created' not in body:
                 raise urllib.error.HTTPError(e.url, e.code, body, e.headers, None)
             R.setdefault('session_retry', []).append(body[:120])
-            time.sleep(20)
+            time.sleep(30)
     sid = s['value']['sessionId']
     R['device'] = [s['value']['capabilities'].get('safari:deviceName'), s['value']['capabilities'].get('safari:platformVersion')]
     js = lambda src, *a: call('POST', f'/session/{sid}/execute/sync', {'script': src, 'args': list(a)})['value']
