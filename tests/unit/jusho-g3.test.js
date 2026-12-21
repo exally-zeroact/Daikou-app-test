@@ -190,7 +190,9 @@ function mkWorld(name, opt) {
   fs.writeFileSync(path.join(tiles, 'tile-25.dkjt'), B.buildTile('25', jt, sha(raw)).buf);
   const k = new KAKU.Kaku();
   k.add('25', j.pts);
-  fs.writeFileSync(path.join(tiles, 'kaku.json'), JSON.stringify(k.toJSON({ 25: sha(raw) })));
+  const kj = k.toJSON({ 25: sha(raw) });
+  fs.writeFileSync(path.join(tiles, 'kaku.json'), JSON.stringify(kj));
+  fs.writeFileSync(path.join(tiles, 'kaku.bin'), KAKU.packKaku(o.binOf ? o.binOf(kj) : kj));
   return { ten, tiles, d };
 }
 
@@ -561,7 +563,8 @@ describe('J3b2 走り（作り物の 本番 repo・滋賀の 本物の 町）', 
     const r = await g3(W0, ['--honban', R0.sha, ...buildOut(W0)], { repo: R0.repo });
     expect(r.code).toBe(0);
     const j = readG3(path.join(W0.tiles, 'g3.json'));
-    expect(j.g3v).toBe(7);
+    expect(j.g3v).toBe(8);
+    expect(j.kakuBin).toBe(sha(fs.readFileSync(path.join(W0.tiles, 'kaku.bin'))));
     expect(j.kijun).toBe('PROD-only');
     expect(j.mode).toBe('build');
     expect(j.honban).toBe(R0.sha);
@@ -716,6 +719,19 @@ describe('J3b2 測れない → exit 3（要件3・4・6）', () => {
     expect(r.code).toBe(3);
     expect(r.msg).toMatch(/kaku\.srcs/);
   });
+  it('S1b v5A：kaku.bin が 無い・壊れた・枡／srcs が kaku.json と 違う → 止め', async () => {
+    const go = (w) => g3(w, ['--honban', R0.sha, ...buildOut(w)], { repo: R0.repo });
+    const a = mkWorld('wb1');
+    fs.unlinkSync(path.join(a.tiles, 'kaku.bin'));
+    expect(await go(a)).toMatchObject({ code: 3, msg: expect.stringMatching(/kaku\.bin が 無い/) });
+    const b = mkWorld('wb2');
+    fs.writeFileSync(path.join(b.tiles, 'kaku.bin'), 'DKK1');
+    expect(await go(b)).toMatchObject({ code: 3, msg: expect.stringMatching(/kaku\.bin が 読め/) });
+    const c = mkWorld('wb3', { binOf: (k) => ({ ...k, cells: k.cells.slice(1) }) });
+    expect(await go(c)).toMatchObject({ code: 3, msg: expect.stringMatching(/1 枡 違う/) });
+    const d = mkWorld('wb4', { binOf: (k) => ({ ...k, srcs: { 25: 'x' } }) });
+    expect(await go(d)).toMatchObject({ code: 3, msg: expect.stringMatching(/srcs/) });
+  }, 120000);
   it('タイルが 無い・葉が 壊れた', async () => {
     const w = mkWorld('wt');
     fs.unlinkSync(path.join(w.tiles, 'tile-25.dkjt'));

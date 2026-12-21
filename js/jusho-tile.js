@@ -173,190 +173,50 @@
     return { srcs: grid.srcs || {}, m };
   }
 
-  // J4b1 要件2：kaku.json の バイトを JSON.parse せずに 読む（端末の 5MB を 文字の 木に しない）
-  //   形は 作る 側（build-jusho-kaku）の 通り ぴったり：{"v":1,"srcs":{"NN":"64桁",…},"cells":[[a,o,["NN",…]],…]}
-  //   違う 形・同じ 枡 2回・県の 組 65536 以上 → null。返り＝{srcs, m:{get('a,o')}}（gridIndex と 同じ 引き方）
-  function giBytes(u8, hashFn) {
+  // S1b v5A（2026-12-22・紙 daikome_s1b_v5A_app）：詰めた 在り表 kaku.bin を そのまま 引く（枡ごとの 字・配列・並べ替えを 作らない＝読みの 山を 無くす）
+  //   形は 作る 側（build-jusho-kaku の packKaku）の 頭の 説明の 通り。少しでも 違う → null。返り＝{srcs, m:{get('a,o')}}（gridIndex と 同じ 引き方）
+  const LE = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
+  const KMAGIC = [0x44, 0x4b, 0x4b, 0x31]; // "DKK1"
+  function binHead(h) {
+    if (!h || !h.srcs || typeof h.srcs !== 'object' || Array.isArray(h.srcs)) return false;
+    for (const k of Object.keys(h.srcs)) if (typeof h.srcs[k] !== 'string') return false;
+    if (!Array.isArray(h.combos)) return false;
+    for (const ps of h.combos) {
+      if (!Array.isArray(ps) || !ps.length) return false;
+      for (const p of ps) if (typeof p !== 'string' || !/^\d\d$/.test(p)) return false;
+    }
+    return true;
+  }
+  function binOrder(K, I, nc) {
+    let prev = -1;
+    for (let i = 0; i < K.length; i++) {
+      if (K[i] <= prev || I[i] >= nc) return false;
+      prev = K[i];
+    }
+    return true;
+  }
+  function giBin(u8) {
     try {
-      const b = u8 instanceof Uint8Array ? u8 : new Uint8Array(u8);
-      const n = b.length;
-      let p = 0;
-      const lit = function (s) {
-        for (let i = 0; i < s.length; i++) if (b[p + i] !== s.charCodeAt(i)) return false;
-        p += s.length;
-        return true;
-      };
-      const int = function () {
-        const s0 = p;
-        let neg = false;
-        if (b[p] === 45) {
-          neg = true;
-          p++;
-        }
-        let v = 0;
-        const d0 = p;
-        while (p < n && b[p] >= 48 && b[p] <= 57) {
-          v = v * 10 + (b[p] - 48);
-          p++;
-        }
-        if (p === d0 || p - d0 > 9 || (b[d0] === 48 && p - d0 > 1)) {
-          p = s0;
-          return null;
-        }
-        return neg ? -v : v;
-      };
-      const str = function () {
-        if (b[p] !== 34) return null;
-        let s = '';
-        p++;
-        while (p < n && b[p] !== 34) {
-          const c = b[p];
-          if (c < 32 || c > 126 || c === 92) return null;
-          s += String.fromCharCode(c);
-          p++;
-        }
-        if (p >= n) return null;
-        p++;
-        return s;
-      };
-      if (!lit('{"v":1,"srcs":{')) return null;
-      const srcs = {};
-      if (b[p] !== 125)
-        for (;;) {
-          const k = str();
-          if (k == null || !lit(':')) return null;
-          const v = str();
-          if (v == null || Object.prototype.hasOwnProperty.call(srcs, k)) return null;
-          srcs[k] = v;
-          if (b[p] === 44) {
-            p++;
-            continue;
-          }
-          break;
-        }
-      if (!lit('},"cells":[')) return null;
-      // 12-22 紙B（reports/daikome_s1b_paperB_kaku_2026-12-22.md）：枡ごとに 字・配列を 作らない（端末の 山 +35〜42MB の 元）
-      //   県の 並びは 字に せず バイトの 範囲で 組に 分ける（同じ 組＝バイトが 同じ 時だけ）。新しい 組の 時だけ 字を 作る
-      //   枡は key*65536+組 を Float64 に 詰めて 数の 順に 並べる（2^47 未満＝正確）
-      let cap = 0;
-      for (let i = p; i + 1 < n; i++) if (b[i] === 93 && b[i + 1] === 93) cap++;
-      const P = new Float64Array(cap);
-      let np = 0;
-      const combos = [];
-      const cs = [];
-      const ce = [];
-      const byH = new Map();
-      const H =
-        typeof hashFn === 'function'
-          ? hashFn
-          : function (s, e) {
-              let h = 0x811c9dc5;
-              for (let i = s; i < e; i++) {
-                h ^= b[i];
-                h = Math.imul(h, 16777619);
-              }
-              return h >>> 0;
-            };
-      const skipStr = function () {
-        if (b[p] !== 34) return false;
-        p++;
-        while (p < n && b[p] !== 34) {
-          const c = b[p];
-          if (c < 32 || c > 126 || c === 92) return false;
-          p++;
-        }
-        if (p >= n) return false;
-        p++;
-        return true;
-      };
-      if (b[p] !== 93)
-        for (;;) {
-          if (!lit('[')) return null;
-          const a = int();
-          if (a == null || !lit(',')) return null;
-          const o = int();
-          if (o == null || !lit(',[')) return null;
-          if (a < 0 || a > 32767 || o < 0 || o > 65535) return null;
-          const s0 = p;
-          if (b[p] !== 93)
-            for (;;) {
-              if (!skipStr()) return null;
-              if (b[p] === 44) {
-                p++;
-                continue;
-              }
-              break;
-            }
-          const e0 = p;
-          if (!lit(']]')) return null;
-          const h = H(s0, e0);
-          const L = byH.get(h);
-          let ci = -1;
-          if (L)
-            for (const c of L) {
-              if (ce[c] - cs[c] !== e0 - s0) continue;
-              let eq = true;
-              for (let i = 0; i < e0 - s0; i++)
-                if (b[cs[c] + i] !== b[s0 + i]) {
-                  eq = false;
-                  break;
-                }
-              if (eq) {
-                ci = c;
-                break;
-              }
-            }
-          if (ci < 0) {
-            ci = combos.length;
-            if (ci > 65535) return null;
-            const q = p;
-            p = s0;
-            const ps = [];
-            if (b[p] !== 93)
-              for (;;) {
-                ps.push(str());
-                if (b[p] === 44) {
-                  p++;
-                  continue;
-                }
-                break;
-              }
-            p = q;
-            combos.push(ps);
-            cs.push(s0);
-            ce.push(e0);
-            if (L) L.push(ci);
-            else byH.set(h, [ci]);
-          }
-          if (np >= cap) return null;
-          P[np++] = (a * 65536 + o) * 65536 + ci;
-          if (b[p] === 44) {
-            p++;
-            continue;
-          }
-          break;
-        }
-      if (!lit(']}') || p !== n) return null;
-      const S = P.subarray(0, np);
-      S.sort();
-      const K = new Int32Array(np);
-      const I = new Uint16Array(np);
-      for (let i = 0; i < np; i++) {
-        const v = S[i];
-        const ci = v % 65536;
-        K[i] = (v - ci) / 65536;
-        I[i] = ci;
-        if (i > 0 && K[i] === K[i - 1]) return null;
-      }
+      if (!LE) return null;
+      let b = u8 instanceof Uint8Array ? u8 : new Uint8Array(u8);
+      if (b.length < 12) return null;
+      for (let i = 0; i < 4; i++) if (b[i] !== KMAGIC[i]) return null;
+      const hl = u32(b, 4);
+      const n = u32(b, 8);
+      if (hl % 4 || 12 + hl + n * 6 !== b.length) return null;
+      if (b.byteOffset % 4) b = new Uint8Array(b); // 4 の 倍数で ない 所から 始まる → 写してから
+      const h = JSON.parse(utf8(b.subarray(12, 12 + hl)));
+      if (!binHead(h)) return null;
+      const combos = h.combos;
+      const K = new Int32Array(b.buffer, b.byteOffset + 12 + hl, n);
+      const I = new Uint16Array(b.buffer, b.byteOffset + 12 + hl + n * 4, n);
+      if (!binOrder(K, I, combos.length)) return null;
       const get = function (key) {
-        const m = /^(-?\d+),(-?\d+)$/.exec(String(key));
-        if (!m) return void 0;
-        const a = +m[1];
-        const o = +m[2];
-        if (a < 0 || a > 32767 || o < 0 || o > 65535) return void 0;
-        const want = a * 65536 + o;
+        const m = /^(\d+),(\d+)$/.exec(String(key));
+        if (!m || +m[1] > 32767 || +m[2] > 65535) return void 0;
+        const want = +m[1] * K16 + +m[2];
         let lo = 0;
-        let hi = K.length - 1;
+        let hi = n - 1;
         while (lo <= hi) {
           const mid = (lo + hi) >> 1;
           if (K[mid] === want) return combos[I[mid]];
@@ -365,13 +225,7 @@
         }
         return void 0;
       };
-      return {
-        srcs: srcs,
-        m: { get: get },
-        size: K.length,
-        combos: combos.length,
-        bytes: K.byteLength + I.byteLength,
-      };
+      return { srcs: h.srcs, m: { get: get }, size: n, combos: combos.length, bytes: n * 6 };
     } catch (e) {
       return null;
     }
@@ -417,7 +271,7 @@
     boxOf,
     leavesFor,
     gridIndex,
-    giBytes,
+    giBin,
     needBox,
     leavesBox,
     leafRange,

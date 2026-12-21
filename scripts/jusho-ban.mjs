@@ -28,7 +28,7 @@ export const trimUrl = (u) =>
   String(u || '')
     .trim()
     .replace(/\/+$/, '');
-export const NAMES = [...K.PREFS.map((P) => `tile-${P}.dkjt`), 'kaku.json', 'g3.json'];
+export const NAMES = [...K.PREFS.map((P) => `tile-${P}.dkjt`), 'kaku.json', 'kaku.bin', 'g3.json'];
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const KEYDIR = 'C:/Users/zeroa';
 
@@ -56,10 +56,10 @@ export function canon(v) {
   return JSON.stringify(v);
 }
 
-// 要件4b：checkG3 を 先に・g3v7・kijun・pass は 数から 計り直す（旗は 信じない）
+// 要件4b：checkG3 を 先に・g3v8・kijun・pass は 数から 計り直す（旗は 信じない）
 export function checkG3Full(g3) {
   if (!g3 || typeof g3 !== 'object') throw new Mon('g3 が 読めない');
-  if (g3.g3v !== 7) throw new Mon(`g3v が 7 で ない: ${g3.g3v}`);
+  if (g3.g3v !== 8) throw new Mon(`g3v が 8 で ない: ${g3.g3v}`);
   if (g3.kijun !== 'PROD-only') throw new Mon(`kijun が PROD-only で ない: ${g3.kijun}`);
   if (!g3.prefs || typeof g3.prefs !== 'object') throw new Mon('g3.prefs が 無い');
   try {
@@ -72,7 +72,7 @@ export function checkG3Full(g3) {
   return g3;
 }
 
-// 要件4a：一式が ちょうど 47枚＋kaku＋g3・sha が g3 の 物と 同じ
+// 要件4a：一式が ちょうど 47枚＋kaku.json＋kaku.bin＋g3・sha が g3 の 物と 同じ
 export function checkSet(bufs) {
   const names = Object.keys(bufs).sort();
   const want = [...NAMES].sort();
@@ -93,6 +93,7 @@ export function checkSet(bufs) {
     if (sha256(bufs[`tile-${P}.dkjt`]) !== g3.tiles[P])
       throw new Mon(`tile-${P} の sha が g3 と 違う`);
   if (sha256(bufs['kaku.json']) !== g3.kaku) throw new Mon('kaku.json の sha が g3 と 違う');
+  if (sha256(bufs['kaku.bin']) !== g3.kakuBin) throw new Mon('kaku.bin の sha が g3 と 違う');
   return g3;
 }
 
@@ -289,7 +290,8 @@ export const SHADOW_MAX_MS = 30 * 24 * 3600 * 1000;
 export function atGate(at, now) {
   const t = Date.parse(at);
   if (!Number.isFinite(t)) throw new Mon('ban.at が 読めない');
-  if (now.getTime() - t > SHADOW_MAX_MS) throw new Mon('shadow が 30日より 古い＝kesu then dasu（新しい at）');
+  if (now.getTime() - t > SHADOW_MAX_MS)
+    throw new Mon('shadow が 30日より 古い＝kesu then dasu（新しい at）');
 }
 
 // (d)：Sentry の 数（要件5）
@@ -319,7 +321,8 @@ export function sentryCfg(text) {
   } catch (e) {
     throw new Mon('~/.sentry-token が JSON で ない');
   }
-  if (!c || typeof c.token !== 'string' || !c.token.trim()) throw new Mon('~/.sentry-token に token が 無い');
+  if (!c || typeof c.token !== 'string' || !c.token.trim())
+    throw new Mon('~/.sentry-token に token が 無い');
   if (typeof c.org !== 'string' || !/^[a-z0-9][a-z0-9_-]*$/.test(c.org))
     throw new Mon('~/.sentry-token に org（slug）が 無い');
   return { token: c.token.trim(), org: c.org };
@@ -379,7 +382,12 @@ export function countDevices(rows, { id, at, run, line }) {
       continue;
     }
     for (const f of BASE_F) if (!str(r[f])) throw new Mon(`Sentry の 行に ${f} が 無い`);
-    if (r['jusho.set'] !== id || r['jusho.at'] !== at || r['jusho.run'] !== run || r['daikome.line'] !== line) {
+    if (
+      r['jusho.set'] !== id ||
+      r['jusho.at'] !== at ||
+      r['jusho.run'] !== run ||
+      r['daikome.line'] !== line
+    ) {
       c.ignored++;
       continue;
     }
@@ -433,7 +441,9 @@ export function summaryOf(c) {
 export function deviceGate(sm) {
   for (const os of ['ios', 'android']) {
     if (sm[os].noSum > 0)
-      throw new Mon(`${os}: prepare-start の 後に sum が 来ない 端末 ${sm[os].noSum}台（落ちた／殺された）`);
+      throw new Mon(
+        `${os}: prepare-start の 後に sum が 来ない 端末 ${sm[os].noSum}台（落ちた／殺された）`
+      );
     if (sm[os].good < 1) throw new Mon(`${os}: n>=${SUM_N_MIN}・throw 0・town>=1 の 端末が 0台`);
   }
   if (sm.throw > 0) throw new Mon(`throw が ${sm.throw}件`);
@@ -955,6 +965,8 @@ async function miru(o) {
   const r = await get('ban.json');
   if (r.st === 404) return console.log(JSON.stringify({ to: o.to, ban: 'none', status: r.st }));
   const ban = parseBan(r.st, r.buf);
+  // 先に 札だけ 出す（kaku.bin の 無い 古い 一式は 下の loadSet で 止まる＝その時も 今の 状態は 見える）
+  console.log(JSON.stringify({ to: o.to, ban: ban.state, set: ban.set, at: ban.at }));
   const s = await loadSet(get, ban.set);
   if (s.metaSha !== ban.metaSha) throw new Mon('ban の metaSha が sets と 違う');
   checkSet(s.bufs);
