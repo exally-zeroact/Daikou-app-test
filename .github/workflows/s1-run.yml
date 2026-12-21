@@ -27,6 +27,9 @@ jobs:
           SE=$(xcrun simctl list devices available | grep -m1 'iPhone SE' | grep -oE '[0-9A-F-]{36}')
           echo "SE=$SE $(sw_vers -productVersion) $(xcodebuild -version | head -1)" | tee -a $O/log.txt
           xcrun simctl boot "$SE"; xcrun simctl bootstatus "$SE" -b > /dev/null
+          # probe と同じ（12-21 1回目＝この2行を写し忘れて session が 500）
+          xcrun simctl spawn "$SE" defaults write com.apple.WebDriver RemoteAutomationEnabled -bool YES
+          xcrun simctl spawn "$SE" defaults write com.apple.mobilesafari WebKitRemoteAutomationEnabled -bool YES
           sudo safaridriver --enable
           python3 .github/s1/server.py . $O/meta $O/server.json > $O/server.txt 2>&1 &
           safaridriver -p 4444 > $O/sd.txt 2>&1 &

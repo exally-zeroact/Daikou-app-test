@@ -135,7 +135,12 @@ try:
 except SystemExit:
     pass
 except Exception as e:
-    red('exc ' + repr(e)[:300])
+    body = ''
+    try:
+        body = e.read().decode()[:600]
+    except Exception:
+        pass
+    red('exc ' + repr(e)[:300] + ' ' + body)
 finally:
     dump()
     if SID:
