@@ -247,10 +247,34 @@
               'この乗車を取り消します。売上・回数から外れます';
           } else {
             document.getElementById('teTotal').textContent = _yen(total);
+            const uIn = document.getElementById('teUriIn');
+            if (uIn) uIn.value = total.toLocaleString('ja-JP');
             document.getElementById('teDiff').textContent =
               d === 0 ? '' : d > 0 ? '直す前より +' + _yen(d) : '直す前より -' + _yen(-d);
           }
         }
+
+        // ★売上を 直接 打つ★ 2026-12-21 司さん「1,800円でお客が2,000円くれたら…売上の数字を触って2,000円と入力できるように」
+        //   打った 額 − 今の 額 の 差を「売上の直し」1行に する（上げ＝追加料金・下げ＝値引き）。
+        //   打ち直したら 前の「売上の直し」は 消して 1行に 作り直す（積み上がらない）。
+        //   ★走った分の料金・距離は 触らない★＝保存は 今まで 通り TripEdit.apply（合計＝メーター＋追加−値引き）。
+        window._te_uriage = function (raw) {
+          if (!_cur) return;
+          const s = String(raw == null ? '' : raw)
+            .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+            .replace(/[,，¥￥円\s]/g, '');
+          const r = /^[0-9]+$/.test(s)
+            ? TripEdit.uriageNaoshi(_cur.ride, _cur.extras, _cur.discounts, Number(s))
+            : null;
+          if (!r) {
+            if (typeof window._showToast === 'function')
+              window._showToast('売上は 0 以上の 数字で 入れて下さい');
+            return _te_render();
+          }
+          _cur.extras = r.extras;
+          _cur.discounts = r.discounts;
+          _te_render();
+        };
 
         // ［乗車を取消］＝印を 付ける／外す だけ（取り消すのは［取り消して直す］）
         window._te_torikeshiOshi = function () {

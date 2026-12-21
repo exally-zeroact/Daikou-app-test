@@ -57,6 +57,23 @@
     return Math.max(0, Math.round(_num(meterFare) + _sum(extras) - _sum(discounts)));
   }
 
+  // ★売上を 直接 打つ★ 2026-12-21 司さん（1,800円で お客が 2,000円 くれたら 2,000円と 打つ）
+  //   打った 額 − 今の 額（メーター＋追加−値引き・前の「売上の直し」は 除く）の 差を「売上の直し」1行に する。
+  //   上げ＝追加料金・下げ＝値引き・同じ＝行 無し。打ち直したら 前の「売上の直し」は 消して 作り直す（積み上がらない）。
+  //   走った分の料金は 触らない。typed は 0 以上の 整数（呼び手が 読む）。それ以外＝null（何も 変えない）
+  const URI_NAOSHI = '売上の直し';
+  function uriageNaoshi(ride, extras, discounts, typed) {
+    if (!Number.isSafeInteger(typed) || typed < 0) return null;
+    const nokosu = (x) => !(x && x.name === URI_NAOSHI);
+    const ex = _arr(extras).filter(nokosu);
+    const di = _arr(discounts).filter(nokosu);
+    const moto = Math.round(meterFareOf(ride) + _sum(ex) - _sum(di));
+    const sa = typed - moto;
+    if (sa > 0) ex.push({ name: URI_NAOSHI, amount: sa });
+    else if (sa < 0) di.push({ name: URI_NAOSHI, amount: -sa });
+    return { extras: ex, discounts: di, total: totalOf(meterFareOf(ride), ex, di) };
+  }
+
   // 直したあとの合計（画面のプレビュー用）
   function previewTotal(ride, edit) {
     const e = edit || {};
@@ -688,6 +705,7 @@
     // 純ロジック
     meterFareOf: meterFareOf,
     totalOf: totalOf,
+    uriageNaoshi: uriageNaoshi,
     previewTotal: previewTotal,
     applyToRide: applyToRide,
     applyToTrip: applyToTrip,

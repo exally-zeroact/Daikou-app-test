@@ -1,0 +1,70 @@
+          <!-- ★売上を 直接 打つ★ 2026-12-21（開いて すぐ 見える 所＝走った分の料金の 下） 司さん「売上の数字を触って2,000円と入力できるように」
+               打った 額と 今の 額の 差は「売上の直し」として 追加料金（上げ）か 値引き（下げ）に 1行で 入る＝保存される 形は 今と 同じ -->
+          <div class="te-total">
+            <span>売上</span><span id="teTotal">¥0</span
+            ><label class="te-uri" id="teUriWrap"
+              ><span class="te-uri-yen">¥</span
+              ><input
+                id="teUriIn"
+                class="te-uri-in"
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                aria-label="売上"
+                onfocus="this.select()"
+                onchange="_te_uriage(this.value)"
+                onkeydown="if (event.key === 'Enter') this.blur();"
+            /></label>
+          </div>
+          <div class="te-diff" id="teDiff"></div>
+          <!-- 直せる所 -->
+          <div class="te-sec">
+            <div class="te-sec-head">
+              <span>追加料金</span>
+              <button class="te-add" onclick="_te_pick('extra')">＋ 足す</button>
+            </div>
+            <div class="te-list" id="teExtras"></div>
+          </div>
+          <div class="te-sec">
+            <div class="te-sec-head">
+              <span>値引き</span>
+              <button class="te-add te-add-d" onclick="_te_pick('discount')">＋ 足す</button>
+            </div>
+            <div class="te-list" id="teDiscounts"></div>
+          </div>
+          <div class="te-sec">
+            <div class="te-sec-head">
+              <span>請求書</span>
+              <button class="te-add te-add-i" onclick="_te_pick('customer')">選ぶ</button>
+            </div>
+            <div class="te-list" id="teCustomer"></div>
+          </div>
+          <!-- 支払（現金／PayPay）2026-12-15 B5＝請求先が 無い 時だけ 押せる・代行に 結べない 行には 出さない -->
+          <div class="te-sec" id="teShiharaiSec" style="display: none">
+            <div class="te-sec-head"><span>支払</span></div>
+            <div class="te-pay" id="teShiharai"></div>
+          </div>
+        </div>
+        <div class="te-actions">
+          <button class="te-save" id="teSaveBtn" onclick="_te_save()">この内容で直す</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 直す時の選択（追加料金／値引き／請求先を1枚で使い回す） -->
+    <div class="modal-overlay" id="tePickOverlay">
+      <div class="modal">
+        <div class="modal-header">
+          <div class="modal-title" id="tePickTitle">選ぶ</div>
+          <div class="modal-cancel" onclick="_te_pickClose()">キャンセル</div>
+        </div>
+        <div class="modal-items" id="tePickItems"></div>
+        <div class="modal-custom" id="tePickCustom" style="margin-top: 8px">
+          <span>任意入力</span>
+          <input type="number" id="tePickAmount" placeholder="0" inputmode="numeric" />
+          <button class="modal-custom-btn" onclick="_te_pickCustom()">足す</button>
+        </div>
+      </div>
+    </div>
+
+    <script>

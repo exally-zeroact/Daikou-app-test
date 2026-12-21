@@ -210,6 +210,46 @@
       .te-total #teTotal {
         font-size: 26px;
       }
+      /* 売上を 打つ 枠（2026-12-21）＝押せる 事が 分かる 枠線・字は 今の 合計と 同じ 26px */
+      .te-uri {
+        display: inline-flex;
+        align-items: baseline;
+        border: 2px solid #007aff;
+        border-radius: 10px;
+        padding: 2px 10px;
+        background: #fff;
+        font-size: 26px;
+        font-weight: 700;
+        max-width: 62%;
+        gap: 4px;
+      }
+      /* 上に 置いた 売上の 行は 黒い 線を 引かない（線は 下の 合計の 名残）*/
+      .te-body > .te-total {
+        border-top: none;
+        padding-top: 2px;
+        margin-top: 0;
+        align-items: center;
+      }
+      .te-uri-in {
+        border: none;
+        outline: none;
+        background: transparent;
+        font: inherit;
+        color: #1c1c1e;
+        text-align: right;
+        width: 6.6ch;
+        min-width: 0;
+        padding: 0;
+      }
+      .te-total #teTotal {
+        display: none;
+      }
+      .te-torikeshi-on .te-total #teTotal {
+        display: inline;
+      }
+      .te-torikeshi-on .te-uri {
+        display: none;
+      }
       .te-diff {
         font-size: 13px;
         font-weight: 700;
