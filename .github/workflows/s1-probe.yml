@@ -40,6 +40,7 @@ jobs:
           echo "$R" > $O/session.json; log "session: $(echo "$R" | head -c 400)"
           SID=$(echo "$R" | python3 -c 'import sys,json;print(json.load(sys.stdin)["value"]["sessionId"])' 2>/dev/null)
           [ -n "$SID" ] || { log "RED no-session"; ps -axo pid,ppid,command | grep -iE 'safaridriver|WebDriver|MobileSafari' | grep -v grep >> $O/log.txt; exit 1; }
+          sleep 5; PRE=$(pgrep -f 'com.apple.WebKit.WebContent' | sort | tr '\n' ' '); log "pids after session before nav: $PRE"
           curl -s -m 60 -X POST 127.0.0.1:4444/session/$SID/url -H 'Content-Type: application/json' -d '{"url":"http://127.0.0.1:8080/index.html"}' > $O/nav.json
           sleep 10
           T=$(curl -s -X POST 127.0.0.1:4444/session/$SID/execute/sync -H 'Content-Type: application/json' -d '{"script":"return [document.title, location.href, navigator.userAgent, typeof JushoTsunagu]","args":[]}')
@@ -52,6 +53,31 @@ jobs:
             b=$(python3 -c 'import time;print(time.time())')
             log "pid=$P footprint exit=$e ms=$(python3 -c "print(round(($b-$a)*1000))") $(grep -m1 -iE 'phys_footprint|Footprint' $O/fp-$P.txt | head -c 160)"
           done
+          POST=$(pgrep -f 'com.apple.WebKit.WebContent' | sort | tr '\n' ' '); log "pids after nav: $POST"
+          log "new after nav: $(comm -13 <(echo $PRE | tr ' ' '\n' | sort) <(echo $POST | tr ' ' '\n' | sort) | tr '\n' ' ')"
+          # S-2 の次＝OS の関数 proc_pid_rusage で phys_footprint（jetsam が見る数）を直に読む・250ms ごと40回
+          cat > $O/rusage.py <<'PY'
+          import ctypes, sys, time, json
+          lib = ctypes.CDLL('/usr/lib/libproc.dylib')
+          def fp(pid):
+              buf = (ctypes.c_uint8 * 512)()
+              r = lib.proc_pid_rusage(int(pid), 4, ctypes.byref(buf))
+              if r != 0: return None
+              return int.from_bytes(bytes(buf[72:80]), 'little')  # uuid16 + 7*u64 -> ri_phys_footprint
+          out = {}
+          for pid in sys.argv[1:]:
+              vals = []; ms = []
+              for i in range(40):
+                  a = time.time(); v = fp(pid); b = time.time()
+                  vals.append(v); ms.append(round((b - a) * 1000, 3)); time.sleep(0.25)
+              out[pid] = {'mb_first': vals[0] and round(vals[0] / 1048576, 1), 'mb_max': max([x for x in vals if x] or [0]) / 1048576,
+                          'call_ms_max': max(ms), 'none': vals.count(None)}
+          print(json.dumps(out))
+          PY
+          P3=$(pgrep -f 'com.apple.WebKit.WebContent' | tr '\n' ' ')
+          log "rusage (no sudo): $(python3 $O/rusage.py $P3 2>&1 | head -c 800)"
+          log "rusage (sudo): $(sudo python3 $O/rusage.py $P3 2>&1 | head -c 800)"
+          for P in $P3; do log "pid=$P footprint-again: $(sudo footprint -p $P 2>&1 | grep -m1 -i 'Footprint:' | head -c 120)"; done
           # 速く取れる代わりの読み（判定前の比べ用）
           for P in $(pgrep -f 'com.apple.WebKit.WebContent'); do
             a=$(python3 -c 'import time;print(time.time())'); for i in 1 2 3 4 5 6 7 8 9 10; do ps -o rss= -p $P > /dev/null; done; b=$(python3 -c 'import time;print(time.time())')
