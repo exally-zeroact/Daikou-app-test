@@ -9,7 +9,7 @@ URL = 'http://127.0.0.1:8080/index.html'
 ARMS = ['none', 'shadow', 'none', 'shadow', 'none', 'shadow', 'kaku', 'kaku']  # kaku＝見るだけ（L1 の 数には 入れない）
 if os.environ.get('S1_ARMS'):
     ARMS = os.environ['S1_ARMS'].split(',')  # 12-22 STEP E：kaku の 腕だけ 走らせる（kaku／kaku-tiny／kaku-sub／kaku-gomi）
-    assert all(a in ('none', 'shadow', 'kaku', 'kaku-tiny', 'kaku-sub', 'kaku-gomi', 'kaku-inj', 'kaku-noit', 'kaku-noit31', 'kaku-asc') for a in ARMS), ARMS
+    assert all(a in ('none', 'shadow', 'kaku', 'kaku-tiny', 'kaku-sub', 'kaku-gomi', 'kaku-inj', 'kaku-noit', 'kaku-noit31', 'kaku-asc', 'kaku-suka') for a in ARMS), ARMS
 LAT, LNG = 43.0621, 141.3544  # 札幌の 真ん中
 PREP, PICK_EVERY, CAP_S, HIT_S = 60, 120, 8 * 1048576, 15.0
 lib = ctypes.CDLL('/usr/lib/libproc.dylib')
@@ -88,7 +88,7 @@ def kaku_steps(R, bad, js, ajs, pid, arm):
         STEPS = [x for x in STEPS if x[0] in ('fetch', 'sha', 'gi', 'gi2')]
         if arm in PRE:
             STEPS.insert(2, PRE[arm])
-        if arm in ('kaku-inj', 'kaku-noit', 'kaku-noit31', 'kaku-asc'):
+        if arm in ('kaku-inj', 'kaku-noit', 'kaku-noit31', 'kaku-asc', 'kaku-suka'):
             # 12-22 STEP F：直しの 試し＝jusho-tile.js の 字を 頁へ 入れ直して 比べる（アプリの ファイルは 変えない）
             #   inj＝今の まま（比べる 元）／noit＝枡ごとの for-of を 番号の 回しに／noit31＝さらに ハッシュを 30bit に
             t = open('js/jusho-tile.js', encoding='utf-8').read()
@@ -98,7 +98,7 @@ def kaku_steps(R, bad, js, ajs, pid, arm):
                 return t.replace(a, b)
             if arm != 'kaku-inj':
                 t = sub(t, 'for (const c of L) {\n              if (ce[c]', 'for (let li = 0; li < L.length; li++) {\n              const c = L[li];\n              if (ce[c]')
-            if arm == 'kaku-asc':  # 12-22 STEP G：noit ＋ 枡は 順に 並んでいる 物だけ 受ける＝並べ替えの 配列（P・sort の 写し）を 作らない
+            if arm in ('kaku-asc', 'kaku-suka'):  # 12-22 STEP G：noit ＋ 枡は 順に 並んでいる 物だけ 受ける＝並べ替えの 配列（P・sort の 写し）を 作らない
                 t = sub(t, 'const P = new Float64Array(cap);', 'const K = new Int32Array(cap);\n      const I = new Uint16Array(cap);')
                 t = sub(t, 'P[np++] = (a * 65536 + o) * 65536 + ci;', 'const k = a * 65536 + o;\n          if (np > 0 && k <= K[np - 1]) return null;\n          K[np] = k;\n          I[np++] = ci;')
                 i = t.index('      const S = P.subarray(0, np);'); j = t.index('      const get = function (key) {', i)
@@ -109,11 +109,27 @@ def kaku_steps(R, bad, js, ajs, pid, arm):
                 t = sub(t, 'return h >>> 0;', 'return h & 0x3fffffff;')
             STEPS.insert(2, ('inj', A + 'try{var self={JushoKotae:window.JushoKotae};' + t + '\n;window.__T=self.JushoTile;d(window.__T&&window.__T!==window.JushoTile?{n:window.__T.giBytes.toString().length}:{err:"inj"})}catch(e){d({err:String(e)})}'))
             STEPS = [(n, c.replace('JushoTile.giBytes(window.__k)', '__T.giBytes(window.__k)') if n in ('gi', 'gi2') else c) for n, c in STEPS]
+            if arm == 'kaku-suka':  # 12-22 STEP H：gi の 代わりに 何も 作らず 120ms 空回し（giBytes を 呼ばなくても 山が 出るか）。ほかの 段は asc と 同じ
+                SUKA = 'var b=window.__k,z=0,e=Date.now()+120;while(Date.now()<e)for(var i=0;i<200000;i++)z=(z+b[i])|0;d({z:z})'
+                STEPS = [(n, A + SUKA if n in ('gi', 'gi2') else c) for n, c in STEPS]
+            # STEP H：JS の 始めと 終わりの 時刻も 返す（山が 読みの 中か 後か）
+            STEPS = [(n, c.replace(A, A + 'var d0=d,j0=Date.now();d=function(r){r.j0=j0;r.j1=Date.now();d0(r)};', 1) if n in ('sha', 'gi', 'gi2') else c) for n, c in STEPS]
     R['kaku_sha'] = ksha[:12]
     R['steps'] = []
     for name, src in STEPS:
         lib.proc_reset_footprint_interval(int(pid))
         b0 = fp4(pid)
+        tr = []; halt = threading.Event()
+
+        def fine(tr=tr, halt=halt):  # STEP H：2ms ごとの fp（山の 時刻）
+            while not halt.is_set():
+                q = fp4(pid)
+                if q:
+                    tr.append((time.time(), q[0]))
+                time.sleep(0.002)
+        ft = threading.Thread(target=fine, daemon=True) if os.environ.get('S1_ARMS') else None
+        if ft:
+            ft.start()
         t = time.time(); x = ajs(src, ksha); ms = round((time.time() - t) * 1000)
         if name.startswith('drop'):
             pts = []
@@ -128,9 +144,24 @@ def kaku_steps(R, bad, js, ajs, pid, arm):
         else:
             time.sleep(3)
             end = (fp4(pid) or (None,))[0]
+        halt.set()
+        if ft:
+            ft.join(2)
         v = fp4(pid)
         S = {'s': name, 'ms': ms, 'x': x, 'fp0': b0 and round(b0[0], 2), 'peak': v and round(v[1], 2),
              'end': end and round(end, 2)}
+        if tr:
+            has = isinstance(x, dict) and x.get('j0')
+            z0 = x['j0'] / 1000 if has else t
+            hi = max(tr, key=lambda q: q[1])
+            S['tr'] = {'n': len(tr), 'gap': round(max([b[0] - a[0] for a, b in zip(tr, tr[1:])] or [0]) * 1000),
+                       'max': round(hi[1], 2), 'at': round((hi[0] - z0) * 1000),
+                       'js': x['j1'] - x['j0'] if has else None, 'pts': []}
+            last = None
+            for q in tr:  # 0.5MB 以上 動いた 点だけ 残す
+                if last is None or abs(q[1] - last) >= 0.5:
+                    S['tr']['pts'].append([round((q[0] - z0) * 1000), round(q[1], 1)]); last = q[1]
+            S['tr']['pts'] = S['tr']['pts'][:400]
         R['steps'].append(S)
         if not isinstance(x, dict) or x.get('err') or (name == 'sha' and not x.get('ok')):
             bad('kaku-' + name); break
