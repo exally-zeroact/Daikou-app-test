@@ -201,6 +201,18 @@ describe('★④⑤回数・距離（別の 紙）★', () => {
     expect(s, '★迎え・戻りが 残っています★').not.toContain('迎え・戻り');
     expect(s, '★お金が 混ざっています★').not.toContain('請求書');
   });
+  it('★総走行 km の 札は 回数・実車と 同じ 色（青の aka を 付けない・月も 年も・12-21 司さん）★', () => {
+    const y = H.soukouNen(KAISHA, {
+      tsuki: { 9: { kaisuu: 260, jissha: 1478.9, sou: 3348.3 } },
+      total: { kaisuu: 260, jissha: 1478.9, sou: 3348.3 },
+    });
+    [H.soukouTsuki(KAISHA, D), y].forEach((mai) => {
+      const h = mai.map((x) => x.el.innerHTML).join('\n');
+      expect(h).toContain('総走行 km');
+      expect(h, '★総走行の 札だけ 青です★').not.toMatch(/class="aka"><div class="k">総走行 km/);
+      expect(h).not.toContain('class="aka"');
+    });
+  });
   it('★迎え・戻りの 数（総走行 − 実車）を 出さない・月も 年も★', () => {
     const s = ji(H.soukouTsuki(KAISHA, D));
     expect(s).not.toContain('1,869.4'); // 3348.3 − 1478.9

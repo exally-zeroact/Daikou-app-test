@@ -289,7 +289,7 @@
       K.box('回数', kaz(d.kaisuu)) +
       K.box('実車 km', km(d.jissha)) +
       // ★「迎え・戻り km」は 札も 表の 列も 出さない★ 2026-12-20 札・12-21 列（司さん「おれが消せってゆうたやつやろが」）
-      K.box('総走行 km', km(d.sou), true) +
+      K.box('総走行 km', km(d.sou)) +
       '</div>';
     const ths = ['<th>車</th>', '<th>回数</th>', '<th>実車 km</th>', '<th>総走行 km</th>'];
     const rows = cars.map(function (c) {
@@ -423,7 +423,7 @@
       '<div class="big">' +
       K.box('回数', kaz(nen.kaisuu)) +
       K.box('実車 km', km(nen.jissha)) +
-      K.box('総走行 km', km(nen.sou), true) +
+      K.box('総走行 km', km(nen.sou)) +
       '</div>'
     );
   }
@@ -451,7 +451,7 @@
       '<div class="big">' +
       K.box('回数', kaz(t.kaisuu)) +
       K.box('実車 km', km(t.jissha)) +
-      K.box('総走行 km', km(t.sou), true) +
+      K.box('総走行 km', km(t.sou)) +
       '</div>' +
       '<h2>月ごと</h2>' +
       K.hyou(
