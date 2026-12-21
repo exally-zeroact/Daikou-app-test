@@ -1,0 +1,41 @@
+# S1 試し走り 1経路（手で起動した時だけ・アプリのコードは触らない・倉庫は読むだけ）
+#   定め＝C:/Users/zeroa/reports/daikome_s1a（v2 叩き直し N-1〜N-3 を数で確かめる）。台本＝.github/s1/
+name: S1 run (iOS Simulator memory, 1 route)
+on:
+  workflow_dispatch:
+    inputs:
+      ticks:
+        description: 便の中で動かす回数
+        default: '60'
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: run
+        shell: bash
+        run: |
+          set +e +o pipefail
+          O=s1-run; mkdir -p $O
+          node .github/s1/meta.mjs 9685038defe68c52 $O/meta > $O/meta.txt 2>&1; echo "meta exit=$?" | tee -a $O/log.txt
+          SE=$(xcrun simctl list devices available | grep -m1 'iPhone SE' | grep -oE '[0-9A-F-]{36}')
+          echo "SE=$SE $(sw_vers -productVersion) $(xcodebuild -version | head -1)" | tee -a $O/log.txt
+          xcrun simctl boot "$SE"; xcrun simctl bootstatus "$SE" -b > /dev/null
+          sudo safaridriver --enable
+          python3 .github/s1/server.py . $O/meta $O/server.json > $O/server.txt 2>&1 &
+          safaridriver -p 4444 > $O/sd.txt 2>&1 &
+          for i in $(seq 1 60); do curl -s -m 2 http://127.0.0.1:4444/status > /dev/null && break; sleep 1; done
+          python3 .github/s1/drive.py "$SE" $O "${{ inputs.ticks }}" > $O/drive.txt 2>&1; D=$?
+          echo "drive exit=$D" | tee -a $O/log.txt; cat $O/drive.txt | head -c 3000; cat $O/server.json
+          exit $D
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s1-run
+          path: s1-run/
