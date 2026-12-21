@@ -7,6 +7,9 @@ on:
       ticks:
         description: 便の中で動かす回数
         default: '1800'
+      arms:
+        description: 走らせる腕（空＝いつもの8本・kaku系だけ＝見るだけ）
+        default: ''
 permissions:
   contents: read
 jobs:
@@ -20,6 +23,8 @@ jobs:
           node-version: 20
       - name: run
         shell: bash
+        env:
+          S1_ARMS: ${{ inputs.arms }}
         run: |
           set +e +o pipefail
           O=s1-run; mkdir -p $O

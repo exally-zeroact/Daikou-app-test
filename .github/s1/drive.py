@@ -7,6 +7,9 @@ UDID, OUT, MDIR, ROUTE = sys.argv[1:5]
 WD = 'http://127.0.0.1:4444'
 URL = 'http://127.0.0.1:8080/index.html'
 ARMS = ['none', 'shadow', 'none', 'shadow', 'none', 'shadow', 'kaku', 'kaku']  # kaku＝見るだけ（L1 の 数には 入れない）
+if os.environ.get('S1_ARMS'):
+    ARMS = os.environ['S1_ARMS'].split(',')  # 12-22 STEP E：kaku の 腕だけ 走らせる（kaku／kaku-tiny／kaku-sub／kaku-gomi）
+    assert all(a in ('none', 'shadow', 'kaku', 'kaku-tiny', 'kaku-sub', 'kaku-gomi') for a in ARMS), ARMS
 LAT, LNG = 43.0621, 141.3544  # 札幌の 真ん中
 PREP, PICK_EVERY, CAP_S, HIT_S = 60, 120, 8 * 1048576, 15.0
 lib = ctypes.CDLL('/usr/lib/libproc.dylib')
@@ -53,7 +56,7 @@ def med(a):
 NUDGE = 'var a=[];for(var i=0;i<40;i++)a.push(new Array(65536).fill(i));a=null;return 1'
 
 
-def kaku_steps(R, bad, js, ajs, pid):
+def kaku_steps(R, bad, js, ajs, pid, arm):
     # 12-22 STEP A の 次（見るだけ・門でない）：kaku の 読みの 段ごとの 山を 分ける（J4 は off の まま・頁の 中で 同じ 関数を 直に 呼ぶ）
     #   段ごとに 山（interval max）を 0 に 戻して から 走らせ、山と 終わりの fp を 取る。捨てる 段は ごみ を 3回 作って 20秒 後の 中央値
     ban = json.load(open(os.path.join(MDIR, 'ban.json'), encoding='utf-8'))
@@ -70,6 +73,21 @@ def kaku_steps(R, bad, js, ajs, pid):
         ('drop_k', A + 'window.__k=null;d({})'),
         ('drop_g', A + 'window.__g=null;window.__g2=null;d({})'),
     ]
+    # 12-22 STEP E：1回目だけの +21MB の 元を 分ける。gi の 前に 足す 段だけが 違う（kaku＝足さない・比べる 元）
+    #   tiny＝本物の 枡 3000 を 100回（JIT だけ 温める）／sub＝先頭 1/10 を 1回（大きさに 比例か）／gomi＝ごみ 20MB だけ（頁の 使い回しか・giBytes は 呼ばない）
+    CUT = ('var b=window.__k,H=new TextEncoder().encode("{\\"v\\":1,\\"srcs\\":{},\\"cells\\":["),i=0,j,c=0;'
+           'while(!(b[i]===91&&b[i-1]===58&&b[i-2]===34&&b[i-3]===115))i++;i++;'
+           'for(j=i;c<N;j++)if(b[j]===93&&b[j+1]===93)c++;'
+           'var u=new Uint8Array(H.length+j+1-i+2);u.set(H);u.set(b.subarray(i,j+1),H.length);u[u.length-2]=93;u[u.length-1]=125;')
+    PRE = {
+        'kaku-tiny': ('tiny', A + 'try{var N=3000;' + CUT + 'var g,k,z=0;for(k=0;k<100;k++){g=JushoTile.giBytes(u);z+=g?g.size:0}g=null;d(z===300000?{n:z,len:u.length}:{err:"tiny "+z})}catch(e){d({err:String(e)})}'),
+        'kaku-sub': ('sub', A + 'try{var N=25507;' + CUT + 'var g=JushoTile.giBytes(u);window.__g0=g;d(g&&g.size===N?{n:g.size,len:u.length}:{err:"sub"})}catch(e){d({err:String(e)})}'),
+        'kaku-gomi': ('gomi', A + NUDGE.replace('return 1', 'd({})')),
+    }
+    if os.environ.get('S1_ARMS'):
+        STEPS = [x for x in STEPS if x[0] in ('fetch', 'sha', 'gi', 'gi2')]
+        if arm in PRE:
+            STEPS.insert(2, PRE[arm])
     R['kaku_sha'] = ksha[:12]
     R['steps'] = []
     for name, src in STEPS:
@@ -178,8 +196,8 @@ def one_run(i, arm, last_pid):
         R['reset'] = {'ret': ret, 'fp': v and round(v[0], 2), 'imax': v and round(v[1], 2)}
         if ret != 0 or not v or abs(v[1] - v[0]) > 1.0:
             bad('reset'); return None
-        if arm == 'kaku':
-            return kaku_steps(R, bad, js, ajs, pid)
+        if arm.startswith('kaku'):
+            return kaku_steps(R, bad, js, ajs, pid, arm)
         samples = []; stop = threading.Event()
 
         def sampler():
@@ -357,7 +375,7 @@ try:
     for R in res['runs']:
         if R['red']:
             red('run%d-%s:%s' % (R['i'], R['arm'], ','.join(R['red'])))
-    if not res['red']:
+    if not res['red'] and 'none' in ARMS and 'shadow' in ARMS:
         N = [R for R in res['runs'] if R['arm'] == 'none']; S = [R for R in res['runs'] if R['arm'] == 'shadow']
         sI = max(R['imax'] for R in N) - min(R['imax'] for R in N)
         sT = max(R['tailmed'] for R in N) - min(R['tailmed'] for R in N)
