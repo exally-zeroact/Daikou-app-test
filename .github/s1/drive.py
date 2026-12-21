@@ -138,6 +138,7 @@ def one_run(i, arm, last_pid):
                 'if(!window.JushoTsunagu)return d({none:1});var p=JushoTsunagu._one();var t=Date.now();'
                 'p.read().then(function(){(function w(){if(p._ps.state==="shadow"||Date.now()-t>5000)return d({state:p._ps.state,ms:Date.now()-t});setTimeout(w,100)})()},function(e){d({err:String(e)})})')
         R['start'] = r
+        R['fp_start'] = round((fp4(pid) or (0,))[0], 2)  # 12-22 P 印（見るだけ・門でない）
         if arm == 'shadow' and (not r or r.get('state') != 'shadow'):
             bad('not-shadow'); return None
         if arm == 'none' and (not r or not r.get('none')):
@@ -149,6 +150,7 @@ def one_run(i, arm, last_pid):
         for k in range(PREP):
             x = ajs(TICK, LAT, LNG); errs += 1 if x.get('err') else 0; gi = gi or bool(x.get('gi'))
         R['c4_gi'] = gi
+        R['fp_gi'] = round((fp4(pid) or (0,))[0], 2)
         if arm == 'shadow' and not gi:
             bad('C4-gi')
         js('Business.onTripStart(arguments[0],arguments[1],10);return 1', LAT, LNG)
@@ -251,6 +253,27 @@ def one_run(i, arm, last_pid):
                 bad('none-rw')
         if (s1.get('other_jusho') or []) != (s0.get('other_jusho') or []):
             bad('other-jusho')
+        # 12-22 P（見るだけ・門でない）：S1 赤 L1-held の 元を 分ける。JS で 数えた 持ち（葉＋頭／kaku の 索引）と、
+        # J4 を 止めて 参照を 落とし ごみ を 作って 30秒 後の fp（none も 同じ ごみ 作り）＝残りが 参照 か GC の 返し 残り か
+        try:
+            R['P_acct'] = js('try{var o=JushoTsunagu._one(),st=o._inner._st,rd=st.ready;if(!rd)return {rd:0};var g=rd.gi&&rd.gi.gi,lv=0;'
+                             'Object.keys(rd.prep||{}).forEach(function(k){lv+=rd.prep[k].leaf.size});'
+                             'return {res:JushoSochi.resident(rd),gi_b:g?g.bytes:null,gi_n:g?g.size:null,gi_c:g?g.combos:null,pref:Object.keys(rd.prep||{}).length,leaves:lv}}'
+                             'catch(e){return {err:String(e)}}') if arm == 'shadow' else None
+            R['P_end'] = round((fp4(pid) or (0,))[0], 2)
+            if arm == 'shadow':
+                js('try{var o=JushoTsunagu._one();o._inner.stop();o._inner.off()}catch(e){};return 1')
+            pts = []
+            for k in range(30):
+                if k < 3:
+                    js('var a=[];for(var i=0;i<40;i++)a.push(new Array(65536).fill(i));a=null;return 1')
+                time.sleep(1)
+                v2 = fp4(pid)
+                if v2:
+                    pts.append(v2[0])
+            R['P_drop'] = round(med(pts[-10:]), 2) if pts else None
+        except Exception as e:
+            R['P_err'] = repr(e)[:200]
         # 片付け（次の 走りの 前）＝localStorage と caches を 空に して 確かめる
         cl = ajs('var d=arguments[arguments.length-1];localStorage.clear();caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))})'
                  '.then(function(){return caches.keys()}).then(function(ks){d({ls:localStorage.length,c:ks.length})},function(e){d({err:String(e)})})')
