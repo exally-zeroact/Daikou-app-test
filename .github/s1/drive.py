@@ -1,7 +1,7 @@
 # S1a v6（C:/Users/zeroa/reports/daikome_s1a_v6_2026-12-21.md）：J4 が 足す メモリ を 6回の 走りで 測る
 #   組＝none,shadow,none,shadow,none,shadow（none＝jusho の 5本 抜き・server の mode で 切り替え）
 #   使い方: python3 drive.py <udid> <出す dir> <meta dir> <route.json>   exit 0＝全部 緑
-import ctypes, json, os, statistics, subprocess, sys, threading, time, urllib.request
+import ctypes, json, os, statistics, subprocess, sys, threading, time, urllib.error, urllib.request
 
 UDID, OUT, MDIR, ROUTE = sys.argv[1:5]
 WD = 'http://127.0.0.1:4444'
@@ -55,9 +55,20 @@ def one_run(i, arm, last_pid):
     res['runs'].append(R)
     bad = lambda w: R['red'].append(w)
     open(os.path.join(MDIR, 'mode'), 'w').write('none' if arm == 'none' else 'off')
-    before = wc_pids()
-    s = call('POST', '/session', {'capabilities': {'alwaysMatch': {'browserName': 'Safari', 'platformName': 'iOS',
-             'safari:useSimulator': True, 'safari:deviceUDID': UDID}}}, timeout=300)
+    # 12-22 run 50834279156：1本目で safaridriver が Safari を 見つけられず 時間切れ（session not created）＝起動の 揺れ。
+    # その 時だけ 20秒 待って 3回まで やり直す（before は 毎回 取り直す＝失敗で 立った WebContent を 新しい 物に 数えない）
+    for k in range(3):
+        before = wc_pids()
+        try:
+            s = call('POST', '/session', {'capabilities': {'alwaysMatch': {'browserName': 'Safari', 'platformName': 'iOS',
+                     'safari:useSimulator': True, 'safari:deviceUDID': UDID}}}, timeout=300)
+            break
+        except urllib.error.HTTPError as e:
+            body = e.read().decode(errors='replace')[:300]
+            if k == 2 or 'session not created' not in body:
+                raise urllib.error.HTTPError(e.url, e.code, body, e.headers, None)
+            R.setdefault('session_retry', []).append(body[:120])
+            time.sleep(20)
     sid = s['value']['sessionId']
     R['device'] = [s['value']['capabilities'].get('safari:deviceName'), s['value']['capabilities'].get('safari:platformVersion')]
     js = lambda src, *a: call('POST', f'/session/{sid}/execute/sync', {'script': src, 'args': list(a)})['value']
