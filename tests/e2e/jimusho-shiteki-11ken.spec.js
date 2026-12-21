@@ -18,6 +18,18 @@ const { zenbuAkeru } = require('./nyuryoku-akeru.js');
 const fs = require('fs');
 const path = require('path');
 
+// 12-22 dashboard.html の頭は「開いて まだ どの 画面も 見て いない」時は 入力へ 移す（開き方を 問わない）。
+//   ここの 試験は 会社設定 そのものを 見る＝先に「開いた 印」を 付けて から 開く（動きは 削らない）。
+test.beforeEach(async ({ context }) => {
+  await context.addInitScript(() => {
+    try {
+      sessionStorage.setItem('dk_jimusho_hiraita', '1');
+    } catch (_) {
+      /* 保存が 使えない 時は dashboard も 移さない */
+    }
+  });
+});
+
 const ROOT = path.join(__dirname, '..', '..');
 const NYU = fs.readFileSync(path.join(ROOT, 'nyuryoku.html'), 'utf8');
 const DASH = fs.readFileSync(path.join(ROOT, 'dashboard.html'), 'utf8');

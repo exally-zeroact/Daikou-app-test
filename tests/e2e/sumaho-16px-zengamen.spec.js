@@ -68,6 +68,14 @@ for (const [na, d] of [
         baseURL: test.info().project.use.baseURL,
         timezoneId: 'Asia/Tokyo',
       });
+      // 12-22 dashboard の頭の 入力への 移しを 避ける＝会社設定 そのものを 数える（先に「開いた 印」）
+      await ctx.addInitScript(() => {
+        try {
+          sessionStorage.setItem('dk_jimusho_hiraita', '1');
+        } catch (_) {
+          /* 保存が 使えない 時は 移さない */
+        }
+      });
       // 外の 字体は 止める（読めた・読めないで 幅が 変わり 揺れる）
       await ctx.route(/fonts.(googleapis|gstatic)/, (r) => r.fulfill({ status: 200, body: '' }));
       await ctx.route('**/js/dk-session.js*', (r) =>
