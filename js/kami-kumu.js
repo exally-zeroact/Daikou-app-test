@@ -142,9 +142,9 @@
     '.dk-kami .big .v{font-size:24px;font-weight:800;margin-top:3px;letter-spacing:-.5px}',
     '.dk-kami .big .aka{background:#eaf3ff;border-color:#bcd8ff}',
     '.dk-kami .big .aka .v{color:#0a5fd0}',
-    // ★売上表の 売上の 箱★ 2026-12-21（司さん「赤丸のところ見にくい」）＝白地・青の 太枠・「売上」と 合計を 横 1行・濃い 字
+    // ★売上表の 売上の 箱★ 2026-12-21（司さん「赤丸のところ見にくい」）＝白地・枠なし（12-21 司さん「青枠で囲まんでええ」）・「売上」と 合計を 横 1行・濃い 字
     //   字の 色 #14243d＝白に 15:1。背は 前（縦 2段・約 72px）より 低い＝31行 1枚は そのまま
-    '.dk-kami .big.uri>div{display:flex;align-items:center;justify-content:space-between;background:#fff;border:2.5px solid #0a5fd0;padding:8px 18px}',
+    '.dk-kami .big.uri>div{display:flex;align-items:center;justify-content:space-between;background:#fff;border:0;padding:8px 18px}',
     '.dk-kami .big.uri .k{font-size:22px;color:#14243d;font-weight:800}',
     '.dk-kami .big.uri .v{font-size:32px;color:#14243d;margin-top:0;letter-spacing:0}',
     // ★日曜だけ 薄い 赤★（司さん「色は日曜だけでええ」）
