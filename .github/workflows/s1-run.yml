@@ -8,7 +8,7 @@ on:
         description: 便の中で動かす回数
         default: '1800'
       arms:
-        description: 走らせる腕（空＝いつもの8本・kaku系だけ＝見るだけ）
+        description: 走らせる腕（空＝いつもの8本・kaku だけを並べる＝紙 v5B の G1）
         default: ''
 permissions:
   contents: read
@@ -28,6 +28,7 @@ jobs:
         run: |
           set +e +o pipefail
           O=s1-run; mkdir -p $O
+          python3 .github/s1/judge_test.py || exit 1
           # v5#7 ENV の 門＝server と Safari を 立てる 前に 木の dk-config を 見る（本番の 木なら ここで 止まる）
           if ! grep -qE "^  const ENV = 'test';" js/dk-config.js || ! grep -q "khawdrnvssdenumbiwfg" js/dk-config.js || grep -q "tnfw" js/dk-config.js; then
             echo "env gate RED" | tee -a $O/log.txt; exit 1; fi
@@ -35,7 +36,6 @@ jobs:
           node .github/s1/meta.mjs $SET $O/meta > $O/meta.txt 2>&1; M=$?; echo "meta exit=$M" | tee -a $O/log.txt
           node .github/s1/route.mjs $SET $O "${{ inputs.ticks }}" > $O/route.txt 2>&1; RT=$?; cat $O/route.txt; echo "route exit=$RT" | tee -a $O/log.txt
           [ $M -eq 0 ] && [ $RT -eq 0 ] || exit 1
-          case "$S1_ARMS" in *kaku-b*) node .github/s1/mkbin.mjs $O/meta $O/meta/kaku.bin > $O/mkbin.txt 2>&1; B=$?; cat $O/mkbin.txt; echo "mkbin exit=$B" | tee -a $O/log.txt; [ $B -eq 0 ] || exit 1;; esac
           # v5#8 結ぶ sha（本番へ 写す 時に 同じか 見る）
           { echo "commit $(git rev-parse HEAD)"; sha256sum js/jusho-kotae.js js/jusho-tile.js js/jusho-io.js js/jusho-sochi.js js/jusho-tsunagu.js js/business.js; grep -n 'js/jusho-' index.html | sha256sum | sed 's/-$/index.html-jusho-tags/'; node -e "const m=require('./$O/meta/sets/'+require('./$O/meta/ban.json').set+'.json');console.log(JSON.stringify(m.files))"; } > $O/bind.txt; cat $O/bind.txt
           SE=$(xcrun simctl list devices available | grep -m1 'iPhone SE' | grep -oE '[0-9A-F-]{36}')

@@ -2,18 +2,19 @@
 #   組＝none,shadow,none,shadow,none,shadow（none＝jusho の 5本 抜き・server の mode で 切り替え）
 #   使い方: python3 drive.py <udid> <出す dir> <meta dir> <route.json>   exit 0＝全部 緑
 import ctypes, json, os, statistics, subprocess, sys, threading, time, urllib.error, urllib.request
+from judge import judge
 
 UDID, OUT, MDIR, ROUTE = sys.argv[1:5]
 WD = 'http://127.0.0.1:4444'
 URL = 'http://127.0.0.1:8080/index.html'
 ARMS = ['none', 'shadow', 'none', 'shadow', 'none', 'shadow', 'kaku', 'kaku']  # kaku＝見るだけ（L1 の 数には 入れない）
 if os.environ.get('S1_ARMS'):
-    ARMS = os.environ['S1_ARMS'].split(',')  # 12-22 STEP E：kaku の 腕だけ 走らせる（kaku／kaku-tiny／kaku-sub／kaku-gomi）
-    assert all(a in ('none', 'shadow', 'kaku', 'kaku-tiny', 'kaku-sub', 'kaku-gomi', 'kaku-inj', 'kaku-noit', 'kaku-noit31', 'kaku-asc', 'kaku-suka', 'kaku-bun', 'kaku-bin') for a in ARMS), ARMS
+    ARMS = os.environ['S1_ARMS'].split(',')  # 紙 v5B G1＝kaku だけを 並べる
+    assert all(a in ('none', 'shadow', 'kaku') for a in ARMS), ARMS
 LAT, LNG = 43.0621, 141.3544  # 札幌の 真ん中
 PREP, PICK_EVERY, CAP_S, HIT_S = 60, 120, 8 * 1048576, 15.0
 lib = ctypes.CDLL('/usr/lib/libproc.dylib')
-res = {'red': [], 'runs': [], 'ok': {}}
+res = {'red': [], 'runs': [], 'ok': {}, 'arms': ARMS, 'exc': []}
 route = json.load(open(ROUTE))
 PATH = route['path']; NEWL = route['newLeaf']
 
@@ -60,66 +61,18 @@ def kaku_steps(R, bad, js, ajs, pid, arm):
     # 12-22 STEP A の 次（見るだけ・門でない）：kaku の 読みの 段ごとの 山を 分ける（J4 は off の まま・頁の 中で 同じ 関数を 直に 呼ぶ）
     #   段ごとに 山（interval max）を 0 に 戻して から 走らせ、山と 終わりの fp を 取る。捨てる 段は ごみ を 3回 作って 20秒 後の 中央値
     ban = json.load(open(os.path.join(MDIR, 'ban.json'), encoding='utf-8'))
-    ksha = json.load(open(os.path.join(MDIR, 'sets', ban['set'] + '.json'), encoding='utf-8'))['files']['kaku.json']
+    ksha = json.load(open(os.path.join(MDIR, 'sets', ban['set'] + '.json'), encoding='utf-8'))['files']['kaku.bin']
     A = 'var d=arguments[arguments.length-1],a0=arguments[0];'
     STEPS = [
         ('fetch', A + 'fetch("/jusho/f/"+a0).then(function(r){return r.arrayBuffer()}).then(function(b){window.__k=new Uint8Array(b);d({n:window.__k.length})},function(e){d({err:String(e)})})'),
         ('sha', A + 'JushoIo.sha256(window.__k).then(function(h){d({ok:h===a0})},function(e){d({err:String(e)})})'),
-        # 12-22 STEP C の 次：残りの 山（+21）を 分ける＝なめるだけ／Float64 の 並べ替えだけ／giBytes／2回目（1回きりの 費用か）
-        ('scan', A + 'var b=window.__k,n=b.length,c=0;for(var i=0;i+1<n;i++)if(b[i]===93&&b[i+1]===93)c++;d({c:c})'),
-        ('sort', A + 'var P=new Float64Array(255073),x=12345;for(var i=0;i<P.length;i++){x=(x*1103515245+12345)%2147483648;P[i]=x*65536+(i%117)}P.subarray(0,255072).sort();P=null;d({})'),
-        ('gi', A + 'try{var g=JushoTile.giBytes(window.__k);window.__g=g;d(g?{n:g.size,b:g.bytes,c:g.combos}:{err:"null"})}catch(e){d({err:String(e)})}'),
-        ('gi2', A + 'try{var g=JushoTile.giBytes(window.__k);window.__g2=g;d(g?{n:g.size}:{err:"null"})}catch(e){d({err:String(e)})}'),
+        ('gi', A + 'try{var g=JushoTile.giBin(window.__k);window.__g=g;d(g?{n:g.size,b:g.bytes,c:g.combos}:{err:"null"})}catch(e){d({err:String(e)})}'),
+        ('gi2', A + 'try{var g=JushoTile.giBin(window.__k);window.__g2=g;d(g?{n:g.size}:{err:"null"})}catch(e){d({err:String(e)})}'),
         ('drop_k', A + 'window.__k=null;d({})'),
         ('drop_g', A + 'window.__g=null;window.__g2=null;d({})'),
     ]
-    # 12-22 STEP E：1回目だけの +21MB の 元を 分ける。gi の 前に 足す 段だけが 違う（kaku＝足さない・比べる 元）
-    #   tiny＝本物の 枡 3000 を 100回（JIT だけ 温める）／sub＝先頭 1/10 を 1回（大きさに 比例か）／gomi＝ごみ 20MB だけ（頁の 使い回しか・giBytes は 呼ばない）
-    CUT = ('var b=window.__k,H=new TextEncoder().encode("{\\"v\\":1,\\"srcs\\":{},\\"cells\\":["),i=0,j,c=0;'
-           'while(!(b[i]===91&&b[i-1]===58&&b[i-2]===34&&b[i-3]===115))i++;i++;'
-           'for(j=i;c<N;j++)if(b[j]===93&&b[j+1]===93)c++;'
-           'var u=new Uint8Array(H.length+j+1-i+2);u.set(H);u.set(b.subarray(i,j+1),H.length);u[u.length-2]=93;u[u.length-1]=125;')
-    PRE = {
-        'kaku-tiny': ('tiny', A + 'try{var N=3000;' + CUT + 'var g,k,z=0;for(k=0;k<100;k++){g=JushoTile.giBytes(u);z+=g?g.size:0}g=null;d(z===300000?{n:z,len:u.length}:{err:"tiny "+z})}catch(e){d({err:String(e)})}'),
-        'kaku-sub': ('sub', A + 'try{var N=25507;' + CUT + 'var g=JushoTile.giBytes(u);window.__g0=g;d(g&&g.size===N?{n:g.size,len:u.length}:{err:"sub"})}catch(e){d({err:String(e)})}'),
-        'kaku-gomi': ('gomi', A + NUDGE.replace('return 1', 'd({})')),
-    }
     if os.environ.get('S1_ARMS'):
         STEPS = [x for x in STEPS if x[0] in ('fetch', 'sha', 'gi', 'gi2')]
-        if arm in PRE:
-            STEPS.insert(2, PRE[arm])
-        if arm in ('kaku-inj', 'kaku-noit', 'kaku-noit31', 'kaku-asc', 'kaku-suka', 'kaku-bun', 'kaku-bin'):
-            # 12-22 STEP F：直しの 試し＝jusho-tile.js の 字を 頁へ 入れ直して 比べる（アプリの ファイルは 変えない）
-            #   inj＝今の まま（比べる 元）／noit＝枡ごとの for-of を 番号の 回しに／noit31＝さらに ハッシュを 30bit に
-            t = open('js/jusho-tile.js', encoding='utf-8').read()
-
-            def sub(t, a, b):
-                assert t.count(a) == 1, (t.count(a), a)
-                return t.replace(a, b)
-            if arm != 'kaku-inj':
-                t = sub(t, 'for (const c of L) {\n              if (ce[c]', 'for (let li = 0; li < L.length; li++) {\n              const c = L[li];\n              if (ce[c]')
-            if arm in ('kaku-asc', 'kaku-suka'):  # 12-22 STEP G：noit ＋ 枡は 順に 並んでいる 物だけ 受ける＝並べ替えの 配列（P・sort の 写し）を 作らない
-                t = sub(t, 'const P = new Float64Array(cap);', 'const K = new Int32Array(cap);\n      const I = new Uint16Array(cap);')
-                t = sub(t, 'P[np++] = (a * 65536 + o) * 65536 + ci;', 'const k = a * 65536 + o;\n          if (np > 0 && k <= K[np - 1]) return null;\n          K[np] = k;\n          I[np++] = ci;')
-                i = t.index('      const S = P.subarray(0, np);'); j = t.index('      const get = function (key) {', i)
-                t = t[:i] + t[j:]
-                t = sub(t, 'let hi = K.length - 1;', 'let hi = np - 1;')
-                t = sub(t, 'size: K.length,', 'size: np,')
-            if arm == 'kaku-noit31':
-                t = sub(t, 'return h >>> 0;', 'return h & 0x3fffffff;')
-            STEPS.insert(2, ('inj', A + 'try{var self={JushoKotae:window.JushoKotae};' + t + '\n;window.__T=self.JushoTile;d(window.__T&&window.__T!==window.JushoTile?{n:window.__T.giBytes.toString().length}:{err:"inj"})}catch(e){d({err:String(e)})}'))
-            STEPS = [(n, c.replace('JushoTile.giBytes(window.__k)', '__T.giBytes(window.__k)') if n in ('gi', 'gi2') else c) for n, c in STEPS]
-            if arm == 'kaku-suka':  # 12-22 STEP H：gi の 代わりに 何も 作らず 120ms 空回し（giBytes を 呼ばなくても 山が 出るか）。ほかの 段は asc と 同じ
-                SUKA = 'var b=window.__k,z=0,e=Date.now()+120;while(Date.now()<e)for(var i=0;i<200000;i++)z=(z+b[i])|0;d({z:z})'
-                STEPS = [(n, A + SUKA if n in ('gi', 'gi2') else c) for n, c in STEPS]
-            if arm in ('kaku-bun', 'kaku-bin'):  # 12-22 STEP I：小さい 関数に 分けた 読み手／先に 作った 詰めた 形（mkbin.mjs）。段の 並びは asc と 同じ
-                code = open('.github/s1/bun.js', encoding='utf-8').read()
-                INJ = A + 'try{' + code + '\n;window.__T={giBytes:' + ('bunRead' if arm == 'kaku-bun' else 'binRead') + '};d({n:1})}catch(e){d({err:String(e)})}'
-                STEPS = [(n, INJ if n == 'inj' else c) for n, c in STEPS]
-                if arm == 'kaku-bin':
-                    STEPS = [(n, c.replace('"/jusho/f/"+a0', '"/s1-run/meta/kaku.bin"').replace('h===a0', 'h.length===64')) for n, c in STEPS]
-            # STEP H：JS の 始めと 終わりの 時刻も 返す（山が 読みの 中か 後か）
-            STEPS = [(n, c.replace(A, A + 'var d0=d,j0=Date.now();d=function(r){r.j0=j0;r.j1=Date.now();d0(r)};', 1) if n in ('sha', 'gi', 'gi2') else c) for n, c in STEPS]
     R['kaku_sha'] = ksha[:12]
     R['steps'] = []
     for name, src in STEPS:
@@ -171,6 +124,8 @@ def kaku_steps(R, bad, js, ajs, pid, arm):
         R['steps'].append(S)
         if not isinstance(x, dict) or x.get('err') or (name == 'sha' and not x.get('ok')):
             bad('kaku-' + name); break
+        if name == 'gi' and (S['fp0'] is None or S['peak'] is None):
+            bad('gi-null')
     R['pagerr'] = js('return (window.__s1err||[]).slice(0,10)')
     if R['pagerr']:
         bad('page-err')
@@ -430,28 +385,18 @@ try:
         if p:
             last = p
         json.dump(res, open(OUT + '/drive.json', 'w'), indent=1)
-    for R in res['runs']:
-        if R['red']:
-            red('run%d-%s:%s' % (R['i'], R['arm'], ','.join(R['red'])))
-    if not res['red'] and 'none' in ARMS and 'shadow' in ARMS:
-        N = [R for R in res['runs'] if R['arm'] == 'none']; S = [R for R in res['runs'] if R['arm'] == 'shadow']
-        sI = max(R['imax'] for R in N) - min(R['imax'] for R in N)
-        sT = max(R['tailmed'] for R in N) - min(R['tailmed'] for R in N)
-        added = med([R['imax'] for R in S]) - med([R['imax'] for R in N]) + sI
-        held = med([R['tailmed'] for R in S]) - med([R['tailmed'] for R in N]) + sT
-        res['ok']['L1'] = {'added': round(added, 2), 'held': round(held, 2), 'sIMAX': round(sI, 2), 'sTAIL': round(sT, 2)}
-        if added > 100:
-            red('L1-added')
-        if held > 64:
-            red('L1-held')
 except Exception as e:
     body = ''
     try:
         body = e.read().decode()[:600]
     except Exception:
         pass
-    red('exc ' + repr(e)[:300] + ' ' + body)
+    res['exc'].append(repr(e)[:300] + ' ' + body)
 finally:
+    # 判定は judge.py（途中で 落ちても 走りごとの 赤と 揃った L1 を 必ず 見る）
+    J = judge(res, ARMS)
+    res['judge'] = J; res['ok'] = {'L1': J['L1']}
+    res['red'] += J['fail'] + J['nm']
     json.dump(res, open(OUT + '/drive.json', 'w'), indent=1)
-print(json.dumps({'red': res['red'], 'ok': res['ok']})[:3000])
-sys.exit(1 if res['red'] else 0)
+print(json.dumps(J, ensure_ascii=False)[:3000])
+sys.exit(0 if J['verdict'] == 'PASS' else 1)
