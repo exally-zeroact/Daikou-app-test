@@ -15,7 +15,7 @@ jobs:
       - name: probe
         shell: bash
         run: |
-          set -u
+          set +e +o pipefail
           O=s1-probe; mkdir -p $O
           log() { echo "$*" | tee -a $O/log.txt; }
           log "macos $(sw_vers -productVersion) xcode $(xcodebuild -version | head -1)"
@@ -31,16 +31,18 @@ jobs:
           sudo safaridriver --enable 2>>$O/log.txt; log "safaridriver enable exit=$?"
           python3 -m http.server 8080 --bind 127.0.0.1 > $O/http.txt 2>&1 &
           safaridriver -p 4444 > $O/sd.txt 2>&1 &
-          sleep 3
+          # 口が開くまで待つ（12-21 1回目＝sleep 3 では開いておらず curl exit 7）
+          for i in $(seq 1 60); do curl -s -m 2 http://127.0.0.1:4444/status > $O/status.json && break; sleep 1; done
+          log "safaridriver status after ${i}s: $(head -c 300 $O/status.json)"
           log "pids before session: $(pgrep -f 'com.apple.WebKit.WebContent' | tr '\n' ' ')"
-          R=$(curl -s -m 180 -X POST localhost:4444/session -H 'Content-Type: application/json' \
+          R=$(curl -s -m 180 -X POST 127.0.0.1:4444/session -H 'Content-Type: application/json' \
             -d "{\"capabilities\":{\"alwaysMatch\":{\"browserName\":\"Safari\",\"platformName\":\"iOS\",\"safari:useSimulator\":true,\"safari:deviceUDID\":\"$SE\"}}}")
           echo "$R" > $O/session.json; log "session: $(echo "$R" | head -c 400)"
           SID=$(echo "$R" | python3 -c 'import sys,json;print(json.load(sys.stdin)["value"]["sessionId"])' 2>/dev/null)
-          [ -n "$SID" ] || { log "RED no-session"; exit 0; }
-          curl -s -m 60 -X POST localhost:4444/session/$SID/url -H 'Content-Type: application/json' -d '{"url":"http://127.0.0.1:8080/index.html"}' > $O/nav.json
+          [ -n "$SID" ] || { log "RED no-session"; ps -axo pid,ppid,command | grep -iE 'safaridriver|WebDriver|MobileSafari' | grep -v grep >> $O/log.txt; exit 1; }
+          curl -s -m 60 -X POST 127.0.0.1:4444/session/$SID/url -H 'Content-Type: application/json' -d '{"url":"http://127.0.0.1:8080/index.html"}' > $O/nav.json
           sleep 10
-          T=$(curl -s -X POST localhost:4444/session/$SID/execute/sync -H 'Content-Type: application/json' -d '{"script":"return [document.title, location.href, navigator.userAgent, typeof JushoTsunagu]","args":[]}')
+          T=$(curl -s -X POST 127.0.0.1:4444/session/$SID/execute/sync -H 'Content-Type: application/json' -d '{"script":"return [document.title, location.href, navigator.userAgent, typeof JushoTsunagu]","args":[]}')
           log "page: $T"
           ps -axo pid,ppid,rss,command | grep -E 'WebContent|launchd_sim|Networking|GPU' | grep -v grep > $O/ps.txt
           log "ps WebContent lines=$(grep -c WebContent $O/ps.txt)"
@@ -55,7 +57,7 @@ jobs:
             a=$(python3 -c 'import time;print(time.time())'); for i in 1 2 3 4 5 6 7 8 9 10; do ps -o rss= -p $P > /dev/null; done; b=$(python3 -c 'import time;print(time.time())')
             log "pid=$P ps-rss x10 ms=$(python3 -c "print(round(($b-$a)*1000))") rss=$(ps -o rss= -p $P)"
           done
-          curl -s -X DELETE localhost:4444/session/$SID > /dev/null
+          curl -s -X DELETE 127.0.0.1:4444/session/$SID > /dev/null
           log "DONE"
       - uses: actions/upload-artifact@v4
         if: always()
