@@ -73,7 +73,7 @@ const LABELS = [
 ];
 // ★★請求書の もと＝請求書アプリの 明細（meisai）★★ 2026-10-06（1/5 に 6,000円）
 //   ★消した 明細（9,999円）は 数えない★／★運転手の アプリの 請求書払い（TRIPS）は もう 数えない★
-//   （TRIPS を 6,000 の まま 残す＝二重に 数えたら 現金が 46,000 に なって 赤）
+//   （TRIPS を 6,000 の まま 残す＝二重に 数えたら 現金が 49,000 に なって 赤）
 //   ★2026-10-25 から 倉庫の 窓 dk_meisai_hi_goukei が 日ごとに 足した 額を 返す★（消した 明細は 窓の 中で 除く＝
 //   supabase/apply-dk-meisai-hi-goukei.sql・当てた 後の 確かめ ATO_NO_KAKUNIN）＝まねは 窓の 返りの 形（1日 1行）
 const MEISAI = [{ date: '2026-01-05', goukei: 6000 }];
@@ -86,8 +86,8 @@ const DAY_EXTRAS = [{ pay_date: '2026-01-05', denshi_yen: 4000 }];
 
 // ★手で 足した 答え★（紙と 突き合わせる）
 //   1月の 売上 ＝ (40000 − 3000) + 25000 ＝ 62,000
-//   1月の 実費 ＝ 3,000 ／ 請求書 6,000 ／ 電子決済 4,000 ／ 現金 ＝ 62,000 − 10,000 ＝ 52,000
-const KOTAE = { uriage: 62000, keihi: 3000, seikyu: 6000, denshi: 4000, genkin: 52000 };
+//   1月の 実費 ＝ 3,000 ／ 請求書 6,000 ／ 電子決済 4,000 ／ 現金 ＝ メーター 65,000 − 10,000 ＝ 55,000（実費 3,000 は 種類の 表に 無い＝会社が 後払い＝現金から 引かない・12-21 GENKIN-KEIHI）
+const KOTAE = { uriage: 62000, keihi: 3000, seikyu: 6000, denshi: 4000, genkin: 55000 };
 
 function tsukuru(dir) {
   const moto = fs.readFileSync(path.join(dir, '..', '..', 'js', 'dk-session.js'), 'utf8');

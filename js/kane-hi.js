@@ -179,7 +179,7 @@
 
   // ★★売上表（月ごと）の「日ごと」★★ 2026-09-25（元 shukei.html kamiUriageHi）
   //   数え方は 月の 合計と 同じ（GetsujiAgg）＝売上＝Σ(メーター − 実費)／未収＝請求書＋電子決済／
-  //   現金＝売上 − 請求書 − 電子決済 − その場で現金の経費（＝メーター − 未収 − 現金で 払った 経費・2026-12-22 GENKIN-KEIHI B）
+  //   現金＝メーター − 請求書 − 電子決済 − その場で現金の経費（＝メーター − 未収 − 現金で 払った 経費・2026-12-22 GENKIN-KEIHI B）
   //   日の 箱は「期間の 何番目の 日」（会社の 締めの 期間＝紙の k.hibi と 同じ 並び）
   //   o＝{ pays（PAYS）, kikanDates（kikanOf(tsuki).dates）, byDate（CTX && CTX.byDate） }
   //   pays・kikanDates が 配列で ない ⇒ throw（空に 倒すと 請求書・電子決済が 0円の 紙が 出る）

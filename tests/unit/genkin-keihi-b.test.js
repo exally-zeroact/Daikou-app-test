@@ -204,13 +204,14 @@ describe('読めない ⇒ 止める（salesTotal は 変えない）', () => {
 describe('紙と 画面の 説明の 字', () => {
   it('kami-hyou 月次集計の 紙（103-105）と 売上表（399）', () => {
     const kh = yomu('js/kami-hyou.js');
-    expect(kh).toContain('売上 − 請求書 − 電子決済 − その場で現金の経費</td>');
-    expect(kh).toContain('現金 ＝ 売上 − 請求書 − 電子決済 − その場で現金の経費');
+    expect(kh).toContain('メーターの 合計 − 請求書 − 電子決済 − その場で現金の経費</td>');
+    expect(kh).toContain('現金 ＝ メーターの 合計 − 請求書 − 電子決済 − その場で現金の経費');
     expect(kh).not.toMatch(/売上 − 請求書 − 電子決済<\/td>/);
   });
   it('shukei の 注', () => {
-    expect(yomu('shukei.html')).toContain(
-      '<b>現金</b>＝売上 − 請求書 − 電子決済 − その場で現金の経費。'
+    // prettier が 行を 折るので 空白を 1つに 寄せて 見る
+    expect(yomu('shukei.html').replace(/\s+/g, ' ')).toContain(
+      '<b>現金</b>＝メーターの合計 − 請求書 − 電子決済 − その場で現金の経費（会社が後払いの経費は引きません）。'
     );
   });
 });
