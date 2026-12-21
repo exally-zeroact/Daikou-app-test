@@ -11,7 +11,7 @@
          （出典: WebKit公式 "Full Third-Party Cookie Blocking and More"）。 -->
     <link rel="manifest" href="/office-manifest.json" />
     <!-- ★開き直したら 入力から★ 2026-12-21 司さん「タスクキルして新しく入り直したら会社設定の画面から始まるのを入力画面にしろ」
-         ホーム画面の アイコンは 入れた 時の 行き先（ここ＝会社設定）を 覚えて いて、manifest を 直しても 入れ直すまで 変わらない。
+         ホーム画面の アプリ（standalone）だけ。アイコンは 入れた 時の 行き先（ここ＝会社設定）を 覚えて いて、manifest を 直しても 入れ直すまで 変わらない。
          ⇒ アプリを 開いて ★まだ どの 画面も 見て いない★ 時（sessionStorage の 印が 無い＝タスクキルで 消える）だけ 入力へ 移す。
            印は 事務所の 全画面が 読む js/jimusho-footer.js と ここで 付ける＝下の 帯から 会社設定へ 来た 時は 移さない。
            ?p=（会社・実費の チップ）や # 付きで 来た 時も 移さない。印が 読めない（保存が 使えない）時は 何も しない＝今まで 通り。 -->
@@ -21,7 +21,11 @@
           var KEY = 'dk_jimusho_hiraita';
           var mada = !sessionStorage.getItem(KEY);
           sessionStorage.setItem(KEY, '1');
-          if (mada && !location.search && !location.hash) location.replace('nyuryoku.html');
+          // ホーム画面から 開いた アプリの 時だけ（ブラウザの 窓・試験で 会社設定を 開く 時は 移さない）
+          var app =
+            (window.navigator && window.navigator.standalone === true) ||
+            (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+          if (app && mada && !location.search && !location.hash) location.replace('nyuryoku.html');
         } catch (_) {
           /* 保存が 使えない＝移さない（会社設定の まま） */
         }
