@@ -97,7 +97,8 @@ const GRID = {
   srcs: { 13: T13 },
   cells: [[Math.floor(LA / 1000), Math.floor(LO / 1000), ['13']]],
 };
-const KAKU = new Uint8Array(Buffer.from(JSON.stringify(GRID)));
+const { packKaku } = require(path.join(ROOT, 'scripts', 'build-jusho-kaku.js'));
+const KAKU = new Uint8Array(packKaku(GRID));
 const KSHA = sha(KAKU);
 const BASE = 'https://st.example/jusho/f/';
 
@@ -110,7 +111,7 @@ function setOf(tile) {
     tile,
     meta: {
       v: 3,
-      files: { 'kaku.json': KSHA, 'tile-13.dkjt': tsha },
+      files: { 'kaku.bin': KSHA, 'tile-13.dkjt': tsha },
       hdr: { 'tile-13.dkjt': { sha: sha(tile.subarray(0, len)), len } },
     },
   };

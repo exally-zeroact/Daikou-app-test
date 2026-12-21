@@ -157,7 +157,7 @@ const SET = '0123456789abcdef';
 const AT = '2026-12-21T03:00:00.000Z';
 function metaOf(o = {}) {
   return Buffer.from(
-    JSON.stringify({ v: 3, files: { 'kaku.json': '1'.repeat(64) }, hdr: {}, run: RUN, ...o })
+    JSON.stringify({ v: 3, files: { 'kaku.bin': '1'.repeat(64) }, hdr: {}, run: RUN, ...o })
   );
 }
 function banOf(mb, o = {}) {

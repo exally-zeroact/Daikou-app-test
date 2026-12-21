@@ -400,7 +400,7 @@
     async function loadKaku() {
       const gen = st.gen;
       const ready = st.ready;
-      const sha = st.meta.files['kaku.json'];
+      const sha = st.meta.files['kaku.bin']; // S1b v5A：端末は 詰めた 形だけ（無い 一式＝kaku で 今の 道）
       if (!sha) {
         whyOnce('kaku');
         return;

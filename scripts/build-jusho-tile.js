@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ============================================================
-// 県の 住所の 点の タイル（J3b1b・2026-12-20）＝J3a の ten-NN.json 47本 → タイル 47本＋在り表（kaku.json）
+// 県の 住所の 点の タイル（J3b1b・2026-12-20）＝J3a の ten-NN.json 47本 → タイル 47本＋在り表（kaku.json・端末用に 詰めた kaku.bin）
 //   出来上がりの定め＝C:/Users/zeroa/reports/daikome_j3b1b_v2_2026-12-19.md（要件2・3）・daikome_j3b1c_v2（要件1）
 //   ★J3b1 では どこにも 繋がない（index.html・sw.js・data/ に 置かない）＝客の 動きは 変わらない★（配るのは J3c・繋ぐのは J4）
 //
@@ -270,7 +270,9 @@ function main(argv, opts) {
       `${P} pts=${t.pts} leaves=${t.leaves} bytes=${t.buf.length} ${((Date.now() - t0) / 1000) | 0}s\n`
     );
   }
-  fs.writeFileSync(path.join(tmp, 'kaku.json'), JSON.stringify(kaku.toJSON(shas)));
+  const kj = kaku.toJSON(shas);
+  fs.writeFileSync(path.join(tmp, 'kaku.json'), JSON.stringify(kj));
+  fs.writeFileSync(path.join(tmp, 'kaku.bin'), KAKU.packKaku(kj)); // 端末が 読む 詰めた 形（S1b v5A）
   const common = ['--src', o.src, '--dir', tmp];
   gateOk('G4', gate('G4', 'jusho-tile-kensa.js', common));
   const g1 = [...common, '--abr', o.abr, '--workers', o.workers || '14'];

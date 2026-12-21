@@ -376,7 +376,11 @@ describe('J3b1b 要件2 build の 門（exit 3）', () => {
   ];
   it('緑の build：タイル 47本＋在り表・DIR2.tmp は 残らない', () => {
     expect(fs.readdirSync(OUT).filter((f) => f.endsWith('.dkjt')).length).toBe(47);
-    expect(fs.existsSync(path.join(OUT, 'kaku.json'))).toBe(true);
+    const kj = JSON.parse(fs.readFileSync(path.join(OUT, 'kaku.json'), 'utf8'));
+    const g = JT.giBin(new Uint8Array(fs.readFileSync(path.join(OUT, 'kaku.bin'))));
+    expect(g.srcs).toEqual(kj.srcs);
+    expect(g.size).toBe(kj.cells.length);
+    for (const c of kj.cells) expect(g.m.get(c[0] + ',' + c[1])).toEqual(c[2]);
     expect(fs.existsSync(OUT + '.tmp')).toBe(false);
   });
   it('mon.gates に 1つ 足りない → exit 3・何も 作らない', () => {

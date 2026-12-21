@@ -71,7 +71,7 @@ async function shadowNi(page, jotai, state) {
   const run = await page.evaluate(() => JushoTsunagu._one()._ps.run);
   expect(run && Object.keys(run).length).toBe(6);
   const mb = Buffer.from(
-    JSON.stringify({ v: 3, files: { 'kaku.json': '1'.repeat(64) }, hdr: {}, run })
+    JSON.stringify({ v: 3, files: { 'kaku.bin': '1'.repeat(64) }, hdr: {}, run })
   );
   jotai.meta = mb;
   jotai.ban = Buffer.from(

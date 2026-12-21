@@ -4,7 +4,7 @@
 //   確かめと 選びは 全部 ここ（RUN の 部品）。繋ぎ（jusho-tsunagu）は バイトを 運ぶ だけ
 //
 // newReady(set, gen)＝空の ready {set, gen, gi:null, prep:{}}（一式が 変わる・off＝新しい gen で 作り直す）
-// prepGi(u8, wantSha, io, tag)＝kaku.json の バイト（sha は 中で 見る）→ {ok, kind:'gi', gi, set, gen}
+// prepGi(u8, wantSha, io, tag)＝kaku.bin（詰めた 在り表）の バイト（sha は 中で 見る）→ {ok, kind:'gi', gi, set, gen}
 // prepHdr(p, u8, want{sha,len}, io, tag)＝タイルの 頭 [0,len) → {ok, kind:'hdr', p, h, leaf:Map, len, set, gen}
 // addLeaf(pr, li, u8, io)＝葉 li の 塊（sha＝L[7]・ほどく・decodeLeaf）→ {ok, kind:'leaf', p, li, d, bytes, set, gen}
 // accept(ready, r)＝set と gen が 今の ready と 同じ 時だけ 入れる（違う＝捨てる・false）
@@ -57,7 +57,7 @@
       if (!tagOk(tag)) return bad('kaku');
       const b = u8Of(buf);
       if ((await io.sha256(b)) !== wantSha) return bad('kaku');
-      const gi = TL.giBytes(b);
+      const gi = TL.giBin(b);
       if (!gi) return bad('kaku');
       return { ok: true, kind: 'gi', gi: gi, set: tag.set, gen: tag.gen };
     } catch (er) {

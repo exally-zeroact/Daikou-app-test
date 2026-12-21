@@ -54,12 +54,14 @@ function world() {
     tiles[P] = sha(bufs[`tile-${P}.dkjt`]);
   }
   bufs['kaku.json'] = Buffer.from('{"kaku":1}');
+  bufs['kaku.bin'] = Buffer.from('DKK1');
   const g3 = {
-    g3v: 7,
+    g3v: 8,
     kijun: 'PROD-only',
     mode: 'build',
     tiles,
     kaku: sha(bufs['kaku.json']),
+    kakuBin: sha(bufs['kaku.bin']),
     code: Object.fromEntries(B.CODE6.map((p) => [p, sha(p)])),
     run: RUN0,
     files: { 'data/a.js': { sha256: sha('a'), items: 1 } },
@@ -102,17 +104,18 @@ describe('要件4b 数から 計り直す', () => {
     g3.prefs['02'].prod[K.DS[0]] = 100001;
     expect(() => B.checkG3Full(g3)).toThrow(/0〜100000/);
   });
-  it('g3v6・kijun 違い＝止め', () => {
+  it('g3v7（kaku.bin の 前）・kijun 違い＝止め', () => {
     const { g3 } = world();
-    expect(() => B.checkG3Full({ ...g3, g3v: 6 })).toThrow(/g3v/);
+    expect(() => B.checkG3Full({ ...g3, g3v: 7 })).toThrow(/g3v/);
     expect(() => B.checkG3Full({ ...g3, kijun: 'NEW' })).toThrow(/kijun/);
   });
 });
 
 describe('要件4a 一式', () => {
-  it('ちょうど 49 個で sha が 合えば 通る', () => {
+  it('ちょうど 50 個で sha が 合えば 通る', () => {
     const { bufs, g3 } = world();
-    expect(B.checkSet(withG3(bufs, g3)).g3v).toBe(7);
+    expect(B.NAMES.length).toBe(50);
+    expect(B.checkSet(withG3(bufs, g3)).g3v).toBe(8);
   });
   it('タイルが 1枚 無い＝止め', () => {
     const { bufs, g3 } = world();
@@ -128,6 +131,17 @@ describe('要件4a 一式', () => {
     const { bufs, g3 } = world();
     bufs['kaku.json'] = Buffer.from('{"kaku":2}');
     expect(() => B.checkSet(withG3(bufs, g3))).toThrow(/kaku.json の sha/);
+  });
+  it('S1b v5A：kaku.bin が 1字 違う・無い・g3.kakuBin が 無い＝止め', () => {
+    const { bufs, g3 } = world();
+    const b1 = { ...bufs, 'kaku.bin': Buffer.from('DKK2') };
+    expect(() => B.checkSet(withG3(b1, g3))).toThrow(/kaku.bin の sha/);
+    const b2 = { ...bufs };
+    delete b2['kaku.bin'];
+    expect(() => B.checkSet(withG3(b2, g3))).toThrow(/足りない=kaku.bin/);
+    expect(() => B.checkSet(withG3(bufs, { ...g3, kakuBin: undefined }))).toThrow(
+      /kaku.bin の sha/
+    );
   });
   it('タイルの sha が 違う＝止め', () => {
     const { bufs, g3 } = world();

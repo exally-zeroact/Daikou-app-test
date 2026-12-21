@@ -1,7 +1,7 @@
 // ★端末と node の 答え合わせ（parity）の 点 300 を 作る（J3c-b1 v11b 要件6・2026-12-20）★
 //   定め＝C:/Users/zeroa/reports/daikome_j3c_b1_v11b_2026-12-20.md 要件6
 //   使い方: node scripts/parity-points.mjs --tiles DIR --ten DIR [--out tests/parity/points.json]
-//     DIR（tiles）＝tests/parity/fixture.json の 4つ（tile-18/26/29.dkjt・kaku.json）。sha が 違えば 止める
+//     DIR（tiles）＝tests/parity/fixture.json の 4つ（tile-18/26/29.dkjt・kaku.json）と kaku.bin（kakuBinSha）。sha が 違えば 止める
 //     DIR（ten）＝ten-18/26/29.json（G3 の 標本を 取る 元・repo の 外）
 //   点：edge 100（葉の 箱の 縁）・border 100（要る 県が 2つ 以上＝県境の 80m 以内）・g3 100（G3 の 標本・答え null を 含む）
 //   乱数・時刻を 使わない＝同じ 入力なら 同じ ファイル（回し直し＝同じ 中身）
@@ -49,7 +49,9 @@ export async function ready(dir, fixture) {
   }
   // J4b1 要件5：端末の 道（prepGi・頭 [0,len)・葉は leafRange で 切る）。gi＝点 選びの 枡 回し用（JSON の 引き）
   const gi = TL.gridIndex(JSON.parse(buf['kaku.json'].toString('utf8')));
-  const ks = fixture.files['kaku.json'];
+  const ks = fixture.kakuBinSha;
+  const bin = fs.readFileSync(path.join(dir, 'kaku.bin'));
+  if (sha(bin) !== ks) throw new Error('kaku.bin の sha が fixture と 違う');
   const tl = {};
   for (const p of PREFS3) tl[p] = new Uint8Array(buf[`tile-${p}.dkjt`]);
   const ld = await MICHI.loadAll(
@@ -57,7 +59,7 @@ export async function ready(dir, fixture) {
     TL,
     nodeIo,
     { set: ks.slice(0, 16), gen: 1 },
-    new Uint8Array(buf['kaku.json']),
+    new Uint8Array(bin),
     ks,
     tl
   );

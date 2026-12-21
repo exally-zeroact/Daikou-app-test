@@ -124,6 +124,17 @@ describe('J3c-b0 要件4 kesu（版に 縛られない）', () => {
     const s = fakeStore({ gets: [ok(banOf())], afterPut: () => [ok(banOf())] });
     await expect(run(s)).rejects.toThrow(/OFF NOT DONE/);
   });
+  it('S1b v5A：kaku.bin の 無い 古い 一式の shadow でも 引っ込む（一式は 読まない）', async () => {
+    const s = fakeStore({
+      gets: [ok(banOf({ state: 'shadow', set: '9685038defe68c52' }))],
+      afterPut: (buf) => [{ st: 200, buf }],
+    });
+    s.get = async (n) => {
+      throw new Error('読んだ: ' + n);
+    };
+    await run(s);
+    expect(s.puts.length).toBe(1);
+  });
   it('git が PATH に 無くても 動く（偽の 倉庫・PATH 空）', async () => {
     const old = process.env.PATH;
     process.env.PATH = '';

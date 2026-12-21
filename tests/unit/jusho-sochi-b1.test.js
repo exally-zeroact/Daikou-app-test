@@ -110,7 +110,8 @@ const GRID3 = {
     [Math.floor(LA / 1000) + 1, Math.floor(LO / 1000), ['13', '14', '19']],
   ],
 };
-const KAKU = new Uint8Array(Buffer.from(JSON.stringify(GRID3)));
+const { packKaku } = require(path.join(ROOT, 'scripts', 'build-jusho-kaku.js'));
+const KAKU = new Uint8Array(packKaku(GRID3));
 const KSHA = sha(KAKU);
 const TAG = { set: KSHA.slice(0, 16), gen: 1 };
 const tile13 = (ten = T13) => makeTile('13', TOWNS, LEAVES, ten);
@@ -142,10 +143,10 @@ describe('J4b1 要件1 hdrEnd', () => {
   });
 });
 
-describe('J4b1 要件2 giBytes（バイトで 読む）＝gridIndex（JSON.parse）', () => {
+describe('S1b v5A giBin（詰めた 形）＝gridIndex（JSON.parse）', () => {
   const same = (grid) => {
     const a = TL.gridIndex(grid);
-    const g = TL.giBytes(new Uint8Array(Buffer.from(JSON.stringify(grid))));
+    const g = TL.giBin(new Uint8Array(packKaku(grid)));
     expect(g).not.toBe(null);
     expect(g.srcs).toEqual(a.srcs);
     expect(g.size).toBe(a.m.size);
@@ -166,32 +167,19 @@ describe('J4b1 要件2 giBytes（バイトで 読む）＝gridIndex（JSON.parse
     for (let i = 0; i < 300; i++) {
       const ps = [];
       for (let k = 0; k < 47; k++)
-        if ((i + 1) & (1 << (k % 9))) ps.push(String((k % 47) + 1).padStart(2, '0'));
-      cells.push([
-        3000 + (i % 20),
-        13000 + Math.floor(i / 20),
-        [...new Set(ps)].sort().concat(['x' + i]),
-      ]);
+        if ((i + 1) & (1 << (k % 9))) ps.push(String(k + 1).padStart(2, '0'));
+      cells.push([3000 + Math.floor(i / 20), 13000 + (i % 20), ps.sort()]);
     }
     const g = same({ v: 1, srcs: {}, cells });
     expect(g.combos).toBe(300);
   });
-  it('同じ 枡 2回・後ろに 余り・形 違い → null', () => {
-    const dup = {
-      v: 1,
-      srcs: {},
-      cells: [
-        [1, 2, ['13']],
-        [1, 2, ['14']],
-      ],
-    };
-    expect(TL.giBytes(new Uint8Array(Buffer.from(JSON.stringify(dup))))).toBe(null);
-    expect(TL.giBytes(new Uint8Array(Buffer.from(JSON.stringify(GRID3) + ' ')))).toBe(null);
-    expect(TL.giBytes(new Uint8Array(Buffer.from(JSON.stringify(GRID3, null, 1))))).toBe(null);
+  it('後ろに 余り・kaku.json の まま → null（細かい 形は jusho-gibin.test.js）', () => {
+    expect(TL.giBin(new Uint8Array([...KAKU, 0]))).toBe(null);
+    expect(TL.giBin(new Uint8Array(Buffer.from(JSON.stringify(GRID3))))).toBe(null);
   });
   it('needBox(gi, boxOf(q))＝need(gi, q)（バイトの gi と JSON の gi で 同じ）', () => {
     const a = TL.gridIndex(GRID3);
-    const g = TL.giBytes(KAKU);
+    const g = TL.giBin(KAKU);
     for (let d = -1500; d <= 1500; d += 37) {
       const q = { la: LA + 1000 + d, lo: LO + d };
       expect(TL.needBox(g, TL.boxOf(q))).toEqual(TL.need(a, q));
@@ -472,7 +460,6 @@ describe('J3c-b1 要件4・5 RUN と 外の 名', async () => {
     'Uint8Array',
     'Int32Array',
     'Uint16Array',
-    'Float64Array', // 12-22 紙B giBytes の 並べ替え（Int32Array と 同じ 組み込み）
     'DataView',
     'TextDecoder',
     'Map',
