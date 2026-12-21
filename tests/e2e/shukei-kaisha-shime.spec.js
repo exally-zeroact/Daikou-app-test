@@ -143,6 +143,7 @@ function kyuryo10() {
     workHours: T20.dk_work_hours,
     payrollSettings: null,
     salesSettings: T20.dk_sales_settings[0],
+    expenseKinds: [], // 経費の 種類（払い方）＝無し＝全部 後払い（GENKIN-KEIHI B）
   };
   const yr = G.year(2026, D.buildCtx(raw), [], { hi: 20 });
   return yr.months[9].payTotal;
@@ -256,6 +257,7 @@ test('★② 5日締め × 給料 25日締め：1月に 前の 年の 11/26〜12
     workHours: T.dk_work_hours,
     payrollSettings: T.dk_payroll_settings[0],
     salesSettings: T.dk_sales_settings[0],
+    expenseKinds: [], // 経費の 種類（払い方）＝無し＝全部 後払い（GENKIN-KEIHI B）
   };
   const yr = G.year(2026, D.buildCtx(raw), [], { hi: 5 });
   const kyu = yr.months[0].payTotal;

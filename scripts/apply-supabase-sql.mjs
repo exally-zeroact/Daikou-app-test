@@ -41,6 +41,34 @@ export function kagiNoNa(f) {
 // ★ファイルごとの当てた後の確かめ★（2026-10-17 対立役 N7）棚の数だけでは、窓の列や守りが入ったか分からない。
 //   q を読んで ok(rows) が true の時だけ OK。
 export const ATO_NO_KAKUNIN = {
+  // ★経費の 種類ごとの 払い方★ 2026-12-21 GENKIN-KEIHI A（紙 reports/daikome_genkin_keihi_v11A.md）
+  'supabase/apply-jippi-pay-how.sql': [
+    {
+      w: '表 daikome.dk_expense_kinds に pay_how（not null・既定 atobarai）',
+      q: "select count(*)::int as n from information_schema.columns where table_schema='daikome' and table_name='dk_expense_kinds' and column_name='pay_how' and is_nullable='NO' and column_default like '%atobarai%'",
+      ok: (rows) => rows?.[0]?.n === 1,
+    },
+    {
+      w: 'pay_how の check（genkin／atobarai だけ）',
+      q: "select count(*)::int as n from pg_constraint where conname='dk_expense_kinds_pay_how_check' and conrelid='daikome.dk_expense_kinds'::regclass",
+      ok: (rows) => rows?.[0]?.n === 1,
+    },
+    {
+      w: '窓 public.dk_expense_kinds に deleted_at・pay_how',
+      q: "select count(*)::int as n from information_schema.columns where table_schema='public' and table_name='dk_expense_kinds' and column_name in ('deleted_at','pay_how')",
+      ok: (rows) => rows?.[0]?.n === 2,
+    },
+    {
+      w: '窓 public.dk_expense_kinds が security_invoker=true',
+      q: "select count(*)::int as n from pg_class c join pg_namespace s on s.oid=c.relnamespace where s.nspname='public' and c.relname='dk_expense_kinds' and 'security_invoker=true' = any(c.reloptions)",
+      ok: (rows) => rows?.[0]?.n === 1,
+    },
+    {
+      w: '今ある 行は 全部 atobarai（数が 変わらない）',
+      q: "select count(*)::int as n from daikome.dk_expense_kinds where pay_how <> 'atobarai'",
+      ok: (rows) => rows?.[0]?.n === 0,
+    },
+  ],
   // ★請求書アプリの 明細の 日ごとの 合計★ 2026-10-25（5万行で 黙って 打ち切った 件・対立役 S3＝窓の 印を 数える）
   'supabase/apply-dk-meisai-hi-goukei.sql': [
     {

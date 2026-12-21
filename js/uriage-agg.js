@@ -137,6 +137,43 @@
     }
   }
 
+  // ★★その場で 現金で 払った 経費（GENKIN-KEIHI B）★★ 2026-12-22（司さん 12-21「ETC・橋代は 売上から 引くが 現金からは 引かない」）
+  //   payHow … 種類の 鍵（kind_id）→ dk_expense_kinds.pay_how（'genkin'＝その場で 現金／'atobarai'＝会社が 後払い）
+  //   鍵の 読み方は deductOf と 同じ：toll_yen→toll・bridge_yen→bridge・other_yen→other・expenses[k]→k
+  //   （expenses の toll/bridge/other は 上で 数えるので 飛ばす＝二重に しない）
+  //   ★genkin の 種類だけ 足す★・表に 無い 鍵＝後払い（初めの 値と 同じ）
+  //   ★表に 在る 行の pay_how が genkin/atobarai 以外（無い・null）⇒ null★（読めない＝月を 止める・A の「払い方を 読めません」と 同じ 行）
+  //   転んだ・payHow が 形で ない ⇒ null（0円に 倒さない）
+  //   ★給料・売上・経費（deductOf）は 1円も 変えない＝現金の 数だけに 使う★
+  function genkinKeihiOf(edit, payHow) {
+    try {
+      if (!payHow || typeof payHow !== 'object') return null;
+      const e = edit || {};
+      let dame = false;
+      let goukei = 0;
+      const tasu = function (k, v) {
+        if (!Object.prototype.hasOwnProperty.call(payHow, k)) return; // 表に 無い＝後払い
+        const h = payHow[k];
+        if (h === 'genkin') goukei += n(v);
+        else if (h !== 'atobarai') dame = true;
+      };
+      // ★額が 0 の 鍵でも 読めない 行は 止める★（払い方が 分からない 表で 現金を 出さない）
+      tasu('toll', e.toll_yen);
+      tasu('bridge', e.bridge_yen);
+      tasu('other', e.other_yen);
+      const x = e.expenses;
+      if (x && typeof x === 'object') {
+        Object.keys(x).forEach(function (k) {
+          if (k === 'toll' || k === 'bridge' || k === 'other') return;
+          tasu(k, x[k]);
+        });
+      }
+      return dame ? null : goukei;
+    } catch (_) {
+      return null;
+    }
+  }
+
   // 車ごとにまとめる
   //   shifts   … dk_shifts の行
   //   edits    … dk_shift_edits の行（手入力: 高速代・橋代・その他）
@@ -376,6 +413,7 @@
     byDay: byDay, // ★日ごと（2026-08-09 司さん「1日おきと車おきで見れないかん」）★
     total: total,
     deductOf: deductOf,
+    genkinKeihiOf: genkinKeihiOf,
     uriageOf: uriageOf,
     kazuOf: kazuOf,
     KAZU: KAZU,

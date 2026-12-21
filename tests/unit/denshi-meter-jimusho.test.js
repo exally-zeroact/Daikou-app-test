@@ -131,6 +131,7 @@ describe('日の 表（KaneHi.uriageHi）＝売上 30000・請求書 8000・メ�
       pays,
       kikanDates: ['2026-03-01', '2026-03-02'],
       byDate: { '2026-03-01': { car1: { sales: 30000, expense: 0 } } },
+      genkinDame: false,
     });
     expect(hi[1]).toEqual({ uriage: 30000, keihi: 0, seikyu: 8000, denshi: 7000, genkin: 15000 });
   });
@@ -139,6 +140,7 @@ describe('日の 表（KaneHi.uriageHi）＝売上 30000・請求書 8000・メ�
       pays: [{ pay_date: '2026-03-01', invoice_yen: 0, denshi_yen: 5000, meter: true }],
       kikanDates: ['2026-03-01'],
       byDate: { '2026-03-01': { car1: { sales: 3000, expense: 0 } } },
+      genkinDame: false,
     });
     expect(hi[1].genkin).toBe(-2000);
   });

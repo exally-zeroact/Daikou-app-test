@@ -108,7 +108,8 @@ function tsukuru(o) {
     dk_shift_edits: EDITS,
     dk_device_labels: LABELS,
     dk_sales_settings: SETTINGS,
-    dk_expense_kinds: x.kinds || [],
+    // 払い方（pay_how）は 倉庫の 初め＝後払い（GENKIN-KEIHI A の 列・無いと 月次・売上表の 紙が 止まる）
+    dk_expense_kinds: (x.kinds || []).map((k) => Object.assign({ pay_how: 'atobarai' }, k)),
   };
   if (x.edits) hyou.dk_shift_edits = x.edits;
   return (

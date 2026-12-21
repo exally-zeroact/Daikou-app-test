@@ -112,7 +112,8 @@ function karaSouko() {
   return {
     dk_shifts: SHIFTS,
     dk_device_labels: LABELS,
-    dk_expense_kinds: KINDS,
+    // 払い方（pay_how）は 倉庫の 初め＝後払い（GENKIN-KEIHI A の 列・無いと 月次が 止まる）
+    dk_expense_kinds: KINDS.map((k) => Object.assign({ pay_how: 'atobarai' }, k)),
     dk_shift_edits: [],
     dk_day_extras: [],
     dk_month_extras: [],

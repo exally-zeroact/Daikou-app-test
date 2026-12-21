@@ -67,6 +67,7 @@ function utsusu(payrollSettings) {
       pays.push(Object.assign({}, x, { pay_date: ym + '-' + p2(d) }));
     });
   }
+  raw.expenseKinds = []; // 経費の 種類（払い方）＝無し＝全部 後払い（GENKIN-KEIHI B）
   return { ctx: D.buildCtx(raw), pays: pays };
 }
 function hibi(a, b) {
@@ -124,7 +125,8 @@ describe('① 20日締めの 偽の 会社：10月＝9/21〜10/20', () => {
     expect(m.reserve).toBeCloseTo(o.tsumi, 6);
     expect(m.invoice).toBeCloseTo(o.seikyu, 6);
     expect(m.denshi).toBeCloseTo(o.denshi, 6);
-    expect(m.cash).toBeCloseTo(o.uri - o.seikyu - o.denshi, 6);
+    // 現金＝メーター（売上＋実費）− 請求書 − 電子決済 − その場で 現金の 経費（種類 無し＝全部 後払い＝0）GENKIN-KEIHI B
+    expect(m.cash).toBeCloseTo(o.uri + o.jippi - o.seikyu - o.denshi, 6);
   });
   it('給料＝9/21〜9/30・10/1〜10/10・10/11〜10/20 の 3回（明細の 差引支給の 和）', () => {
     expect(m.periods.map((p) => [p.start, p.end])).toEqual([

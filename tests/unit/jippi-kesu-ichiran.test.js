@@ -32,9 +32,9 @@ const NYURYOKU = yomu('nyuryoku.html');
 
 describe('★実費の「消す」は 一覧から 消える（お金は 動かさない）★', () => {
   it('★① 会社設定の 一覧は deleted_at の 行を 出さない★', () => {
-    // JIPPI に 入れる前に 絞っている事を 見る
+    // JIPPI に 入れる前に 絞っている事を 見る（2026-12-21 GENKIN-KEIHI＝読めない 時は [] に せず 止める ので j を 直に 絞る）
     expect(
-      /JIPPI\s*=\s*\(j\s*\|\|\s*\[\]\)\.filter\(/.test(DASH),
+      /JIPPI\s*=\s*j\.filter\(/.test(DASH),
       '★dashboard が 読んだ 直後に 絞っていません★＝消した物が 一覧に 残ります'
     ).toBe(true);
     expect(

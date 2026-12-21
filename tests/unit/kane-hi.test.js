@@ -280,7 +280,7 @@ describe('①元の 本体（6994d6bad）と 同じ 数（mae==kane-hi）', () =
       null,
     ];
     const kd = b.kikanOf(3).dates;
-    expect(K.uriageHi({ pays, kikanDates: kd, byDate: b.CTX.byDate })).toEqual(
+    expect(K.uriageHi({ pays, kikanDates: kd, byDate: b.CTX.byDate, genkinDame: false })).toEqual(
       M.maeUriageHi(b.CTX, pays, b.kikanOf, 3)
     );
   });
@@ -330,9 +330,15 @@ describe('③入りの 形が 違えば throw（0円に 倒さない）', () => 
     });
   });
   it('uriageHi は pays・kikanDates が 配列で ない⇒throw（[] に 倒さない）', () => {
-    expect(() => K.uriageHi({ pays: null, kikanDates: [], byDate: {} })).toThrow(/pays/);
-    expect(() => K.uriageHi({ pays: [], kikanDates: undefined, byDate: {} })).toThrow(/kikanDates/);
-    expect(K.uriageHi({ pays: [], kikanDates: ['2026-03-01'], byDate: null })).toEqual({});
+    expect(() => K.uriageHi({ pays: null, kikanDates: [], byDate: {}, genkinDame: false })).toThrow(
+      /pays/
+    );
+    expect(() =>
+      K.uriageHi({ pays: [], kikanDates: undefined, byDate: {}, genkinDame: false })
+    ).toThrow(/kikanDates/);
+    expect(
+      K.uriageHi({ pays: [], kikanDates: ['2026-03-01'], byDate: null, genkinDame: false })
+    ).toEqual({});
   });
 });
 
@@ -386,6 +392,7 @@ describe('④shukei.html の 繋ぎ（正しい 物を 渡す・包みを 残さ
     expect(c).toContain('pays: PAYS,');
     expect(c).toContain('kikanDates: kikanOf(tsuki).dates,');
     expect(c).toContain('byDate: CTX && CTX.byDate,');
+    expect(c).toContain('genkinDame: CTX ? CTX.genkinDame === true : true,');
   });
   it('元の 関数・包みを shukei に 残さない・recalc は KaneHi.* を 直に', () => {
     [
@@ -468,7 +475,12 @@ describe('⑤売上表（月ごと）の 紙＝請求書の 欄が kane-hi の p
         byDate: uri('2026-03-03', 'A', 30000),
       });
       const r = K.paysTsukuru(b.o);
-      const hi = K.uriageHi({ pays: r.pays, kikanDates: b.kikanOf(3).dates, byDate: b.CTX.byDate });
+      const hi = K.uriageHi({
+        pays: r.pays,
+        kikanDates: b.kikanOf(3).dates,
+        byDate: b.CTX.byDate,
+        genkinDame: false,
+      });
       const wa = sumBy(r.pays, '2026-03-03', 'invoice_yen');
       expect(wa).toBe(6000);
       const kaisha = {

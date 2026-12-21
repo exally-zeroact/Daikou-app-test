@@ -278,13 +278,16 @@ alter view public.dk_fare_config_history set (security_invoker = true);
 --   ★前は 高速代・橋代・その他の 3つ 固定★（dk_shift_edits の 列が 3本 だった）
 --   ⇒ 会社ごとに 足す／消す／並べ替えが 出来る 一覧を 持つ。
 --   ★中身を 当てたのは supabase/apply-jippi-jiyuu.sql★／ここは ★元の 定義★として 残す。
+--   2026-12-21 deleted_at（apply-jippi-kesu.sql）・pay_how（apply-jippi-pay-how.sql・GENKIN-KEIHI）を 紙に 足した（当てたのは 各 apply）。
 create or replace view public.dk_expense_kinds as
 SELECT company_id,
     kind_id,
     label,
     sort_order,
     active,
-    updated_at
+    updated_at,
+    deleted_at,
+    pay_how
    FROM daikome.dk_expense_kinds;
 alter view public.dk_expense_kinds set (security_invoker = true);
 

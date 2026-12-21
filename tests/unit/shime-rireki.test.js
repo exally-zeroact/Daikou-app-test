@@ -255,7 +255,7 @@ describe('締めの 何日から', () => {
     expect(D.normSettings(row).periodKata).toEqual(k(KATA[3]));
     expect(D.normSettings(row, rows).periodKata.kind).toBe('rireki');
     expect(D.normSettings(row, null).periodKata.dame).toBe(true);
-    const ctx = D.buildCtx({ payrollSettings: row, shimeRireki: rows });
+    const ctx = D.buildCtx({ payrollSettings: row, shimeRireki: rows, expenseKinds: [] });
     expect(ctx.settings.periodKata.kind).toBe('rireki');
     const mo = G.month(2026, 10, ctx, []);
     expect(mo.dame).toBeFalsy();
@@ -267,10 +267,15 @@ describe('締めの 何日から', () => {
     // 年の 期ごとの 合計：形が 変わった 年は 出さない／変わらない 年は 今の 通り
     const yr = G.year(2026, ctx, []);
     expect(yr.total.periods).toEqual([]);
-    const ctx0 = D.buildCtx({ payrollSettings: { period_end_mode: 'thirds' }, shimeRireki: [] });
+    const ctx0 = D.buildCtx({
+      payrollSettings: { period_end_mode: 'thirds' },
+      shimeRireki: [],
+      expenseKinds: [],
+    });
     expect(G.year(2026, ctx0, []).total.periods.length).toBe(3);
     // 20日締め と 25日締め（どちらも tsuki）を 同じ 列に 足さない（対立役 直2）
     const c25 = D.buildCtx({
+      expenseKinds: [],
       payrollSettings: row,
       shimeRireki: [
         { from_date: '2026-07-21', value: { kind: 'tsuki', hi: [25], nazuke: 'shime' } },
@@ -278,7 +283,7 @@ describe('締めの 何日から', () => {
     });
     expect(G.year(2026, c25, []).total.periods).toEqual([]);
     // 読めない 記録＝月次も 止める
-    const cz = D.buildCtx({ payrollSettings: row, shimeRireki: null });
+    const cz = D.buildCtx({ payrollSettings: row, shimeRireki: null, expenseKinds: [] });
     expect(G.month(2026, 10, cz, []).dame).toBe(true);
   });
 
@@ -303,6 +308,7 @@ describe('締めの 何日から', () => {
     // 月次＝0円で 進まず 止める・訳は 空いた 月
     const row = { period_shime: A, period_end_mode: 'shime' };
     const ctx = D.buildCtx({
+      expenseKinds: [],
       payrollSettings: row,
       shimeRireki: [{ from_date: '2026-09-10', value: B }],
     });

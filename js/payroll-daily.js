@@ -193,6 +193,16 @@
   //   ★raw.salesSettings・raw.uriageRireki は 読まない★ 2026-10-24 件J（入れた 実費は 全部 引く＝選ぶ 形を やめた）
   function buildCtx(raw) {
     const Uriage = _need('UriageAgg', './uriage-agg.js');
+    // その場で 現金の 経費（UriageAgg.genkinKeihiOf の 1か所）。読めない（null・部品 無し）⇒ genkinDame・0 を 積む
+    function genkinKeihiNo(U, e) {
+      if (ctx.genkinDame) return 0;
+      const g = U && U.genkinKeihiOf ? U.genkinKeihiOf(e, ctx.payHow) : null;
+      if (g === null) {
+        ctx.genkinDame = true;
+        return 0;
+      }
+      return g;
+    }
     const ctx = {
       settings: normSettings(raw && raw.payrollSettings, raw ? raw.shimeRireki : undefined),
       byDate: {}, // 日付 → { 車ID → {sales, expense, hours, label} }
@@ -215,9 +225,23 @@
       //   kesuDame＝印が 読めなかった（印0 として 並べる＝消した 車も 出る・お金は 変わらない）
       kesu: {},
       kesuDame: false,
+      // ★その場で 現金の 経費★ 2026-12-22 GENKIN-KEIHI B（日・車ごとの c.genkinKeihi に 積む・現金の 数だけに 使う）
+      //   genkinDame＝種類の 払い方（dk_expense_kinds.pay_how）が 読めない＝月を 止める（0円に 倒さない）
+      //   raw.expenseKinds が 配列で ない（undefined も）⇒ 読めない
+      payHow: null,
+      genkinDame: false,
     };
     try {
       const r = raw && typeof raw === 'object' ? raw : {};
+      if (Array.isArray(r.expenseKinds)) {
+        // ★消した 行・使わない 行も 入れる★（前の 月の 額は 消した 種類にも 在る）
+        const ph = Object.create(null);
+        r.expenseKinds.forEach(function (k) {
+          if (k && typeof k === 'object' && typeof k.kind_id === 'string' && k.kind_id)
+            ph[k.kind_id] = k.pay_how;
+        });
+        ctx.payHow = ph;
+      } else ctx.genkinDame = true;
       if (r.kesuDame === true) ctx.kesuDame = true;
       else if (global && global.CarName && typeof global.CarName.kesuMap === 'function')
         ctx.kesu = global.CarName.kesuMap(r.kesu);
@@ -262,6 +286,7 @@
             trips: 0,
             jissha_m: 0,
             sou_m: 0,
+            genkinKeihi: 0,
           };
         }
         const c = ctx.byDate[date][dev];
@@ -290,6 +315,7 @@
         if (u === null) ctx.uriageDame.push(s.shift_id);
         else c.sales += u;
         c.expense += Uriage ? Uriage.deductOf(e) : 0; // ★売上表と同じ引き方★（入れた 実費 全部）
+        c.genkinKeihi = n(c.genkinKeihi) + genkinKeihiNo(Uriage, e);
         c.hours += carHoursOf(s, e); // 同じ車で1日2回働いたら足す
 
         c.fromMeter = true; // ★メーターの記録がある印★（下で手入力を無視する判断に使う）
@@ -315,17 +341,19 @@
           exist.manualIgnored = true; // 画面で「メーターを使っています」と出せるように
           return; // ★二重計上しない★
         }
+        const mKeihi = {
+          toll_yen: m.toll_yen,
+          bridge_yen: m.bridge_yen,
+          other_yen: m.other_yen,
+          expenses: m.expenses,
+        };
         ctx.byDate[date][dev] = {
           device_id: dev,
           sales: n(m.sales_yen),
+          genkinKeihi: genkinKeihiNo(Uriage, mKeihi),
           expense: Uriage
             ? // ★会社が 足した 実費（expenses）も 引く★ 2026-10-20（司さん「揃えろ」＝メーターの 日と 同じ 引き方）
-              Uriage.deductOf({
-                toll_yen: m.toll_yen,
-                bridge_yen: m.bridge_yen,
-                other_yen: m.other_yen,
-                expenses: m.expenses,
-              })
+              Uriage.deductOf(mKeihi)
             : 0,
           hours: n(m.hours),
           trips: n(m.trip_count),
@@ -794,7 +822,10 @@
     const out = {};
     arr(dates).forEach(function (d) {
       const day = ctx && ctx.byDate && ctx.byDate[d];
-      if (day) Object.keys(day).forEach(function (dev) { out[dev] = true; });
+      if (day)
+        Object.keys(day).forEach(function (dev) {
+          out[dev] = true;
+        });
       const hrs = ctx && ctx.hoursByDate && ctx.hoursByDate[d];
       if (hrs)
         Object.keys(hrs).forEach(function (e) {

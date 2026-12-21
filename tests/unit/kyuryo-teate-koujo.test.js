@@ -17,6 +17,7 @@ const GA = require('../../js/getsuji-agg.js');
 const HI = '2026-10-03';
 function ctxOf(adjustments) {
   return PD.buildCtx({
+    expenseKinds: [], // 経費の 種類（払い方）＝無し＝全部 後払い（GENKIN-KEIHI B・給料は 変わらない）
     payrollSettings: { roles: { '2種': { rate: 0.35, floor: 1150 } } },
     shifts: [
       {

@@ -246,6 +246,7 @@ async function shukeiNo(page, kaishaKazu) {
       pays: window.__sk.r.pays,
       kikanDates: window.KaishaKikan.kikan(2027, 1, 20).dates,
       byDate: window.__sk.o.ctxByDate,
+      genkinDame: false,
     })
   );
 }

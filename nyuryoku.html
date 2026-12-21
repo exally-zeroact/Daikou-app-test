@@ -1322,7 +1322,11 @@
             }),
             soft('dk_shift_edits?select=*&limit=2000', stE),
             soft('dk_device_labels?select=*&limit=500'),
-            soft('dk_expense_kinds?select=*&order=sort_order.asc&limit=200', stK),
+            // ★会社で 絞る★ 2026-12-21 GENKIN-KEIHI（持ち主の 別の 会社の 行が 漏れて 高速代が 2つ・keihiOf で 二重に なるのを 防ぐ）
+            soft(
+              'dk_expense_kinds?select=*&company_id=eq.' + co + '&order=sort_order.asc&limit=200',
+              stK
+            ),
             soft('dk_day_extras?select=*&pay_date=eq.' + encodeURIComponent(HI) + '&limit=5', stX),
             // ★★手で 入れた 1日ぶん★★ 2026-09-08（走った 記録が 無い 日の 実費）
             soft(

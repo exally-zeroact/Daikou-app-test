@@ -25,7 +25,8 @@ const FIX = JSON.parse(
 );
 const W = FIX.expected;
 
-const ctx = D.buildCtx(FIX);
+// 経費の 種類（払い方）＝無し＝全部 後払い（GENKIN-KEIHI B・給料・売上・経費は 変わらない）
+const ctx = D.buildCtx(Object.assign({}, FIX, { expenseKinds: [] }));
 const m = G.month(2026, 1, ctx, FIX.payments);
 
 // ★★給料は 明細の 差引支給（人ごとに 丸めた 額）を 払う回ごとに 足す★★ 2026-10-23 件G
@@ -62,8 +63,14 @@ describe('★1月の月次集計が実物の『月別』と一致★', () => {
     expect(m.unpaid).toBeCloseTo(W.未収, 4);
   });
 
-  it(`現金 ${W.現金.toLocaleString()}（売上合計 − 未収）`, () => {
-    expect(m.cash).toBeCloseTo(W.現金, 4);
+  // ★★現金＝メーター合計 − 請求書 − 電子決済 − その場で 現金の 経費★★ 2026-12-22 GENKIN-KEIHI B
+  //   実物の『月別』の 現金（${W.現金}＝売上合計 − 未収）は 後払いの 経費（高速代）まで 引いていた＝誤り（司さん 12-21）。
+  //   1月の 経費は 全部 高速代 24,790（種類 無し＝後払い）＝現金から 引かない：
+  //   手の 数＝1,298,210 ＋ 24,790 − 0 − 240,200 ＝ 1,082,800（1,083,000 は 誤り）
+  it('現金 1,082,800（売上合計 ＋ 経費 − その場で 現金の 経費 − 未収・後払いの 高速代は 引かない）', () => {
+    expect(m.cash).toBe(1082800);
+    expect(m.genkinKeihi).toBe(0);
+    expect(m.cash - W.現金).toBe(W.経費); // 前の 数との 差は 後払いの 経費 ちょうど
   });
 
   it(`★ZERO合計 ${Math.round(W.ZERO合計).toLocaleString()}（売上合計 − 給料 − 積立金）★`, () => {

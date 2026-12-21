@@ -89,6 +89,7 @@ const adj = [
 ];
 const SET = { period_end_mode: 'thirds', period_start_day: 1 };
 const ctx = PD.buildCtx({
+  expenseKinds: [], // 経費の 種類（払い方）＝無し＝全部 後払い（GENKIN-KEIHI B・給料は 変わらない）
   shifts: [],
   edits: [],
   workHours: wh,

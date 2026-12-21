@@ -98,6 +98,7 @@ function ctxOf(pool_mode) {
     if (d % 2) wh.push({ work_date: dt, employee_id: 'e3', device_id: 'carA', hours: 1.7 });
   }
   return PD.buildCtx({
+    expenseKinds: [], // 経費の 種類（払い方）＝無し＝全部 後払い（GENKIN-KEIHI B・給料は 変わらない）
     shifts: [],
     edits: [],
     workHours: wh,

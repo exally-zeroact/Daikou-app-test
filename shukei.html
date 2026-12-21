@@ -863,6 +863,7 @@
             ><br />
             <b>給料</b
             >は払う回ごとに分けて出しています。<b>未収</b>＝請求書＋電子決済（まだ現金になっていない分）。<br />
+            <b>現金</b>＝売上 − 請求書 − 電子決済 − その場で現金の経費。<br />
             <b>給料</b
             >は明細の差引支給（人ごとに1円未満を丸めた額）を払う回ごとに足した額です。<br />
             <b>会社に残る分</b>＝売上 − 給料 − 積立金。
@@ -1061,7 +1062,7 @@
         var RIREKI_YOMI = { tried: 0, failed: 0 }; // 人の 変えた 記録を 読めたか（何日から）
         var YAKU_RIREKI_YOMI = { tried: 0, failed: 0 }; // 役割の 決まりの 変えた 記録を 読めたか
         var SHIME_RIREKI_YOMI = { tried: 0, failed: 0 }; // 締めの 形の 変えた 記録を 読めたか（2026-10-19）
-        var KINDS_YOMI = { tried: 0, failed: 0 }; // 実費の 名前の 一覧を 読めたか（2026-10-20・名前だけ＝止めない）
+        var KINDS_YOMI = { tried: 0, failed: 0 }; // 実費の 名前の 一覧を 読めたか（2026-10-20）★12-22〜 払い方（pay_how）も 読む＝読めない 年は 止める（GENKIN-KEIHI B）★
         var PAYMENTS = []; // 日ごとの 請求書 / 電子決済
         var PP = {}; // 月ごとの 電子決済 手入力（'2026-01' → 円）
         // ★★日ごとの 電子決済★★ 2026-09-06（司さん「毎日 入れれるように」）
@@ -1370,6 +1371,7 @@
                     pays: PAYS,
                     kikanDates: kikanOf(tsuki).dates,
                     byDate: CTX && CTX.byDate,
+                    genkinDame: CTX ? CTX.genkinDame === true : true,
                   })
                 )
               ),
@@ -1869,7 +1871,7 @@
               SHIME_RIREKI_YOMI
             )),
             // ★実費の 名前（会社設定の 一覧）★ 2026-10-20＝res[16]（司さん「会社で設定したものがここや月次などに反映されるんやろが」）
-            //   紙の「引いた 実費」の 名前に 使う だけ＝読めなくても 数字は 止めない（今までの 3つの 名前に 戻る）
+            //   紙の「引いた 実費」の 名前＋★12-22〜 払い方（pay_how＝現金の 数）★＝読めない 年は 止める（GENKIN-KEIHI B）
             ((KINDS_YOMI = { tried: 0, failed: 0 }),
             DKSession.softList(
               SESS,
@@ -1914,6 +1916,11 @@
             DENSHI_SEN = res[19];
             DENSHI_OCHI = res[20];
             RAW.kinds = KINDS_YOMI.failed > 0 || !Array.isArray(res[16]) ? null : res[16];
+            // ★経費の 種類の 払い方（pay_how）★ 2026-12-22 GENKIN-KEIHI B＝同じ 読み（失敗＝null・絞らない＝消した 行も）
+            //   読めない ⇒ 年を 止める（現金を 全部 後払いに 倒さない）・帯にも 出す（もう一度 読む）
+            RAW.expenseKinds = RAW.kinds;
+            LOAD.tried += KINDS_YOMI.tried;
+            LOAD.failed += KINDS_YOMI.failed;
             LOAD.tried += RIREKI_YOMI.tried;
             LOAD.failed += RIREKI_YOMI.failed;
             RAW.rireki = RIREKI_YOMI.failed > 0 ? null : res[12] || [];
@@ -1994,6 +2001,7 @@
         function kaneHiDame() {
           SHIME_DAME = KANE_HI_E;
           SHIME_JIPPI = false;
+          KINDS_GENKIN_DAME = false;
           SHIME_URIAGE = false;
           SHIME_YAKU = false;
           SHIME_TSUSHIN = false;
@@ -2043,10 +2051,13 @@
               }
             );
             DENSHI_SHIRASE = [];
+            KINDS_GENKIN_DAME = false; // ★計算の たびに 初めに 下ろす★（読み直して 直れば 字が 消える）
+            // ①経費の 種類が 読めない（配列で ない）＝「読めない 記録」の 道（帯も 出る）2026-12-22 GENKIN-KEIHI B
             SHIME_JIPPI =
               JIPPI_YOMI.failed > 0 ||
               TEIRE_YOMI.failed > 0 ||
               KYOTSU_YOMI.failed > 0 ||
+              !Array.isArray(RAW.expenseKinds) ||
               !!METER.dame ||
               !!DENSHI.dame;
             if (SHIME_JIPPI) {
@@ -2114,6 +2125,21 @@
             );
             // ★★払い方（締め）の 設定が 読めない ⇒ 給料・会社に残る分・紙を 出さない★★ 2026-10-07
             //   （前は 0円の 給料で 黙って 進んだ・対立役）
+            // ②読めたが 払い方（pay_how）が 読めない 行が 在る（GetsujiAgg の genkin）＝止めの 字だけ（帯は 出さない）2026-12-22
+            if (YR && YR.total && YR.total.genkin) {
+              KINDS_GENKIN_DAME = true;
+              SHIME_JIPPI = true;
+              SHIME_DAME = '経費の 種類の 記録が 読めません';
+              SHIME_URIAGE = true;
+              SHIME_YAKU = false;
+              SHIME_TSUSHIN = false;
+              SHIME_KIROKU = false;
+              SHIME_AKI = false;
+              SHIME_KAISHA = false;
+              SHIME_HABA = false;
+              YR = null;
+              return;
+            }
             if (YR && YR.total && YR.total.dame) {
               SHIME_DAME = YR.total.riyuu || '払い方の 設定が 読めません';
               // 売上の 直しが 読めない・役割の 決まりが 無い 止め（払い方 では ない＝訳の 字を そのまま 出す）
@@ -2585,17 +2611,26 @@
         var JIPPI_YOMI = { tried: 0, failed: 0 };
         var TEIRE_YOMI = { tried: 0, failed: 0 };
         var KYOTSU_YOMI = { tried: 0, failed: 0 };
+        // ★経費の 種類の 払い方が 読めない 印（②＝読めたが pay_how が 読めない）★ 2026-12-22 GENKIN-KEIHI B
+        //   ①（読みの 失敗・配列で ない）は KINDS_YOMI と RAW.expenseKinds で 見る。recalc の たびに 下ろす
+        var KINDS_GENKIN_DAME = false;
+        function kindsYomenai() {
+          return KINDS_YOMI.failed > 0 || !Array.isArray(RAW.expenseKinds);
+        }
         function yomenaiNa() {
           return JIPPI_YOMI.failed > 0
             ? '実費'
             : TEIRE_YOMI.failed > 0
               ? '手で 入れた 日'
-              : '勤務・売上・給料の もと';
+              : KINDS_GENKIN_DAME || kindsYomenai()
+                ? '経費の 種類'
+                : '勤務・売上・給料の もと';
         }
         var SHIME_JIPPI = false;
         function jippiDameBun() {
           if (METER.dame) return METER.dame;
           if (DENSHI.dame) return DENSHI.dame;
+          if (KINDS_GENKIN_DAME) return '経費の 種類の 記録が 読めません';
           return yomenaiNa() + 'の 記録が 読めません';
         }
         // ★止めた 年・読み込み中は 細かい 表（内訳・売上・距離・電子決済）と 月の 選びも 空に する★ 2026-10-22
@@ -2627,6 +2662,9 @@
         }
         function jippiKamiBun() {
           if (METER.dame) return METER.dame + '。紙は 出せません';
+          // ②だけ（帯が 出ない）＝「もう一度読む」は 書かない
+          if (KINDS_GENKIN_DAME && !kindsYomenai())
+            return '経費の 種類の 記録が 読めないので 紙は 出せません';
           return (
             yomenaiNa() +
             'の 記録が 読めないので 紙は 出せません（上の「もう一度読む」を 押してください）'
@@ -2682,7 +2720,9 @@
                 ? KANE_HI_E
                 : SHIME_JIPPI
                   ? SHIME_DAME +
-                    '。それまで 月次の 売上・給料・紙は 出しません。上の「もう一度読む」を 押してください。'
+                    (KINDS_GENKIN_DAME && !kindsYomenai()
+                      ? '。それまで 月次の 売上・給料・紙は 出しません。'
+                      : '。それまで 月次の 売上・給料・紙は 出しません。上の「もう一度読む」を 押してください。')
                   : SHIME_KAISHA
                     ? SHIME_DAME +
                       '。末日には 倒さず 止めています。それまで 月次の 売上・給料・紙は 出しません。もう一度 開いてください。'

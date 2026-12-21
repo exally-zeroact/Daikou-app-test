@@ -174,6 +174,7 @@ function ctxOf(pool_mode, rates, deduct) {
   if (rates[1] !== undefined) ps.reserve_owner_rate = rates[1];
   if (deduct !== undefined) ps.deduct_reserve_before_rate = deduct;
   return PD.buildCtx({
+    expenseKinds: [], // 経費の 種類（払い方）＝無し＝全部 後払い（GENKIN-KEIHI B・給料は 変わらない）
     shifts: [],
     edits: [],
     workHours: wh,

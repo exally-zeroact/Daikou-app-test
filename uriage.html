@@ -684,6 +684,10 @@
         }
         var URIAGE_DAME = 0; // 売上の 直しが 読めない 業務の 数（他の 字で 消さない）2026-10-14
         var ED_YOMI = { tried: 0, failed: 0 }; // 実費（dk_shift_edits）の 読めたか
+        // ★お金の 分の 経費の 種類（払い方 pay_how）★ 2026-12-22 GENKIN-KEIHI B
+        //   名前の 一覧（RAW.kinds・失敗＝[]）とは 別に 読む・数える＝読めない 月は 紙（売上表）を 止め、帯にも 出す
+        var KINDS_YOMI = { tried: 0, failed: 0 };
+        var KINDS_KANE = null; // 読めた 行（消した 行も）／読めない＝null
         function showErr(m) {
           // 実費・手で 入れた 日が 読めない 月は 他の 保存の 成功で 訳を 消さない（対立役 D-5）
           if (!m && EDITS_DAME) m = EDITS_DAME_JI;
@@ -876,6 +880,7 @@
           if (dame === 'nai')
             return '紙の 部品が 読めないので 出せません（画面を 開き直してください）';
           if (dame === 'keisan') return 'お金の 計算が できないので 紙は 出せません';
+          if (dame === 'shurui') return '経費の 種類の 記録が 読めないので 紙は 出せません';
           if (dame === 'kaisha')
             return '会社の 締め日が 読めないので 紙は 出せません（開き直してください）';
           return String(dame) + '。紙は 出せません';
@@ -1175,6 +1180,15 @@
             nenYomi,
             // res[7]＝お金の 元 [明細の 日, 業務の 請求書, 月の 電子決済, 日の 電子決済, 列の 線, 空に 戻せなかった 印]
             kaneP,
+            // res[8]＝お金の 分の 経費の 種類（払い方 pay_how・絞らない＝消した 行も）2026-12-22 GENKIN-KEIHI B
+            //   softList は 失敗でも [] を 返す＝KINDS_YOMI.failed で 読めたかを 見る
+            ((KINDS_YOMI = { tried: 0, failed: 0 }),
+            (KINDS_KANE = null),
+            DKSession.softList(
+              SESS,
+              kaishaDake('dk_expense_kinds?select=*&order=sort_order.asc&limit=200'),
+              KINDS_YOMI
+            )),
           ])
             .then(function (res) {
               if (no !== LOAD_NO) return; // ★古い 読みの 返事は 捨てる★
@@ -1253,6 +1267,10 @@
               RAW.edits = RAW.edits.concat(conv.edits);
               ld.tried += edYomi.tried + mdYomi.tried + ksYomi.tried;
               ld.failed += edYomi.failed + mdYomi.failed + ksYomi.failed;
+              // ★経費の 種類（お金の 分）★ 読めない＝null（→ genkinDame）・帯（もう一度読む）にも 出す
+              KINDS_KANE = KINDS_YOMI.failed > 0 || !Array.isArray(res[8]) ? null : res[8];
+              ld.tried += KINDS_YOMI.tried;
+              ld.failed += KINDS_YOMI.failed;
               ED_YOMI = edYomi;
               EDITS_DAME = edYomi.failed > 0;
               MD_DAME = mdYomi.failed > 0;
@@ -1360,6 +1378,8 @@
             else if (!KANE_IN) K.dame = 'yomenai';
             else if (KAISHA && KAISHA.dame) K.dame = 'kaisha';
             else if (KANE_IN.dame) K.dame = KANE_IN.dame;
+            // ★経費の 種類が 読めない ⇒ 止める★（uriageHi の throw の 前に 訳を 分ける・2026-12-22 GENKIN-KEIHI B）
+            else if (!Array.isArray(KINDS_KANE)) K.dame = 'shurui';
             else {
               var I = KANE_IN;
               var my = MONTH.getFullYear();
@@ -1395,7 +1415,12 @@
                   edits: edits,
                   manualDays: I.manualDays,
                   labels: RAW.labels,
+                  expenseKinds: KINDS_KANE,
                 });
+              }
+              // 読めたが 払い方（pay_how）が 読めない 行が 在る ⇒ 同じ 訳で 止める
+              if (!K.dame && CTX.genkinDame) K.dame = 'shurui';
+              if (!K.dame) {
                 var r = KaneHi.paysTsukuru({
                   shifts: I.shifts,
                   edits: edits,
@@ -1426,6 +1451,7 @@
                   pays: r.pays,
                   kikanDates: kikanOf(MONTH).dates,
                   byDate: CTX.byDate,
+                  genkinDame: CTX.genkinDame,
                 });
               }
             }

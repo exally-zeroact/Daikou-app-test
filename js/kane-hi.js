@@ -178,7 +178,8 @@
   }
 
   // ★★売上表（月ごと）の「日ごと」★★ 2026-09-25（元 shukei.html kamiUriageHi）
-  //   数え方は 月の 合計と 同じ（GetsujiAgg）＝売上＝Σ(メーター − 実費)／未収＝請求書＋電子決済／現金＝売上 − 未収
+  //   数え方は 月の 合計と 同じ（GetsujiAgg）＝売上＝Σ(メーター − 実費)／未収＝請求書＋電子決済／
+  //   現金＝売上 − 請求書 − 電子決済 − その場で現金の経費（＝メーター − 未収 − 現金で 払った 経費・2026-12-22 GENKIN-KEIHI B）
   //   日の 箱は「期間の 何番目の 日」（会社の 締めの 期間＝紙の k.hibi と 同じ 並び）
   //   o＝{ pays（PAYS）, kikanDates（kikanOf(tsuki).dates）, byDate（CTX && CTX.byDate） }
   //   pays・kikanDates が 配列で ない ⇒ throw（空に 倒すと 請求書・電子決済が 0円の 紙が 出る）
@@ -186,7 +187,13 @@
     if (!o || !Array.isArray(o.pays)) throw new Error('KaneHi.uriageHi: pays が 配列で ありません');
     if (!Array.isArray(o.kikanDates))
       throw new Error('KaneHi.uriageHi: kikanDates が 配列で ありません');
+    // ★経費の 種類の 払い方が 読めたか★ 2026-12-22 GENKIN-KEIHI B（CTX.genkinDame）
+    //   boolean で ない＝渡し忘れ ⇒ throw（pays・kikanDates と 同じ）・true＝読めない ⇒ throw（今の 失敗の 道）
+    if (typeof o.genkinDame !== 'boolean')
+      throw new Error('KaneHi.uriageHi: genkinDame が ありません');
+    if (o.genkinDame) throw new Error('KaneHi.uriageHi: 経費の 種類の 記録が 読めません');
     const hi = {};
+    const gk = {}; // 日の 箱 → その場で 現金の 経費
     const ban = {};
     o.kikanDates.forEach(function (d0, i) {
       ban[d0] = i + 1;
@@ -206,6 +213,7 @@
         if (!c) return;
         x.uriage += (Number(c.sales) || 0) - (Number(c.expense) || 0);
         x.keihi += Number(c.expense) || 0;
+        gk[d] = (gk[d] || 0) + (Number(c.genkinKeihi) || 0);
       });
     });
     o.pays.forEach(function (p2) {
@@ -217,7 +225,8 @@
       x.denshi += Number(p2.denshi_yen) || 0;
     });
     Object.keys(hi).forEach(function (d) {
-      hi[d].genkin = hi[d].uriage - hi[d].seikyu - hi[d].denshi;
+      // 現金＝メーター（売上＋経費）− 請求書 − 電子決済 − その場で 現金の 経費（後払いは 引かない）
+      hi[d].genkin = hi[d].uriage + hi[d].keihi - hi[d].seikyu - hi[d].denshi - (gk[d] || 0);
     });
     return hi;
   }

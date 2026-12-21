@@ -214,6 +214,7 @@ function ctxOf(shime) {
     period_shime: shime,
     period_end_mode: shime ? 'shime' : 'thirds',
   });
+  f.expenseKinds = []; // 経費の 種類（払い方）＝無し＝全部 後払い（GENKIN-KEIHI B）
   return D.buildCtx(f);
 }
 

@@ -14,7 +14,7 @@
 //   │ 経費     │ Σ(高速代・橋代・その他 = 手入力の実費ぜんぶ)                      │
 //   │ 積立金   │ Σ(積立 + つかさ積立)                                              │
 //   │ 未収     │ 請求書 + 電子決済（まだ現金になっていない分）                       │
-//   │ 現金     │ 売上合計 − 未収                                                   │
+//   │ 現金     │ 売上合計 + 経費 − その場で現金の経費 − 未収（2026-12-22 GENKIN-KEIHI B）│
 //   │ ZERO合計 │ 売上合計 − バイト合計 − 積立金 （バイトは 明細の 差引支給の 合計）    │
 //   └─────────┴──────────────────────────────────────────┘
 //
@@ -73,6 +73,7 @@
       denshi: 0,
       unpaid: 0,
       cash: 0,
+      genkinKeihi: 0, // その場で 現金で 払った 経費（GENKIN-KEIHI B・現金から 引く 分だけ）2026-12-22
       ownerShare: 0,
       ownerShareDaily: 0,
       meisaiGai: 0, // 明細に 載らない 手当・控除の 件数（名簿に いない 人）2026-10-23 件G
@@ -192,6 +193,7 @@
           const c = cars[dev];
           out.salesTotal += n(c.sales) - n(c.expense); // 実費を引いた後
           out.expense += n(c.expense);
+          out.genkinKeihi += n(c.genkinKeihi);
         });
       });
 
@@ -301,6 +303,14 @@
           return out;
         }
       }
+      // ★★経費の 種類の 払い方が 読めない ⇒ 止める★★ 2026-12-22 GENKIN-KEIHI B
+      //   （現金を 全部 後払いに 倒した 数で 出さない）。前の 止め（会社・型・期の 区切れ・幅）の 字と 印は 前の まま＝その 後で 調べる
+      if (ctx.genkinDame) {
+        out.dame = true;
+        out.genkin = true; // 画面の 字を 分ける 印（字で 分けない）
+        out.riyuu = '経費の 種類の 記録が 読めません';
+        return out;
+      }
       periods.forEach(function (p) {
         // ★★給料は その月に 締めた 期の 全部の 日★★（司さん 10-07「イ」＝月を またぐ 期も 期の 全部）
         //   足し順は 今まで 通り（期の 中の 日 → 期の 小計 → 月）＝月3回の 数は ビットで 変わらない
@@ -338,7 +348,9 @@
         out.denshi += n(p.denshi_yen);
       });
       out.unpaid = out.invoice + out.denshi;
-      out.cash = out.salesTotal - out.unpaid;
+      // ★現金＝メーター合計 − 請求書 − 電子決済 − その場で 現金の 経費★ 2026-12-22 GENKIN-KEIHI B
+      //   （後払いの 経費は 現金から 引かない＝司さん 12-21。salesTotal・expense は 変えない）
+      out.cash = out.salesTotal + out.expense - out.genkinKeihi - out.unpaid;
 
       // ── 会社に残る分 ──（給料は 丸めた 額＝明細の 差引支給の 合計）
       out.ownerShare = out.salesTotal - out.payTotal - out.reserve;
@@ -371,6 +383,7 @@
         'denshi',
         'unpaid',
         'cash',
+        'genkinKeihi',
         'ownerShare',
         'ownerShareDaily',
         'meisaiGai',
@@ -397,6 +410,7 @@
           if (mm.kaishaShime) out.total.kaishaShime = true;
           if (mm.haba) out.total.haba = true;
           if (mm.yaku) out.total.yaku = true;
+          if (mm.genkin) out.total.genkin = true;
         }
       });
       const byIdx = {};
