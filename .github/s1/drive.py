@@ -9,7 +9,7 @@ URL = 'http://127.0.0.1:8080/index.html'
 ARMS = ['none', 'shadow', 'none', 'shadow', 'none', 'shadow', 'kaku', 'kaku']  # kaku＝見るだけ（L1 の 数には 入れない）
 if os.environ.get('S1_ARMS'):
     ARMS = os.environ['S1_ARMS'].split(',')  # 12-22 STEP E：kaku の 腕だけ 走らせる（kaku／kaku-tiny／kaku-sub／kaku-gomi）
-    assert all(a in ('none', 'shadow', 'kaku', 'kaku-tiny', 'kaku-sub', 'kaku-gomi', 'kaku-inj', 'kaku-noit', 'kaku-noit31', 'kaku-asc', 'kaku-suka') for a in ARMS), ARMS
+    assert all(a in ('none', 'shadow', 'kaku', 'kaku-tiny', 'kaku-sub', 'kaku-gomi', 'kaku-inj', 'kaku-noit', 'kaku-noit31', 'kaku-asc', 'kaku-suka', 'kaku-bun', 'kaku-bin') for a in ARMS), ARMS
 LAT, LNG = 43.0621, 141.3544  # 札幌の 真ん中
 PREP, PICK_EVERY, CAP_S, HIT_S = 60, 120, 8 * 1048576, 15.0
 lib = ctypes.CDLL('/usr/lib/libproc.dylib')
@@ -88,7 +88,7 @@ def kaku_steps(R, bad, js, ajs, pid, arm):
         STEPS = [x for x in STEPS if x[0] in ('fetch', 'sha', 'gi', 'gi2')]
         if arm in PRE:
             STEPS.insert(2, PRE[arm])
-        if arm in ('kaku-inj', 'kaku-noit', 'kaku-noit31', 'kaku-asc', 'kaku-suka'):
+        if arm in ('kaku-inj', 'kaku-noit', 'kaku-noit31', 'kaku-asc', 'kaku-suka', 'kaku-bun', 'kaku-bin'):
             # 12-22 STEP F：直しの 試し＝jusho-tile.js の 字を 頁へ 入れ直して 比べる（アプリの ファイルは 変えない）
             #   inj＝今の まま（比べる 元）／noit＝枡ごとの for-of を 番号の 回しに／noit31＝さらに ハッシュを 30bit に
             t = open('js/jusho-tile.js', encoding='utf-8').read()
@@ -112,6 +112,12 @@ def kaku_steps(R, bad, js, ajs, pid, arm):
             if arm == 'kaku-suka':  # 12-22 STEP H：gi の 代わりに 何も 作らず 120ms 空回し（giBytes を 呼ばなくても 山が 出るか）。ほかの 段は asc と 同じ
                 SUKA = 'var b=window.__k,z=0,e=Date.now()+120;while(Date.now()<e)for(var i=0;i<200000;i++)z=(z+b[i])|0;d({z:z})'
                 STEPS = [(n, A + SUKA if n in ('gi', 'gi2') else c) for n, c in STEPS]
+            if arm in ('kaku-bun', 'kaku-bin'):  # 12-22 STEP I：小さい 関数に 分けた 読み手／先に 作った 詰めた 形（mkbin.mjs）。段の 並びは asc と 同じ
+                code = open('.github/s1/bun.js', encoding='utf-8').read()
+                INJ = A + 'try{' + code + '\n;window.__T={giBytes:' + ('bunRead' if arm == 'kaku-bun' else 'binRead') + '};d({n:1})}catch(e){d({err:String(e)})}'
+                STEPS = [(n, INJ if n == 'inj' else c) for n, c in STEPS]
+                if arm == 'kaku-bin':
+                    STEPS = [(n, c.replace('"/jusho/f/"+a0', '"/s1-run/meta/kaku.bin"').replace('h===a0', 'h.length===64')) for n, c in STEPS]
             # STEP H：JS の 始めと 終わりの 時刻も 返す（山が 読みの 中か 後か）
             STEPS = [(n, c.replace(A, A + 'var d0=d,j0=Date.now();d=function(r){r.j0=j0;r.j1=Date.now();d0(r)};', 1) if n in ('sha', 'gi', 'gi2') else c) for n, c in STEPS]
     R['kaku_sha'] = ksha[:12]

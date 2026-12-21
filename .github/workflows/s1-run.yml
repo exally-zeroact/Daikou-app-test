@@ -35,6 +35,7 @@ jobs:
           node .github/s1/meta.mjs $SET $O/meta > $O/meta.txt 2>&1; M=$?; echo "meta exit=$M" | tee -a $O/log.txt
           node .github/s1/route.mjs $SET $O "${{ inputs.ticks }}" > $O/route.txt 2>&1; RT=$?; cat $O/route.txt; echo "route exit=$RT" | tee -a $O/log.txt
           [ $M -eq 0 ] && [ $RT -eq 0 ] || exit 1
+          case "$S1_ARMS" in *kaku-b*) node .github/s1/mkbin.mjs $O/meta $O/meta/kaku.bin > $O/mkbin.txt 2>&1; B=$?; cat $O/mkbin.txt; echo "mkbin exit=$B" | tee -a $O/log.txt; [ $B -eq 0 ] || exit 1;; esac
           # v5#8 結ぶ sha（本番へ 写す 時に 同じか 見る）
           { echo "commit $(git rev-parse HEAD)"; sha256sum js/jusho-kotae.js js/jusho-tile.js js/jusho-io.js js/jusho-sochi.js js/jusho-tsunagu.js js/business.js; grep -n 'js/jusho-' index.html | sha256sum | sed 's/-$/index.html-jusho-tags/'; node -e "const m=require('./$O/meta/sets/'+require('./$O/meta/ban.json').set+'.json');console.log(JSON.stringify(m.files))"; } > $O/bind.txt; cat $O/bind.txt
           SE=$(xcrun simctl list devices available | grep -m1 'iPhone SE' | grep -oE '[0-9A-F-]{36}')
