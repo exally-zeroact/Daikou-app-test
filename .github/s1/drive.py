@@ -9,7 +9,7 @@ URL = 'http://127.0.0.1:8080/index.html'
 ARMS = ['none', 'shadow', 'none', 'shadow', 'none', 'shadow', 'kaku', 'kaku']  # kaku＝見るだけ（L1 の 数には 入れない）
 if os.environ.get('S1_ARMS'):
     ARMS = os.environ['S1_ARMS'].split(',')  # 12-22 STEP E：kaku の 腕だけ 走らせる（kaku／kaku-tiny／kaku-sub／kaku-gomi）
-    assert all(a in ('none', 'shadow', 'kaku', 'kaku-tiny', 'kaku-sub', 'kaku-gomi') for a in ARMS), ARMS
+    assert all(a in ('none', 'shadow', 'kaku', 'kaku-tiny', 'kaku-sub', 'kaku-gomi', 'kaku-inj', 'kaku-noit', 'kaku-noit31') for a in ARMS), ARMS
 LAT, LNG = 43.0621, 141.3544  # 札幌の 真ん中
 PREP, PICK_EVERY, CAP_S, HIT_S = 60, 120, 8 * 1048576, 15.0
 lib = ctypes.CDLL('/usr/lib/libproc.dylib')
@@ -88,6 +88,20 @@ def kaku_steps(R, bad, js, ajs, pid, arm):
         STEPS = [x for x in STEPS if x[0] in ('fetch', 'sha', 'gi', 'gi2')]
         if arm in PRE:
             STEPS.insert(2, PRE[arm])
+        if arm in ('kaku-inj', 'kaku-noit', 'kaku-noit31'):
+            # 12-22 STEP F：直しの 試し＝jusho-tile.js の 字を 頁へ 入れ直して 比べる（アプリの ファイルは 変えない）
+            #   inj＝今の まま（比べる 元）／noit＝枡ごとの for-of を 番号の 回しに／noit31＝さらに ハッシュを 30bit に
+            t = open('js/jusho-tile.js', encoding='utf-8').read()
+
+            def sub(t, a, b):
+                assert t.count(a) == 1, (t.count(a), a)
+                return t.replace(a, b)
+            if arm != 'kaku-inj':
+                t = sub(t, 'for (const c of L) {\n              if (ce[c]', 'for (let li = 0; li < L.length; li++) {\n              const c = L[li];\n              if (ce[c]')
+            if arm == 'kaku-noit31':
+                t = sub(t, 'return h >>> 0;', 'return h & 0x3fffffff;')
+            STEPS.insert(2, ('inj', A + 'try{var self={JushoKotae:window.JushoKotae};' + t + '\n;window.__T=self.JushoTile;d(window.__T&&window.__T!==window.JushoTile?{n:window.__T.giBytes.toString().length}:{err:"inj"})}catch(e){d({err:String(e)})}'))
+            STEPS = [(n, c.replace('JushoTile.giBytes(window.__k)', '__T.giBytes(window.__k)') if n in ('gi', 'gi2') else c) for n, c in STEPS]
     R['kaku_sha'] = ksha[:12]
     R['steps'] = []
     for name, src in STEPS:
