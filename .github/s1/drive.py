@@ -91,11 +91,15 @@ def one_run(i, arm, last_pid):
         if R['caches0']:
             bad('caches-left')
         # pid＝この session で 新しく 出た WebContent 1本（v5#4 目印は 使わない）
+        # 12-21 run 50826750068：1 session で WebContent が 2〜3本 立つ＝頁は 1本だけ 大きい物（>=30MB・他は全部 <=10MB）。取り違えは 走りの 終わりの 他の 伸び（>5MB）で 赤
         new = sorted(wc_pids() - before)
-        R['pid_new'] = new
-        if len(new) != 1:
-            bad('pid-count'); return None
-        pid = new[0]
+        fps = {p: (fp4(p) or (None,))[0] for p in new}
+        R['pid_new'] = {str(p): v and round(v, 1) for p, v in fps.items()}
+        big = [p for p, v in fps.items() if v is not None and v >= 30]
+        others = [p for p in new if p not in big]
+        if len(big) != 1 or any(fps[p] is None or fps[p] > 10 for p in others):
+            bad('pid-pick'); return None
+        pid = big[0]
         if pid == last_pid:
             bad('same-proc'); return None
         R['pid'] = pid
@@ -170,6 +174,10 @@ def one_run(i, arm, last_pid):
         stop.set(); th.join(2)
         v = fp4(pid)
         R['imax'] = v and round(v[1], 2)
+        oend = {str(p): (fp4(p) or (None,))[0] for p in others}
+        R['others_end'] = oend
+        if any(e is not None and fps[int(k)] is not None and e - fps[int(k)] > 5 for k, e in oend.items()):
+            bad('pid-other-grew')
         vals = [x[1] for x in samples if x[1] is not None]
         R['n'] = len(samples); R['none_n'] = len(samples) - len(vals)
         R['gap_max'] = max((x[2] for x in samples[1:]), default=None)
