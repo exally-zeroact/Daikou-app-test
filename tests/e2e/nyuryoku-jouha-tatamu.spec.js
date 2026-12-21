@@ -114,7 +114,11 @@ test('★④ 車の 一番下の ▲ で 畳む・見出しが 見える★', as
       ji: ts.backgroundColor,
       ookisa: [ts.fontSize, ys.fontSize],
       iro: [ts.color, ys.color],
-      migi: Math.abs(t.getBoundingClientRect().right - y.getBoundingClientRect().right),
+      // 右の 端＝見出しの 箱（.sha-atama）の 右の 端と そろう（▼ の 字の 箱は 見出しの 札が 多いと はみ出し、字の 形で 幅が 変わる＝CI の Linux で 2.5px）
+      migi: Math.abs(
+        t.getBoundingClientRect().right -
+          el.querySelector('.sha-atama').getBoundingClientRect().right
+      ),
       osu: [parseFloat(af.width), parseFloat(af.height)],
     };
   });
