@@ -54,6 +54,9 @@ const TABLE = {
   dk_work_hours: 'workHours',
   dk_manual_days: 'manualDays',
   dk_pay_adjustments: 'adjustments',
+  // 乗車の 履歴（2026-12-21 JOUHA・12-22 畳む）＝無い 材料は 空（今までと 同じ）
+  dk_trips: 'trips',
+  dk_jouha_naoshi: 'jouhaNaoshi',
 };
 
 // 頁の 中で 動く 作り物（文字に して 本物の dk-session.js の 後ろに 足す）

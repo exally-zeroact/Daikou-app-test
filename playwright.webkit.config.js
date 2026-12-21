@@ -40,6 +40,8 @@ export const WEBKIT_KUMI = [
   'jusho-f-sw-nokoru.spec.js',
   // 事務所アプリは 入ったら 入力から（ホーム画面の アプリ・Safari の タブ 両方・12-22 司さん）
   'jimusho-kidou-nyuryoku.spec.js',
+  // 入力の 乗車の 履歴は 基本 畳む・車の 一番下の ▲ で 畳む（details・summary の Safari の 動き・12-22 司さん）
+  'nyuryoku-jouha-tatamu.spec.js',
   // 住所の 置き場を 画面に 繋ぐ（webdriver は 送らない・送りの 形・shadow の 住所＝off・12-21 J4c）
   'jusho-tsunagu-j4c.spec.js',
   'soukou-hozon-ippai.spec.js',

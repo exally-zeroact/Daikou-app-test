@@ -464,8 +464,58 @@
       /* 乗車の 履歴（2026-12-21 JOUHA）＝明細の 行と 同じ 区切り */
       .jouha-rireki {
         border-top: 1px dashed var(--line);
-        padding-top: 8px;
+        padding-top: 4px;
         margin-top: 4px;
+      }
+
+      /* 乗車の 履歴の 見出し＝押すと 開く・もう一度で 畳む（12-22・車の 見出しと 同じ ▼） */
+      .jouha-midashi {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        list-style: none;
+        font-size: 13px;
+        font-weight: 800;
+        color: var(--blue-d);
+        cursor: pointer;
+      }
+
+      .jouha-midashi::-webkit-details-marker {
+        display: none;
+      }
+
+      /* 車の ▼（.sha.aku .sha-ya）とは 別の 名前＝車が 開いても 履歴が 畳んで いれば ▼ の まま */
+      .jouha-ya {
+        flex: 0 0 auto;
+        font-size: 13px;
+        color: var(--blue-d);
+
+        /* 回る 動きは 付けない＝回る 途中の 横向き（▶）が 目に 出ない（12-22 司さん 絵で 訊いた） */
+      }
+
+      .jouha-rireki[open] .jouha-ya {
+        transform: rotate(180deg);
+      }
+
+      /* 車の かたまりの 一番下の ▲（押すと 畳む・12-22） */
+      .sha-tojiru-waku {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 8px;
+      }
+
+      .sha-tojiru {
+        min-width: 44px;
+        background: none;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        font-family: inherit;
+        font-size: 13px;
+        color: var(--blue-d);
+        padding-left: 12px;
+        padding-right: 12px;
+        cursor: pointer;
       }
 
       /* 駐車場代（立替）の 日の 行・明細の 印 2026-12-14 6番 6b */
@@ -935,6 +985,7 @@
         var JOUHA_NAOSHI = {}; // shift_id + ':' + seq → 表の 行
         var JOUHA_JOUTAI = ''; // ''＝読めた／'nai'＝窓が 無い 線（履歴ごと 出さない）／'yomenai'＝読めなかった（訳を 出す）
         var JOUHA_KEKKA = null; // 直した 後の 字 {dev, hi, ji}
+        var JOUHA_AKETA = {}; // 乗車の 履歴を 開いた 車（dev → true）＝描き直しても 開いた まま（12-22 司さん「基本は隠して」）
         var JOUHA_MACHI = {}; // 返事を 待つ 乗車（shift_id:seq → true）＝同じ 控えで 2回 送らない
         // ★倉庫に メーターの 車の 回数・距離の 直しの 列が 在るか★ 2026-10-25（無い 線では メーターの 車に 欄を 出さない）
         var KAZU_ARU = false;
@@ -1683,7 +1734,7 @@
           Array.prototype.forEach.call(
             // 乗った人の 札・✕・手入力を 消す も 止める（車の 見出し＝開く・畳む は 止めない）2026-10-23
             document.querySelectorAll(
-              '#shaList input, #shaList select, #shaList textarea, #shaList .sha-naka button'
+              '#shaList input, #shaList select, #shaList textarea, #shaList .sha-naka button:not([data-tojiru])'
             ),
             function (i) {
               i.disabled = true;
@@ -2330,12 +2381,18 @@
               ? '—'
               : n.toLocaleString('ja-JP') + '円';
           };
+          // ★基本は 畳む★（12-22 司さん「乗車履歴は常に出すんやなくてプルダウンで基本は隠して」）
+          //   開いた 車・直した 結果を 出す 車は 開いた まま 描く
+          var aku =
+            JOUHA_AKETA[dev] || (JOUHA_KEKKA && JOUHA_KEKKA.dev === dev && JOUHA_KEKKA.hi === HI);
           var h =
-            '<div class="jouha-rireki" data-jouha-dev="' +
+            '<details class="jouha-rireki" data-jouha-dev="' +
             esc(dev) +
-            '"><div class="kai-ttl">乗車の 履歴（' +
+            '"' +
+            (aku ? ' open' : '') +
+            '><summary class="jouha-midashi"><span>乗車の 履歴（' +
             rows.length +
-            '件）</div>';
+            '件）</span><span class="jouha-ya" aria-hidden="true">▼</span></summary>';
           if (JOUHA_KEKKA && JOUHA_KEKKA.dev === dev && JOUHA_KEKKA.hi === HI)
             h +=
               '<div class="frow"><span class="hint" data-jouha-kekka="1" style="font-weight:700">' +
@@ -2406,7 +2463,7 @@
                   '直すと 打った電子決済の額は消えます（もう一度打って下さい）</span></div>'
                 : '');
           });
-          return h + '</div>';
+          return h + '</details>';
         }
 
         // ★★請求書アプリの 明細の 行（車×日）★★ 2026-11-14 件⑧b
@@ -2547,6 +2604,11 @@
               (TEBIKI[dev] ? '' : ' style="display:none"') +
               '>この日の 手入力を 消す</button>';
           }
+          // ★畳む ▲★（12-22 司さん「ここにも閉じるボタン」「▲をつくって押したら閉じる方が統一感」）＝見出しの ▼ と 同じ 形
+          naka +=
+            '<div class="sha-tojiru-waku"><button type="button" class="sha-tojiru" data-tojiru="' +
+            esc(dev) +
+            '" aria-label="閉じる"><span aria-hidden="true">▲</span></button></div>';
           var aku = !!AKETA[dev];
           return (
             '<div class="sha' +
@@ -3553,6 +3615,26 @@
             }
           );
           Array.prototype.forEach.call(
+            document.querySelectorAll('#shaList [data-tojiru]'),
+            function (b) {
+              b.onclick = function () {
+                var dev = b.getAttribute('data-tojiru');
+                akeru(dev, false);
+                var car = b.closest('.sha');
+                var atama = car && car.querySelector('.sha-atama');
+                if (atama && atama.scrollIntoView) atama.scrollIntoView({ block: 'nearest' });
+              };
+            }
+          );
+          Array.prototype.forEach.call(
+            document.querySelectorAll('#shaList details.jouha-rireki'),
+            function (d) {
+              d.addEventListener('toggle', function () {
+                JOUHA_AKETA[d.getAttribute('data-jouha-dev')] = d.open;
+              });
+            }
+          );
+          Array.prototype.forEach.call(
             document.querySelectorAll('#shaList [data-akeru]'),
             function (b) {
               b.onclick = function () {
@@ -3698,7 +3780,7 @@
           );
           if (car)
             Array.prototype.forEach.call(
-              car.querySelectorAll('input, select, textarea, .sha-naka button'),
+              car.querySelectorAll('input, select, textarea, .sha-naka button:not([data-tojiru])'),
               function (i) {
                 i.disabled = true;
               }
@@ -3769,6 +3851,8 @@
           return { ok: false, ji: MEISAI_WAKARAN };
         }
         function saveJouha(inp) {
+          if (inp && inp.getAttribute('data-jouha-dev') !== null)
+            JOUHA_AKETA[inp.getAttribute('data-jouha-dev')] = true;
           if (!COMPANY) return;
           if (yomenaiNara()) return;
           var sid = inp.getAttribute('data-jouha-sid');
@@ -3808,7 +3892,7 @@
           );
           if (car)
             Array.prototype.forEach.call(
-              car.querySelectorAll('input, select, textarea, .sha-naka button'),
+              car.querySelectorAll('input, select, textarea, .sha-naka button:not([data-tojiru])'),
               function (i) {
                 i.disabled = true;
               }

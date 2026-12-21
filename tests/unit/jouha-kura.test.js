@@ -245,7 +245,7 @@ describe('③ 入力の 画面', () => {
     JSON.stringify(o.naoshi || {}) +
     ";\nvar JOUHA_JOUTAI = '" +
     (o.joutai || '') +
-    "';\nvar JOUHA_KEKKA = null; var HI = '2099-12-01'; var YOMENAI = '';\nvar RAW = { shifts: " +
+    "';\nvar JOUHA_KEKKA = null; var JOUHA_AKETA = {}; var HI = '2099-12-01'; var YOMENAI = '';\nvar RAW = { shifts: " +
     JSON.stringify(o.shifts || [{ shift_id: 's1', fare_total_yen: 7300 }]) +
     ' };\nvar JST_MS = 9 * 3600 * 1000;\n' +
     kiri('esc') +
@@ -373,7 +373,7 @@ describe('③ 入力の 画面', () => {
   function saveKankyou(henji) {
     const st = { okuri: [], load: 0, err: [], kekka: null, kaesu: null };
     const mae2 =
-      'var SESS = {}; var COMPANY = { company_id: "c1" }; var HI = "2099-12-01"; var JOUHA_MACHI = {}; var JOUHA_KEKKA = null;\n' +
+      'var SESS = {}; var COMPANY = { company_id: "c1" }; var HI = "2099-12-01"; var JOUHA_MACHI = {}; var JOUHA_KEKKA = null; var JOUHA_AKETA = {};\n' +
       'var ERR_KAGI = {}; var MEISAI_MAX = 2147483647; var DETA = { d1: { ids: ["s1"] } };\n' +
       'var MEISAI_WAKARAN = "届いたか 分かりません。";\n' +
       'var JippiHozon = { seiri: function (s) { return String(s).trim(); }, yomuEn: function (t) { return /^[0-9]+$/.test(t) ? Number(t) : undefined; } };\n' +
