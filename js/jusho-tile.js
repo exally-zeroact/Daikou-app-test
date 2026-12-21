@@ -176,7 +176,7 @@
   // J4b1 要件2：kaku.json の バイトを JSON.parse せずに 読む（端末の 5MB を 文字の 木に しない）
   //   形は 作る 側（build-jusho-kaku）の 通り ぴったり：{"v":1,"srcs":{"NN":"64桁",…},"cells":[[a,o,["NN",…]],…]}
   //   違う 形・同じ 枡 2回・県の 組 65536 以上 → null。返り＝{srcs, m:{get('a,o')}}（gridIndex と 同じ 引き方）
-  function giBytes(u8) {
+  function giBytes(u8, hashFn) {
     try {
       const b = u8 instanceof Uint8Array ? u8 : new Uint8Array(u8);
       const n = b.length;
@@ -235,10 +235,40 @@
           break;
         }
       if (!lit('},"cells":[')) return null;
-      const keys = [];
-      const idx = [];
+      // 12-22 紙B（reports/daikome_s1b_paperB_kaku_2026-12-22.md）：枡ごとに 字・配列を 作らない（端末の 山 +35〜42MB の 元）
+      //   県の 並びは 字に せず バイトの 範囲で 組に 分ける（同じ 組＝バイトが 同じ 時だけ）。新しい 組の 時だけ 字を 作る
+      //   枡は key*65536+組 を Float64 に 詰めて 数の 順に 並べる（2^47 未満＝正確）
+      let cap = 0;
+      for (let i = p; i + 1 < n; i++) if (b[i] === 93 && b[i + 1] === 93) cap++;
+      const P = new Float64Array(cap);
+      let np = 0;
       const combos = [];
-      const comboOf = new Map();
+      const cs = [];
+      const ce = [];
+      const byH = new Map();
+      const H =
+        typeof hashFn === 'function'
+          ? hashFn
+          : function (s, e) {
+              let h = 0x811c9dc5;
+              for (let i = s; i < e; i++) {
+                h ^= b[i];
+                h = Math.imul(h, 16777619);
+              }
+              return h >>> 0;
+            };
+      const skipStr = function () {
+        if (b[p] !== 34) return false;
+        p++;
+        while (p < n && b[p] !== 34) {
+          const c = b[p];
+          if (c < 32 || c > 126 || c === 92) return false;
+          p++;
+        }
+        if (p >= n) return false;
+        p++;
+        return true;
+      };
       if (b[p] !== 93)
         for (;;) {
           if (!lit('[')) return null;
@@ -247,29 +277,59 @@
           const o = int();
           if (o == null || !lit(',[')) return null;
           if (a < 0 || a > 32767 || o < 0 || o > 65535) return null;
-          const ps = [];
+          const s0 = p;
           if (b[p] !== 93)
             for (;;) {
-              const s = str();
-              if (s == null) return null;
-              ps.push(s);
+              if (!skipStr()) return null;
               if (b[p] === 44) {
                 p++;
                 continue;
               }
               break;
             }
+          const e0 = p;
           if (!lit(']]')) return null;
-          const ck = ps.join(',');
-          let ci = comboOf.get(ck);
-          if (!comboOf.has(ck)) {
+          const h = H(s0, e0);
+          const L = byH.get(h);
+          let ci = -1;
+          if (L)
+            for (const c of L) {
+              if (ce[c] - cs[c] !== e0 - s0) continue;
+              let eq = true;
+              for (let i = 0; i < e0 - s0; i++)
+                if (b[cs[c] + i] !== b[s0 + i]) {
+                  eq = false;
+                  break;
+                }
+              if (eq) {
+                ci = c;
+                break;
+              }
+            }
+          if (ci < 0) {
             ci = combos.length;
             if (ci > 65535) return null;
-            comboOf.set(ck, ci);
+            const q = p;
+            p = s0;
+            const ps = [];
+            if (b[p] !== 93)
+              for (;;) {
+                ps.push(str());
+                if (b[p] === 44) {
+                  p++;
+                  continue;
+                }
+                break;
+              }
+            p = q;
             combos.push(ps);
+            cs.push(s0);
+            ce.push(e0);
+            if (L) L.push(ci);
+            else byH.set(h, [ci]);
           }
-          keys.push(a * 65536 + o);
-          idx.push(ci);
+          if (np >= cap) return null;
+          P[np++] = (a * 65536 + o) * 65536 + ci;
           if (b[p] === 44) {
             p++;
             continue;
@@ -277,17 +337,15 @@
           break;
         }
       if (!lit(']}') || p !== n) return null;
-      const ord = keys.map(function (_, i) {
-        return i;
-      });
-      ord.sort(function (x, y) {
-        return keys[x] - keys[y];
-      });
-      const K = new Int32Array(keys.length);
-      const I = new Uint16Array(keys.length);
-      for (let i = 0; i < ord.length; i++) {
-        K[i] = keys[ord[i]];
-        I[i] = idx[ord[i]];
+      const S = P.subarray(0, np);
+      S.sort();
+      const K = new Int32Array(np);
+      const I = new Uint16Array(np);
+      for (let i = 0; i < np; i++) {
+        const v = S[i];
+        const ci = v % 65536;
+        K[i] = (v - ci) / 65536;
+        I[i] = ci;
         if (i > 0 && K[i] === K[i - 1]) return null;
       }
       const get = function (key) {

@@ -612,6 +612,9 @@ async function main(argv, opts) {
       }
       if (nd || gb.size !== ga.m.size)
         throw new Mon(`giBytes が gridIndex と ${nd} 枡 違う（${gb.size}／${ga.m.size}）`);
+      // 12-22 紙B T1：組の 数＝JSON の 県の 並びの 違う 物の 数
+      const nc = new Set(kaku.cells.map((c) => JSON.stringify(c[2]))).size;
+      if (gb.combos !== nc) throw new Mon(`giBytes の 組 ${gb.combos} が JSON の ${nc} と 違う`);
     }
     // 子
     const t0 = Date.now();

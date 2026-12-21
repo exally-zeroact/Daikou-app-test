@@ -472,6 +472,7 @@ describe('J3c-b1 要件4・5 RUN と 外の 名', async () => {
     'Uint8Array',
     'Int32Array',
     'Uint16Array',
+    'Float64Array', // 12-22 紙B giBytes の 並べ替え（Int32Array と 同じ 組み込み）
     'DataView',
     'TextDecoder',
     'Map',
