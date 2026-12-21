@@ -80,6 +80,8 @@ export const WEBKIT_KUMI = [
   'sensor-edge-cases.spec.js',
   // 運転手の 履歴の 直しは その日の 営業だけ（iPhone の 中身で 押せる 行・2026-10-22）
   'rireki-naoseru-sono-hi.spec.js',
+  // 売上を 直接 打つ・古い trip-edit.js が 控えに 残った 時（2026-12-21 taiketsu S1・iPhone の SW）
+  'uriage-chokusetsu-furui-ban.spec.js',
   // 許可・端末
   'license-gate-flow.spec.js',
   'platform-ios.spec.js',

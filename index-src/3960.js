@@ -258,14 +258,24 @@
         //   打った 額 − 今の 額 の 差を「売上の直し」1行に する（上げ＝追加料金・下げ＝値引き）。
         //   打ち直したら 前の「売上の直し」は 消して 1行に 作り直す（積み上がらない）。
         //   ★走った分の料金・距離は 触らない★＝保存は 今まで 通り TripEdit.apply（合計＝メーター＋追加−値引き）。
-        window._te_uriage = function (raw) {
-          if (!_cur) return;
+        //   ★古い trip-edit.js が 控えに 残って いる 時（uriageNaoshi が 無い）は 何も 変えず 知らせる★
+        //   （12-21 taiketsu S1＝欄だけ 打った 額で 保存は 前の 合計に なるのを 止める）
+        function _te_uriParse(raw) {
           const s = String(raw == null ? '' : raw)
             .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
             .replace(/[,，¥￥円\s]/g, '');
-          const r = /^[0-9]+$/.test(s)
-            ? TripEdit.uriageNaoshi(_cur.ride, _cur.extras, _cur.discounts, Number(s))
-            : null;
+          return /^[0-9]+$/.test(s) ? Number(s) : null;
+        }
+        window._te_uriage = function (raw) {
+          if (!_cur) return;
+          if (typeof TripEdit === 'undefined' || typeof TripEdit.uriageNaoshi !== 'function') {
+            if (typeof window._showToast === 'function')
+              window._showToast('アプリを 開き直してから 売上を 直して下さい');
+            return _te_render();
+          }
+          const n = _te_uriParse(raw);
+          const r =
+            n === null ? null : TripEdit.uriageNaoshi(_cur.ride, _cur.extras, _cur.discounts, n);
           if (!r) {
             if (typeof window._showToast === 'function')
               window._showToast('売上は 0 以上の 数字で 入れて下さい');
@@ -466,6 +476,21 @@
           if (!nao.ok) {
             window._te_close();
             return _te_naosenai(nao.reason);
+          }
+          // ★売上の 欄と 保存する 合計が 違う 時は 保存しない★（12-21 taiketsu S1・欄に 見える 額と 違う 額を 書かない）
+          const uIn = document.getElementById('teUriIn');
+          if (uIn) {
+            const goukei = TripEdit.totalOf(
+              TripEdit.meterFareOf(_cur.ride),
+              _cur.extras,
+              _cur.discounts
+            );
+            if (_te_uriParse(uIn.value) !== goukei) {
+              _te_render();
+              if (typeof window._showToast === 'function')
+                window._showToast('売上が 直せていません。アプリを 開き直してから 直して下さい');
+              return;
+            }
           }
           let r = null;
           try {
