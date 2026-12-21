@@ -27,6 +27,7 @@ import {
   planMeisaiHazushi,
   planMeisaiWrite,
   planJimushoModoshi,
+  planJouhaModoshi,
   planJushoMamori,
   shiharaiKubun,
   denshiMeterYen,
@@ -135,7 +136,7 @@ Deno.serve(async (req: Request) => {
   const meisai: string[] = []; // 請求書アプリへ入れた/入れなかった理由
   let torikeshiTobashita = 0; // 取消を 入れられず／読めず 受け取らなかった 勤務の 数（返事に 出す）
 
-  for (const raw of shifts) {
+  shiftLoop: for (const raw of shifts) {
     const s = raw as Record<string, unknown>;
     const startedAt = toIso(s?.start_time);
     if (!startedAt) continue; // 識別できない勤務は飛ばす(残りは処理する)
@@ -249,13 +250,18 @@ Deno.serve(async (req: Request) => {
       const tripsKiroku = rawTrips0
         .filter((t) => t && isNum(t.distance_m) && isNum(t.fare_yen))
         .slice(0, MAX_TRIPS)
-        .map((t, i) => ({
-          seq: isNum(t.seq) ? Math.round(t.seq) : i + 1,
-          fare_yen: Math.round(t.fare_yen as number),
-          customer_name: str(t.customer_name),
-          // ★PayPay（denshi）も 運ぶ★ 2026-12-15 B6（ここで 現金に 倒すと 電子決済に 足せない）
-          payment_type: shiharaiKubun(t),
-        }));
+        .map((t, i) => {
+          // ★始めの 時刻（ms）★ 2026-12-21 JOUHA＝dk_trips.started_at に 入るのと 同じ 値（toIso を 通す）
+          const st = toIso(t.start_time);
+          return {
+            seq: isNum(t.seq) ? Math.round(t.seq) : i + 1,
+            fare_yen: Math.round(t.fare_yen as number),
+            customer_name: str(t.customer_name),
+            // ★PayPay（denshi）も 運ぶ★ 2026-12-15 B6（ここで 現金に 倒すと 電子決済に 足せない）
+            payment_type: shiharaiKubun(t),
+            started_ms: st ? Date.parse(st) : null,
+          };
+        });
       // ★現金に 戻した 代行の 行を 外す／請求書払いに 戻ったら 戻す（2026-10-12）★
       //   入れる・直す より 先に 走らせる（戻した 行を 下の 直しが そのまま 直せる）
       //   ★明細の 先読みより も 前★ 2026-10-22（対立役 直A：後だと、現金→請求書払いに 戻した 乗車は 先読みの
@@ -306,86 +312,139 @@ Deno.serve(async (req: Request) => {
         if (Object.keys(modoshi.bySeq).length)
           meisai.push('modoshi:事務所の 額を 守った ' + Object.keys(modoshi.bySeq).length + '件');
       }
-      // 勤務を入れる/更新する(冪等・鍵は company+device+開始時刻)
-      const { data: shiftRow, error: sErr } = await sb
-        .from('dk_shifts')
-        .upsert(
-          {
+      // ★★事務所が 乗車の 履歴で 直した 現金・PayPay の 額（R1〜R5）★★ 2026-12-21 JOUHA
+      //   紙＝reports/daikome_jimusho_jouha_rireki_v3c.md・_v4.md（受け口の 順）。表＝daikome.dk_jouha_naoshi（窓 public）
+      //   R1 その 勤務の 行を 読む（updated_at 込み）。読めない＝受け取らない（勤務・乗車は まだ 書いていない）
+      //   R2 planJouhaModoshi で「効かせる／消す」
+      //   R3 ★書く 前に★「消す」を 鍵＋読んだ updated_at で 消す。足りない・転んだ＝R1 から やり直し（1回）・2回目も＝受け取らない
+      //   R4 勤務と 乗車を 書く（効かせる 額は 請求書の 戻しと 重ねる＝seq は 別の 乗車）
+      //   R5 行を もう一度 読む。R1 から R3 で 消した 行を 除いた 物と 違う＝R1 から やり直し（1回）・2回目も＝受け取らない
+      //   fare_total_yen が 数で ない 送り（古い 端末）は 表を 効かせない・消さない（関数が no_total で 作らせない）
+      const jouhaKiku = isNum(s.fare_total_yen);
+      let jouhaOk = false;
+      let jouhaN = 0;
+      let tripsM: Record<string, unknown>[] = [];
+      for (let kai = 0; kai < 2; kai++) {
+        const r1 = await jouhaYomu(sb, co.company_id as string, device_id, startedAt);
+        if (!r1.ok) {
+          console.warn('[dk-sync-jobs] ' + device_id + ' 乗車の 直しを 読めず 受け取らない: ' + r1.why);
+          break;
+        }
+        const jp = jouhaKiku
+          ? planJouhaModoshi(tripsKiroku, r1.rows)
+          : { bySeq: {} as Record<string, number>, sa: 0, kesu: [] as JouhaGyou[] };
+        let keshita = new Set<string>();
+        if (jp.kesu.length) {
+          const k = await jouhaKesu(sb, co.company_id as string, device_id, startedAt, jp.kesu);
+          keshita = k.keshita;
+          if (!k.ok) {
+            console.warn(
+              '[dk-sync-jobs] ' + device_id + ' 乗車の 直しを 消せず（' + (kai + 1) + '回目）: ' + k.why
+            );
+            continue;
+          }
+        }
+        // 請求書の 戻し（明細）と 乗車の 履歴の 直しを 重ねる（同じ seq は 来ない＝請求書と 現金・PayPay は 別の 乗車）
+        const bySeq: Record<string, number> = { ...modoshi.bySeq, ...jp.bySeq };
+        const sa = modoshi.sa + jp.sa;
+        jouhaN = Object.keys(jp.bySeq).length;
+        // 勤務を入れる/更新する(冪等・鍵は company+device+開始時刻)
+        const { data: shiftRow, error: sErr } = await sb
+          .from('dk_shifts')
+          .upsert(
+            {
+              company_id: co.company_id,
+              device_id,
+              started_at: startedAt,
+              ended_at: toIso(s.end_time),
+              elapsed_sec: isNum(s.elapsed_sec) ? Math.round(s.elapsed_sec) : null,
+              total_distance_m: isNum(s.total_distance_m) ? s.total_distance_m : null,
+              // ★古い 写し（倉庫で 取消・trips[] に 生きて 来た）の 分を 引く★ TORIKESHI §7（無ければ 今と 同じ 値）
+              actual_total_m: isNum(s.actual_total_m)
+                ? Math.max(0, s.actual_total_m - furui.m)
+                : null,
+              empty_distance_m: isNum(s.empty_distance_m) ? s.empty_distance_m + furui.m : null,
+              // ★事務所が 直した 乗車の 差だけ 足す★（戻しの 無い 勤務は 端末の 値の まま＝今と 同じ）
+              fare_total_yen: isNum(s.fare_total_yen)
+                ? Math.max(0, Math.round(s.fare_total_yen) - furui.fare) + sa
+                : null,
+              trip_count: isNum(s.trip_count) ? Math.max(0, Math.round(s.trip_count) - furui.n) : null,
+              // ★★見えなかった分（後から「本当に 走ったか」を 確かめる為）★★ 2026-09-01
+              //   ★ここで 落としていました★… 画面側(js/job-sync.js)は 送っていたのに、
+              //   この 関数が ★列を 名指しで 組み直す★ので ★黙って 捨てられていました★。
+              //   ★料金・距離には 一切 効きません★（記録するだけ・無ければ null）
+              mienai_kaisuu: isNum(s.mienai_kaisuu) ? Math.round(s.mienai_kaisuu) : null,
+              mienai_byou: isNum(s.mienai_byou) ? s.mienai_byou : null,
+              mienai_m: isNum(s.mienai_m) ? s.mienai_m : null,
+              // ★メーターで PayPay を 押した 分★ 2026-12-15 B9（fare_total と 同じ 1行・同じ 1回で 書く＝組が ずれない）
+              //   乗車に 入れるのと 同じ 絞り・同じ 額（事務所の 戻しを 当てた 後）。古い 端末は 0。
+              denshi_meter_yen: denshiMeterYen(tripsKiroku, bySeq),
+            },
+            { onConflict: 'company_id,device_id,started_at' }
+          )
+          .select('shift_id')
+          .single();
+        if (sErr || !shiftRow) continue shiftLoop;
+
+        // 代行を入れ直す(送り直しでも重複しない)
+        const rawTrips = Array.isArray(sT.trips) ? (sT.trips as Record<string, unknown>[]) : [];
+        const trips = rawTrips
+          .filter((t) => t && isNum(t.distance_m) && isNum(t.fare_yen))
+          .slice(0, MAX_TRIPS)
+          .map((t, i) => ({
+            shift_id: shiftRow.shift_id,
             company_id: co.company_id,
-            device_id,
-            started_at: startedAt,
-            ended_at: toIso(s.end_time),
-            elapsed_sec: isNum(s.elapsed_sec) ? Math.round(s.elapsed_sec) : null,
-            total_distance_m: isNum(s.total_distance_m) ? s.total_distance_m : null,
-            // ★古い 写し（倉庫で 取消・trips[] に 生きて 来た）の 分を 引く★ TORIKESHI §7（無ければ 今と 同じ 値）
-            actual_total_m: isNum(s.actual_total_m)
-              ? Math.max(0, s.actual_total_m - furui.m)
-              : null,
-            empty_distance_m: isNum(s.empty_distance_m) ? s.empty_distance_m + furui.m : null,
-            // ★事務所が 直した 乗車の 差だけ 足す★（戻しの 無い 勤務は 端末の 値の まま＝今と 同じ）
-            fare_total_yen: isNum(s.fare_total_yen)
-              ? Math.max(0, Math.round(s.fare_total_yen) - furui.fare) + modoshi.sa
-              : null,
-            trip_count: isNum(s.trip_count) ? Math.max(0, Math.round(s.trip_count) - furui.n) : null,
-            // ★★見えなかった分（後から「本当に 走ったか」を 確かめる為）★★ 2026-09-01
-            //   ★ここで 落としていました★… 画面側(js/job-sync.js)は 送っていたのに、
-            //   この 関数が ★列を 名指しで 組み直す★ので ★黙って 捨てられていました★。
-            //   ★料金・距離には 一切 効きません★（記録するだけ・無ければ null）
-            mienai_kaisuu: isNum(s.mienai_kaisuu) ? Math.round(s.mienai_kaisuu) : null,
-            mienai_byou: isNum(s.mienai_byou) ? s.mienai_byou : null,
-            mienai_m: isNum(s.mienai_m) ? s.mienai_m : null,
-            // ★メーターで PayPay を 押した 分★ 2026-12-15 B9（fare_total と 同じ 1行・同じ 1回で 書く＝組が ずれない）
-            //   乗車に 入れるのと 同じ 絞り・同じ 額（事務所の 戻しを 当てた 後）。古い 端末は 0。
-            denshi_meter_yen: denshiMeterYen(tripsKiroku, modoshi.bySeq),
-          },
-          { onConflict: 'company_id,device_id,started_at' }
-        )
-        .select('shift_id')
-        .single();
-      if (sErr || !shiftRow) continue;
+            seq: isNum(t.seq) ? Math.round(t.seq) : i + 1,
+            distance_m: t.distance_m as number, // ★そのまま★
+            // ★そのまま(円は整数)★・事務所が 直した 乗車だけ 明細の 額（planJimushoModoshi）／乗車の 履歴で 直した 額（planJouhaModoshi）
+            fare_yen:
+              bySeq[String(isNum(t.seq) ? Math.round(t.seq) : i + 1)] ??
+              Math.round(t.fare_yen as number),
+            // 掛け先(請求書払い)。変な支払区分は現金に倒す。
+            customer_id: typeof t.customer_id === 'string' && t.customer_id ? t.customer_id : null,
+            customer_name: str(t.customer_name),
+            // ★誰が乗ったか(会長/社長/専務など)★ 請求書の備考に入り、そこで小計が分かれる
+            customer_note: str(t.customer_note),
+            payment_type: shiharaiKubun(t), // 請求書／PayPay（denshi）／他は 現金
+            started_at: toIso(t.start_time),
+            ended_at: toIso(t.end_time),
+            start_address: str(t.start_address),
+            end_address: str(t.end_address),
+            waypoints: Array.isArray(t.waypoints) ? t.waypoints.slice(0, MAX_WAYPOINTS) : [],
+          }));
 
-      // 代行を入れ直す(送り直しでも重複しない)
-      const rawTrips = Array.isArray(sT.trips) ? (sT.trips as Record<string, unknown>[]) : [];
-      const trips = rawTrips
-        .filter((t) => t && isNum(t.distance_m) && isNum(t.fare_yen))
-        .slice(0, MAX_TRIPS)
-        .map((t, i) => ({
-          shift_id: shiftRow.shift_id,
-          company_id: co.company_id,
-          seq: isNum(t.seq) ? Math.round(t.seq) : i + 1,
-          distance_m: t.distance_m as number, // ★そのまま★
-          // ★そのまま(円は整数)★・事務所が 直した 乗車だけ 明細の 額（planJimushoModoshi）
-          fare_yen:
-            modoshi.bySeq[String(isNum(t.seq) ? Math.round(t.seq) : i + 1)] ??
-            Math.round(t.fare_yen as number),
-          // 掛け先(請求書払い)。変な支払区分は現金に倒す。
-          customer_id: typeof t.customer_id === 'string' && t.customer_id ? t.customer_id : null,
-          customer_name: str(t.customer_name),
-          // ★誰が乗ったか(会長/社長/専務など)★ 請求書の備考に入り、そこで小計が分かれる
-          customer_note: str(t.customer_note),
-          payment_type: shiharaiKubun(t), // 請求書／PayPay（denshi）／他は 現金
-          started_at: toIso(t.start_time),
-          ended_at: toIso(t.end_time),
-          start_address: str(t.start_address),
-          end_address: str(t.end_address),
-          waypoints: Array.isArray(t.waypoints) ? t.waypoints.slice(0, MAX_WAYPOINTS) : [],
-        }));
+        // ★前の 行の 町名入りの 地名を 残す★ 2026-10-24（古い 版の 端末が 送り直す「○○市 付近」で 直した 地名を 戻さない）
+        //   読めない 時は この 勤務を 受け取らない（次の 送り直しで また 来る）＝黙って 戻さない
+        const { data: maeTrips, error: mErr } = await sb
+          .from('dk_trips')
+          .select('seq,start_address,end_address,waypoints')
+          .eq('shift_id', shiftRow.shift_id);
+        if (mErr) continue shiftLoop;
+        tripsM = planJushoMamori(maeTrips || [], trips);
 
-      // ★前の 行の 町名入りの 地名を 残す★ 2026-10-24（古い 版の 端末が 送り直す「○○市 付近」で 直した 地名を 戻さない）
-      //   読めない 時は この 勤務を 受け取らない（次の 送り直しで また 来る）＝黙って 戻さない
-      const { data: maeTrips, error: mErr } = await sb
-        .from('dk_trips')
-        .select('seq,start_address,end_address,waypoints')
-        .eq('shift_id', shiftRow.shift_id);
-      if (mErr) continue;
-      const tripsM = planJushoMamori(maeTrips || [], trips);
-
-      // 同じ勤務の古い代行を消してから入れる = 件数が減る訂正にも追随できる
-      await sb.from('dk_trips').delete().eq('shift_id', shiftRow.shift_id);
-      if (tripsM.length) {
-        const { error: tErr } = await sb.from('dk_trips').insert(tripsM);
-        if (tErr) continue; // 代行が入らなかった勤務は「受け取った」と言わない=次回再送
+        // 同じ勤務の古い代行を消してから入れる = 件数が減る訂正にも追随できる
+        await sb.from('dk_trips').delete().eq('shift_id', shiftRow.shift_id);
+        if (tripsM.length) {
+          const { error: tErr } = await sb.from('dk_trips').insert(tripsM);
+          if (tErr) continue shiftLoop; // 代行が入らなかった勤務は「受け取った」と言わない=次回再送
+        }
+        // R5 読み直し（間に 事務所が 直した＝R4 が 上書きした かも しれない）
+        const r5 = await jouhaYomu(sb, co.company_id as string, device_id, startedAt);
+        if (!r5.ok) {
+          console.warn('[dk-sync-jobs] ' + device_id + ' 乗車の 直しを 読み直せず 受け取らない: ' + r5.why);
+          break;
+        }
+        if (jouhaOnaji(r1.rows, keshita, r5.rows)) {
+          jouhaOk = true;
+          break;
+        }
+        console.warn('[dk-sync-jobs] ' + device_id + ' 乗車の 直しが 間に 変わった（' + (kai + 1) + '回目）');
       }
+      if (!jouhaOk) {
+        meisai.push('jouha:乗車の 直しと 合わせられない＝この 勤務は 受け取らない（送り直し待ち）');
+        continue;
+      }
+      if (jouhaN) meisai.push('jouha:事務所の 額を 守った ' + jouhaN + '件');
 
       // ★請求書アプリ(代行請求書)の明細に流し込む (2026-08-01・司さん承認)★
       //   請求書払いの代行だけ。会社を選ばなかった代行(現金)は入れない。
@@ -736,4 +795,81 @@ async function pushToInvoiceApp(
     // 請求書側で何が起きても、ダイコメの実績受け取りは止めない
     return 'error:' + String((e as Error)?.message || e).slice(0, 120);
   }
+}
+
+// ★★事務所が 乗車の 履歴で 直した 額の 表（daikome.dk_jouha_naoshi・窓 public）★★ 2026-12-21 JOUHA
+//   紙＝reports/daikome_jimusho_jouha_rireki_v3c.md・_v4.md。決めは meisai-row.js の planJouhaModoshi。
+type JouhaGyou = {
+  seq: number;
+  trip_started_at: string;
+  amount: number;
+  meter_yen: number;
+  updated_at: string;
+};
+type Sb = ReturnType<typeof createClient>;
+
+// R1・R5：その 勤務の 行を 全部（updated_at 込み）。誤りは 種類を 問わず ok:false（読めない 時に 端末の 額で 上書きしない）
+async function jouhaYomu(
+  sb: Sb,
+  companyId: string,
+  deviceId: string,
+  startedAt: string
+): Promise<{ ok: boolean; rows: JouhaGyou[]; why: string }> {
+  try {
+    const { data, error } = await sb
+      .from('dk_jouha_naoshi')
+      .select('seq,trip_started_at,amount,meter_yen,updated_at')
+      .eq('company_id', companyId)
+      .eq('device_id', deviceId)
+      .eq('shift_started_at', startedAt);
+    if (error || !Array.isArray(data))
+      return { ok: false, rows: [], why: String(error?.message || error || 'not array').slice(0, 120) };
+    return { ok: true, rows: data as JouhaGyou[], why: '' };
+  } catch (e) {
+    return { ok: false, rows: [], why: String((e as Error)?.message || e).slice(0, 120) };
+  }
+}
+
+// R3：「消す」行を 鍵＋読んだ 時の updated_at で 消す（その 間に 事務所が 直した 行は 消さない）
+//   消えた 数が 足りない・転んだ＝ok:false（R1 から やり直す）。keshita＝消えた 行の seq（R5 の 比べで 除く）
+async function jouhaKesu(
+  sb: Sb,
+  companyId: string,
+  deviceId: string,
+  startedAt: string,
+  kesu: JouhaGyou[]
+): Promise<{ ok: boolean; keshita: Set<string>; why: string }> {
+  const keshita = new Set<string>();
+  let why = '';
+  for (const r of kesu) {
+    try {
+      const { data, error } = await sb
+        .from('dk_jouha_naoshi')
+        .delete()
+        .eq('company_id', companyId)
+        .eq('device_id', deviceId)
+        .eq('shift_started_at', startedAt)
+        .eq('seq', r.seq)
+        .eq('updated_at', r.updated_at)
+        .select('seq');
+      if (error) why = String(error.message || error).slice(0, 120);
+      else if (Array.isArray(data) && data.length) keshita.add(String(r.seq));
+      else why = why || '消えた 数が 足りない';
+    } catch (e) {
+      why = String((e as Error)?.message || e).slice(0, 120);
+    }
+  }
+  return { ok: keshita.size === kesu.length, keshita, why };
+}
+
+// R5：R1 の 行から R3 で 消した 行を 除いた 物と 読み直した 行が 同じか（seq・updated_at・額・メーター・始め）
+function jouhaOnaji(mae: JouhaGyou[], keshita: Set<string>, ato: JouhaGyou[]): boolean {
+  const kao = (rows: JouhaGyou[]) =>
+    rows
+      .map((r) =>
+        [r.seq, r.updated_at, r.amount, r.meter_yen, Date.parse(String(r.trip_started_at))].join('|')
+      )
+      .sort()
+      .join('\n');
+  return kao(mae.filter((r) => !keshita.has(String(r.seq)))) === kao(ato);
 }

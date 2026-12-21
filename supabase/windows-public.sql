@@ -89,6 +89,19 @@ SELECT t.id,
      LEFT JOIN daikome.dk_shifts s ON s.company_id = t.company_id AND s.device_id = t.device_id AND s.started_at = t.shift_started_at;
 alter view public.dk_torikeshi_mado set (security_invoker = true);
 
+-- 2026-12-21 JOUHA 事務所の 乗車の 履歴の 直し（当てる 紙＝apply-jouha-naoshi.sql と 同じ 字）
+create or replace view public.dk_jouha_naoshi as
+SELECT company_id,
+    device_id,
+    shift_started_at,
+    seq,
+    trip_started_at,
+    amount,
+    meter_yen,
+    updated_at
+   FROM daikome.dk_jouha_naoshi;
+alter view public.dk_jouha_naoshi set (security_invoker = true);
+
 create or replace view public.dk_employees as
 SELECT employee_id,
     company_id,

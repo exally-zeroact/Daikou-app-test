@@ -3,7 +3,7 @@
 //   ①本物の SQL から 関数の 塊だけ 切り出せる
 //   ②中に 書き換え・execute 等が 混ざったら 止まる／insert の 先が 違えば 止まる／名簿に 無い 関数を 呼べば 止まる
 //   ③security definer・search_path '' が 無ければ 止まる（注釈の 字では 通さない）
-//   ④道具が 書く 仕掛けは 21表 × 3本・呼ぶ 先は 1つ・ON は 名簿だけ
+//   ④道具が 書く 仕掛けは 22表 × 3本（2026-12-21 JOUHA で dk_jouha_naoshi を 足した）・呼ぶ 先は 1つ・ON は 名簿だけ
 //   ⑤読み戻しの 判じ：わざと 壊した 4つ（ON 違い・呼ぶ 関数違い・using (true)・ochi の RLS 抜け）が 全部 NG
 // ============================================================
 const fs = require('fs');
@@ -64,10 +64,11 @@ describe('apply-naoshi-rireki の 守り', () => {
     expect(s).not.toBe(SQL);
     expect(() => M.kiridasu(s)).toThrow('search_path');
   });
-  it('④ 仕掛けは 21表 × 3本・呼ぶ 先は 1つ', () => {
+  it('④ 仕掛けは 22表 × 3本・呼ぶ 先は 1つ', () => {
     const s = M.shikake();
-    expect(M.TAISHO.length).toBe(21);
-    expect(s.length).toBe(63);
+    expect(M.TAISHO.length).toBe(22);
+    expect(M.TAISHO).toContain('daikome.dk_jouha_naoshi');
+    expect(s.length).toBe(66);
     for (const x of s) {
       expect(x).toMatch(/ execute function daikome\.dk_naoshi_kiroku\(\);$/);
       expect(x).toMatch(/for each statement/);
@@ -94,8 +95,8 @@ describe('apply-naoshi-rireki の 守り', () => {
       })
       .sort();
     return {
-      shikake: 63,
-      shikake_zen: 63,
+      shikake: 66,
+      shikake_zen: 66,
       shikake_na: na,
       rls: true,
       hyou: 2,

@@ -501,7 +501,8 @@ describe('★倉庫に無い列へ書きに行かないこと★', () => {
     expect(i, 'dk_trips に入れる所が見つからない').toBeGreaterThan(-1);
     const block = SRC.slice(i, SRC.indexOf("await sb.from('dk_trips').delete()", i));
     const keys = [];
-    const re = /^\s{10}([a-z_]+):/gm;
+    // 2026-12-21 JOUHA：勤務と 乗車を 書く 所を R1〜R5 の やり直しの 輪に 入れた＝字下げが 2つ 深い（10→12）
+    const re = /^\s{12}([a-z_]+):/gm;
     let m;
     while ((m = re.exec(block))) keys.push(m[1]);
     expect(keys.length, '列を1つも読み取れていない').toBeGreaterThan(5);

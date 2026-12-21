@@ -10,9 +10,12 @@
 //       truncate・alter・grant・revoke・create・copy が 無い。insert の 先は dk_naoshi_rireki と dk_naoshi_rireki_ochi だけ。
 //       呼べる 関数は 名簿（KANSU）だけ＝名簿は 関数の 下書きから 数えて 作った
 //     ・表・決まり（RLS）・仕掛けは ★道具が 書く 決まった 字★（ファイルの 字は 当てない）。
-//       仕掛けは 名簿（TAISHO）の 21表 × 3本（_i/_u/_d）・呼ぶ 先は daikome.dk_naoshi_kiroku() だけ
+//       仕掛けは 名簿（TAISHO）の 22表 × 3本（_i/_u/_d）・2026-12-21 JOUHA で 21→22・呼ぶ 先は daikome.dk_naoshi_kiroku() だけ
 //     ・向き先は js/dk-config.js・本番の 止めは scripts/honban-tome.mjs（白名簿・本番は --honban の 時だけ）
-//     ・当てた 後 ★倉庫を 読み戻して★ 数える（仕掛け 63本・RLS 2表・決まり 2本＝select だけ・ochi は 決まり 0本・関数の 字）
+//     ・当てた 後 ★倉庫を 読み戻して★ 数える（仕掛け 66本・RLS 2表・決まり 2本＝select だけ・ochi は 決まり 0本・関数の 字）
+//
+//   ★道具の 順★（2026-12-21 JOUHA）名簿の daikome.dk_jouha_naoshi は scripts/apply-jouha-naoshi.mjs が 作る＝あちらを 先に 当てる
+//     （表が 無い 倉庫で これを 当てると 1つの 取引ごと 落ちる・読み戻しは 仕掛け 66本を 数える）
 //
 //   使い方:
 //     node scripts/apply-naoshi-rireki.mjs                  … 見るだけ
@@ -56,6 +59,8 @@ export const TAISHO = [
   'daikome.dk_yaku_rireki',
   'daikome.dk_uriage_rireki',
   'daikome.dk_shime_rireki',
+  // 2026-12-21 JOUHA 事務所の 乗車の 履歴の 直し（表は supabase/apply-jouha-naoshi.sql＝あれを 先に 当てる）
+  'daikome.dk_jouha_naoshi',
 ];
 
 // 関数の 中で 呼んで よい 物（字の 後に「(」が 来る 物）。SQL の 言葉（in・any・exists 等）も ここで 許す

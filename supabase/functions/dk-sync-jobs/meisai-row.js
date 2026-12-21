@@ -454,6 +454,58 @@ function planJimushoModoshi(opts) {
   return { bySeq, sa };
 }
 
+// ★★事務所が 乗車の 履歴で 直した 現金・PayPay の 額を 送り直しで 戻さない★★ 2026-12-21 JOUHA
+//   紙＝reports/daikome_jimusho_jouha_rireki_v3c.md「重ねる」・_v4.md（受け口の 順 R1〜R5）
+//   rows＝表 daikome.dk_jouha_naoshi の その 勤務の 行（seq・trip_started_at・amount・meter_yen・updated_at）
+//     行の 意味＝「事務所の 直しが 効いている」。meter_yen＝事務所が 直した 時の 端末の 額。
+//   trips＝tripsKiroku（seq・fare_yen＝端末の 額・payment_type・started_ms＝dk_trips に 入る 始めの 時刻の ms）
+//   行ごと：同じ seq の 乗車を 探す
+//     ・乗車が 無い／始めの 時刻が 無い・違う／現金・PayPay で ない ⇒ 効かせず「消す」（運転手が 乗車を 変えた）
+//     ・端末の 額＝meter_yen ⇒ 効かせる（運転手は 直していない）：bySeq[seq]=amount・sa+=amount−端末の 額
+//     ・端末の 額≠meter_yen ⇒ 効かせず「消す」（運転手が 直した＝後で 届いた 方が 勝つ）
+//   比べは ms どうし（倉庫は "+00:00" の 字で 返す＝Date.parse で 読む）
+//   返り＝{ bySeq, sa, kesu: [消す 行（読んだ 時の updated_at 込み）] }
+//   ★行の 無い 勤務は 空＝今と 1円も 変わらない★
+function planJouhaModoshi(trips, rows) {
+  const tripBySeq = new Map();
+  (Array.isArray(trips) ? trips : []).forEach((t) => {
+    if (t && t.seq !== null && t.seq !== undefined) tripBySeq.set(String(t.seq), t);
+  });
+  const bySeq = {};
+  let sa = 0;
+  const kesu = [];
+  (Array.isArray(rows) ? rows : []).forEach((r) => {
+    if (!r || typeof r !== 'object') return;
+    const amt = Number(r.amount);
+    // 倉庫の 形の 外（amount は not null・0 以上）＝効かせも 消しも しない
+    if (r.amount === null || r.amount === undefined || !Number.isFinite(amt)) return;
+    const t = tripBySeq.get(String(r.seq));
+    const ms =
+      t && t.started_ms !== null && t.started_ms !== undefined ? Number(t.started_ms) : NaN;
+    const rowMs = Date.parse(String(r.trip_started_at || ''));
+    const fare = t ? Number(t.fare_yen) : NaN;
+    if (
+      !t ||
+      !Number.isFinite(ms) ||
+      !Number.isFinite(rowMs) ||
+      rowMs !== ms ||
+      (t.payment_type !== 'cash' && t.payment_type !== 'denshi') ||
+      !Number.isFinite(fare)
+    ) {
+      kesu.push(r);
+      return;
+    }
+    const f = Math.round(fare);
+    if (!_same(r.meter_yen, f)) {
+      kesu.push(r);
+      return;
+    }
+    bySeq[t.seq] = Math.round(amt);
+    sa += Math.round(amt) - f;
+  });
+  return { bySeq, sa, kesu };
+}
+
 // ★支払の 区分★ 2026-12-15 B（［PayPayで精算］）
 //   請求書＝相手在り＋'invoice'／電子決済＝相手無し＋'denshi'／他は 全部 現金（変な 値を 倉庫に 入れない）。
 //   古い 版の 端末は 'denshi' を 送らない＝今まで通り 現金。
@@ -543,6 +595,7 @@ export {
   planMeisaiWrite,
   planMeisaiHazushi,
   planJimushoModoshi,
+  planJouhaModoshi,
   planJushoMamori,
   chimeiWoMamoru,
   UPDATABLE,

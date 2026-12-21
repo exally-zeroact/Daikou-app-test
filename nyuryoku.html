@@ -31,6 +31,7 @@
              ・実費（高速代・橋代・会社が 足した 物）… 1回の 業務ごと（dk_shift_edits）
            ★読み書きの 決まりは js/jippi-hozon.js の 1か所★
            ★元データ（dk_shifts / dk_trips）には 1行も 書きません★
+           ★乗車の 額は 関数 dk_jouha_naosu だけ（明細の dk_meisai_naosu と 同じ・2026-12-21 JOUHA）★
            ★お金の 計算（料金・距離）は この 画面に 在りません★
          ============================================================ -->
     <style>
@@ -455,6 +456,13 @@
 
       /* 請求書アプリの 明細の 行（件⑧b）＝回ごとの 欄と 同じ 区切り・見出し（上の 欄の 説明と 見分ける） */
       .meisai-gyou {
+        border-top: 1px dashed var(--line);
+        padding-top: 8px;
+        margin-top: 4px;
+      }
+
+      /* 乗車の 履歴（2026-12-21 JOUHA）＝明細の 行と 同じ 区切り */
+      .jouha-rireki {
         border-top: 1px dashed var(--line);
         padding-top: 8px;
         margin-top: 4px;
@@ -920,6 +928,14 @@
         // 返事を 待つ 行（明細の id → true）。欄を 止めると blur で もう一度 change が 出る＝同じ 控えで 2回 送ると
         //   2回目は 倉庫が chigau で 断り「別の 画面で 直されていました」と 嘘の 字が 出る（11-14 e2e で 実測）
         var MEISAI_MACHI = {};
+        // ★★乗車の 履歴（車×日）★★ 2026-12-21 JOUHA（紙 reports/daikome_jimusho_jouha_rireki_v1b.md・_v4.md）
+        //   窓 dk_trips（その 日の 回の 全部の 乗車）と 窓 dk_jouha_naoshi（事務所の 直しの 印）を 読むだけ。
+        //   現金・電子決済の 乗車の 額は 倉庫の 関数 dk_jouha_naosu で 直す（1つの 取引）。請求書の 乗車は 明細の 行で 直す
+        var JOUHA = {}; // shift_id → [乗車]
+        var JOUHA_NAOSHI = {}; // shift_id + ':' + seq → 表の 行
+        var JOUHA_JOUTAI = ''; // ''＝読めた／'nai'＝窓が 無い 線（履歴ごと 出さない）／'yomenai'＝読めなかった（訳を 出す）
+        var JOUHA_KEKKA = null; // 直した 後の 字 {dev, hi, ji}
+        var JOUHA_MACHI = {}; // 返事を 待つ 乗車（shift_id:seq → true）＝同じ 控えで 2回 送らない
         // ★倉庫に メーターの 車の 回数・距離の 直しの 列が 在るか★ 2026-10-25（無い 線では メーターの 車に 欄を 出さない）
         var KAZU_ARU = false;
         var KAZU_YOMENAI = false; // 列が 在るかを 通信で 確かめられなかった（欄を 黙って 消さず 訳を 出す）
@@ -1315,11 +1331,12 @@
           var stChusha = DKSession.newLoadState(); // 駐車場代（門に 入れない）2026-12-14 6番 6b
           var stT = DKSession.newLoadState(); // 取り消した 乗車の 跡（門に 入れない）2026-12-18 TORIKESHI
           var co = encodeURIComponent(COMPANY.company_id);
+          var pSh = DKSession.rest(SESS, q).then(function (x) {
+            if (!x.ok) throw new Error('shifts');
+            return x.json();
+          });
           Promise.all([
-            DKSession.rest(SESS, q).then(function (x) {
-              if (!x.ok) throw new Error('shifts');
-              return x.json();
-            }),
+            pSh,
             soft('dk_shift_edits?select=*&limit=2000', stE),
             soft('dk_device_labels?select=*&limit=500'),
             // ★会社で 絞る★ 2026-12-21 GENKIN-KEIHI（持ち主の 別の 会社の 行が 漏れて 高速代が 2つ・keihiOf で 二重に なるのを 防ぐ）
@@ -1468,6 +1485,49 @@
               .catch(function () {
                 return 'yomenai';
               }),
+            // ★乗車の 履歴★ 2026-12-21 JOUHA＝res[19]（★末に 足す★）その 日の 回の 全部の 乗車（窓 dk_trips）
+            //   ★保存の 門（LOAD）に 入れない★＝読めない（失敗・1000行）時は 履歴の 欄に 訳だけ（0円と 出さない）
+            pSh
+              .then(function (rows) {
+                var ids = (Array.isArray(rows) ? rows : [])
+                  .filter(function (x) {
+                    return x && x.shift_id && x.excluded !== true;
+                  })
+                  .map(function (x) {
+                    return encodeURIComponent(x.shift_id);
+                  });
+                if (!ids.length) return [];
+                return DKSession.rest(
+                  SESS,
+                  'dk_trips?select=shift_id,seq,fare_yen,payment_type,customer_name,started_at,start_address,end_address&shift_id=in.(' +
+                    ids.join(',') +
+                    ')&order=started_at.asc.nullslast,seq.asc&limit=1000'
+                ).then(function (x) {
+                  if (x && x.ok) return x.json();
+                  return x && x.status === 404 ? 'nai' : 'yomenai';
+                });
+              })
+              .catch(function () {
+                return 'yomenai';
+              }),
+            // ★事務所が 直した 乗車の 印★ 2026-12-21 JOUHA＝res[20]（★末に 足す★）窓が 無い 線（404）＝履歴ごと 出さない
+            DKSession.rest(
+              SESS,
+              'dk_jouha_naoshi?select=device_id,shift_started_at,seq,trip_started_at,amount,meter_yen&company_id=eq.' +
+                co +
+                '&shift_started_at=gte.' +
+                encodeURIComponent(r.from) +
+                '&shift_started_at=lt.' +
+                encodeURIComponent(r.to) +
+                '&limit=1000'
+            )
+              .then(function (x) {
+                if (x && x.ok) return x.json();
+                return x && x.status === 404 ? 'nai' : 'yomenai';
+              })
+              .catch(function () {
+                return 'yomenai';
+              }),
           ])
             .then(function (res) {
               if (no !== LOADNO) return; // ★古い 読みの 返事は 捨てる★
@@ -1572,6 +1632,11 @@
                   (MEISAI_GYOU[x.shift_id] = MEISAI_GYOU[x.shift_id] || []).push(x);
                 });
               if (MEISAI_KEKKA && MEISAI_KEKKA.hi !== HI) MEISAI_KEKKA = null;
+              var jy = jouhaYomu(res[19], res[20], RAW.zen);
+              JOUHA_JOUTAI = jy.joutai;
+              JOUHA = jy.trips;
+              JOUHA_NAOSHI = jy.naoshi;
+              if (JOUHA_KEKKA && JOUHA_KEKKA.hi !== HI) JOUHA_KEKKA = null;
               TEBIKI = {};
               TEBIKI_HI = HI;
               (Array.isArray(res[5]) ? res[5] : []).forEach(function (x) {
@@ -2192,6 +2257,158 @@
           );
         }
 
+        // ★★乗車の 履歴の 読み★★ 2026-12-21 JOUHA（res[19]＝乗車・res[20]＝事務所の 直しの 行・shifts＝その 日の 全部の 回）
+        //   どちらかの 窓が 無い（404）＝'nai'（履歴ごと 出さない）／読めない・1000行＝'yomenai'（0円と 出さない）
+        //   表の 行は 端末＋業務の 始め（ms）で 回を 探し shift_id:seq に 置く
+        function jouhaYomu(tr, nr, shifts) {
+          var out = { joutai: '', trips: {}, naoshi: {} };
+          if (tr === 'nai' || nr === 'nai') {
+            out.joutai = 'nai';
+            return out;
+          }
+          if (!Array.isArray(tr) || !Array.isArray(nr) || tr.length >= 1000 || nr.length >= 1000) {
+            out.joutai = 'yomenai';
+            return out;
+          }
+          tr.forEach(function (t) {
+            if (!t || !t.shift_id) return;
+            (out.trips[t.shift_id] = out.trips[t.shift_id] || []).push(t);
+          });
+          var kai = Array.isArray(shifts) ? shifts : [];
+          nr.forEach(function (n) {
+            if (!n) return;
+            var ms = Date.parse(n.shift_started_at);
+            var s = kai.find(function (x) {
+              return x && x.device_id === n.device_id && Date.parse(x.started_at) === ms;
+            });
+            if (s && s.shift_id) out.naoshi[s.shift_id + ':' + n.seq] = n;
+          });
+          return out;
+        }
+        // 事務所の 直しが 効いている か（行の 額＝乗車の 額 かつ 始めの 時刻が 同じ・紙 _v4）＝印は この 時だけ
+        function jouhaKiiteru(n, t) {
+          if (!n || !t) return false;
+          var a = Date.parse(n.trip_started_at);
+          return (
+            isFinite(a) && a === Date.parse(t.started_at) && Number(n.amount) === Number(t.fare_yen)
+          );
+        }
+        // ★★乗車の 履歴（車×日）★★ 2026-12-21 JOUHA
+        //   その 日の 全部の 乗車を 始めた 時刻の 順（時刻 無し は 後）に 1行ずつ＝時刻・乗った所→降りた所・支払・額
+        //   現金・電子決済＝額の 欄で 直す／請求書＝見るだけ（明細の 行で 直す＝同じ 乗車の 欄を 2つ 出さない）
+        function jouhaRirekiHtml(sh, dev) {
+          if (!sh || JOUHA_JOUTAI === 'nai') return '';
+          if (JOUHA_JOUTAI === 'yomenai')
+            return (
+              '<div class="frow" data-jouha-ng="1"><span class="hint" style="color:#b42318;font-weight:700">' +
+              '乗車の 履歴を 読めませんでした（通信）。この 日を 開き直すと 直せます。</span></div>'
+            );
+          var rows = [];
+          sh.ids.forEach(function (id, ki) {
+            (JOUHA[id] || []).forEach(function (t) {
+              rows.push({ t: t, ki: ki });
+            });
+          });
+          if (!rows.length) return '';
+          rows.sort(function (a, b) {
+            var x = Date.parse(a.t.started_at);
+            var y = Date.parse(b.t.started_at);
+            var nx = !isFinite(x);
+            var ny = !isFinite(y);
+            if (nx !== ny) return nx ? 1 : -1;
+            if (!nx && x !== y) return x - y;
+            return a.ki - b.ki || Number(a.t.seq) - Number(b.t.seq);
+          });
+          var goukei = {};
+          (RAW.shifts || []).forEach(function (x) {
+            if (x && x.shift_id) goukei[x.shift_id] = x.fare_total_yen;
+          });
+          var dis = YOMENAI ? ' disabled' : '';
+          var en = function (v) {
+            var n = Number(v);
+            return v === null || v === undefined || !isFinite(n)
+              ? '—'
+              : n.toLocaleString('ja-JP') + '円';
+          };
+          var h =
+            '<div class="jouha-rireki" data-jouha-dev="' +
+            esc(dev) +
+            '"><div class="kai-ttl">乗車の 履歴（' +
+            rows.length +
+            '件）</div>';
+          if (JOUHA_KEKKA && JOUHA_KEKKA.dev === dev && JOUHA_KEKKA.hi === HI)
+            h +=
+              '<div class="frow"><span class="hint" data-jouha-kekka="1" style="font-weight:700">' +
+              esc(JOUHA_KEKKA.ji) +
+              '</span></div>';
+          rows.forEach(function (o) {
+            var t = o.t;
+            var pt = t.payment_type;
+            var shi = pt === 'invoice' ? '請求書' : pt === 'denshi' ? '電子決済' : '現金';
+            var ji = hhmm(t.started_at) || '—';
+            var basho = [t.start_address, t.end_address]
+              .map(function (x) {
+                return String(x || '').trim() || '—';
+              })
+              .join('→');
+            var label = ji + ' ' + basho + '・' + shi;
+            var n = JOUHA_NAOSHI[t.shift_id + ':' + t.seq];
+            var shirushi = jouhaKiiteru(n, t)
+              ? '<div class="frow"><span class="hint" data-jouha-shirushi="1">事務所で直した（メーター ' +
+                esc(en(n.meter_yen)) +
+                '）</span></div>'
+              : '';
+            var mise = function (wake) {
+              return (
+                '<div class="frow" data-jouha-mise="1"><span class="flabel">' +
+                esc(label + ' ' + en(t.fare_yen)) +
+                '</span></div>' +
+                '<div class="frow"><span class="hint">' +
+                esc(wake) +
+                '</span></div>'
+              );
+            };
+            if (pt !== 'cash' && pt !== 'denshi') {
+              h += mise('請求書の 行で 直します');
+              return;
+            }
+            if (!t.started_at) {
+              h += mise('この乗車は始めの時刻が無いので直せません');
+              return;
+            }
+            var g = goukei[t.shift_id];
+            if (g === null || g === undefined) {
+              h += mise('この勤務は合計が無いので直せません');
+              return;
+            }
+            var v = String(Number(t.fare_yen) || 0);
+            h +=
+              '<div class="frow" data-jouha-gyou="1"><span class="flabel">' +
+              esc(label) +
+              '</span><div class="fen"><input class="finput fnum" inputmode="numeric"' +
+              dis +
+              ' data-jouha-sid="' +
+              esc(t.shift_id) +
+              '" data-jouha-seq="' +
+              esc(String(t.seq)) +
+              '" data-jouha-hikae="' +
+              esc(v) +
+              '" data-jouha-dev="' +
+              esc(dev) +
+              '" data-jouha-pt="' +
+              esc(pt) +
+              '" value="' +
+              esc(v) +
+              '"><span class="en">円</span></div></div>' +
+              shirushi +
+              (pt === 'denshi'
+                ? '<div class="frow"><span class="hint" data-jouha-denshi="1">' +
+                  '直すと 打った電子決済の額は消えます（もう一度打って下さい）</span></div>'
+                : '');
+          });
+          return h + '</div>';
+        }
+
         // ★★請求書アプリの 明細の 行（車×日）★★ 2026-11-14 件⑧b
         //   請求書の 列が 在る 線・窓が 在る 線だけ。行が 無い 車は 出さない（今の 手打ちの 欄の まま）
         function meisaiGyouHtml(sh, dev) {
@@ -2299,6 +2516,7 @@
               seikyuMi(sh, sh.ids, shaUeNoE(sh, hoka.length > 0))
             );
             naka += '</div>';
+            naka += jouhaRirekiHtml(sh, dev); // 乗車の 履歴（現金・電子決済の 額を 直せる・2026-12-21 JOUHA）
             naka += meisaiGyouHtml(sh, dev); // 請求書アプリの 明細の 行（1行ずつ 直せる・件⑧b）
             // ★★時数（車の 時間）★★ 経費の 下（司さん「経費の下に時数、乗った人」）
             //   2回 以上 走った 日・売上が 読めない 日は 回ごとに 売上・時数（業務ごとの 鍵＝1つの 欄に 足すと 時間が 二重に なる・対立役 A-2）
@@ -3316,6 +3534,15 @@
               };
             }
           );
+          // ★★乗車の 履歴の 額★★ 2026-12-21 JOUHA
+          Array.prototype.forEach.call(
+            document.querySelectorAll('#shaList [data-jouha-sid]'),
+            function (i) {
+              i.onchange = function () {
+                saveJouha(i);
+              };
+            }
+          );
           Array.prototype.forEach.call(document.querySelectorAll('#shaList .nori'), bindNori);
           Array.prototype.forEach.call(
             document.querySelectorAll('#shaList [data-man-del]'),
@@ -3500,6 +3727,116 @@
               if (x.ok) {
                 hozonDekita(kagi);
                 MEISAI_KEKKA = { dev: dev, hi: hi0, ji: x.ji };
+              } else hozonDekinai(kagi, x.ji, null, dev);
+              load(); // 倉庫の 姿（全部 入った か 何も 入っていない か）を 読み直す
+            });
+        }
+
+        // ★★乗車の 履歴の 直しの 返事の 字★★ 2026-12-21 JOUHA（紙 _v1b 網 h・倉庫の 関数 dk_jouha_naosu の reason）
+        //   届いて 断られた＝何も 変わっていない と 言える。届いたか 分からない（5xx・通信・返事が 読めない）は 言い切らない
+        var JOUHA_WAKE = {
+          chigau: '他で直されました。開き直して下さい（打った 額は 入れていません）。',
+          invoice: '請求書の乗車は明細で直します（何も 変わっていません）。',
+          not_yours: '直せませんでした（何も 変わっていません）。',
+          no_shift: '開き直して下さい（何も 変わっていません）。',
+          no_trip: '開き直して下さい（何も 変わっていません）。',
+          no_key: 'この乗車は始めの時刻が無いので直せません（何も 変わっていません）。',
+          no_total: 'この勤務は合計が無いので直せません（何も 変わっていません）。',
+          no_user: 'ログインが 切れました。ログインし直してください（何も 変わっていません）。',
+          bad_amount: '乗車の 金額は 0以上の 整数で 入れてください（何も 変わっていません）。',
+        };
+        function jouhaNaosuJi(r, j) {
+          var st = r && r.status;
+          if (r && r.ok && j && j.ok === true) {
+            var ji = '直しました（乗車の 額・業務の 合計）。';
+            if (j.denshi === true) ji += '打った電子決済の額は消えました（もう一度打って下さい）。';
+            if (Number(j.uriage_hazushita) > 0)
+              ji +=
+                '事務所が 前に 打っていた 売上（' +
+                Number(j.uriage_hazushita) +
+                '件）は、この 直しで 外しました。';
+            return { ok: true, ji: ji };
+          }
+          if (r && r.ok && j && j.ok === false && JOUHA_WAKE[j.reason])
+            return { ok: false, ji: JOUHA_WAKE[j.reason] };
+          if (st === 401) return { ok: false, ji: JOUHA_WAKE.no_user };
+          if (st === 404)
+            return {
+              ok: false,
+              ji: '倉庫に 乗車の 額を 直す 仕組みが まだ ありません（何も 変わっていません）。',
+            };
+          if (st >= 400 && st < 500) return { ok: false, ji: JOUHA_WAKE.not_yours };
+          return { ok: false, ji: MEISAI_WAKARAN };
+        }
+        function saveJouha(inp) {
+          if (!COMPANY) return;
+          if (yomenaiNara()) return;
+          var sid = inp.getAttribute('data-jouha-sid');
+          var seq = Number(inp.getAttribute('data-jouha-seq'));
+          var mk = sid + ':' + seq;
+          if (JOUHA_MACHI[mk]) return; // 同じ 乗車の 返事を 待つ 間は 呼ばない（明細の 行と 同じ 訳）
+          var dev = inp.getAttribute('data-jouha-dev');
+          var hikae = Number(inp.getAttribute('data-jouha-hikae'));
+          var kagi = 'j:' + mk;
+          delete ERR_KAGI[kagi + ':katachi'];
+          var t = JippiHozon.seiri(inp.value);
+          // 空は 書かない（0円に する 時は 0 を 打つ）＝元の 額に 戻す
+          if (t === '') {
+            inp.value = String(hikae);
+            errNuru();
+            return;
+          }
+          var v = JippiHozon.yomuEn(t);
+          if (v === undefined || v > MEISAI_MAX) {
+            ERR_KAGI[kagi + ':katachi'] =
+              '乗車の 金額は 0以上の 整数で 入れてください。保存していません。';
+            akeru(dev, true);
+            errNuru();
+            return;
+          }
+          errNuru();
+          if (v === hikae) {
+            inp.value = String(v); // 同じ 額は 呼ばない（手打ちを 黙って 外さない）
+            return;
+          }
+          var sh = DETA[dev];
+          if (!sh) return;
+          JOUHA_KEKKA = null;
+          JOUHA_MACHI[mk] = true; // 欄を 止める 前に 立てる（止めた 時の blur の change が 先に 来る）
+          var car = document.querySelector(
+            '#shaList .sha[data-car="' + CSS.escape(String(dev)) + '"]'
+          );
+          if (car)
+            Array.prototype.forEach.call(
+              car.querySelectorAll('input, select, textarea, .sha-naka button'),
+              function (i) {
+                i.disabled = true;
+              }
+            );
+          var hi0 = HI;
+          return junbanSubete(kagi, sh.ids, function () {
+            return DKSession.rest(SESS, 'rpc/dk_jouha_naosu', {
+              method: 'POST',
+              body: JSON.stringify({ p_shift_id: sid, p_seq: seq, p_amount: v, p_hikae: hikae }),
+            }).then(function (r) {
+              return r
+                .json()
+                .catch(function () {
+                  return null;
+                })
+                .then(function (j) {
+                  return jouhaNaosuJi(r, j);
+                });
+            });
+          })
+            .catch(function () {
+              return { ok: false, ji: MEISAI_WAKARAN };
+            })
+            .then(function (x) {
+              delete JOUHA_MACHI[mk];
+              if (x.ok) {
+                hozonDekita(kagi);
+                JOUHA_KEKKA = { dev: dev, hi: hi0, ji: x.ji };
               } else hozonDekinai(kagi, x.ji, null, dev);
               load(); // 倉庫の 姿（全部 入った か 何も 入っていない か）を 読み直す
             });
