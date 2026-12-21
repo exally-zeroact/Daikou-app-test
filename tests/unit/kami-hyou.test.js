@@ -195,14 +195,25 @@ describe('★③売上表（年ごと）★', () => {
 });
 
 describe('★④⑤回数・距離（別の 紙）★', () => {
-  it('★月ごと＝回数・実車・総走行・迎え戻り★', () => {
+  it('★月ごと＝回数・実車・総走行（迎え・戻りの 列は 無い・12-21 司さん）★', () => {
     const s = ji(H.soukouTsuki(KAISHA, D));
-    ['回数', '実車 km', '総走行 km', '迎え・戻り km'].forEach((w) => expect(s).toContain(w));
+    ['回数', '実車 km', '総走行 km'].forEach((w) => expect(s).toContain(w));
+    expect(s, '★迎え・戻りが 残っています★').not.toContain('迎え・戻り');
     expect(s, '★お金が 混ざっています★').not.toContain('請求書');
   });
-  it('★迎え・戻り＝総走行 − 実車★', () => {
+  it('★迎え・戻りの 数（総走行 − 実車）を 出さない・月も 年も★', () => {
     const s = ji(H.soukouTsuki(KAISHA, D));
-    expect(s).toContain('1,869.4'); // 3348.3 − 1478.9
+    expect(s).not.toContain('1,869.4'); // 3348.3 − 1478.9
+    expect(s).toContain('3,348.3');
+    const y = ji(
+      H.soukouNen(KAISHA, {
+        tsuki: { 9: { kaisuu: 260, jissha: 1478.9, sou: 3348.3 } },
+        total: { kaisuu: 260, jissha: 1478.9, sou: 3348.3 },
+      })
+    );
+    expect(y, '★年の 表に 迎え・戻りが 残っています★').not.toContain('迎え・戻り');
+    expect(y).not.toContain('1,869.4');
+    expect(y).toContain('3,348.3');
   });
   it('★年ごとも 出る★', () => {
     const s = ji(

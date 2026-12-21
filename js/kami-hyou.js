@@ -280,7 +280,6 @@
   // ── ④回数・距離（月ごと）A4横 ★別の 紙★ ────────────
   function soukouTsuki(k, d) {
     const cars = d.cars || [];
-    const kara = n(d.sou) - n(d.jissha);
     let h =
       K.atama(k, '回数・距離（月ごと）', ym(k)) +
       // ★並び★ 2026-12-20（司さん）＝年間の 合計 → その 月 → 日ごと → 車ごと（一番 下）
@@ -289,16 +288,10 @@
       '<div class="big">' +
       K.box('回数', kaz(d.kaisuu)) +
       K.box('実車 km', km(d.jissha)) +
-      // ★「迎え・戻り km」の 札は 出さない★ 2026-12-20（司さん 絵の 緑丸＝要らない・車ごとの 表の 列は 残す）
+      // ★「迎え・戻り km」は 札も 表の 列も 出さない★ 2026-12-20 札・12-21 列（司さん「おれが消せってゆうたやつやろが」）
       K.box('総走行 km', km(d.sou), true) +
       '</div>';
-    const ths = [
-      '<th>車</th>',
-      '<th>回数</th>',
-      '<th>実車 km</th>',
-      '<th>総走行 km</th>',
-      '<th>迎え・戻り km</th>',
-    ];
+    const ths = ['<th>車</th>', '<th>回数</th>', '<th>実車 km</th>', '<th>総走行 km</th>'];
     const rows = cars.map(function (c) {
       return (
         '<tr><td>' +
@@ -309,8 +302,6 @@
         km(c.jissha) +
         '</td><td>' +
         km(c.sou) +
-        '</td><td>' +
-        km(n(c.sou) - n(c.jissha)) +
         '</td></tr>'
       );
     });
@@ -321,8 +312,6 @@
       km(d.jissha) +
       '</td><td>' +
       km(d.sou) +
-      '</td><td>' +
-      km(kara) +
       '</td></tr>';
     // ★日ごとは「上に 日付・左に 項目・前半／後半」★（司さん 09-25・10-06）
     h += hiGotoYoko(k, d.hi, [
@@ -339,12 +328,7 @@
           '</div><div>' +
           K.hyou(ths, rows.slice(Math.ceil(rows.length / 2)), sum) +
           '</div></div>');
-    h += K.ashi(
-      k,
-      '回数・距離（月ごと）',
-      ym(k),
-      '迎え・戻り km ＝ 総走行 − 実車（お金にならない 走り）'
-    );
+    h += K.ashi(k, '回数・距離（月ごと）', ym(k));
     return [{ el: K.ita('yoko', h), muki: 'yoko' }];
   }
 
@@ -459,8 +443,6 @@
           km(x ? x.jissha : null) +
           '</td><td>' +
           km(x ? x.sou : null) +
-          '</td><td>' +
-          km(x ? n(x.sou) - n(x.jissha) : null) +
           '</td></tr>'
       );
     }
@@ -473,13 +455,7 @@
       '</div>' +
       '<h2>月ごと</h2>' +
       K.hyou(
-        [
-          '<th>月</th>',
-          '<th>回数</th>',
-          '<th>実車 km</th>',
-          '<th>総走行 km</th>',
-          '<th>迎え・戻り km</th>',
-        ],
+        ['<th>月</th>', '<th>回数</th>', '<th>実車 km</th>', '<th>総走行 km</th>'],
         rows,
         '<tr class="sum"><td>合計</td><td>' +
           kaz(t.kaisuu) +
@@ -487,11 +463,9 @@
           km(t.jissha) +
           '</td><td>' +
           km(t.sou) +
-          '</td><td>' +
-          km(n(t.sou) - n(t.jissha)) +
           '</td></tr>'
       ) +
-      K.ashi(k, '回数・距離（年ごと）', k.year + '年', '迎え・戻り km ＝ 総走行 − 実車');
+      K.ashi(k, '回数・距離（年ごと）', k.year + '年');
     return [{ el: K.ita('tate', h), muki: 'tate' }];
   }
 
