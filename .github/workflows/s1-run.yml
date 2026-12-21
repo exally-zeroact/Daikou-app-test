@@ -1,12 +1,12 @@
-# S1 試し走り 1経路（手で起動した時だけ・アプリのコードは触らない・倉庫は読むだけ）
-#   定め＝C:/Users/zeroa/reports/daikome_s1a（v2 叩き直し N-1〜N-3 を数で確かめる）。台本＝.github/s1/
-name: S1 run (iOS Simulator memory, 1 route)
+# S1a v6（J4 が 足す メモリ・手で 起動した 時だけ・アプリの コードは 触らない・倉庫は 読むだけ）
+#   定め＝C:/Users/zeroa/reports/daikome_s1a_v6_2026-12-21.md。台本＝.github/s1/（本番へは 運ばない）
+name: S1 run (iOS Simulator, J4 added memory, 6 runs)
 on:
   workflow_dispatch:
     inputs:
       ticks:
         description: 便の中で動かす回数
-        default: '60'
+        default: '1800'
 permissions:
   contents: read
 jobs:
@@ -23,23 +23,28 @@ jobs:
         run: |
           set +e +o pipefail
           O=s1-run; mkdir -p $O
-          node .github/s1/meta.mjs 9685038defe68c52 $O/meta > $O/meta.txt 2>&1; echo "meta exit=$?" | tee -a $O/log.txt
+          # v5#7 ENV の 門＝server と Safari を 立てる 前に 木の dk-config を 見る（本番の 木なら ここで 止まる）
+          if ! grep -qE "^  const ENV = 'test';" js/dk-config.js || ! grep -q "khawdrnvssdenumbiwfg" js/dk-config.js || grep -q "tnfw" js/dk-config.js; then
+            echo "env gate RED" | tee -a $O/log.txt; exit 1; fi
+          SET=9685038defe68c52
+          node .github/s1/meta.mjs $SET $O/meta > $O/meta.txt 2>&1; M=$?; echo "meta exit=$M" | tee -a $O/log.txt
+          node .github/s1/route.mjs $SET $O "${{ inputs.ticks }}" > $O/route.txt 2>&1; RT=$?; cat $O/route.txt; echo "route exit=$RT" | tee -a $O/log.txt
+          [ $M -eq 0 ] && [ $RT -eq 0 ] || exit 1
+          # v5#8 結ぶ sha（本番へ 写す 時に 同じか 見る）
+          { echo "commit $(git rev-parse HEAD)"; sha256sum js/jusho-kotae.js js/jusho-tile.js js/jusho-io.js js/jusho-sochi.js js/jusho-tsunagu.js js/business.js; grep -n 'js/jusho-' index.html | sha256sum | sed 's/-$/index.html-jusho-tags/'; node -e "const m=require('./$O/meta/sets/'+require('./$O/meta/ban.json').set+'.json');console.log(JSON.stringify(m.files))"; } > $O/bind.txt; cat $O/bind.txt
           SE=$(xcrun simctl list devices available | grep -m1 'iPhone SE' | grep -oE '[0-9A-F-]{36}')
           echo "SE=$SE $(sw_vers -productVersion) $(xcodebuild -version | head -1)" | tee -a $O/log.txt
           xcrun simctl boot "$SE"; xcrun simctl bootstatus "$SE" -b > /dev/null
-          # probe と同じ（12-21 1回目＝この2行を写し忘れて session が 500）
           xcrun simctl spawn "$SE" defaults write com.apple.WebDriver RemoteAutomationEnabled -bool YES
           xcrun simctl spawn "$SE" defaults write com.apple.mobilesafari WebKitRemoteAutomationEnabled -bool YES
           sudo safaridriver --enable
+          echo off > $O/meta/mode
           python3 .github/s1/server.py . $O/meta $O/server.json > $O/server.txt 2>&1 &
           safaridriver -p 4444 > $O/sd.txt 2>&1 &
           for i in $(seq 1 60); do curl -s -m 2 http://127.0.0.1:4444/status > /dev/null && break; sleep 1; done
-          python3 .github/s1/drive.py "$SE" $O "${{ inputs.ticks }}" > $O/drive.txt 2>&1; D=$?
-          echo "drive exit=$D" | tee -a $O/log.txt; cat $O/drive.txt | head -c 3000; cat $O/server.json
-          # S-7 配り口の 数も 判定に 入れる（書き換え 2か所が 当たった・他の /jusho 0・f の 失敗 0・f を 1回 以上 読んだ）
-          python3 -c "import json,sys;s=json.load(open('$O/server.json'));bad=[k for k,c in [('rw_a',s['rw_a']>=1),('rw_b',s['rw_b']>=1),('other_jusho',not s['other_jusho']),('f_bad',s['f_bad']==0),('f_get',s['f_get']>=1)] if not c];print('server red',bad);sys.exit(1 if bad else 0)"; S=$?
-          echo "server exit=$S" | tee -a $O/log.txt
-          [ $D -eq 0 ] && [ $S -eq 0 ]
+          python3 .github/s1/drive.py "$SE" $O $O/meta $O/route.json > $O/drive.txt 2>&1; D=$?
+          echo "drive exit=$D" | tee -a $O/log.txt; cat $O/drive.txt
+          [ $D -eq 0 ]
       - uses: actions/upload-artifact@v4
         if: always()
         with:
