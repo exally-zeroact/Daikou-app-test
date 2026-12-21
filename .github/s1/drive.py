@@ -6,7 +6,7 @@ import ctypes, json, os, statistics, subprocess, sys, threading, time, urllib.er
 UDID, OUT, MDIR, ROUTE = sys.argv[1:5]
 WD = 'http://127.0.0.1:4444'
 URL = 'http://127.0.0.1:8080/index.html'
-ARMS = ['none', 'shadow', 'none', 'shadow', 'none', 'shadow']
+ARMS = ['none', 'shadow', 'none', 'shadow', 'none', 'shadow', 'kaku', 'kaku']  # kaku＝見るだけ（L1 の 数には 入れない）
 LAT, LNG = 43.0621, 141.3544  # 札幌の 真ん中
 PREP, PICK_EVERY, CAP_S, HIT_S = 60, 120, 8 * 1048576, 15.0
 lib = ctypes.CDLL('/usr/lib/libproc.dylib')
@@ -48,6 +48,58 @@ def srv():
 
 def med(a):
     return statistics.median(a) if a else None
+
+
+NUDGE = 'var a=[];for(var i=0;i<40;i++)a.push(new Array(65536).fill(i));a=null;return 1'
+
+
+def kaku_steps(R, bad, js, ajs, pid):
+    # 12-22 STEP A の 次（見るだけ・門でない）：kaku の 読みの 段ごとの 山を 分ける（J4 は off の まま・頁の 中で 同じ 関数を 直に 呼ぶ）
+    #   段ごとに 山（interval max）を 0 に 戻して から 走らせ、山と 終わりの fp を 取る。捨てる 段は ごみ を 3回 作って 20秒 後の 中央値
+    ban = json.load(open(os.path.join(MDIR, 'ban.json'), encoding='utf-8'))
+    ksha = json.load(open(os.path.join(MDIR, 'sets', ban['set'] + '.json'), encoding='utf-8'))['files']['kaku.json']
+    A = 'var d=arguments[arguments.length-1],a0=arguments[0];'
+    STEPS = [
+        ('fetch', A + 'fetch("/jusho/f/"+a0).then(function(r){return r.arrayBuffer()}).then(function(b){window.__k=new Uint8Array(b);d({n:window.__k.length})},function(e){d({err:String(e)})})'),
+        ('sha', A + 'JushoIo.sha256(window.__k).then(function(h){d({ok:h===a0})},function(e){d({err:String(e)})})'),
+        ('gi', A + 'try{var g=JushoTile.giBytes(window.__k);window.__g=g;d(g?{n:g.size,b:g.bytes,c:g.combos}:{err:"null"})}catch(e){d({err:String(e)})}'),
+        ('drop_k', A + 'window.__k=null;d({})'),
+        ('drop_g', A + 'window.__g=null;d({})'),
+    ]
+    R['kaku_sha'] = ksha[:12]
+    R['steps'] = []
+    for name, src in STEPS:
+        lib.proc_reset_footprint_interval(int(pid))
+        b0 = fp4(pid)
+        t = time.time(); x = ajs(src, ksha); ms = round((time.time() - t) * 1000)
+        if name.startswith('drop'):
+            pts = []
+            for k in range(20):
+                if k < 3:
+                    js(NUDGE)
+                time.sleep(1)
+                v = fp4(pid)
+                if v:
+                    pts.append(v[0])
+            end = med(pts[-10:]) if pts else None
+        else:
+            time.sleep(3)
+            end = (fp4(pid) or (None,))[0]
+        v = fp4(pid)
+        S = {'s': name, 'ms': ms, 'x': x, 'fp0': b0 and round(b0[0], 2), 'peak': v and round(v[1], 2),
+             'end': end and round(end, 2)}
+        R['steps'].append(S)
+        if not isinstance(x, dict) or x.get('err') or (name == 'sha' and not x.get('ok')):
+            bad('kaku-' + name); break
+    R['pagerr'] = js('return (window.__s1err||[]).slice(0,10)')
+    if R['pagerr']:
+        bad('page-err')
+    cl = ajs('var d=arguments[arguments.length-1];localStorage.clear();caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))})'
+             '.then(function(){return caches.keys()}).then(function(ks){d({ls:localStorage.length,c:ks.length})},function(e){d({err:String(e)})})')
+    R['clean'] = cl
+    if not cl or cl.get('ls') != 0 or cl.get('c') != 0:
+        bad('clean')
+    return pid
 
 
 def one_run(i, arm, last_pid):
@@ -122,6 +174,8 @@ def one_run(i, arm, last_pid):
         R['reset'] = {'ret': ret, 'fp': v and round(v[0], 2), 'imax': v and round(v[1], 2)}
         if ret != 0 or not v or abs(v[1] - v[0]) > 1.0:
             bad('reset'); return None
+        if arm == 'kaku':
+            return kaku_steps(R, bad, js, ajs, pid)
         samples = []; stop = threading.Event()
 
         def sampler():
