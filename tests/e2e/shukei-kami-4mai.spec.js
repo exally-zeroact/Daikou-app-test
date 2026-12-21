@@ -266,17 +266,18 @@ test('★4つの ボタンで それぞれの 紙が 出る（中身を 読む�
   console.log('★回数距離・年★ ' + JSON.stringify({ mai: sou.length, muki: sou[0] && sou[0].muki }));
   expect(sou.length).toBe(1);
   expect(sou[0].ji).toContain('回数・距離（年ごと）');
-  // ★月ごとの 行を 名指しで 読む★（列＝月 / 回数 / 実車km / 総走行km / 迎え戻りkm）
-  //   1月 … 12+8=20回 ／ 実車 (80+50)km=130.0 ／ 総走行 (150+90)km=240.0 ／ 迎え戻り 110.0
-  //   3月 … 9回 ／ 61.0 ／ 110.0 ／ 49.0
+  // ★月ごとの 行を 名指しで 読む★（列＝月 / 回数 / 実車km / 総走行km・迎え戻りの 列は 12-21 に 消した）
+  //   1月 … 12+8=20回 ／ 実車 (80+50)km=130.0 ／ 総走行 (150+90)km=240.0
+  //   3月 … 9回 ／ 61.0 ／ 110.0
   const m1 = gyouOf(sou[0], '1月');
   const m3 = gyouOf(sou[0], '3月');
   const gou = gyouOf(sou[0], '合計');
   // eslint-disable-next-line no-console
   console.log('★1月/3月/合計★ ' + JSON.stringify([m1, m3, gou]));
-  expect(m1, '★1月の 行が ありません★').toEqual(['1月', '20', '130.0', '240.0', '110.0']);
-  expect(m3, '★3月の 行が ありません★').toEqual(['3月', '9', '61.0', '110.0', '49.0']);
-  expect(gou, '★合計が 合っていません★').toEqual(['合計', '29', '191.0', '350.0', '159.0']);
+  expect(m1, '★1月の 行が ありません★').toEqual(['1月', '20', '130.0', '240.0']);
+  expect(m3, '★3月の 行が ありません★').toEqual(['3月', '9', '61.0', '110.0']);
+  expect(gou, '★合計が 合っていません★').toEqual(['合計', '29', '191.0', '350.0']);
+  expect(sou[0].ji, '★迎え・戻りが 紙に 残っています★').not.toContain('迎え・戻り');
 
   expect(err, '★画面が 落ちています★').toEqual([]);
 });
