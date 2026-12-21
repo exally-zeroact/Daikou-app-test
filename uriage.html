@@ -1001,7 +1001,9 @@
         var LOAD_NO = 0;
         // ★★年間の 合計を 数える★★ 2026-12-20（res＝load の 読みの 返り・会社の 締め日が 決まった 後に 呼ぶ）
         //   ★月次集計と 同じ 道★＝KyoriNen.moto（手入力は 同じ 車・同じ 日の メーターが 在れば 足さない）→ KyoriNen.tasu（直した 回数・距離）
-        //   読めない（前の 月までの 業務・実費・手入力・締め日 の どれか・2000行の 上限に 着いた）＝{ dame: true }
+        //   読めない（前の 月までの 業務・実費・手入力・締め日 の どれか）＝{ dame: true }
+        //   ★行の 数で 読めない に しない★ 12-21（本番前 taiketsu S1）＝limit=2000 は DKSession.softList が 全部 読みに 回す（1000行 ずつ）
+        //   ＝2000行で 切れない。前は 会社の 直しの 行が 通算 2000 を 越えた 日から 年間の 合計が ずっと「読めません」に なった
         function nenKazoeru(res, yomenai) {
           var y = MONTH.getFullYear();
           var made = MONTH.getMonth() + 1;
@@ -1014,8 +1016,6 @@
             !Array.isArray(res[6]) ||
             !Array.isArray(ed) ||
             !Array.isArray(md) ||
-            ed.length >= 2000 ||
-            md.length >= 2000 ||
             !KAISHA ||
             KAISHA.dame
           ) {

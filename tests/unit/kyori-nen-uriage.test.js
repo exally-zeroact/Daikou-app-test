@@ -258,4 +258,15 @@ describe('同じ 関数を 通す（月次集計・売上表）', () => {
     expect(s).toContain('nen: NEN');
     expect(yomu('sw.js')).toContain("'/js/kyori-nen.js'");
   });
+  it('年間の 合計は 行の 数で「読めません」に しない（直し・手入力が 2000行を 越えても 数える）', () => {
+    const s = yomu('uriage.html');
+    const a = s.indexOf('function nenKazoeru(');
+    const b = s.indexOf('var hi = kHi();', a);
+    const tome = s.slice(a, b);
+    expect(a).toBeGreaterThan(0);
+    expect(tome).not.toMatch(/\.length\s*>=?\s*\d/);
+    expect(s).toContain('nenKazoeru(res, edYomi.failed > 0 || mdYomi.failed > 0)');
+    expect(s).toContain('dk_shift_edits?select=*&limit=2000');
+    expect(s).toContain('dk_manual_days?select=*&limit=2000');
+  });
 });
