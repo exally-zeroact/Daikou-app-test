@@ -243,13 +243,15 @@ def one_run(i, arm, last_pid):
         if arm == 'shadow' and not gi:
             bad('C4-gi')
         js('Business.onTripStart(arguments[0],arguments[1],10);return 1', LAT, LNG)
-        tick_at = []; picks = 0; cap_t = None; f0 = (srv() or {}).get('f_bytes', 0)
+        hold_log = []; tick_at = []; picks = 0; cap_t = None; f0 = (srv() or {}).get('f_bytes', 0)
         CK = ('var d=arguments[arguments.length-1],ks=arguments[0];caches.open("jusho-f").then(function(c){'
               'return Promise.all(ks.map(function(k){return c.match(k).then(function(r){return !!r})}))}).then(d,function(e){d(["err:"+e])})')
         pend = {}; hit = {}
         for t, (la, ln) in enumerate(PATH):
             x = ajs(TICK, la, ln); errs += 1 if x.get('err') else 0
             tick_at.append(time.time())
+            if t % 50 == 0:  # 見るだけ（s1-dx2）＝持っている 葉の バイト数
+                hold_log.append((t, round(time.time() - t0, 2), js('try{var q=JushoTsunagu._one()._inner._st.ready;return q?JushoSochi.resident(q):null}catch(e){return null}')))
             if arm == 'shadow':
                 for L in NEWL:
                     if L['t'] == t:
@@ -257,7 +259,7 @@ def one_run(i, arm, last_pid):
                 if (t + 1) % PICK_EVERY == 0:
                     js('JushoTsunagu.pick({lat:arguments[0],lng:arguments[1],acc:10,at:Date.now()});return 1', la, ln); picks += 1
                 if cap_t is None and ((srv() or {}).get('f_bytes', 0) - f0) >= CAP_S:
-                    cap_t = time.time()
+                    cap_t = time.time(); R['cap_tick'] = t
                 if pend and (t % 30 == 29 or t == len(PATH) - 1):
                     ks = list(pend)
                     got = ajs(CK, ks)
@@ -290,6 +292,10 @@ def one_run(i, arm, last_pid):
         if any(e is not None and e >= 30 for e in oend.values()):
             bad('pid-other-grew')
         vals = [x[1] for x in samples if x[1] is not None]
+        # 見るだけ（s1-dx2）＝時ごとの 線を 残す
+        R['S'] = [[round(x[0], 1), x[1] and round(x[1], 1)] for x in samples]
+        R['cap_s'] = cap_t and round(cap_t - t0, 1); R['tick_s'] = [round(x - t0, 1) for x in tick_at[::100]] + [round(tick_at[-1] - t0, 1)]
+        R['hold_log'] = hold_log
         R['n'] = len(samples); R['none_n'] = len(samples) - len(vals)
         R['gap_max'] = max((x[2] for x in samples[1:]), default=None)
         R['tailmed'] = med(vals[-60:]) if len(vals) >= 60 else None
