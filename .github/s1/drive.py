@@ -17,6 +17,7 @@ lib = ctypes.CDLL('/usr/lib/libproc.dylib')
 res = {'red': [], 'runs': [], 'ok': {}, 'arms': ARMS, 'exc': []}
 route = json.load(open(ROUTE))
 PATH = route['path']; NEWL = route['newLeaf']
+res['ticks'] = len(PATH)  # 判定は これで 1晩／6晩を 分ける（無ければ FAIL）
 
 
 def red(why):
@@ -152,7 +153,9 @@ def one_run(i, arm, last_pid):
             break
         except urllib.error.HTTPError as e:
             body = e.read().decode(errors='replace')[:300]
-            if k == 3 or 'session not created' not in body:
+            if k == 3 and 'session not created' in body:  # 4回とも 開けない＝測れない（紙 v4.1）。exc には 足さず 走りを 終える
+                R['session_err'] = body; bad('not-started'); return 'STOP'
+            if 'session not created' not in body:
                 raise urllib.error.HTTPError(e.url, e.code, body, e.headers, None)
             R.setdefault('session_retry', []).append(body[:120])
             time.sleep(30)
@@ -257,7 +260,7 @@ def one_run(i, arm, last_pid):
                 if (t + 1) % PICK_EVERY == 0:
                     js('JushoTsunagu.pick({lat:arguments[0],lng:arguments[1],acc:10,at:Date.now()});return 1', la, ln); picks += 1
                 if cap_t is None and ((srv() or {}).get('f_bytes', 0) - f0) >= CAP_S:
-                    cap_t = time.time()
+                    cap_t = time.time(); R['cap_tick'] = t
                 if pend and (t % 30 == 29 or t == len(PATH) - 1):
                     ks = list(pend)
                     got = ajs(CK, ks)
@@ -290,6 +293,9 @@ def one_run(i, arm, last_pid):
         if any(e is not None and e >= 30 for e in oend.values()):
             bad('pid-other-grew')
         vals = [x[1] for x in samples if x[1] is not None]
+        # 時ごとの 線（漏れ G は これを tick の 窓で 切る）
+        R['S'] = [[round(x[0], 1), x[1] and round(x[1], 2)] for x in samples]
+        R['cap_s'] = cap_t and round(cap_t - t0, 1); R['tick_s'] = [round(x - t0, 1) for x in tick_at[::100]] + [round(tick_at[-1] - t0, 1)]
         R['n'] = len(samples); R['none_n'] = len(samples) - len(vals)
         R['gap_max'] = max((x[2] for x in samples[1:]), default=None)
         R['tailmed'] = med(vals[-60:]) if len(vals) >= 60 else None
@@ -323,8 +329,6 @@ def one_run(i, arm, last_pid):
                     bad('cap<60')
                 else:
                     R['L2'] = round(R['tailmed'] - R['capmed'], 2) if R['tailmed'] is not None else None
-                    if R['L2'] is None or R['L2'] > 8:
-                        bad('L2')
             n_h = sum(1 for g in hit.values() if g)
             R['C2'] = {'n': len(NEWL), 'hit': n_h}
             if n_h < 0.9 * len(NEWL):
@@ -382,6 +386,8 @@ try:
     last = None
     for i, arm in enumerate(ARMS):
         p = one_run(i, arm, last)
+        if p == 'STOP':
+            break
         if p:
             last = p
         json.dump(res, open(OUT + '/drive.json', 'w'), indent=1)
