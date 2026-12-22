@@ -1,6 +1,6 @@
 // ★端末と node の 答え合わせ（parity）の 組（J3c-b1 v11b 要件6・2026-12-20）★
 //   定め＝C:/Users/zeroa/reports/daikome_j3c_b1_v11b_2026-12-20.md 要件6
-//   chromium と webkit（iPhone の 中身）で、本物の io（自前の ほどき・crypto.subtle） を 通して 置き場の 芯を 動かし、
+//   chromium と webkit（iPhone の 中身）で、本物の DecompressionStream・crypto.subtle を 通して 置き場の 芯を 動かし、
 //   300 点の 答え {ok, why, town} が node（zlib・crypto）と 1つも 違わない 事を 見る。1つ 違えば 赤
 //   ★手元では 回さない（CLAUDE.md 規則10）★＝test.yml の job "parity" だけ（その 緑が jusho-ban dasu の --parity の 門）
 //   ★本体の playwright.config.js は 変えない★（既定の 組に webkit を 足すと chromium の job で 落ちる）

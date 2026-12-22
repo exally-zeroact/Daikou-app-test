@@ -1,7 +1,7 @@
 // ★端末と node の 答え合わせ（parity・J3c-b1 v11b 要件6・2026-12-20）★
 //   定め＝C:/Users/zeroa/reports/daikome_j3c_b1_v11b_2026-12-20.md 要件6
 //   (a) 頁の RUNHASH（J4a RUN6：business・registry・kotae・tile・sochi・io の 字の sha256）＝runOf(押した 木＝HEAD)
-//   (b) 頁は 配った jusho-io.js（自前の ほどき・crypto.subtle）＋sochi で 3県を 端末の 道（prepGi・prepHdr・addLeaf）で 揃え、300 点を answer
+//   (b) 頁は 配った jusho-io.js（DecompressionStream・crypto.subtle）＋sochi で 3県を 端末の 道（prepGi・prepHdr・addLeaf）で 揃え、300 点を answer
 //       各点の {ok, why, town} が node（同じ sochi・zlib・crypto）と 同じ。1つでも 違えば 赤
 //   置き場の 4つは scripts/parity-fetch.mjs が sha を 見て parity-dl/ に 置いた 物（無ければ 赤＝飛ばさない）
 /* global Business, DataRegistry, JushoKotae, JushoTile, JushoSochi, JushoIo */
