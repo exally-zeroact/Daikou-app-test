@@ -7,10 +7,23 @@ from judge import judge
 UDID, OUT, MDIR, ROUTE = sys.argv[1:5]
 WD = 'http://127.0.0.1:4444'
 URL = 'http://127.0.0.1:8080/index.html'
+# 12-22 L2 の 原因調べ（見るだけ・門でない・枝 s1-dx だけ）：葉の 読み直しの 段を 1つずつ 2000回 回す。u＝圧縮の 塊・i＝何回目
+MEM = {
+    'ctl': 'return Promise.resolve(new Uint8Array(u).length)',
+    'cache': 'return caches.open("m").then(function(c){return c.match("https://jusho.cache/m/"+(i%200))}).then(function(r){return r.arrayBuffer()}).then(function(b){return b.byteLength})',
+    'sha': 'return JushoIo.sha256(new Uint8Array(u)).then(function(h){return h.length})',
+    'inf': 'return JushoIo.inflate(new Uint8Array(u)).then(function(b){return b.length})',
+    'blob': 'return new Response(new Blob([new Uint8Array(u)])).arrayBuffer().then(function(b){return b.byteLength})',
+    'wr': 'var ds=new DecompressionStream("deflate-raw"),w=ds.writable.getWriter(),e=function(){};w.write(new Uint8Array(u)).catch(e);w.close().catch(e);'
+          'var rd=ds.readable.getReader(),n=0;return (function f(){return rd.read().then(function(x){if(x.done)return n;n+=x.value.length;return f()})})()',
+    'wres': 'var ds=new DecompressionStream("deflate-raw"),w=ds.writable.getWriter(),e=function(){};w.write(new Uint8Array(u)).catch(e);w.close().catch(e);'
+            'return new Response(ds.readable).arrayBuffer().then(function(b){return b.byteLength})',
+    'arr': 'var a=new Int32Array(22000),b=new Int32Array(22000),c=new Int32Array(22000);a[i%9]=b[1]=c[2]=i;return Promise.resolve(a.length+b.length+c.length)',
+}
 ARMS = ['none', 'shadow', 'none', 'shadow', 'none', 'shadow', 'kaku', 'kaku']  # kaku＝見るだけ（L1 の 数には 入れない）
 if os.environ.get('S1_ARMS'):
     ARMS = os.environ['S1_ARMS'].split(',')  # 紙 v5B G1＝kaku だけを 並べる
-    assert all(a in ('none', 'shadow', 'kaku') for a in ARMS), ARMS
+    assert all(a in ('none', 'shadow', 'kaku') or a[4:] in MEM for a in ARMS), ARMS
 LAT, LNG = 43.0621, 141.3544  # 札幌の 真ん中
 PREP, PICK_EVERY, CAP_S, HIT_S = 60, 120, 8 * 1048576, 15.0
 lib = ctypes.CDLL('/usr/lib/libproc.dylib')
@@ -137,6 +150,38 @@ def kaku_steps(R, bad, js, ajs, pid, arm):
     return pid
 
 
+def mem_steps(R, bad, js, ajs, pid, arm):
+    x = ajs('var d=arguments[arguments.length-1];var raw=new Uint8Array(90000);for(var i=0;i<raw.length;i++)raw[i]=Math.random()*11;'
+            'new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer().then(function(b){window.__u=new Uint8Array(b);'
+            'return caches.open("m").then(function(c){var q=Promise.resolve();for(let k=0;k<200;k++)q=q.then(function(){return c.put("https://jusho.cache/m/"+k,new Response(window.__u.slice()))});return q})})'
+            '.then(function(){d({gz:window.__u.length})},function(e){d({err:String(e)})})')
+    R['prep'] = x
+    if not isinstance(x, dict) or x.get('err'):
+        bad('mem-prep'); return None
+    time.sleep(5)
+    lib.proc_reset_footprint_interval(int(pid))
+    pts = [round(fp4(pid)[0], 2)]
+    t = time.time()
+    for k in range(8):
+        x = ajs('var d=arguments[arguments.length-1],k0=arguments[0],u=window.__u,i=k0,z=0;var op=function(u,i){' + MEM[arm[4:]] + '};'
+                '(function f(){if(i>=k0+250)return d({z:z});op(u,i).then(function(n){z+=n;i++;f()},function(e){d({err:String(e)})})})()', k * 250)
+        if not isinstance(x, dict) or x.get('err'):
+            R['mem_err'] = x; bad('mem-op'); break
+        pts.append(round(fp4(pid)[0], 2))
+    R['ms'] = round((time.time() - t) * 1000); R['last'] = x
+    R['mem'] = pts
+    idle = []
+    for k in range(20):
+        if k in (5, 6, 7):
+            js(NUDGE)
+        time.sleep(1)
+        idle.append(round(fp4(pid)[0], 1))
+    R['idle'] = idle; R['peak'] = round(fp4(pid)[1], 2)
+    ajs('var d=arguments[arguments.length-1];localStorage.clear();caches.delete("m").then(d,d)')
+    print(json.dumps({k: R[k] for k in ('i', 'arm', 'prep', 'ms', 'mem', 'idle', 'peak')}), flush=True)
+    return pid
+
+
 def one_run(i, arm, last_pid):
     R = {'i': i, 'arm': arm, 'red': []}
     res['runs'].append(R)
@@ -209,6 +254,8 @@ def one_run(i, arm, last_pid):
         R['reset'] = {'ret': ret, 'fp': v and round(v[0], 2), 'imax': v and round(v[1], 2)}
         if ret != 0 or not v or abs(v[1] - v[0]) > 1.0:
             bad('reset'); return None
+        if arm.startswith('mem-'):
+            return mem_steps(R, bad, js, ajs, pid, arm)
         if arm.startswith('kaku'):
             return kaku_steps(R, bad, js, ajs, pid, arm)
         samples = []; stop = threading.Event()
