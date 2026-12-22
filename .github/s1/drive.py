@@ -18,6 +18,7 @@ MEM = {
           'var rd=ds.readable.getReader(),n=0;return (function f(){return rd.read().then(function(x){if(x.done)return n;n+=x.value.length;return f()})})()',
     'wres': 'var ds=new DecompressionStream("deflate-raw"),w=ds.writable.getWriter(),e=function(){};w.write(new Uint8Array(u)).catch(e);w.close().catch(e);'
             'return new Response(ds.readable).arrayBuffer().then(function(b){return b.byteLength})',
+    'js': 'return Promise.resolve(window.inflateRaw(new Uint8Array(u),1048576).length)',
     'arr': 'var a=new Int32Array(22000),b=new Int32Array(22000),c=new Int32Array(22000);a[i%9]=b[1]=c[2]=i;return Promise.resolve(a.length+b.length+c.length)',
 }
 ARMS = ['none', 'shadow', 'none', 'shadow', 'none', 'shadow', 'kaku', 'kaku']  # kaku＝見るだけ（L1 の 数には 入れない）
@@ -156,6 +157,8 @@ def mem_steps(R, bad, js, ajs, pid, arm):
             'return caches.open("m").then(function(c){var q=Promise.resolve();for(let k=0;k<200;k++)q=q.then(function(){return c.put("https://jusho.cache/m/"+k,new Response(window.__u.slice()))});return q})})'
             '.then(function(){d({gz:window.__u.length})},function(e){d({err:String(e)})})')
     R['prep'] = x
+    if arm == 'mem-js':  # 自前の ほどき（試作）を 頁に 置く
+        js(open('.github/s1/inf.txt', encoding='utf-8').read().replace("typeof module!=='undefined'?module.exports:self", 'window') + ';return 1')
     if not isinstance(x, dict) or x.get('err'):
         bad('mem-prep'); return None
     time.sleep(5)
