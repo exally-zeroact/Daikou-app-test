@@ -54,6 +54,7 @@
   const RETRY = [30000, 60000, 120000, 300000];
   const MAXF = 4;
   const KAKU_MAX = 32 * 1024 * 1024;
+  const OKURI_MA = 60000; // 送り直しは 60秒より 詰めない（P1a 要件6）
   const WHYS = ['pointer', 'run', 'code', 'hdr', 'sha', 'kaku', 'range', 'killed', 'inflate'];
 
   function dist(a, b) {
@@ -92,6 +93,38 @@
     return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
   }
 
+  // 間隔の 見張り（時計が 戻っても 止まり続けない＝差の 大きさで 見る）
+  function tooSoon(now, last, ms) {
+    return typeof last === 'number' && Math.abs(now - last) < ms;
+  }
+  // why の 札（1日 1回）。札は 受かった（true の）後に、箱を 読み直して 足す。箱が 書けない → memory
+  //   false の 後は 同じ事が 次に 起きた 時に また 送る（同じ why は 60秒より 詰めない）
+  function whyGate(o) {
+    let mem = {};
+    const last = {};
+    const nokosu = function (m, day) {
+      const keep = {};
+      for (const x of Object.keys(m || {})) if (x.slice(-day.length - 1) === '|' + day) keep[x] = 1;
+      return keep;
+    };
+    return function (w, set, send) {
+      const now = o.now();
+      const day = dayOf(now);
+      const k = w + '|' + set + '|' + day;
+      if (mem[k] || (o.get(o.key) || {})[k]) return;
+      if (tooSoon(now, last[k], OKURI_MA)) return;
+      last[k] = now;
+      send().then(function (ok) {
+        if (ok !== true) return;
+        mem = nokosu(mem, day);
+        mem[k] = 1;
+        const m = nokosu(o.get(o.key), day);
+        m[k] = 1;
+        o.set(o.key, m);
+      });
+    };
+  }
+
   function create(env) {
     const io = env.io;
     const st = {
@@ -105,7 +138,9 @@
       complete: false,
       busy: false,
       fail: {},
-      started: {},
+      started: {}, // 受かった 一式
+      prep: {}, // 準備を 始めた 一式（受かるまで tick が 送り直す）
+      startAt: {},
       timer: null,
       lru: null,
     };
@@ -124,11 +159,15 @@
     st.ctl = newCtl();
 
     // ---------- 送り（5）----------
+    // いつも Promise（true＝受かった）。投げない・待たない
     function report(msg, tags) {
       try {
-        if (typeof env.report === 'function') env.report(msg, tags || {});
+        if (typeof env.report !== 'function') return Promise.resolve(false);
+        return Promise.resolve(env.report(msg, tags || {})).catch(function () {
+          return false;
+        });
       } catch (e) {
-        /* 送りが 落ちても 動きは 止めない */
+        return Promise.resolve(false); // 送りが 落ちても 動きは 止めない
       }
     }
     function lsGet(k) {
@@ -145,17 +184,24 @@
         /* 一杯 → 黙る */
       }
     }
+    const whyFuda = whyGate({ key: WHY_LS, get: lsGet, set: lsSet, now: env.now });
     function whyOnce(why) {
-      if (WHYS.indexOf(why) < 0 || !st.set) return;
-      const day = dayOf(env.now());
-      const k = why + '|' + st.set + '|' + day;
-      const m = lsGet(WHY_LS) || {};
-      if (m[k]) return;
-      const keep = {};
-      for (const x of Object.keys(m)) if (x.slice(-day.length - 1) === '|' + day) keep[x] = 1;
-      keep[k] = 1;
-      lsSet(WHY_LS, keep);
-      report('jusho-why', { 'jusho.why': why, 'jusho.set': st.set });
+      const set = st.set;
+      if (WHYS.indexOf(why) < 0 || !set) return;
+      whyFuda(why, set, function () {
+        return report('jusho-why', { 'jusho.why': why, 'jusho.set': set });
+      });
+    }
+    // 準備を 始めた 知らせ：受かるまで、見えている 間の tick で 送り直す
+    function startOnce() {
+      const set = st.set;
+      if (!set || !st.prep[set] || st.started[set]) return;
+      const now = env.now();
+      if (tooSoon(now, st.startAt[set], OKURI_MA)) return;
+      st.startAt[set] = now;
+      report('jusho-prepare-start', { 'jusho.set': set }).then(function (ok) {
+        if (ok === true) st.started[set] = 1;
+      });
     }
 
     // ---------- 箱（2）----------
@@ -405,10 +451,8 @@
         whyOnce('kaku');
         return;
       }
-      if (!st.started[st.set]) {
-        st.started[st.set] = 1;
-        report('jusho-prepare-start', { 'jusho.set': st.set });
-      }
+      st.prep[st.set] = 1;
+      startOnce();
       const kc = newCtl();
       st.kakuCtl = kc;
       // fetch には 本物の signal（どちらで 止めても 切る）
@@ -516,6 +560,7 @@
         hidden();
         return;
       }
+      startOnce();
       if (env.trip()) abortKaku();
       if (st.busy) return;
       st.busy = true;
@@ -621,7 +666,7 @@
   //     shadow＝数える（setTimeout 0）だけで null。他 → null（＝business は 今の 道）
   //   要件3 ban.json?t=今 を 始め・業務開始・見えている 間 60秒ごと → sets/<id>.json（sha256＝ban.metaSha）
   //     meta v3 だけ・meta.run＝端末の RUN6 → create の setMeta。読めない／古い → off
-  //   要件5 送り＝v2c（自前の BrowserClient・札だけ・webdriver／DKConfig.ENV 無し → 送らない）
+  //   要件5 送り＝P1a v5（SDK を 使わず 自分で 1通を 組む・札だけ・webdriver／DKConfig.ENV 無し → 送らない）
   // ============================================================
   const BAN_EVERY = 60000;
   const BAN_FRESH = 180000;
@@ -632,6 +677,21 @@
   const SENT_LS = 'jusho-sent';
   const PWHY_LS = 'jusho-why-page';
   const DEV_LS = 'jusho-dev';
+  const OKURI_KIRU = 10000;
+  const OKURI_MSG = ['jusho-prepare-start', 'jusho-shadow-sum', 'jusho-why'];
+  const OKURI_FUDA = [
+    'jusho.set',
+    'jusho.at',
+    'jusho.run',
+    'jusho.dev',
+    'jusho.os',
+    'jusho.why',
+    'jusho.n',
+    'jusho.throw',
+    'jusho.diff',
+    'jusho.town',
+    'daikome.line',
+  ];
   const ONCE = { 'jusho-prepare-start': 1, 'jusho-shadow-sum': 1 };
 
   function canon(v) {
@@ -708,11 +768,18 @@
     return 'other';
   }
 
-  // 送り（v2c）。env＝{root, ls, now, rnd16()}。送れない → 黙る
+  // 送り（P1a v5・2026-12-25）。env＝{root, ls, now, rnd16()}
+  //   定め＝C:/Users/zeroa/reports/daikome_shadow_p1a_okuri_v5_2026-12-25.md
+  //   ★Sentry の SDK を 使わない★：SDK は 共通の 入れ物から user_id・console の 字・URL を 混ぜる。1通の 字を ここで 組む
+  //   送る 物＝OKURI_MSG の 3つと OKURI_FUDA の 札だけ。timestamp は 書かない（受けた 時刻が 入る＝端末の 時計の ずれで 行が 落ちない）
+  //   platform を 'javascript' に しない（受け口が IP を 1通に 書き足す）
+  //   send は いつも Promise・投げない。true＝受け口が 200（1回だけの 札は「もう 受かっている」も true）
   function sender(env) {
     const g = env.root;
-    let client = null;
-    let scope = null;
+    const busy = {}; // 送っている 間の 重なり止め
+    const mem = {}; // 箱が 書けない 時の「受かった」
+    let memDev = null;
+    let mate = null; // 429＝{at, ms}
     function lsGet(k) {
       try {
         return env.ls ? JSON.parse(env.ls.getItem(k) || 'null') : null;
@@ -724,79 +791,115 @@
       try {
         if (env.ls) env.ls.setItem(k, JSON.stringify(v));
       } catch (e) {
-        /* 一杯 → 黙る */
+        /* 一杯 → 黙る（memory が 覚える） */
       }
     }
-    function dev() {
-      let d = null;
-      try {
-        d = env.ls ? env.ls.getItem(DEV_LS) : null;
-      } catch (e) {
-        d = null;
-      }
-      if (typeof d === 'string' && /^[0-9a-f]{16}$/.test(d)) return d;
-      d = env.rnd16();
-      try {
-        if (env.ls) env.ls.setItem(DEV_LS, d);
-      } catch (e) {
-        /* 黙る */
-      }
-      return d;
+    // 端末の 番号：公開（set|at）ごとに 作り直す。箱が 無い → この頁の 間は 同じ 番号
+    function dev(k) {
+      const v = lsGet(DEV_LS);
+      if (v && v.k === k && typeof v.d === 'string' && /^[0-9a-f]{16}$/.test(v.d)) return v.d;
+      if (!memDev || memDev.k !== k) memDev = { k: k, d: env.rnd16() };
+      lsSet(DEV_LS, memDev);
+      return memDev.d;
     }
-    function dsnOf() {
-      if (typeof g.SENTRY_DSN === 'string' && g.SENTRY_DSN) return g.SENTRY_DSN;
-      const el = g.document && g.document.querySelector('meta[name="sentry-dsn"]');
-      return (el && el.getAttribute('content')) || '';
+    function urlOf() {
+      let dsn = typeof g.SENTRY_DSN === 'string' ? g.SENTRY_DSN : '';
+      if (!dsn) {
+        const el = g.document && g.document.querySelector('meta[name="sentry-dsn"]');
+        dsn = (el && el.getAttribute('content')) || '';
+      }
+      if (!dsn) return null;
+      const u = new URL(dsn);
+      const id = u.pathname.replace(/^\/+|\/+$/g, '');
+      if (u.protocol !== 'https:' || !u.username || !/^\d+$/.test(id)) return null;
+      return (
+        'https://' + u.host + '/api/' + id + '/envelope/?sentry_version=7&sentry_key=' + u.username
+      );
     }
-    function ready() {
-      if (client) return true;
-      const S8 = g.Sentry;
-      const dsn = dsnOf();
-      if (!S8 || typeof S8.BrowserClient !== 'function' || !dsn) return false;
-      client = new S8.BrowserClient({
-        dsn: dsn,
-        sampleRate: 1,
-        integrations: [],
-        sendDefaultPii: false,
-        transport: S8.makeFetchTransport,
-        stackParser: S8.defaultStackParser,
+    function post(url, body) {
+      return new Promise(function (done) {
+        const c = typeof g.AbortController === 'function' ? new g.AbortController() : null;
+        const t = g.setTimeout(function () {
+          done(null);
+          if (c) c.abort();
+        }, OKURI_KIRU);
+        const owari = function (r) {
+          g.clearTimeout(t);
+          done(r);
+        };
+        const o = {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+          body: body,
+          credentials: 'omit',
+          referrerPolicy: 'no-referrer',
+          cache: 'no-store',
+        };
+        if (c) o.signal = c.signal;
+        g.fetch(url, o).then(owari, function () {
+          owari(null);
+        });
       });
-      scope = new S8.Scope();
-      scope.setClient(client);
-      client.init();
-      return true;
     }
     // msg＋札（数は 字に）。base＝{set, at, run}
-    function send(msg, tags, base) {
+    async function send(msg, tags, base) {
+      let key = null;
       try {
         if (g.navigator && g.navigator.webdriver === true) return false;
         const C = g.DKConfig;
         const line = C && typeof C.ENV === 'string' ? C.ENV : '';
-        if (!line) return false;
+        if (!line || OKURI_MSG.indexOf(msg) < 0) return false;
         if (!base || !base.set || !base.at || !base.run) return false;
-        const onceKey = ONCE[msg] ? msg + '|' + base.set + '|' + base.at : null;
-        const sent = lsGet(SENT_LS) || {};
-        if (onceKey && sent[onceKey]) return false;
-        if (!ready()) return false;
-        const t = {
+        const k = base.set + '|' + base.at;
+        const once = ONCE[msg] ? msg + '|' + k : null;
+        if (once && (mem[once] || (lsGet(SENT_LS) || {})[once])) return true;
+        const now = env.now();
+        if (mate && now >= mate.at && now - mate.at < mate.ms) return false;
+        const url = urlOf();
+        if (!url) return false;
+        const b = msg + '|' + k + '|' + ((tags && tags['jusho.why']) || '');
+        if (busy[b]) return false;
+        busy[b] = 1;
+        key = b;
+        const all = Object.assign({}, tags, {
           'jusho.set': base.set,
           'jusho.at': base.at,
           'jusho.run': base.run,
-          'jusho.dev': dev(),
+          'jusho.dev': dev(k),
           'jusho.os': osOf(g.navigator),
           'daikome.line': line,
-        };
-        for (const k of Object.keys(tags || {})) if (k !== 'jusho.set') t[k] = String(tags[k]);
-        const sc = scope.clone();
-        sc.setTags(t);
-        sc.captureMessage(msg, 'info');
-        if (onceKey) {
-          sent[onceKey] = env.now();
+        });
+        const t = {};
+        for (const x of OKURI_FUDA) if (all[x] != null) t[x] = String(all[x]).slice(0, 80);
+        const id = env.rnd16() + env.rnd16();
+        const r = await post(
+          url,
+          [
+            { event_id: id, sent_at: new Date(now).toISOString() },
+            { type: 'event' },
+            { event_id: id, platform: 'other', level: 'info', message: msg, tags: t },
+          ]
+            .map(function (x) {
+              return JSON.stringify(x);
+            })
+            .join('\n')
+        );
+        if (r && r.status === 429) {
+          const s = Number(r.headers && r.headers.get('retry-after'));
+          mate = { at: env.now(), ms: s > 0 && isFinite(s) ? s * 1000 : OKURI_MA };
+        }
+        if (!r || r.status !== 200) return false;
+        if (once) {
+          mem[once] = 1;
+          const sent = lsGet(SENT_LS) || {};
+          sent[once] = env.now();
           lsSet(SENT_LS, sent);
         }
         return true;
       } catch (e) {
         return false;
+      } finally {
+        if (key) delete busy[key];
       }
     }
     return { send: send, _dev: dev };
@@ -833,7 +936,7 @@
       base: env.host + 'f/',
       io: env.io,
       report: function (msg, tags) {
-        env.send(msg, tags, base());
+        return env.send(msg, tags, base());
       },
       visible: env.visible,
       pos: function () {
@@ -858,17 +961,13 @@
         /* 黙る */
       }
     }
+    const whyFuda = whyGate({ key: PWHY_LS, get: lsGet, set: lsSet, now: env.now });
     function why(w) {
       if (!ps.set) return;
-      const day = dayOf(env.now());
-      const k = w + '|' + ps.set + '|' + day;
-      const m = lsGet(PWHY_LS) || {};
-      if (m[k]) return;
-      const keep = {};
-      for (const x of Object.keys(m)) if (x.slice(-day.length - 1) === '|' + day) keep[x] = 1;
-      keep[k] = 1;
-      lsSet(PWHY_LS, keep);
-      env.send('jusho-why', { 'jusho.why': w }, base());
+      const b = base();
+      whyFuda(w, ps.set, function () {
+        return Promise.resolve(env.send('jusho-why', { 'jusho.why': w }, b));
+      });
     }
     function goOff(w) {
       if (w) why(w);

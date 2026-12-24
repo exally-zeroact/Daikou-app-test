@@ -222,7 +222,10 @@ function rig(o = {}) {
     clearTimeout: () => {},
     base: BASE,
     io: nodeIo,
-    report: (m, t) => reps.push([m, t]),
+    report: async (m, t) => {
+      reps.push([m, t]);
+      return o.uke ? o.uke.v : true;
+    },
     visible: () => (o.vis ? o.vis.v : true),
     pos: () => ({
       lat: (o.at || {}).lat || LA / 1e5,
@@ -531,6 +534,39 @@ describe('J4b2 要件5 送り（prepare-start・why は 1日 1回）', () => {
     const ps = r.reps.filter((x) => x[0] === 'jusho-prepare-start');
     expect(ps).toEqual([['jusho-prepare-start', { 'jusho.set': A.set }]]);
     expect(r.reps[0][0]).toBe('jusho-prepare-start');
+  });
+
+  // P1a（12-25）要件6：受かるまで tick が 送り直す（60秒より 詰めない・隠れて いる 間は 0・始めて いない 一式は 0）
+  it('prepare-start：受からない → 60秒 未満は 0・60秒の tick で また・受かれば もう 0', async () => {
+    const uke = { v: false };
+    const vis = { v: true };
+    const r = rig({ uke, vis });
+    const n = () => r.reps.filter((x) => x[0] === 'jusho-prepare-start').length;
+    const tick = async (ms) => {
+      r.clock.t += ms;
+      await r.tn.tick();
+      return n();
+    };
+    r.tn.setMeta(A.set, A.meta);
+    expect(await tick(0)).toBe(1);
+    expect(await tick(59999)).toBe(1);
+    vis.v = false;
+    expect(await tick(1)).toBe(1);
+    vis.v = true;
+    expect(await tick(0)).toBe(2);
+    uke.v = true;
+    expect(await tick(60000)).toBe(3);
+    expect(await tick(60000)).toBe(3);
+    expect(await tick(3600000)).toBe(3);
+  });
+
+  it('prepare-start：便の 間で 準備を 始めて いない → 0', async () => {
+    const r = rig({ trip: { v: 'T1' } });
+    r.tn.setMeta(A.set, A.meta);
+    await r.tn.tick();
+    r.clock.t += 120000;
+    await r.tn.tick();
+    expect(r.reps).toEqual([]);
   });
 
   it('why は why×一式×日 に 1回（次の 日は また 1回）', async () => {

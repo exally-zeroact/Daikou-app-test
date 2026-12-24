@@ -3,7 +3,7 @@
 // ============================================================
 // SENTRY-HERASU-1（2026-12-25）本物の 画面・本物の Sentry の 束で、出て行く 字を 見る（Chromium＋WebKit）
 //   仕込んだ 会社番号・住所・氏名・電話・メール・#鍵・端末番号が 操作の記録・札・user に 0件
-//   本体の 誤り と 住所の 送り口（js/jusho-tsunagu.js＝別の client）の 2通とも 見る
+//   本体の 誤り と 住所の 送り口（js/jusho-tsunagu.js＝SDK を 使わず 自分で 組む・P1a 12-25）の 2通とも 見る
 //   ★誤り本体の request.url・誤りの字は HERASU-2 の 範囲＝ここでは 数えない★
 //   sentry.io は 偽の 返事で 止める（外へ 出ない）。残る 欄の 一覧は 手書き
 // ============================================================
@@ -132,27 +132,27 @@ test('操作の記録・札・IP から 人と 会社を たどれない（本�
   const hontai = all.find((e) => JSON.stringify(e.exception || '').includes('herasu shiken'));
   const jusho = all.find((e) => e.message === 'jusho-why');
   expect(hontai).toBeTruthy();
+  // 住所の 送りは SDK を 通らない＝操作の記録・人・SDK の 印・本体の 札が 1つも 載らない
+  expect(Object.keys(jusho).sort()).toEqual(['event_id', 'level', 'message', 'platform', 'tags']);
+  expect(Object.keys(jusho.tags).filter((k) => !k.startsWith('jusho.'))).toEqual(['daikome.line']);
 
   for (const e of all) {
     const ji = JSON.stringify([e.breadcrumbs, e.tags, e.user]);
     for (const s of SHIKOMI) expect(ji).not.toContain(s);
     expect(ji).not.toMatch(/ehime/i);
     expect(e.user).toBeUndefined();
-    expect(e.sdk.settings.infer_ip).toBe('never');
+    if (e !== jusho) expect(e.sdk.settings.infer_ip).toBe('never');
     for (const c of e.breadcrumbs || []) {
       expect(NOKORU).toEqual(expect.arrayContaining(Object.keys(c)));
       expect(NOKORU_DATA).toEqual(expect.arrayContaining(Object.keys(c.data)));
     }
   }
-  // 全部 落として 緑に しない：直しに 要る物は 2通とも 残る
-  for (const e of [hontai, jusho]) {
-    const url = e.breadcrumbs.map((c) => `${c.category} ${c.data.url || c.data.to}`).join('\n');
-    expect(url).toContain('fetch https://shiken.supabase.co/rest/v1/dk_jobs');
-    expect(url).toContain('xhr https://shiken.supabase.co/functions/v1/dk-sync-jobs');
-    expect(url).toMatch(/fetch http:\/\/[^/]+\/data\/roads-:x/);
-    expect(url).toMatch(/navigation http:\/\/[^/]+\/index\.html/);
-    expect(Object.keys(e.tags)).toEqual(expect.arrayContaining(EXP));
-  }
+  // 全部 落として 緑に しない：直しに 要る物は 本体の 1通に 残る
+  const url = hontai.breadcrumbs.map((c) => `${c.category} ${c.data.url || c.data.to}`).join('\n');
+  expect(url).toContain('fetch https://shiken.supabase.co/rest/v1/dk_jobs');
+  expect(url).toContain('xhr https://shiken.supabase.co/functions/v1/dk-sync-jobs');
+  expect(url).toMatch(/fetch http:\/\/[^/]+\/data\/roads-:x/);
+  expect(url).toMatch(/navigation http:\/\/[^/]+\/index\.html/);
   expect(Object.keys(hontai.tags).sort()).toEqual(['daikome.app', ...EXP, 'daikome.platform']);
   expect(jusho.tags['jusho.why']).toBe('run');
   expect(jusho.tags['jusho.set']).toBe('0123456789abcdef');
