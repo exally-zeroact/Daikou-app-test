@@ -68,11 +68,11 @@ describe('S4 指し札の 返り', () => {
   it('NoSuchKey＝none（通す）', () => {
     expect(M.pointerOf(400, Buffer.from(JSON.stringify(NOKEY.body)), 'test').state).toBe('none');
   });
-  it('NoSuchBucket：BUCKET_ARU true（test）＝断る・false（prod）＝none', () => {
-    expect(M.BUCKET_ARU).toEqual({ test: true, prod: false });
+  it('NoSuchBucket：入れ物は 両方の 線に 在る はず＝どちらでも 断る', () => {
+    expect(M.BUCKET_ARU).toEqual({ test: true, prod: true });
     const b = Buffer.from(JSON.stringify(NOBUCKET.body));
     expect(() => M.pointerOf(400, b, 'test')).toThrow(/入れ物/);
-    expect(M.pointerOf(400, b, 'prod').state).toBe('none');
+    expect(() => M.pointerOf(400, b, 'prod')).toThrow(/入れ物/);
   });
   it('古い notFound は NoSuchBucket も 無いと 読む＝門は それを 使わない', () => {
     const b = Buffer.from(JSON.stringify(NOBUCKET.body));
@@ -169,9 +169,14 @@ describe('決め（decide）', () => {
     }
   });
   it('S6 base が 分からない・両方 off/none＝通す', async () => {
-    const f = fakeFetch({ test: OFF, prod: NOBUCKET });
+    const f = fakeFetch({ test: OFF, prod: NOKEY });
     const g = fakeG({ [C]: tree0() });
     expect((await run(g, f, C, null)).code).toBe(0);
+  });
+  it('S6 base が 分からない・prod の 入れ物が 無い＝断る', async () => {
+    const f = fakeFetch({ test: OFF, prod: NOBUCKET });
+    const g = fakeG({ [C]: tree0() });
+    await expect(run(g, f, C, null)).rejects.toThrow(/入れ物/);
   });
   it('S6 tree の 向き先が 表に 無い＝断る', async () => {
     const g = fakeG({ [C]: tree0({ 'js/dk-config.js': cfg('https://x.supabase.co') }) });

@@ -34,8 +34,8 @@ export const SELF = [
   'scripts/jusho-mon.mjs',
 ];
 // S4：入れ物（bucket）が 在るはずの 線。在るはずで 無い＝消された／名が 変わった＝断る。
-//   12-20 測った：test の 入れ物 在り（ban.json 200）・prod は NoSuchBucket。J4 の 本番 最初の dasu で prod を true に する（同じ commit）。
-export const BUCKET_ARU = { test: true, prod: false };
+//   test は 12-20・prod は 本番の junbi（空の 公開箱）の 後に true に した。junbi より 先に 本番へ 運ぶと 守る道の push が 断られる。
+export const BUCKET_ARU = { test: true, prod: true };
 export const TIMEOUT_MS = 10000;
 const Z40 = /^0{40}$/;
 const SHA40 = /^[0-9a-f]{40}$/;
