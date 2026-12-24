@@ -17,6 +17,11 @@ const ROOT = path.join(__dirname, '..', '..');
 const PTS = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'parity', 'points.json'), 'utf8'))
   .pts.slice(0, 40)
   .map((p) => ({ lat: p.la / 1e5, lng: p.lo / 1e5 }));
+// この repo の 線の 名（テスト＝test・本番＝prod）。決め打ちに すると 本番へ 写した 時に 必ず 赤（12-25 本番前の 止め）
+//   名そのものが repo と 合うかは tests/unit/env-badge.test.js が 縛る
+const LINE = (/const ENV = '(test|prod)';/.exec(
+  fs.readFileSync(path.join(ROOT, 'js', 'dk-config.js'), 'utf8')
+) || [])[1];
 const SET = '0123456789abcdef';
 const AT = '2026-12-21T03:00:00.000Z';
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
@@ -135,7 +140,8 @@ test('②webdriver で ない → 本物の bundle で 送りが 作られ 札�
     .poll(() => jotai.ingest.filter((b) => b.includes('jusho-why')).length)
     .toBeGreaterThan(0);
   const body = jotai.ingest.find((b) => b.includes('jusho-why'));
-  expect(body).toContain('"daikome.line":"test"');
+  expect(['test', 'prod']).toContain(LINE);
+  expect(body).toContain(`"daikome.line":"${LINE}"`);
   expect(body).toContain('"jusho.set":"0123456789abcdef"');
   expect(body).toContain('"jusho.dev":"0123456789abcdef"');
 });
