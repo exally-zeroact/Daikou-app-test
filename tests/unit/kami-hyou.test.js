@@ -123,6 +123,56 @@ describe('★①月次集計★', () => {
     expect(s).toContain('1〜10日');
     expect(s).toContain('21日〜末日');
   });
+  // ★2026-12-24 KEIHI-GYOU★ 司さん「経費の欄も付け加えて計算して」。売上は もう 経費を 引いた 後＝二重引きに しない
+  const san = (d) => {
+    const t = [...H.getsuji(KAISHA, d)[0].el.querySelectorAll('table')][2];
+    return [...t.querySelectorAll('tr')]
+      .map((r) => [...r.querySelectorAll('td')].map((x) => x.textContent.trim()))
+      .filter((r) => r.length === 2);
+  };
+  const kazu = (ji) => Number(ji.replace(/[^0-9-]/g, ''));
+  it('★★③は メーターの合計 − 経費 ＝ 売上 − 給料 − 積立金 ＝ 残る分（司さんの 写真の 数）★★', () => {
+    const r = san(
+      Object.assign({}, D, {
+        uriage: 996560,
+        keihi: 18440,
+        kyuryo: 451666,
+        tsumitate: 49828,
+        nokori: 495066,
+      })
+    );
+    expect(r.map((x) => x[0])).toEqual([
+      'メーターの合計',
+      '− 経費',
+      '売上',
+      '− 給料',
+      '− 積立金（5%）',
+      '会社に残る分',
+    ]);
+    expect(r.map((x) => kazu(x[1]))).toEqual([1015000, 18440, 996560, 451666, 49828, 495066]);
+  });
+  it('★経費が 0でも 行は 出る★', () => {
+    const r = san(D);
+    expect(r.map((x) => kazu(x[1]))).toEqual([644000, 0, 644000, 0, 32200, 611800]);
+  });
+  it('★1月の 実物を 通した 紙＝メーターは 業務の 生の 合計・残る分の ずれは 端数の 1円まで★', () => {
+    const PD = require('../../js/payroll-daily.js');
+    const G = require('../../js/getsuji-agg.js');
+    const S = require('../../js/kami-shukei.js');
+    const FIX = require('../fixtures/daiko-month-jan2026.json');
+    const m = G.month(
+      2026,
+      1,
+      PD.buildCtx(Object.assign({}, FIX, { expenseKinds: [] })),
+      FIX.payments
+    );
+    const v = san(S.getsujiData(m, [])).map((x) => kazu(x[1]));
+    const nama = FIX.shifts.reduce((a, x) => a + Number(x.fare_total_yen || 0), 0);
+    expect(nama).toBe(1323000);
+    expect(v[0]).toBe(nama);
+    expect(v[0] - v[1]).toBe(v[2]);
+    expect(Math.abs(v[2] - v[3] - v[4] - v[5])).toBeLessThanOrEqual(1);
+  });
   it('★★車ごとに 回数・距離を 出さない（別の 紙）★★', () => {
     const kuruma = mai[0].el.querySelectorAll('h2');
     const midashi = [...kuruma].map((x) => x.textContent).join('|');

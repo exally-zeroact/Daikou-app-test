@@ -124,6 +124,10 @@
       K.hyou(
         ['<th>項目</th>', '<th>金額</th>'],
         [
+          // ★2026-12-24 KEIHI-GYOU★ 司さん「経費の欄も付け加えて計算して」。
+          //   d.uriage は もう 経費を 引いた 後＝上に メーターの合計を 出す（売上から もう1回 引くと 二重引き）
+          '<tr><td>メーターの合計</td><td>' + en(n(d.uriage) + n(d.keihi)) + '</td></tr>',
+          '<tr><td>− 経費</td><td>' + en(d.keihi) + '</td></tr>',
           '<tr><td>売上</td><td>' + en(d.uriage) + '</td></tr>',
           '<tr><td>− 給料</td><td>' + en(d.kyuryo) + '</td></tr>',
           '<tr><td>− 積立金' +

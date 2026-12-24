@@ -187,6 +187,21 @@ test('★月次集計★ 見切れない', async ({ page }) => {
     )
   );
   mon('月次集計', r);
+  // ★車 12台・③が 6行（2026-12-24 経費の 行）でも 1枚に 収まる★
+  const r12 = await hakaru(
+    page,
+    new Function(
+      ZAIRYO +
+        `
+    var tsuki = { salesTotal: 13827136, expense: 382695, invoice: 727136, denshi: 38285, cash: 13061715,
+      payTotal: 1798253.65, periods: [{ rangeLabel: '10/1 〜 10/10', pay: 598253.65 },
+      { rangeLabel: '10/11 〜 10/20', pay: 600000 }, { rangeLabel: '10/21 〜 10/31', pay: 600000 }],
+      reserve: 191356.8, ownerShare: 11837525.55 };
+    var c12 = []; for (var i = 0; i < 12; i++) c12.push({ name: CARS[i % CARS.length], uriage: 956784, jippi: 95673 });
+    return window.KamiHyou.getsuji(K, window.KamiShukei.getsujiData(tsuki, c12));`
+    )
+  );
+  mon('月次集計（車12台）', r12);
   // ★小数を 出さない★（司さん 10-06「これは小数点とかいらんのや」）
   const ji = await page.evaluate(() => document.body.textContent);
   expect(ji).not.toContain('.65');
