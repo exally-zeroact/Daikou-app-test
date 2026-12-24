@@ -44,7 +44,9 @@ async function taba() {
   throw e;
 }
 
-test.use({ viewport: { width: 390, height: 844 } });
+// service worker を 止める：WebKit では SW が 画面を 握った 後の 読みに page.route が 効かず、偽の ban.json が 届かない
+//   ＝state が off の まま 赤（12-25 実測：握った 後 6/6 赤・止めると 6/6 緑）。sw.js は 別の ホストの 読みに 触らない＝アプリの 道は 同じ
+test.use({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
 
 // jotai.ban／jotai.meta（Buffer か null）を 返す。sentry の 受け口は 数えて 止める
 async function hiraku(page, jotai, webdriver) {
@@ -100,7 +102,12 @@ async function shadowNi(page, jotai, state) {
   jotai.ban = Buffer.from(
     JSON.stringify({ v: 2, state, set: SET, metaSha: sha(mb), head: 'x', at: AT, rireki: [] })
   );
-  await page.evaluate(() => JushoTsunagu._one().read());
+  // 起動の 時の 読み（「無い」の 返事）が 走って いる 間の read() は それに 相乗りする（決め）＝終わらせてから 読み直す（待たないと 3/3 赤）
+  await page.evaluate(async () => {
+    const one = JushoTsunagu._one();
+    if (one._ps.reading) await one._ps.reading;
+    await one.read();
+  });
   expect(await page.evaluate(() => JushoTsunagu._one()._ps.state)).toBe(state);
 }
 
