@@ -81,6 +81,10 @@
       "sha256": "24aace5a90ed3e1e5ff2004d52939825255b9b077ce2c985a1c0149dc7c3284a",
       "kind": "合成"
     },
+    "tests/fixtures/jusho-kazu-nise.mjs": {
+      "sha256": "9bdeeee420e5d5b828b3eb25663e9ea6c64aa505fb9b8747e5bea8f44a7c2396",
+      "kind": "合成"
+    },
     "tests/fixtures/jusho-machi-taiou-ken.json": {
       "sha256": "adc8c1bd313d909c694ac6996f7000f39efe58a961a6304f5ea145faf0c94839",
       "kind": "合成"

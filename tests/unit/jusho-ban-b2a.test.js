@@ -427,6 +427,11 @@ describe('要件3 tsukau 通し', () => {
     ['token 無し', { noToken: true }],
     ['Sentry 500', { fetch: { status: 500, text: async () => '', headers: { get: () => null } } }],
     ['iOS 0', { rows: GOOD.slice(2) }],
+    // P2b：止める 線は kazu と 同じ 物（端末の 数の 門 だけ なら 通る 行に why の throw が 1台）
+    [
+      '止める 線（why throw 1台）',
+      { rows: [...GOOD, start('ios', 'i1', { message: 'jusho-why', 'jusho.why': 'throw' })] },
+    ],
     ['ban.at 31日', { ban: shadowBan({ at: '2026-11-21T00:00:00.000Z' }) }],
   ];
   for (const [name, over] of cases)
