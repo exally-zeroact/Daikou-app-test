@@ -25,6 +25,24 @@ const LINE = (/const ENV = '(test|prod)';/.exec(
 const SET = '0123456789abcdef';
 const AT = '2026-12-21T03:00:00.000Z';
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
+// 画面が 読む Sentry の 束。WebKit の 組は 外の 網を 全部 塞ぐ（playwright.webkit.config.js）ので、試験の 側（node）が
+//   本物を 取って 渡す。前は 読めない＝skip で、iPhone の 中身では ②が 1回も 走って いなかった（12-25）。取れない・中身が 違う＝赤
+const TABA = 'https://browser.sentry-cdn.com/8.55.0/bundle.min.js';
+const TABA_SHA = '2c29ccc109a609c9e45865ebfcde410f7bc2c6651e6e079ef4f18a7e5aa3ae0c';
+async function taba() {
+  let e = null;
+  for (let i = 0; i < 3; i++) {
+    try {
+      const r = await fetch(TABA, { signal: AbortSignal.timeout(8000) });
+      const b = Buffer.from(await r.arrayBuffer());
+      if (r.status === 200 && sha(b) === TABA_SHA) return b;
+      e = new Error(`Sentry の 束が 違う（${r.status}・${sha(b)}）`);
+    } catch (x) {
+      e = x;
+    }
+  }
+  throw e;
+}
 
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -118,11 +136,20 @@ test('①webdriver → Sentry へ 0本（shadow で 20回 押しても）', asyn
 
 test('②webdriver で ない → 本物の bundle で 送りが 作られ 札に line が 在る', async ({ page }) => {
   const jotai = { ban: null, meta: null, gets: [], ingest: [] };
+  const b = await taba();
+  await page.route(TABA, (r) =>
+    r.fulfill({
+      status: 200,
+      body: b,
+      contentType: 'application/javascript',
+      headers: { 'access-control-allow-origin': '*' },
+    })
+  );
   await hiraku(page, jotai, false);
   const has = await page.evaluate(
     () => typeof window.Sentry === 'object' && !!window.Sentry.BrowserClient
   );
-  test.skip(!has, 'Sentry の bundle が 読めない 網（CDN）');
+  expect(has).toBe(true);
   const sent = await page.evaluate(() =>
     JushoTsunagu.sender({
       root: window,
