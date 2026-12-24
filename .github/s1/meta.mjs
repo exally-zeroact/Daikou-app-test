@@ -50,7 +50,7 @@ const meta = { v: 3, files, hdr, run };
 const bytes = Buffer.from(JSON.stringify(meta), 'utf8');
 const metaSha = sha(bytes);
 const ban = {
-  v: 2,
+  v: 3,
   state: 'shadow',
   set: metaSha.slice(0, 16),
   metaSha,

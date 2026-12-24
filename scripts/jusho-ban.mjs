@@ -226,7 +226,8 @@ export function nextBan(prev, { state, set, metaSha, head, at, by }) {
   const row = { set, state, head, at };
   if (by) row.by = by;
   const rireki = [...((prev && prev.rireki) || []), row].slice(-RIREKI_MAX);
-  return { v: 2, state, set, metaSha, head, at, rireki };
+  // v3（P2a・12-25）：中身は v2 と 同じ。自分で 止まる 仕組みの 無い 版（v2 だけ 読む）に 裏を 始めさせない
+  return { v: 3, state, set, metaSha, head, at, rireki };
 }
 
 export function parseBan(st, buf) {
@@ -241,7 +242,7 @@ export function parseBan(st, buf) {
   if (!b || !Array.isArray(b.rireki)) throw new Mon('ban.json の 形が 違う');
   const okState =
     (b.v === 1 && (b.state === 'on' || b.state === 'off')) ||
-    (b.v === 2 && STATES.includes(b.state));
+    ((b.v === 2 || b.v === 3) && STATES.includes(b.state));
   if (!okState) throw new Mon(`ban.json の v/state が 知らない 物（v ${b.v}・${b.state}）`);
   return b;
 }
@@ -253,8 +254,8 @@ export function lastRowOf(ban, set) {
 }
 export function dasuWrites(ban, id) {
   if (!ban || ban.set !== id) return true;
-  if (ban.state === 'shadow') return false;
-  if (ban.state === 'on' && ban.v === 2) {
+  if (ban.state === 'shadow') return ban.v !== 3; // v2 の 裏は 今の 端末が 読まない＝v3 で 書き直す
+  if (ban.state === 'on' && (ban.v === 2 || ban.v === 3)) {
     const r = lastRowOf(ban, id);
     if (r && r.state === 'on' && r.by === 'tsukau') return false;
   }
@@ -264,7 +265,7 @@ export function dasuWrites(ban, id) {
 // ---------- J3c-b2a 要件3 tsukau（shadow → on）の 門（全部 書く 前）----------
 export function tsukauBanGate(ban, id) {
   if (!ban) throw new Mon('ban.json が 無い');
-  if (ban.v !== 2 || ban.state !== 'shadow' || ban.set !== id)
+  if ((ban.v !== 2 && ban.v !== 3) || ban.state !== 'shadow' || ban.set !== id)
     throw new Mon(`ban が この 一式の shadow で ない（v ${ban.v}・${ban.state}・${ban.set}）`);
 }
 // (c)：一式の 道（g3.code ＋ g3.files）＝端末で 町を 決める 道 全部

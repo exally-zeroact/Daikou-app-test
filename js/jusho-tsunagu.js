@@ -55,7 +55,7 @@
   const MAXF = 4;
   const KAKU_MAX = 32 * 1024 * 1024;
   const OKURI_MA = 60000; // 送り直しは 60秒より 詰めない（P1a 要件6）
-  const WHYS = ['pointer', 'run', 'code', 'hdr', 'sha', 'kaku', 'range', 'killed', 'inflate'];
+  const WHYS = ['pointer', 'run', 'hdr', 'sha', 'kaku', 'range', 'killed', 'throw', 'inflate'];
 
   function dist(a, b) {
     const R = 6371000;
@@ -107,10 +107,11 @@
       for (const x of Object.keys(m || {})) if (x.slice(-day.length - 1) === '|' + day) keep[x] = 1;
       return keep;
     };
-    return function (w, set, send) {
+    // pub＝公開（set|at）
+    return function (w, pub, send) {
       const now = o.now();
       const day = dayOf(now);
-      const k = w + '|' + set + '|' + day;
+      const k = w + '|' + pub + '|' + day;
       if (mem[k] || (o.get(o.key) || {})[k]) return;
       if (tooSoon(now, last[k], OKURI_MA)) return;
       last[k] = now;
@@ -129,6 +130,7 @@
     const io = env.io;
     const st = {
       set: null,
+      at: null,
       meta: null,
       gen: 0,
       ready: null,
@@ -138,8 +140,8 @@
       complete: false,
       busy: false,
       fail: {},
-      started: {}, // 受かった 一式
-      prep: {}, // 準備を 始めた 一式（受かるまで tick が 送り直す）
+      started: {}, // 受かった 公開（set|at）
+      prep: {}, // 準備を 始めた 公開（受かるまで tick が 送り直す）
       startAt: {},
       timer: null,
       lru: null,
@@ -157,6 +159,21 @@
           };
     };
     st.ctl = newCtl();
+
+    // ---------- 裏の 比べの 印（P2a・page が 渡す。無い＝今まで 通り）----------
+    //   裏（shadow）の 間は 印を 持って いる 時だけ 仕事を する。on は 何も 見ない
+    function kage() {
+      return typeof env.kage === 'function' && env.kage() === true;
+    }
+    function yoi() {
+      return !kage() || typeof env.motsu !== 'function' || env.motsu() === true;
+    }
+    function tomeru(w) {
+      if (kage() && typeof env.tomeru === 'function') env.tomeru(w);
+    }
+    function pub() {
+      return st.set + '|' + (st.at || '');
+    }
 
     // ---------- 送り（5）----------
     // いつも Promise（true＝受かった）。投げない・待たない
@@ -188,19 +205,20 @@
     function whyOnce(why) {
       const set = st.set;
       if (WHYS.indexOf(why) < 0 || !set) return;
-      whyFuda(why, set, function () {
+      whyFuda(why, pub(), function () {
         return report('jusho-why', { 'jusho.why': why, 'jusho.set': set });
       });
     }
     // 準備を 始めた 知らせ：受かるまで、見えている 間の tick で 送り直す
     function startOnce() {
       const set = st.set;
-      if (!set || !st.prep[set] || st.started[set]) return;
+      const k = pub();
+      if (!set || !st.prep[k] || st.started[k]) return;
       const now = env.now();
-      if (tooSoon(now, st.startAt[set], OKURI_MA)) return;
-      st.startAt[set] = now;
+      if (tooSoon(now, st.startAt[k], OKURI_MA)) return;
+      st.startAt[k] = now;
       report('jusho-prepare-start', { 'jusho.set': set }).then(function (ok) {
-        if (ok === true) st.started[set] = 1;
+        if (ok === true) st.started[k] = 1;
       });
     }
 
@@ -290,6 +308,7 @@
         if (c) {
           const ks = await c.keys();
           for (const r of ks) {
+            if (!yoi()) return; // 裏で 印が 無い（隠れた・止まった）→ 残りは 次の 起動で
             const u = typeof r === 'string' ? r : r.url;
             const p = keyParts(u);
             if (!p || !keep[p.sha]) await cDel(u);
@@ -405,12 +424,24 @@
       st.fail[fk] = { n: f.n + 1, at: env.now() + RETRY[Math.min(f.n, RETRY.length - 1)] };
     }
 
+    // 裏の 時だけ：隠れた・止まった 後は バイトを 開かない
+    function yameru(signal) {
+      return kage() && (signal.aborted || !yoi());
+    }
+    // 裏の 時だけ：確かめの 中で 投げた → この 公開は この端末で 止める（やめた 後の 物は 数えない）
+    function nageta(r, signal) {
+      if (!r || r.why !== 'throw' || !kage()) return false;
+      if (!signal.aborted) tomeru('throw');
+      return true;
+    }
     // 箱 → 確かめ（悪い → 消して 網）→ 網 → 確かめ → 箱へ。返り＝sochi の r か {ok:false, why|aborted|wait}
     async function obtain(sha, start, len, signal, check) {
       const k = ckey(sha, start, len == null ? 'all' : len);
       const cb = await cGet(k);
       if (cb) {
+        if (yameru(signal)) return { ok: false, aborted: true };
         const r = await check(cb);
+        if (nageta(r, signal)) return { ok: false, aborted: true };
         if (r && r.ok) return r;
         await cDel(k);
       }
@@ -431,10 +462,12 @@
         if (g.why) whyOnce(g.why);
         return g;
       }
+      if (yameru(signal)) return { ok: false, aborted: true };
       const r = await check(g.bytes);
+      if (nageta(r, signal)) return { ok: false, aborted: true };
       if (!r || !r.ok) {
         markFail(fk);
-        if (r && r.why) whyOnce(r.why);
+        if (r && r.why && r.why !== 'throw') whyOnce(r.why); // on の throw は 今まで 通り 送らない
         return r || { ok: false };
       }
       delete st.fail[fk];
@@ -451,7 +484,7 @@
         whyOnce('kaku');
         return;
       }
-      st.prep[st.set] = 1;
+      st.prep[pub()] = 1;
       startOnce();
       const kc = newCtl();
       st.kakuCtl = kc;
@@ -560,6 +593,7 @@
         hidden();
         return;
       }
+      if (!yoi()) return; // 仕事が 無くても 印は 持つ
       startOnce();
       if (env.trip()) abortKaku();
       if (st.busy) return;
@@ -570,6 +604,7 @@
           if (env.trip()) return;
           await loadKaku();
           if (gen !== st.gen || !st.ready || !st.ready.gi) return;
+          if (!yoi()) return;
         }
         const pos = env.pos();
         if (!pos || !Number.isFinite(pos.at) || env.now() - pos.at > FRESH) return;
@@ -582,7 +617,8 @@
         st.center = { lat: pos.lat, lng: pos.lng };
         st.complete = ok;
       } catch (e) {
-        /* 読めない＝not-ready＝今日の 住所（今の 本番の 道） */
+        // 読めない＝not-ready＝今日の 住所（今の 本番の 道）。裏の 時は この 公開を 止める
+        if (gen === st.gen && !(e && e.name === 'AbortError')) tomeru('throw');
       } finally {
         st.busy = false;
       }
@@ -596,16 +632,28 @@
       if (env.trip()) abortKaku();
     }
 
-    function setMeta(set, meta) {
+    function setMeta(set, meta, at) {
       if (!meta || meta.v !== 3 || typeof set !== 'string' || set === '' || !meta.files) {
         off();
         return false;
       }
-      if (set === st.set && st.ready) return true;
+      if (set === st.set && st.ready && !(kage() && st.at !== at)) {
+        if (st.at !== at) {
+          // on は 出し直し（at だけ）で 作り直さない。受かって いない 知らせは 新しい 公開で 続ける
+          const mae = pub();
+          st.at = at;
+          if (st.prep[mae] && !st.started[mae]) {
+            st.prep[pub()] = 1;
+            st.startAt[pub()] = st.startAt[mae];
+          }
+        }
+        return true;
+      }
       abortKaku();
       abortAll();
       st.gen++;
       st.set = set;
+      st.at = at;
       st.meta = meta;
       st.ready = S.newReady(set, st.gen);
       st.center = null;
@@ -619,6 +667,7 @@
       abortAll();
       st.gen++;
       st.set = null;
+      st.at = null;
       st.meta = null;
       st.ready = null;
       st.center = null;
@@ -626,7 +675,7 @@
     }
 
     function answer(sp) {
-      if (!st.ready) return { ok: false, why: 'not-ready' };
+      if (!st.ready || !yoi()) return { ok: false, why: 'not-ready' };
       return S.answer(sp, st.ready);
     }
 
@@ -671,9 +720,12 @@
   const BAN_EVERY = 60000;
   const BAN_FRESH = 180000;
   const PAGE_TICK = 5000;
-  const SUM_N = 20;
+  const SUM_DAN = [20, 60, 200]; // 数の 送り＝越えた 一番 上の 段で 1通（値は 累計）
   const RUN6 = ['business', 'registry', 'kotae', 'tile', 'sochi', 'io'];
   const CNT_LS = 'jusho-shadow-cnt';
+  const DAN_LS = 'jusho-shadow-dan';
+  const IKI_LS = 'jusho-iki'; // 裏の 比べが 動いて いる 印 {k}
+  const STOP_LS = 'jusho-stop'; // この 公開は この端末で 止めた {k, why}
   const SENT_LS = 'jusho-sent';
   const PWHY_LS = 'jusho-why-page';
   const DEV_LS = 'jusho-dev';
@@ -692,7 +744,7 @@
     'jusho.town',
     'daikome.line',
   ];
-  const ONCE = { 'jusho-prepare-start': 1, 'jusho-shadow-sum': 1 };
+  const ONCE = { 'jusho-prepare-start': 1 };
 
   function canon(v) {
     if (Array.isArray(v)) return '[' + v.map(canon).join(',') + ']';
@@ -905,7 +957,10 @@
     return { send: send, _dev: dev };
   }
 
-  // env＝{fetch, caches, ls, now, setTimeout, clearTimeout, subtle, host, visible(), idle(), today(sp), run, send(msg,tags,base), io}
+  // env＝{fetch, caches, ls, now, setTimeout, clearTimeout, subtle, host, visible(), idle(), today(sp), run, os, send(msg,tags,base), io}
+  //   P2a（12-25・定め＝C:/Users/zeroa/reports/daikome_shadow_p2a1_tomaru_v6／p2a2_shirase_v6）裏は 自分で 止まる：
+  //     見えて いる 間 印 jusho-iki を 持つ。印が 残ったまま 開いた＝落ちた → この 公開（set|at）は この端末で もう しない。投げた 時も 同じ
+  //     裏は ios・android だけ・箱に 書けない 端末では しない。on の 道には 何も 足さない
   //   host＝<線の 倉庫>/storage/v1/object/public/jusho/ ・ idle()＝Business.jushoIdle()・today(sp)＝今の 道の 止まりの 字（無い＝null）
   function page(env) {
     const ps = {
@@ -921,6 +976,11 @@
       active: false,
       timer: null,
       stopped: true,
+      kage: false, // 読んだ ban が shadow
+      held: null, // 持って いる 印の 公開
+      satta: false, // pagehide の 後
+      stop: null, // 止めた 公開（箱が 書けない 時も 効く）
+      dan: null, // 受かった 数の 段
     };
     function base() {
       return ps.set && ps.at && ps.runTag ? { set: ps.set, at: ps.at, run: ps.runTag } : null;
@@ -946,6 +1006,11 @@
       trip: function () {
         return env.idle().trip ? true : null;
       },
+      kage: function () {
+        return ps.kage;
+      },
+      motsu: motsu,
+      tomeru: tomeru,
     });
     function lsGet(k) {
       try {
@@ -961,11 +1026,58 @@
         /* 黙る */
       }
     }
+    // ---------- 裏の 印と 止まり（P2a-1）----------
+    function koukai() {
+      return ps.set && ps.at ? ps.set + '|' + ps.at : null;
+    }
+    function tomari(k) {
+      if (ps.stop && ps.stop.k === k) return ps.stop;
+      const v = lsGet(STOP_LS);
+      return v && v.k === k ? v : null;
+    }
+    // 持って いる 時だけ 消す（まだ 見て いない 前の 印は 残す）
+    function hanasu() {
+      if (!ps.held) return;
+      ps.held = null;
+      try {
+        env.ls.removeItem(IKI_LS);
+      } catch (e) {
+        /* 残る → 次の 起動で 止まる 側 */
+      }
+    }
+    function motsu() {
+      const k = koukai();
+      if (!k || tomari(k)) return false;
+      if (ps.satta || !env.visible()) return false;
+      if (ps.held === k) return true;
+      const m = lsGet(IKI_LS);
+      if (m && m.k === k) {
+        tomeru('killed');
+        return false;
+      }
+      lsSet(IKI_LS, { k: k });
+      const y = lsGet(IKI_LS);
+      if (!y || y.k !== k) return false; // 箱が 書けない＝落ちた 事を 覚えられない → しない
+      ps.held = k;
+      return true;
+    }
+    function tomeru(w) {
+      const k = koukai();
+      if (!k) return;
+      ps.stop = { k: k, why: w };
+      lsSet(STOP_LS, ps.stop);
+      goOff(null);
+    }
+    function setKage(v) {
+      ps.kage = v;
+      if (!v) hanasu();
+    }
     const whyFuda = whyGate({ key: PWHY_LS, get: lsGet, set: lsSet, now: env.now });
     function why(w) {
-      if (!ps.set) return;
+      const k = koukai();
+      if (!k) return;
       const b = base();
-      whyFuda(w, ps.set, function () {
+      whyFuda(w, k, function () {
         return Promise.resolve(env.send('jusho-why', { 'jusho.why': w }, b));
       });
     }
@@ -974,6 +1086,16 @@
       ps.state = 'off';
       ps.metaSha = null;
       inner.off();
+      hanasu();
+    }
+    // 裏で 印が 持てない → 今日の 住所のまま。止まりなら 読む 度に 知らせる（1日 1通）
+    function motenai(t) {
+      if (!ps.kage || motsu()) return false;
+      goOff(null);
+      ps.goodAt = t;
+      const y = tomari(koukai());
+      if (y) why(y.why === 'throw' ? 'throw' : 'killed');
+      return true;
     }
     function getText(url, opt) {
       return env.fetch(url, opt).then(function (r) {
@@ -993,6 +1115,7 @@
         r = { st: 0 };
       }
       if (r.st === 404) {
+        setKage(false);
         ps.set = null;
         ps.at = null;
         goOff(null);
@@ -1010,13 +1133,15 @@
         ban = null;
       }
       const okBan =
-        ban && ban.v === 2 && (ban.state === 'off' || ban.state === 'shadow' || ban.state === 'on');
+        ban && ban.v === 3 && (ban.state === 'off' || ban.state === 'shadow' || ban.state === 'on');
       if (!okBan) {
+        setKage(false);
         goOff('pointer');
         ps.goodAt = t;
         return;
       }
       if (ban.state === 'off') {
+        setKage(false);
         goOff(null);
         ps.goodAt = t;
         return;
@@ -1027,15 +1152,31 @@
         typeof ban.at !== 'string' ||
         !/^[0-9a-f]{64}$/.test(ban.metaSha || '')
       ) {
+        setKage(false);
         goOff('pointer');
         ps.goodAt = t;
         return;
       }
+      const ura = ban.state === 'shadow';
+      if (ura && env.os !== 'ios' && env.os !== 'android') {
+        setKage(false);
+        goOff(null);
+        ps.goodAt = t;
+        return;
+      }
       if (ban.set !== ps.set || ban.at !== ps.at) {
+        // 裏だった → 新しい 一式を 読めるまで 答えも 数えも しない
+        if (ps.state === 'shadow') {
+          ps.state = 'off';
+          if (ura) inner.off();
+        }
+        hanasu();
         ps.set = ban.set;
         ps.at = ban.at;
         ps.metaSha = null;
       }
+      setKage(ura);
+      if (motenai(t)) return;
       if (ps.metaSha === ban.metaSha && (ps.state === 'on' || ps.state === 'shadow')) {
         ps.state = ban.state;
         ps.goodAt = t;
@@ -1073,7 +1214,8 @@
         ps.goodAt = t;
         return;
       }
-      if (!inner.setMeta(ban.set, meta)) {
+      if (motenai(t)) return; // 待って いる 間に 隠れた・止まった
+      if (!inner.setMeta(ban.set, meta, ban.at)) {
         goOff('pointer');
         ps.goodAt = t;
         return;
@@ -1107,25 +1249,49 @@
         if (threw || (a && a.ok === false && a.why === 'throw')) c.throw++;
         const town = a && a.ok === true && typeof a.town === 'string' && a.town ? a.town : null;
         if (town) {
-          c.town++;
           let today = null;
           try {
             today = env.today(sp);
           } catch (e) {
             today = null;
           }
-          if (today !== town) c.diff++;
+          // 今の 道の 字が 在る 時だけ 比べる（town＝比べた 数＝割合の 分母）
+          if (typeof today === 'string' && today) {
+            c.town++;
+            if (today !== town) c.diff++;
+          }
         }
         lsSet(CNT_LS, c);
-        if (c.n >= SUM_N)
-          env.send(
-            'jusho-shadow-sum',
-            { 'jusho.n': c.n, 'jusho.throw': c.throw, 'jusho.diff': c.diff, 'jusho.town': c.town },
-            base()
-          );
+        sumOkuru(k, c);
       } catch (e) {
         /* 数えが 落ちても 黙る */
       }
+    }
+    function danOf(k) {
+      if (ps.dan && ps.dan.k === k) return ps.dan.d;
+      const v = lsGet(DAN_LS);
+      return v && v.k === k && typeof v.d === 'number' ? v.d : 0;
+    }
+    function sumOkuru(k, c) {
+      let d = 0;
+      for (const x of SUM_DAN) if (c.n >= x) d = x;
+      if (d <= danOf(k)) return;
+      Promise.resolve(
+        env.send(
+          'jusho-shadow-sum',
+          { 'jusho.n': c.n, 'jusho.throw': c.throw, 'jusho.diff': c.diff, 'jusho.town': c.town },
+          base()
+        )
+      ).then(
+        function (ok) {
+          if (ok !== true || koukai() !== k || d <= danOf(k)) return;
+          ps.dan = { k: k, d: d };
+          lsSet(DAN_LS, ps.dan);
+        },
+        function () {
+          /* 次の 押しで また 送る */
+        }
+      );
     }
     function pick(sp) {
       if (!sp) return null;
@@ -1135,7 +1301,10 @@
       if (s === 'shadow') {
         // 影＝押した 時は 何も 足さない（答えと 数えは 後で）
         const q = Object.assign({}, sp);
+        const k = koukai();
         env.setTimeout(function () {
+          // 積んだ 後に 公開が 替わった・隠れた・止まった → 捨てる
+          if (koukai() !== k || ps.state !== 'shadow' || !motsu()) return;
           let a0 = null;
           let t0 = false;
           try {
@@ -1144,6 +1313,7 @@
             t0 = true;
           }
           count(q, a0, t0);
+          if (t0 || (a0 && a0.ok === false && a0.why === 'throw')) tomeru('throw');
         }, 0);
         return null;
       }
@@ -1159,6 +1329,11 @@
     }
     function tick() {
       if (ps.stopped) return;
+      try {
+        if (ps.kage) motsu(); // 取り直す だけ。持てなくても ban の 読み直しは 止めない
+      } catch (e) {
+        /* 黙る */
+      }
       try {
         const id = env.idle();
         const rose = !!id.active && !ps.active;
@@ -1192,12 +1367,27 @@
       if (ps.timer && env.clearTimeout) env.clearTimeout(ps.timer);
       ps.timer = null;
       inner.stop();
+      hanasu();
     }
     function onVisible(v) {
       if (v) {
+        ps.satta = false;
+        if (ps.kage) motsu(); // 仕事が 始まる 前に 同期で
         inner.start();
         if (env.now() - ps.readAt >= BAN_EVERY) read();
-      } else inner.hidden();
+      } else {
+        inner.hidden();
+        hanasu();
+      }
+    }
+    function onPagehide() {
+      ps.satta = true;
+      inner.hidden();
+      hanasu();
+    }
+    function onPageshow() {
+      ps.satta = false;
+      if (ps.kage) motsu();
     }
     function setRun(run) {
       ps.run = run || null;
@@ -1215,6 +1405,8 @@
       start: start,
       stop: stop,
       onVisible: onVisible,
+      onPagehide: onPagehide,
+      onPageshow: onPageshow,
       setRun: setRun,
       _ps: ps,
       _inner: inner,
@@ -1275,9 +1467,14 @@
           const r = af && af.chimeiAt ? af.chimeiAt(sp.lat, sp.lng) : null;
           return r && typeof r.s === 'string' ? r.s : null;
         },
+        os: osOf(g.navigator),
         send: snd.send,
       });
       pageOne = p;
+      if (typeof g.addEventListener === 'function') {
+        g.addEventListener('pagehide', p.onPagehide);
+        g.addEventListener('pageshow', p.onPageshow);
+      }
       if (doc && doc.addEventListener)
         doc.addEventListener('visibilitychange', function () {
           p.onVisible(doc.visibilityState !== 'hidden');
@@ -1323,7 +1520,7 @@
     boot: boot,
     BAN_FRESH: BAN_FRESH,
     BAN_EVERY: BAN_EVERY,
-    SUM_N: SUM_N,
+    SUM_DAN: SUM_DAN,
     _reset: function () {
       pageOne = null;
     },

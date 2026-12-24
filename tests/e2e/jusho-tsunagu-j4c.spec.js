@@ -83,6 +83,15 @@ async function hiraku(page, jotai, webdriver) {
     localStorage.setItem('pwa_banner_dismissed', '1');
     localStorage.setItem('apk_banner_dismissed', '1');
     localStorage.setItem('tutorial_done', '1');
+    // 裏の 比べは iPhone・Android だけ（P2a）＝PC の 名乗りの 画面は Android に する
+    if (!/iPhone|iPod|Android/.test(navigator.userAgent)) {
+      const ua =
+        'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+      Object.defineProperty(Navigator.prototype, 'userAgent', {
+        get: () => ua,
+        configurable: true,
+      });
+    }
   }, webdriver);
   await page.goto('/', { waitUntil: 'load' });
   await page.waitForFunction(
@@ -106,7 +115,7 @@ async function shadowNi(page, jotai, state) {
   );
   jotai.meta = mb;
   jotai.ban = Buffer.from(
-    JSON.stringify({ v: 2, state, set: SET, metaSha: sha(mb), head: 'x', at: AT, rireki: [] })
+    JSON.stringify({ v: 3, state, set: SET, metaSha: sha(mb), head: 'x', at: AT, rireki: [] })
   );
   // 起動の 時の 読み（「無い」の 返事）が 走って いる 間の read() は それに 相乗りする（決め）＝終わらせてから 読み直す（待たないと 3/3 赤）
   await page.evaluate(async () => {

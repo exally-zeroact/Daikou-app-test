@@ -42,8 +42,8 @@ const shadowBan = (over = {}) => ({
   ...over,
 });
 
-describe('要件1 ban v2', () => {
-  it('nextBan は v:2・行に by', () => {
+describe('要件1 ban v3（P2a・12-25。中身は v2 と 同じ）', () => {
+  it('nextBan は v:3・行に by', () => {
     const b = B.nextBan(null, {
       state: 'shadow',
       set: SET,
@@ -52,27 +52,31 @@ describe('要件1 ban v2', () => {
       at: AT,
       by: 'dasu',
     });
-    expect(b.v).toBe(2);
+    expect(b.v).toBe(3);
     expect(b.state).toBe('shadow');
     expect(b.rireki).toEqual([{ set: SET, state: 'shadow', head: H1, at: AT, by: 'dasu' }]);
   });
   const buf = (o) => Buffer.from(JSON.stringify(o));
-  it('parseBan：v1 on／v1 off／v2 3つ＝読む', () => {
+  it('parseBan：v1 on／v1 off／v2・v3 3つ＝読む', () => {
     for (const [v, state] of [
       [1, 'on'],
       [1, 'off'],
       [2, 'off'],
       [2, 'shadow'],
       [2, 'on'],
+      [3, 'off'],
+      [3, 'shadow'],
+      [3, 'on'],
     ])
       expect(B.parseBan(200, buf({ v, state, rireki: [] })).state).toBe(state);
   });
-  it('parseBan：v2 foo／v1 shadow／v3／rireki 無し＝exit3', () => {
+  it('parseBan：v2 foo／v1 shadow／v3 foo／v4／rireki 無し＝exit3', () => {
     for (const o of [
       { v: 2, state: 'foo', rireki: [] },
       { v: 2, state: 'ON', rireki: [] },
       { v: 1, state: 'shadow', rireki: [] },
-      { v: 3, state: 'on', rireki: [] },
+      { v: 3, state: 'foo', rireki: [] },
+      { v: 4, state: 'on', rireki: [] },
       { v: 2, state: 'on' },
     ])
       expect(() => B.parseBan(200, buf(o))).toThrow(B.Mon);
@@ -85,8 +89,9 @@ describe('要件2 dasu は shadow', () => {
     expect(B.dasuWrites(shadowBan({ set: OTHER, state: 'on' }), SET)).toBe(true);
     expect(B.dasuWrites(shadowBan({ state: 'off' }), SET)).toBe(true);
   });
-  it('同じ 一式の shadow＝書かない', () => {
-    expect(B.dasuWrites(shadowBan(), SET)).toBe(false);
+  it('同じ 一式の shadow＝v3 は 書かない・v2 は v3 で 書き直す（今の 端末は v2 を 読まない）', () => {
+    expect(B.dasuWrites(shadowBan({ v: 3 }), SET)).toBe(false);
+    expect(B.dasuWrites(shadowBan(), SET)).toBe(true);
   });
   it('同じ 一式の on：by dasu（測って いない）・v1＝shadow に 書く／by tsukau＝書かない', () => {
     const onBy = (by, v = 2) =>
@@ -99,6 +104,8 @@ describe('要件2 dasu は shadow', () => {
     expect(B.dasuWrites(onBy(null, 1), SET)).toBe(true);
     expect(B.dasuWrites(onBy('tsukau', 1), SET)).toBe(true);
     expect(B.dasuWrites(onBy('tsukau'), SET)).toBe(false);
+    expect(B.dasuWrites(onBy('tsukau', 3), SET)).toBe(false);
+    expect(B.dasuWrites(onBy('dasu', 3), SET)).toBe(true);
   });
   const SRC = fs.readFileSync(path.resolve(__dirname, '../../scripts/jusho-ban.mjs'), 'utf8');
   it('dasu と modosu の 本体は on を 書かない（on を 書くのは tsukau だけ）', () => {
@@ -405,7 +412,7 @@ describe('要件3 tsukau 通し', () => {
     await tk(w);
     expect(w.store.puts.length).toBe(1);
     expect(w.ban().state).toBe('on');
-    expect(w.ban().v).toBe(2);
+    expect(w.ban().v).toBe(3);
     expect(w.ban().rireki.at(-1).by).toBe('tsukau');
   });
   const cases = [
@@ -439,7 +446,7 @@ describe('要件3 tsukau 通し', () => {
     });
     const p = B.kesuPlan(200, Buffer.from(JSON.stringify(on)), AT);
     expect(p.ban.state).toBe('off');
-    expect(p.ban.v).toBe(2);
+    expect(p.ban.v).toBe(3); // 消す 時は 版を 保つ
   });
   it('parseArgs：tsukau は --set 16桁・--to prod は 止め', () => {
     expect(B.parseArgs(['tsukau', '--to', 'test', '--set', SET]).cmd).toBe('tsukau');

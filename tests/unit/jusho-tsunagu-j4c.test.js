@@ -163,7 +163,7 @@ function metaOf(o = {}) {
 function banOf(mb, o = {}) {
   return Buffer.from(
     JSON.stringify({
-      v: 2,
+      v: 3,
       state: 'on',
       set: SET,
       metaSha: sha(mb),
@@ -224,6 +224,7 @@ function rig(o = {}) {
       return Promise.resolve(true);
     },
     run: o.run === undefined ? RUN : o.run,
+    os: 'ios',
   };
   const p = T.page(env);
   const flush = () => {
@@ -359,10 +360,10 @@ describe('J4c 要件1 shadow（null を 返し 後で 数える）', () => {
     r.p._inner.answer = ok('違う町');
     r.p.pick(SP);
     r.flush();
-    r.p._inner.answer = () => ({ ok: false, why: 'throw' });
+    r.p._inner.answer = ok(null);
     r.p.pick(SP);
     r.flush();
-    r.p._inner.answer = ok(null);
+    r.p._inner.answer = () => ({ ok: false, why: 'throw' }); // 最後（投げたら 止まる＝P2a）
     r.p.pick(SP);
     r.flush();
     const c = JSON.parse(r.env.ls.getItem('jusho-shadow-cnt'));
@@ -513,13 +514,14 @@ describe('P1a 送り（1通を 自分で 組む）', () => {
     expect(r.posts.length).toBe(2);
     expect(r.body(0)[0].event_id).not.toBe(r.body(1)[0].event_id);
   });
-  it('start・sum は set＋at で 1回（受かった 後は 送らず true・頁を 開き直しても）・at が 違えば また', async () => {
+  it('start は set＋at で 1回（受かった 後は 送らず true・頁を 開き直しても）・at が 違えば また・sum は 呼ぶ 度に 送る（段は page が 数える＝P2a）', async () => {
     const r = sRig();
-    for (const m of ['jusho-prepare-start', 'jusho-shadow-sum']) {
-      expect(await r.snd.send(m, {}, BASE)).toBe(true);
-      expect(await r.snd.send(m, {}, BASE)).toBe(true);
-    }
-    expect(r.posts.length).toBe(2);
+    expect(await r.snd.send('jusho-prepare-start', {}, BASE)).toBe(true);
+    expect(await r.snd.send('jusho-prepare-start', {}, BASE)).toBe(true);
+    expect(r.posts.length).toBe(1);
+    expect(await r.snd.send('jusho-shadow-sum', {}, BASE)).toBe(true);
+    expect(await r.snd.send('jusho-shadow-sum', {}, BASE)).toBe(true);
+    expect(r.posts.length).toBe(3);
     const r2 = sRig({ ls: r.ls });
     expect(await r2.snd.send('jusho-prepare-start', {}, BASE)).toBe(true);
     expect(r2.posts.length).toBe(0);

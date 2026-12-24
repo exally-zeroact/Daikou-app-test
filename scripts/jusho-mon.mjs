@@ -98,7 +98,7 @@ export function pointerOf(st, buf, line) {
     const ok =
       b &&
       ((b.v === 1 && (b.state === 'on' || b.state === 'off')) ||
-        (b.v === 2 && ['off', 'shadow', 'on'].includes(b.state)));
+        ((b.v === 2 || b.v === 3) && ['off', 'shadow', 'on'].includes(b.state)));
     if (!ok) throw new Mon(`${line} の ban.json の v/state が 知らない 物（v ${b && b.v}・${b && b.state}）`);
     return { state: b.state, head: b.head };
   }
