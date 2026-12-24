@@ -157,3 +157,117 @@ test('操作の記録・札・IP から 人と 会社を たどれない（本�
   expect(jusho.tags['jusho.why']).toBe('run');
   expect(jusho.tags['jusho.set']).toBe('0123456789abcdef');
 });
+
+// ============================================================
+// SENTRY-HERASU-2：誤り 本体から 出て行く 字 全部に 仕込んだ 値が 0件（本物の 束・本物の 画面）
+// ============================================================
+const SHIKOMI2 = SHIKOMI.concat([
+  '8c1d2f30-1a2b-4c2d-8e3f-444455556666',
+  '34.0661',
+  '132.9975',
+  'Taro',
+  '愛媛',
+]);
+
+// 画面の js の ふりを する 1枚（種類・ファイル・行・関数が 残るかを 見る）
+// 間を 150ms 空ける：Sentry の 束は 投げの 直後の 知らせを 無視する（詰めると WebKit で 時々 reject が 1通 消えた）
+const NAGE_JS = `
+function shikenNage(f, ms) { setTimeout(function shikenYobu() { f(); }, ms * 15); }
+function shikenZenbu() {
+  const U = '8c1d2f30-1a2b-4c2d-8e3f-444455556666';
+  const S = window.Sentry;
+  S.setUser({ id: 'KAISHA777', email: 'taro@example.com' });
+  S.setTags({ name: '愛媛太郎', 'daikome.exp.shiken': 'KAISHA777' });
+  S.setExtra('a', '愛媛太郎');
+  S.setContext('kaisha', { id: 'KAISHA777', tel: '09011112222' });
+  S.getCurrentScope().setTransactionName('KAISHA777');
+  S.getCurrentScope().addAttachment({ filename: 'KAISHA777.txt', data: '愛媛太郎' });
+  window.DaikomeSentryConfig.captureBillingAnomaly('distance_m became NaN 愛媛太郎', {
+    distance_m: NaN, fare_yen: 1800, name: '愛媛太郎',
+  });
+  shikenNage(() => { throw new Error('id ' + U); }, 0);
+  shikenNage(() => { throw new Error('"KAISHA777" u_tanmatsu_abc999 愛媛太郎 taro@example.com 09011112222'); }, 10);
+  shikenNage(() => { throw new Error('q https://x.supabase.co/rest/v1/dk_jobs?name=eq.Taro Yamada'); }, 20);
+  shikenNage(() => { throw new Error('pos 34.0661,132.9975', { cause: new Error('CAUSE KAISHA777') }); }, 30);
+  shikenNage(() => { JSON.parse('{"name":"Taro Ehime","tel":x}'); }, 40);
+  shikenNage(() => { const j = {}; j.list.find((x) => x.name === 'Taro'); }, 50);
+  shikenNage(() => { document.querySelector('#Taro Yamada!'); }, 60);
+  shikenNage(() => { const o = { KAISHA777() { throw new Error('na'); } }; o.KAISHA777(); }, 70);
+  shikenNage(() => { Promise.reject({ KAISHA777: 1, company_id: '愛媛太郎' }); }, 80);
+  shikenNage(() => { Promise.reject(new Error('reject KAISHA777')); }, 90);
+  shikenNage(() => { Promise.reject('KAISHA777 moji'); }, 100);
+  shikenNage(() => { throw new RangeError('not ok: /data/roads-ehime.js status=503'); }, 110);
+}
+`;
+// 上の うち 送られる 数：課金1＋投げ8＋reject 2＋最後の 1（字だけの reject は ignoreErrors で 出ない）
+const DERU_KAZU = 12;
+
+test('誤り 本体の どの 字からも 人と 会社を たどれない', async ({ page }) => {
+  const ingest = [];
+  const b = await taba();
+  page.on('dialog', (d) => d.accept());
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+  await page.route(TABA, (r) =>
+    r.fulfill({ status: 200, body: b, contentType: 'application/javascript', headers: cors })
+  );
+  await page.route(/sentry\.io\//, async (r) => {
+    ingest.push(r.request().postData() || '');
+    await r.fulfill({ status: 200, body: '{}', headers: cors });
+  });
+  await page.route(/supabase\.co\//, (r) =>
+    r.fulfill({ status: 404, body: '{}', contentType: 'application/json', headers: cors })
+  );
+  await page.route(/\/js\/shiken-nage\.js$/, (r) =>
+    r.fulfill({ status: 200, body: NAGE_JS, contentType: 'text/javascript; charset=utf-8' })
+  );
+  await page.route(
+    /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|static\.openreplay\.com)\//,
+    (r) => r.abort()
+  );
+  await page.addInitScript((tanmatsu) => {
+    Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false });
+    Math.random = () => 0.1;
+    localStorage.setItem('daikome_ab_user_id', tanmatsu);
+    localStorage.setItem('daikome_training_consent', 'dismissed');
+    localStorage.setItem('tutorial_done', '1');
+    sessionStorage.setItem('dl_just_completed', '1');
+  }, TANMATSU);
+  await page.goto('/index.html?company_id=KAISHA777#tok=HASHKEY', { waitUntil: 'load' });
+  await page.waitForFunction(
+    () => window.Sentry?.getClient?.() && window.DaikomeSentryConfig,
+    null,
+    {
+      timeout: 30000,
+    }
+  );
+  await page.addScriptTag({ url: '/js/shiken-nage.js' });
+  await page.evaluate(() => window.shikenZenbu());
+
+  const owari = Date.now() + 20000;
+  while (events(ingest).length < DERU_KAZU && Date.now() < owari) await page.waitForTimeout(200);
+  await page.waitForTimeout(500);
+
+  const all = events(ingest);
+  expect(all.length).toBeGreaterThanOrEqual(DERU_KAZU);
+  // 封筒の 頭・添付も 入れた 全部の 字
+  const zenbu = ingest.join('\n');
+  for (const s of SHIKOMI2) expect(zenbu).not.toContain(s);
+  expect(zenbu).not.toMatch(/ehime/i);
+  expect(zenbu).not.toContain('Non-Error promise rejection');
+
+  // 全部 落として 緑に しない：直しに 要る物は 残る
+  const vals = all.flatMap((e) => e.exception?.values || []);
+  const nokoru = vals.find((v) => v.value === 'not ok: … status=503');
+  expect(nokoru.type).toBe('RangeError');
+  const f = nokoru.stacktrace.frames.filter((x) => /\/js\/shiken-nage\.js$/.test(x.filename));
+  expect(f.map((x) => x.function)).toContain('shikenYobu');
+  expect(f.every((x) => x.lineno > 0)).toBe(true);
+  const e503 = all.find((e) => JSON.stringify(e).includes('status=503'));
+  expect(e503.release).toMatch(/^daikome@/);
+  expect(e503.request.url).toMatch(/^http:\/\/[^/]+\/index\.html$/);
+  expect(e503.request.headers['User-Agent']).toContain('Mozilla');
+  expect(e503.sdk.settings.infer_ip).toBe('never');
+  expect(vals.map((v) => v.value)).toContain('Object captured as promise rejection with keys:');
+  const okane = all.find((e) => e.tags['daikome.billing'] === 'true');
+  expect(okane.contexts.billing).toEqual({ distance_m: '[NaN]', fare_yen: 1800 });
+});
