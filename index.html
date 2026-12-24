@@ -2506,6 +2506,19 @@
       #uriageFuda:not(.miseru) #uriageSu {
         display: none;
       }
+      /* 字は px で 決める＝札の 数の 字（30px・縮む 事が 在る）に つられず 1行 */
+      #uriageTen {
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: 0;
+        white-space: nowrap;
+      }
+      /* 札の 内側が 86〜91px しか 無い 所（縦 280・横 568）は 6字 が 入る 14px */
+      @media (max-width: 319px), (orientation: landscape) and (max-width: 640px) {
+        #uriageTen {
+          font-size: 14px;
+        }
+      }
       .stat-card-large .stat-unit {
         font-size: 13px;
         color: #555;
@@ -5937,7 +5950,8 @@
             >
           </div>
           <!-- ★2026-12-24 URIAGE-KAKUSU★ 司さん「本日の売上は押したら売上の数字を出すようにして基本は隠して欲しい」
-               数（#fareTotalYen）は 今まで 通り 書かれる＝隠すのは 見た目だけ。隠した 印は ¥0 と 見間違えない 点。 -->
+               数（#fareTotalYen）は 今まで 通り 書かれる＝隠すのは 見た目だけ。
+               ★2026-12-25 URIAGE-TAP★ 司さん「•で隠してるのを「タップで表示」にして…そのあとどこでも触ったらまた隠れる」 -->
           <div
             class="stat-card-large"
             id="uriageFuda"
@@ -5947,7 +5961,7 @@
           >
             <span class="stat-label">本日売上</span>
             <span class="stat-value"
-              ><span id="uriageTen">•••••</span
+              ><span id="uriageTen">タップで表示</span
               ><span id="uriageSu">¥<span id="fareTotalYen">0</span></span></span
             >
           </div>
@@ -21170,7 +21184,9 @@
     </script>
     <!-- ホームの札の数字を はみ出す時だけ縮める（statFit・2026-12-12） -->
     <script>
-      // ★2026-12-24 URIAGE-KAKUSU★ 本日売上は 基本 隠す。押す→見える・もう1回→隠れる。
+      // ★2026-12-24 URIAGE-KAKUSU★ 本日売上は 基本 隠す。
+      // ★2026-12-25 URIAGE-TAP★ 司さん「「タップで表示」にして見れるようにしてそのあとどこでも触ったらまた隠れるように」「見れるのは本日の売上のボタンだけ」
+      //   出すのは この札だけ。出ている 間は 画面の どこに 触れても 隠れる（触りは 止めない＝釦は いつも通り 1回で 動く）。
       //   空車の 画面が 消えた 時（代行開始・業務終了）・履歴や 設定を 開いた 時・アプリを 離れた 時は 隠れた 形に 戻す。
       //   数には 触らない（書く 所は updateBusinessDashboard の まま）。
       (function () {
@@ -21182,14 +21198,43 @@
         function kaeru(miseru) {
           if (fuda.classList.contains('miseru') === miseru) return;
           fuda.classList.toggle('miseru', miseru);
-          ten.textContent = miseru ? '' : '•••••'; // 字が 変わる＝下の 字の 大きさ合わせも 走る
+          ten.textContent = miseru ? '' : 'タップで表示'; // 字が 変わる＝下の 字の 大きさ合わせも 走る
           if (miseru) fuda.removeAttribute('aria-label');
           else fuda.setAttribute('aria-label', '本日売上を見る');
         }
         function osu() {
           kaeru(!fuda.classList.contains('miseru'));
         }
-        fuda.addEventListener('click', osu);
+        // 触れた 所で 隠す。札の 上で 隠した 時は、その 同じ 1回の click で また 出さない。
+        var imaKakushita = false;
+        window.addEventListener(
+          'pointerdown',
+          function () {
+            imaKakushita = fuda.classList.contains('miseru');
+            kaeru(false);
+          },
+          true
+        );
+        window.addEventListener(
+          'pointercancel', // 画面を 送った 時は click が 来ない
+          function () {
+            imaKakushita = false;
+          },
+          true
+        );
+        window.addEventListener(
+          'click',
+          function (e) {
+            if (fuda.contains(e.target)) return;
+            imaKakushita = false;
+            kaeru(false); // 読み上げの 操作など pointerdown の 無い 押し
+          },
+          true
+        );
+        fuda.addEventListener('click', function () {
+          if (imaKakushita) imaKakushita = false;
+          else osu();
+        });
         fuda.addEventListener('keydown', function (e) {
           if (e.key !== 'Enter' && e.key !== ' ') return;
           e.preventDefault();

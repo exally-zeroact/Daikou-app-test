@@ -29,6 +29,19 @@
       #uriageFuda:not(.miseru) #uriageSu {
         display: none;
       }
+      /* 字は px で 決める＝札の 数の 字（30px・縮む 事が 在る）に つられず 1行 */
+      #uriageTen {
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: 0;
+        white-space: nowrap;
+      }
+      /* 札の 内側が 86〜91px しか 無い 所（縦 280・横 568）は 6字 が 入る 14px */
+      @media (max-width: 319px), (orientation: landscape) and (max-width: 640px) {
+        #uriageTen {
+          font-size: 14px;
+        }
+      }
       .stat-card-large .stat-unit {
         font-size: 13px;
         color: #555;
