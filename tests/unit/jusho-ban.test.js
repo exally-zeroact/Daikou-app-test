@@ -375,10 +375,13 @@ describe('要件3 本番と 2回目の 公開', () => {
     expect(() => B.parseArgs(['miru'])).toThrow(/--to/);
     expect(() => B.parseArgs(['kowasu', '--to', 'test'])).toThrow(/知らない/);
   });
-  it('別の 一式が 出ていれば 止め・--kasane は テストだけ', () => {
+  it('別の 一式が 出ていれば 止め・--kasane は 裏だけ だった 物の 上', () => {
     const ban = B.nextBan(null, { state: 'off', set: 'aaaa', metaSha: 'm', head: 'h', at: 't' });
     expect(() => B.secondPub(ban, 'bbbb', false, 'test')).toThrow(/2回目/);
-    expect(() => B.secondPub(ban, 'bbbb', true, 'prod')).toThrow(/2回目/);
+    // P3（12-25）：裏だけ だった 一式の 上なら 本番も --kasane で 通す・on の 行が 在れば 断る
+    expect(() => B.secondPub(ban, 'bbbb', true, 'prod')).not.toThrow();
+    const on = B.nextBan(ban, { state: 'on', set: 'aaaa', metaSha: 'm', head: 'h', at: 't' });
+    expect(() => B.secondPub(on, 'bbbb', true, 'prod')).toThrow(/2回目/);
     expect(() => B.secondPub(ban, 'bbbb', true, 'test')).not.toThrow();
     expect(() => B.secondPub(ban, 'aaaa', false, 'test')).not.toThrow();
     expect(() => B.secondPub(null, 'aaaa', false, 'test')).not.toThrow();

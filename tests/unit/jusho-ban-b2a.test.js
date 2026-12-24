@@ -114,10 +114,11 @@ describe('要件2 dasu は shadow', () => {
       const j = SRC.indexOf('\n}\n', i);
       return SRC.slice(i, j);
     };
-    for (const n of ['dasu', 'modosu']) {
+    for (const n of ['dasuOku', 'modosu']) {
       expect(body(n)).not.toMatch(/state: 'on'/);
       expect(body(n)).toMatch(/state: 'shadow'/);
     }
+    expect(body('dasu')).not.toMatch(/state: 'on'/); // P3：書くのは 後ろ半分の dasuOku
     expect(body('tsukau')).toMatch(/state: 'on'/);
   });
 });

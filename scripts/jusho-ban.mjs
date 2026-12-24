@@ -613,13 +613,19 @@ export async function dasuKazuGate({ to, id, project, now, readToken, fetch: f }
   await sutetaKazu(cfg, project, at, now, f);
 }
 
-// 要件3 [S2]：2回目の 公開は J3c2 まで 止める（--kasane は テストだけ）
+// P3（12-25）：別の 一式が もう 在る 時の 出し直し。返し＝出す 字（出し直しで なければ null）
+//   客に 出した（on の 行が 在る）別の 一式が 在れば 断る＝OLD 線が 出来るまで（test だけ --kasane で 通す・客は 居ない）
+//   裏だけ だった 別の 一式なら、--kasane が 在れば test も prod も 通す
+//   ★履歴は RIREKI_MAX 行で 切れる＝本番の on を 開ける 件では、on の 有無を 履歴に 頼らない 形に してから★
 export function secondPub(ban, setId, kasane, to) {
+  if (!ban) return null;
   // J3c-b0 要件5b：set が 無い 行は 数えない（守り・今は null を 書く 道が 無い）
-  const other = ban && ban.rireki.some((r) => r.set != null && r.set !== setId);
-  if (!other) return;
-  if (kasane && to === 'test') return;
-  throw new Mon('別の 一式が もう 出ている＝2回目の 公開は J3c2（OLD 線）の 後');
+  const other = [...ban.rireki, ban].filter((r) => r.set != null && r.set !== setId);
+  if (!other.length) return null;
+  if (other.some((r) => r.state === 'on') && !(kasane && to === 'test'))
+    throw new Mon('客に 出した 別の 一式が 在る＝2回目の 公開は J3c2（OLD 線）の 後');
+  if (!kasane) throw new Mon('別の 一式が もう 出ている＝2回目の 公開は --kasane が 要る');
+  return `出し直し ${other[other.length - 1].set}→${setId}`;
 }
 
 export function parseArgs(argv) {
@@ -809,25 +815,26 @@ export function orphanOk(names, allowId) {
   return !!allowId && names.length === 1 && names[0] === `${allowId}.json`;
 }
 
-async function readBan(store, allowId) {
+// kasane（dasu だけ）＝ban が 無く 前の 一式の 札だけ 残って いても 通す（残りは 消さない・ban が 指さない 物は 誰も 読まない）
+async function readBan(store, allowId, kasane) {
   const r = await store.getFresh('ban.json');
   const ban = parseBan(r.st, r.buf);
-  if (
-    !ban &&
-    !orphanOk(
-      (await store.list('sets')).map((x) => x.name),
-      allowId
-    )
-  )
-    throw new Mon('ban.json が 無いのに sets/ に 物が 在る');
-  return { ban, sha: r.st === 200 ? sha256(r.buf) : null };
+  let nokori = 0;
+  if (!ban) {
+    const names = (await store.list('sets')).map((x) => x.name);
+    if (!orphanOk(names, allowId)) {
+      if (!kasane) throw new Mon('ban.json が 無いのに sets/ に 物が 在る');
+      nokori = names.length;
+    }
+  }
+  return { ban, sha: r.st === 200 ? sha256(r.buf) : null, kasane: !!kasane, nokori };
 }
 
 // 要件7 [S5]：読み直して 同じ・頭が 動いていない 時だけ 書き、読み戻して 同じ 中身か
 //   J3c-b0 要件5：頭（git fetch・数秒）を 先に 見る＝読み直しと 書く の 間に git を 挟まない（kesu と 競らない）
 async function writeBan(store, first, to, head, nb, headFn = headOf, waitPub = realWaitPub(to)) {
   if (headFn(to) !== head) throw new Mon('頭が 途中で 動いた');
-  const again = await readBan(store, first.ban ? null : nb.set);
+  const again = await readBan(store, first.ban ? null : nb.set, first.kasane);
   if (again.sha !== first.sha) throw new Mon('ban.json が 途中で 変わった');
   const buf = Buffer.from(JSON.stringify(nb), 'utf8');
   const w = await store.put('ban.json', buf, { upsert: true, cache: 0, type: 'application/json' });
@@ -917,8 +924,14 @@ async function dasu(o) {
   const { url, anon } = targetOf(head, o.to);
   const store = new Store(url, keyOf(o.to));
   await probe(url, anon);
-  const first = await readBan(store, id);
-  secondPub(first.ban, id, o.kasane, o.to);
+  await dasuOku(store, { o, id, meta, mb, bufs, head });
+}
+// dasu の 後ろ半分（置き場を 読んで 置いて ban を 書く）。門は 全部 通った 後
+export async function dasuOku(store, { o, id, meta, mb, bufs, head }, deps = {}) {
+  const first = await readBan(store, id, o.kasane);
+  const again = secondPub(first.ban, id, o.kasane, o.to);
+  if (again) console.log(again);
+  if (first.nokori) console.log(`ban 無し・残り ${first.nokori}個`);
   // 要件1：置く 前に 5GB を 見る
   const have = new Map(
     (await store.list('f')).map((x) => [x.name, (x.metadata && x.metadata.size) || 0])
@@ -959,7 +972,9 @@ async function dasu(o) {
       head,
       at: new Date().toISOString(),
       by: 'dasu',
-    })
+    }),
+    deps.headOf,
+    deps.waitPub
   );
 }
 
