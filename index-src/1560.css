@@ -46,6 +46,7 @@
         }
         .stat-card-large .stat-value {
           font-size: 34px !important; /* ★2026-07-18 横も数字を大きく(27→30→34) */
+          min-height: 36px;
         }
         .stat-card-large .stat-unit {
           font-size: 14px !important;

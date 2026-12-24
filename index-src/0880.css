@@ -20,7 +20,14 @@
         font-weight: 900;
         color: #111;
         line-height: 1.05;
+        min-height: 32px; /* 長い 売上を 出して 字が 縮んでも 札の 高さは 動かない（12-24） */
         display: block;
+      }
+      #uriageFuda {
+        cursor: pointer;
+      }
+      #uriageFuda:not(.miseru) #uriageSu {
+        display: none;
       }
       .stat-card-large .stat-unit {
         font-size: 13px;

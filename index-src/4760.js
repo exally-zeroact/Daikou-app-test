@@ -1,3 +1,49 @@
+      // ★2026-12-24 URIAGE-KAKUSU★ 本日売上は 基本 隠す。押す→見える・もう1回→隠れる。
+      //   空車の 画面が 消えた 時（代行開始・業務終了）・履歴や 設定を 開いた 時・アプリを 離れた 時は 隠れた 形に 戻す。
+      //   数には 触らない（書く 所は updateBusinessDashboard の まま）。
+      (function () {
+        'use strict';
+        var fuda = document.getElementById('uriageFuda');
+        var ten = document.getElementById('uriageTen');
+        var idle = document.getElementById('screenIdle');
+        if (!fuda || !ten || !idle) return;
+        function kaeru(miseru) {
+          if (fuda.classList.contains('miseru') === miseru) return;
+          fuda.classList.toggle('miseru', miseru);
+          ten.textContent = miseru ? '' : '•••••'; // 字が 変わる＝下の 字の 大きさ合わせも 走る
+          if (miseru) fuda.removeAttribute('aria-label');
+          else fuda.setAttribute('aria-label', '本日売上を見る');
+        }
+        function osu() {
+          kaeru(!fuda.classList.contains('miseru'));
+        }
+        fuda.addEventListener('click', osu);
+        fuda.addEventListener('keydown', function (e) {
+          if (e.key !== 'Enter' && e.key !== ' ') return;
+          e.preventDefault();
+          if (!e.repeat) osu();
+        });
+        document.addEventListener('visibilitychange', function () {
+          if (document.hidden) kaeru(false);
+        });
+        if (window.MutationObserver) {
+          new MutationObserver(function () {
+            if (idle.style.display === 'none') kaeru(false);
+          }).observe(idle, { attributes: true, attributeFilter: ['style'] });
+          var mado = new MutationObserver(function (ms) {
+            if (
+              ms.some(function (m) {
+                return m.target.classList.contains('show');
+              })
+            )
+              kaeru(false);
+          });
+          document.querySelectorAll('.spa-overlay').forEach(function (o) {
+            mado.observe(o, { attributes: true, attributeFilter: ['class'] });
+          });
+        }
+      })();
+
       // ★2026-12-12 N3/N4★ ホームの札の数字が 札の幅を超えた時だけ 1px ずつ縮め、4つを一番小さい大きさに揃える（最小12px）。
       //   数字を書き換える所は 4か所に在る（3340/3360/3380/3420）＝そこは触らず 中身の変化を見張る。
       (function () {

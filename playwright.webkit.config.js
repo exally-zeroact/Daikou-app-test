@@ -68,6 +68,8 @@ export const WEBKIT_KUMI = [
   'gyoumuchu-btn.spec.js',
   // 業務中の 数字は 電波が 無くても 太い・札から はみ出さない（2026-12-24 司さん「細すぎる」）
   'home-suji-futosa.spec.js',
+  // 本日売上は 基本 隠れ、押したら 出る・離れたら 隠れる（2026-12-24 司さん）
+  'uriage-kakusu.spec.js',
   // お金
   'fare-billing-freeze.spec.js',
   'stationary-no-increase.spec.js',
