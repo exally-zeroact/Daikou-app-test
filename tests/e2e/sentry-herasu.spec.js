@@ -105,7 +105,8 @@ test('操作の記録・札・IP から 人と 会社を たどれない（本�
     // 記録は 新しい 100件だけ 残る＝console が 捨てられて いなければ ここに 残る
     console.log('愛媛太郎 今治市1-2-3', { company_id: 'KAISHA777' });
     setTimeout(() => {
-      throw new Error('herasu shiken');
+      // 目印は 残る 字（状態番号）で 探す。決めた 文句 以外は 伏せられる（HERASU-2）
+      throw new Error('HTTP 418 herasu shiken');
     }, 0);
   });
   await expect
@@ -129,7 +130,7 @@ test('操作の記録・札・IP から 人と 会社を たどれない（本�
     .toBeGreaterThan(0);
 
   const all = events(ingest);
-  const hontai = all.find((e) => JSON.stringify(e.exception || '').includes('herasu shiken'));
+  const hontai = all.find((e) => JSON.stringify(e.exception || '').includes('HTTP 418'));
   const jusho = all.find((e) => e.message === 'jusho-why');
   expect(hontai).toBeTruthy();
   // 住所の 送りは SDK を 通らない＝操作の記録・人・SDK の 印・本体の 札が 1つも 載らない
