@@ -66,6 +66,8 @@ export const WEBKIT_KUMI = [
   'home-mikire-nai.spec.js',
   // 業務中の 釦：塗り＋白字・字は 大きく・箱は 前と 同じ・字の 途中で 折れない（2026-12-15）
   'gyoumuchu-btn.spec.js',
+  // 業務中の 数字は 電波が 無くても 太い・札から はみ出さない（2026-12-24 司さん「細すぎる」）
+  'home-suji-futosa.spec.js',
   // お金
   'fare-billing-freeze.spec.js',
   'stationary-no-increase.spec.js',
