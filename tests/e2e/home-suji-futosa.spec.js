@@ -93,7 +93,8 @@ test('Google の 字体が 届かなくても 数字は Noto 900・日時は 700
   expect(r.length).toBeGreaterThanOrEqual(8);
   for (const x of r) {
     expect(x.nai, x.sel + ' が 無い').toBeUndefined();
-    expect(Math.abs(x.ima - x.hon), `太い 字と 幅が 違う ${JSON.stringify(x)}`).toBeLessThan(1);
+    // Linux は 字の 幅を 整数に 丸める＝100px で 1 ずれる（CI 実測 1363/1364・細い 字は 1322）。許すのは 下の 物差しの 3 より 小さい 所まで
+    expect(Math.abs(x.ima - x.hon), `太い 字と 幅が 違う ${JSON.stringify(x)}`).toBeLessThan(2);
     expect(Math.abs(x.hosoi - x.hon), '物差し：細い 字と 幅が 違う').toBeGreaterThan(3);
   }
 });
