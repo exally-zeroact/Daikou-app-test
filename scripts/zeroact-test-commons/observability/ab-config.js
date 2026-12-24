@@ -146,14 +146,15 @@
 
     // 3. Sentry tag 設定 (= 実験 group ごとのエラー集計用)
     if (global.Sentry && typeof global.Sentry.setTags === 'function') {
-      const tags = { 'daikome.user_id': userId };
+      // 端末の 番号は 送らない（人を たどれる・SENTRY-HERASU-1 2026-12-25）
+      const tags = {};
       for (const key of Object.keys(resolved)) {
         tags['daikome.exp.' + key] = String(resolved[key].variant);
       }
       global.Sentry.setTags(tags);
     }
 
-    console.log('[ab-config] init OK user=' + userId + ' resolved=' + JSON.stringify(resolved));
+    console.log('[ab-config] init OK resolved=' + JSON.stringify(resolved));
 
     return { userId, experiments: resolved };
   }
