@@ -32,7 +32,7 @@
 //   ★端末が どの版かは shindan.html の 一番上で 見る★（見立ての 1行）
 // ===========================================
 
-const CACHE_NAME = 'daikome-421522e';
+const CACHE_NAME = 'daikome-0d72720';
 // J4b2 v4 要件1：住所の 置き場の 箱（js/jusho-tsunagu.js の CACHE と 同じ 字）。activate で 消さない
 const JUSHO_CACHE = 'jusho-f';
 // ★設計変更宣言 (2026-05-13): 47県データを固定名 cache に分離
