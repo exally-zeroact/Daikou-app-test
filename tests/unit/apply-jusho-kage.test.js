@@ -221,6 +221,28 @@ describe('K1d 道具の 終わり値（子プロセス）', () => {
         return new Response(yomu ? process.env.NISE_YOMI : '[]', { status: 200 });
       };`
     );
+    // 道具は 自分の 隣の js/dk-config.js で 向き先を 決める。本番の 木では 本番向き＝止め（3）に
+    // なるので、写しを 作って 向き先を テスト版に 決める（どちらの 木でも 同じ 物を 測る）
+    for (const p of [
+      'supabase/apply-jusho-kage.sql',
+      'scripts/apply-jusho-kage.mjs',
+      'scripts/db-token.mjs',
+      'scripts/honban-tome.mjs',
+      'scripts/jusho-kigen.mjs',
+    ]) {
+      fs.mkdirSync(path.dirname(path.join(d, p)), { recursive: true });
+      fs.copyFileSync(path.join(ROOT, p), path.join(d, p));
+    }
+    fs.mkdirSync(path.join(d, 'js'));
+    fs.writeFileSync(
+      path.join(d, 'js', 'dk-config.js'),
+      fs
+        .readFileSync(path.join(ROOT, 'js', 'dk-config.js'), 'utf8')
+        .replace(
+          /https:\/\/[a-z0-9]{20}\.supabase\.co/g,
+          'https://khawdrnvssdenumbiwfg.supabase.co'
+        )
+    );
   });
   afterAll(() => fs.rmSync(d, { recursive: true, force: true }));
   const hashiru = (hiki, kaeru) => {
@@ -236,7 +258,7 @@ describe('K1d 道具の 終わり値（子プロセス）', () => {
       [
         '--import',
         pathToFileURL(path.join(d, 'nise.mjs')).href,
-        path.join(ROOT, 'scripts', 'apply-jusho-kage.mjs'),
+        path.join(d, 'scripts', 'apply-jusho-kage.mjs'),
         hiki,
       ],
       {
