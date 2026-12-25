@@ -25,7 +25,7 @@
           .map(
             (g) =>
               `<div class="extra-item" style="display:flex;justify-content:space-between;align-items:center;">
-      <span>${g.name}<span style="font-size:11px;color:#8E8E93;margin-left:6px;font-family:'DM Mono',monospace;">×${g.count}</span></span>
+      <span>${g.name}<span style="font-size:13px;color:#4f5866;margin-left:6px;">×${g.count}</span></span>
       <div style="display:flex;align-items:center;gap:6px;">
         <span>+¥${(g.amount * g.count).toLocaleString()}</span>
         <button class="extra-del-btn" onclick="removeExtra(${g.lastIdx})">✕</button>
@@ -65,9 +65,9 @@
           .map(
             (g) =>
               `<div class="extra-item" style="display:flex;justify-content:space-between;align-items:center;">
-      <span>${g.name}<span style="font-size:11px;color:#8E8E93;margin-left:6px;font-family:'DM Mono',monospace;">×${g.count}</span></span>
+      <span>${g.name}<span style="font-size:13px;color:#4f5866;margin-left:6px;">×${g.count}</span></span>
       <div style="display:flex;align-items:center;gap:6px;">
-        <span style="color:#5856d6;">-¥${(g.amount * g.count).toLocaleString()}</span>
+        <span style="color:#4a48c4;">-¥${(g.amount * g.count).toLocaleString()}</span>
         <button class="extra-del-btn" onclick="removeDiscount(${g.lastIdx})">✕</button>
       </div>
     </div>`

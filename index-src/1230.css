@@ -10,7 +10,7 @@
       .waypoint-card .wp-sub.touroku {
         font-size: clamp(14px, calc(100cqi / 7), 16.5px);
         font-weight: 800;
-        color: #1e293b;
+        color: #2b2f36;
         line-height: 1.15;
         margin-top: -2px;
       }
@@ -20,7 +20,7 @@
         height: 32px;
         padding: 0 10px;
         border-radius: 16px;
-        background: #2563eb;
+        background: #0a5fd0;
         color: #fff;
         font-size: 14px;
         font-weight: 800;
@@ -37,7 +37,7 @@
       .extras-list {
         display: flex;
         flex-direction: column;
-        gap: 6px;
+        gap: 0;
       }
       /* 履歴スクロールボックス */
       .history-box {
@@ -63,10 +63,26 @@
         color: #c93400;
         font-weight: 700;
       }
+      /* 2026-12-26 案1：代行中の 一覧は 箱を やめて 上の 線だけ。
+         上の .extra-item は 料金設定（#overlayFare）も 使う＝代行中だけ ここで 変える */
+      .driving-grid .extra-item {
+        background: none;
+        border: 0;
+        border-top: 1px solid #e1e6ed;
+        border-radius: 0;
+        padding: 8px 0;
+      }
+      .driving-grid .extra-item span {
+        font-size: 15px;
+        color: #2b2f36;
+      }
+      .driving-grid .extra-item span span {
+        font-size: 13px;
+      }
       .extra-del-btn {
         background: none;
         border: none;
-        color: #ccc;
+        color: #66707f;
         font-size: 18px;
         cursor: pointer;
         padding: 0 4px;

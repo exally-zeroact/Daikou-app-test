@@ -8,8 +8,8 @@
         align-items: center;
       }
       .report-row .lbl {
-        font-size: 13px;
-        color: #aaa;
+        font-size: 14px;
+        color: #4f5866;
         /* 12-15 司さん「業務時間を 1行に」＝見出しは 折らない */
         white-space: nowrap;
         flex-shrink: 0;
@@ -23,7 +23,7 @@
         flex-wrap: nowrap;
         gap: 2px 12px;
         font-size: 13px;
-        color: #111;
+        color: #2b2f36;
       }
       .report-uchiwake .uchiwake-k {
         white-space: nowrap;
@@ -33,7 +33,7 @@
         justify-content: flex-start;
       }
       .report-uchiwake .uchiwake-l {
-        color: #666;
+        color: #4f5866;
         margin-right: 4px;
       }
       .report-uchiwake .uchiwake-v {
@@ -50,13 +50,17 @@
       }
       .report-uchiwake.dame {
         flex-wrap: wrap;
-        color: #d70015;
+        color: #8c1d18;
+        background: #fdf1f0;
+        border: 1px solid #e9b8b4;
+        border-radius: 10px;
+        padding: 9px 11px;
         font-weight: 700;
         justify-content: flex-start;
       }
       .report-row .val {
         font-size: 14px;
-        color: #111;
+        color: #2b2f36;
         font-weight: 700;
         white-space: nowrap;
         text-align: right;
@@ -85,13 +89,13 @@
         }
       }
       .report-row.large .val {
-        font-size: 18px;
+        font-size: 22px;
         font-weight: 900;
-        color: #111;
+        color: #2b2f36;
       }
       .report-divider {
         border: none;
-        border-top: 0.5px solid #e5e5e5;
+        border-top: 1px solid #e1e6ed;
         margin: 4px 0;
       }
       /* [続ける]/[終了] ボタン：他画面のボタンとサイズ統一（btn-main / btn-business-start と同等） */

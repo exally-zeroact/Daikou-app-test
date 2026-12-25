@@ -4,11 +4,13 @@
       .btn-business-confirm {
         width: calc(100% - 32px);
         margin: 16px 16px 8px;
-        padding: 15px;
+        height: 48px;
+        flex-shrink: 0;
+        padding: 0;
         background: #fff;
-        border: 1.5px solid #ff3b30;
-        border-radius: 12px;
-        color: #ff3b30;
+        border: 1px solid #e5b9b5;
+        border-radius: 10px;
+        color: #b3261e;
         font-size: 18px;
         font-weight: 700;
         letter-spacing: 3px;

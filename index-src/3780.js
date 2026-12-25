@@ -133,10 +133,10 @@
             if (c && Array.isArray(c.note_groups) && c.note_groups.length) {
               const n = String(cur.customer_note || '').replace(/[<>&]/g, '');
               noteHtml = n
-                ? '<span onclick="reopenNoteGroup()" style="margin-left:8px;color:#007aff;font-weight:700;">' +
+                ? '<span onclick="reopenNoteGroup()" style="margin-left:8px;color:#0a5fd0;font-weight:700;">' +
                   n +
                   '</span>'
-                : '<span onclick="reopenNoteGroup()" style="margin-left:8px;color:#ff3b30;font-weight:700;">誰？</span>';
+                : '<span onclick="reopenNoteGroup()" style="margin-left:8px;color:#b3261e;font-weight:700;">誰？</span>';
             }
           } catch (_) {
             /* ignore */

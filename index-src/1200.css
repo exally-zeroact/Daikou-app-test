@@ -1,11 +1,12 @@
       /* ★設計変更宣言 (2026-05-15・経由地点 + 住所表示機能):
          driving-grid 内の経由地点記録カード。既存 meter-card と同じ border-radius / padding
-         トーンで統一感を出しつつ、ユーザー指示書の青系 (#eff6ff / #bfdbfe) で操作可能性を示す。
-         記録済 (.recorded) 切替で緑系 (#f0fdf4 / #86efac) に変化する。 */
+         トーンで統一感を出しつつ、ユーザー指示書の青系 で操作可能性を示す。
+         記録済 (.recorded) 切替で緑系 (#f4fbf6 / #9ccfab) に変化する。
+         2026-12-26 案1：札は 白地＋薄い 青の 枠（#c9d6e6）・字と 番号の 丸が 青（#0a5fd0）。料金・距離は 箱を やめて 上の 線だけ */
       .waypoint-card {
-        background: #eff6ff;
-        border: 1.5px solid #bfdbfe;
-        border-radius: 12px;
+        background: #fff;
+        border: 1px solid #c9d6e6;
+        border-radius: 10px;
         padding: 20px 16px; /* ★2026-07-18 司さん指示: 住所カードの縦幅を高く(14→20) */
         display: flex;
         align-items: center;
@@ -19,8 +20,8 @@
           border-color 0.18s ease;
       }
       .waypoint-card.recorded {
-        background: #f0fdf4;
-        border-color: #86efac;
+        background: #f4fbf6;
+        border-color: #9ccfab;
       }
       .waypoint-card .wp-main {
         display: flex;
@@ -32,7 +33,7 @@
       .waypoint-card .wp-title {
         font-size: 17px; /* ★2026-07-18 司さん指示: 住所の文字を大きく(15→17) */
         font-weight: 700;
-        color: #1d4ed8;
+        color: #0a5fd0;
         line-height: 1.25;
       }
       .waypoint-card.recorded .wp-title {

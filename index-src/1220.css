@@ -1,12 +1,15 @@
       /* ★2026-07-18 司さん指示: 住所の矢印を濃く(太字・濃青) */
       .waypoint-card .wp-title .route-sep {
-        color: #1d4ed8;
+        color: #0a5fd0;
         font-weight: 800;
         margin: 0 3px;
+      }
+      .waypoint-card.recorded .wp-title .route-sep {
+        color: #15803d;
       }
       .waypoint-card .wp-sub {
         font-size: 14px; /* ★2026-07-18 司さん指示: サブ文字を大きく(12→14)・濃く(#64748b→#555) */
         font-weight: 600;
-        color: #555;
+        color: #2b2f36;
         line-height: 1.35;
       }

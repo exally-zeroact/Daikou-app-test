@@ -253,8 +253,8 @@
                 if (window._mmZeroSince == null) window._mmZeroSince = now;
                 if (now - window._mmZeroSince >= 30000) {
                   src.textContent = '⚠ 位置情報の精度が低下しています';
-                  src.style.background = '#FDECEA';
-                  src.style.color = '#C0392B';
+                  src.style.background = '#fdf1f0';
+                  src.style.color = '#8c1d18';
                   src.style.display = 'block';
                 } else {
                   src.style.display = 'none';

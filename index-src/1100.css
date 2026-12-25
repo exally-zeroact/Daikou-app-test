@@ -4,10 +4,12 @@
       .btn-business-resume {
         width: calc(100% - 32px);
         margin: 8px 16px 0;
-        padding: 15px;
-        background: #0040dd;
+        height: 48px;
+        flex-shrink: 0; /* 低い 画面で 潰れない（無いと 280x600 で 26px に なった・12-26 測った） */
+        padding: 0;
+        background: #0a5fd0;
         border: none;
-        border-radius: 12px;
+        border-radius: 10px;
         color: #fff;
         font-size: 18px;
         font-weight: 900;

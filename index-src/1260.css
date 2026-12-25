@@ -2,12 +2,10 @@
          screenFare 内・fare-total 直下・breakdown 上に表示。
          start_address → waypoints[].address → end_address を「→」区切りで連結する。
          既存 breakdown カードと同じ border-radius / padding 質感に、ユーザー指示書の
-         青系 (#eff6ff / #bfdbfe) を採用。null 箇所は ⚠ 位置不明 を warn スタイルで表示。 */
+         青系 を採用（2026-12-26 案1で 箱を やめて 上の 線だけ・字は #2b2f36）。null 箇所は ⚠ 位置不明 を warn スタイルで表示。 */
       .route-card {
-        background: #eff6ff;
-        border: 1.5px solid #bfdbfe;
-        border-radius: 12px;
-        padding: 12px 14px;
+        border-top: 1px solid #e1e6ed;
+        padding: 12px 0;
         display: flex;
         align-items: center;
         gap: 8px;
@@ -18,14 +16,14 @@
       }
       .route-card .route-body {
         flex: 1 1 auto;
-        font-size: 17px; /* ★2026-07-18 住所を大きく統一(13→16→17) */
+        font-size: 16px; /* 住所(13→16→17)・2026-12-26 案1で 16 */
         font-weight: 700;
-        color: #1d4ed8;
+        color: #2b2f36;
         line-height: 1.5;
         word-break: break-word;
       }
       .route-card .route-sep {
-        color: #1d4ed8; /* ★2026-07-18 司さん指示: 矢印を濃く(薄青→濃青) */
+        color: #2b2f36; /* ★2026-07-18 司さん指示: 矢印を濃く・2026-12-26 案1で 住所と 同じ 色 */
         font-weight: 800;
         margin: 0 4px;
         font-weight: 700;
