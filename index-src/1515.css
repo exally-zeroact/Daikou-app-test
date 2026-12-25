@@ -16,8 +16,8 @@
         width: 100%;
         max-width: 360px;
         background: #ffffff;
-        color: #1c1c1e;
-        border-radius: 12px;
+        color: #2b2f36;
+        border-radius: 10px;
         padding: 16px;
         display: flex;
         flex-direction: column;
@@ -32,6 +32,11 @@
         font-size: 20px;
         width: 100%;
         box-sizing: border-box;
+        padding: 0 11px;
+        border: 1px solid #cbd5e1;
+        border-radius: 9px;
+        font-family: inherit;
+        color: #2b2f36;
       }
       .ochi-mado-ji {
         font-size: 16px;
@@ -39,7 +44,7 @@
       }
       .ochi-mado-ayamari {
         font-size: 14px;
-        color: #ff3b30;
+        color: #b3261e;
         min-height: 0;
       }
       .ochi-mado-ayamari:empty {
@@ -49,14 +54,15 @@
         height: 44px;
         font-size: 16px;
         font-weight: 700;
-        border-radius: 8px;
-        border: 1px solid #007aff;
-        background: #007aff;
+        border-radius: 10px;
+        border: 1px solid #0a5fd0;
+        background: #0a5fd0;
         color: #ffffff;
       }
       .ochi-mado-botan.ochi-mado-botan--mada {
         background: #ffffff;
-        color: #007aff;
+        border-color: #c9d6e6;
+        color: #0a5fd0;
       }
       .ochi-mado-botan:disabled {
         opacity: 0.4;
@@ -72,12 +78,12 @@
         flex-shrink: 0;
         height: 36px;
         padding: 0 12px;
-        border: 1px solid #007aff;
+        border: 1px solid #c9d6e6;
         border-radius: 8px;
         font-size: 14px;
         font-weight: 700;
         white-space: nowrap;
-        color: #007aff;
+        color: #0a5fd0;
         background: #fff;
       }
       .modosenai-shirase-tojiru::after {
@@ -110,7 +116,7 @@
       }
       .modal {
         background: #fff;
-        border-radius: 16px 16px 0 0;
+        border-radius: 10px 10px 0 0;
         width: 100%;
         max-width: 480px;
         padding: 20px 16px;
@@ -124,24 +130,24 @@
         margin-bottom: 16px;
       }
       .modal-title {
-        font-size: 16px;
+        font-size: 17px;
         font-weight: 700;
-        color: #111;
+        color: #2b2f36;
       }
       .modal-cancel {
         font-size: 14px;
-        color: #0040dd;
+        color: #0a5fd0;
+        font-weight: 700;
         cursor: pointer;
       }
       .modal-items {
         display: flex;
         flex-direction: column;
-        gap: 8px;
       }
       .modal-item {
-        background: #f5f5f5;
-        border-radius: 10px;
-        padding: 14px;
+        border-top: 1px solid #e1e6ed;
+        min-height: 52px;
+        color: #4f5866;
         display: flex;
         justify-content: space-between;
         align-items: center;
@@ -151,12 +157,19 @@
         background: #e5e5e5;
       }
       .modal-item-name {
-        font-size: 14px;
-        color: #111;
+        font-size: 15px;
+        color: #2b2f36;
         font-weight: 700;
       }
       .modal-item-price {
-        font-size: 14px;
-        color: #c93400;
+        font-size: 15px;
+        color: #2b2f36;
         font-weight: 900;
+      }
+      /* 会社・誰が乗った の 右の［選択中］だけ 青（金額は 黒） */
+      .modal-item-price.modal-item-sentaku {
+        color: #0a5fd0;
+        flex-shrink: 0; /* 長い 会社名の 時も「選択中」は 縦に 折れない */
+        margin-left: 8px;
+        white-space: nowrap;
       }

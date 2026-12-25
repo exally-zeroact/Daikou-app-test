@@ -5,10 +5,8 @@
              span / button に flex-shrink: 0 で潰れ防止
          modal 内のみ・portrait/landscape どちらでも安全動作。 */
       .modal-custom {
-        background: #fff8f0;
-        border: 0.5px solid #ffd6a5;
-        border-radius: 10px;
-        padding: 12px;
+        border-top: 1px solid #e1e6ed;
+        padding: 12px 0 0;
         display: flex;
         justify-content: space-between;
         align-items: center;
@@ -17,7 +15,7 @@
       }
       .modal-custom span {
         font-size: 14px;
-        color: #c93400;
+        color: #2b2f36;
         font-weight: 700;
         white-space: nowrap;
         flex-shrink: 0;
@@ -26,25 +24,36 @@
         flex: 1;
         min-width: 0;
         box-sizing: border-box;
-        border: 0.5px solid #ddd;
-        border-radius: 8px;
+        height: 44px;
+        border: 1px solid #cbd5e1;
+        border-radius: 9px;
         padding: 8px 10px;
         font-size: 16px;
         text-align: right;
         font-family: 'Noto Sans JP', sans-serif;
       }
       .modal-custom-btn {
-        background: #c93400;
+        position: relative;
+        height: 36px;
+        background: #0a5fd0;
         border: none;
         border-radius: 8px;
-        padding: 8px 12px;
+        padding: 0 12px;
         color: #fff;
-        font-size: 13px;
+        font-size: 14px;
         font-weight: 700;
         cursor: pointer;
         font-family: 'Noto Sans JP', sans-serif;
         flex-shrink: 0;
         white-space: nowrap;
+      }
+      .modal-custom-btn::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: -4px;
+        bottom: -4px;
       }
 
       /* 横画面対応 */

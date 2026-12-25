@@ -186,10 +186,10 @@
             const g = _te_noteGroupsOf(_cur.customer.customer_id);
             if (g.length) {
               noteHtml = _cur.customerNote
-                ? '<span class="te-note-pick" onclick="_te_pick(\'note\')" style="margin-left:8px;color:#007aff;font-weight:700;">' +
+                ? '<span class="te-note-pick" onclick="_te_pick(\'note\')" style="margin-left:8px;color:#0a5fd0;font-weight:700;">' +
                   _esc(_cur.customerNote) +
                   '</span>'
-                : '<span class="te-note-pick" onclick="_te_pick(\'note\')" style="margin-left:8px;color:#ff3b30;font-weight:700;">誰？</span>';
+                : '<span class="te-note-pick" onclick="_te_pick(\'note\')" style="margin-left:8px;color:#b3261e;font-weight:700;">誰？</span>';
             }
           }
           document.getElementById('teCustomer').innerHTML = _cur.customer
@@ -349,12 +349,12 @@
                       i +
                       ')"><span class="modal-item-name">' +
                       _esc(x.name) +
-                      '</span><span class="modal-item-price">' +
+                      '</span><span class="modal-item-price modal-item-sentaku">' +
                       (_cur.customerNote === x.name ? '選択中' : '') +
                       '</span></div>'
                   )
                   .join('')
-              : '<div class="modal-item" style="justify-content:center;color:#6e6e73">分け方が登録されていません</div>';
+              : '<div class="modal-item" style="justify-content:center;color:#4f5866">分け方が登録されていません</div>';
           } else if (mode === 'customer') {
             document.getElementById('tePickTitle').textContent = '請求書の会社を選ぶ';
             custom.style.display = 'none';
@@ -376,14 +376,14 @@
                       i +
                       ')"><span class="modal-item-name">' +
                       _esc(c.name) +
-                      '</span><span class="modal-item-price">' +
+                      '</span><span class="modal-item-price modal-item-sentaku">' +
                       (_cur.customer && _cur.customer.customer_id === c.customer_id
                         ? '選択中'
                         : '') +
                       '</span></div>'
                   )
                   .join('')
-              : '<div class="modal-item" style="justify-content:center;color:#6e6e73">請求書の会社が登録されていません</div>';
+              : '<div class="modal-item" style="justify-content:center;color:#4f5866">請求書の会社が登録されていません</div>';
             _pickList = list;
           } else {
             const isD = mode === 'discount';
@@ -412,7 +412,7 @@
                       '</span></div>'
                   )
                   .join('')
-              : '<div class="modal-item" style="justify-content:center;color:#6e6e73">登録がありません（下の任意入力で足せます）</div>';
+              : '<div class="modal-item" style="justify-content:center;color:#4f5866">登録がありません（下の任意入力で足せます）</div>';
           }
           el.innerHTML = html;
           document.getElementById('tePickOverlay').classList.add('show');

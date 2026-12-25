@@ -10,11 +10,10 @@
         align-items: flex-start;
         gap: 8px;
         background: #ffffff;
-        color: #1c1c1e;
-        border: 1px solid #d6e4f7;
-        border-left: 5px solid #007aff;
-        border-radius: 12px;
-        box-shadow: 0 8px 28px rgba(10, 40, 90, 0.22);
+        color: #2b2f36;
+        border: 1px solid #0a5fd0;
+        border-left: 5px solid #0a5fd0;
+        border-radius: 10px;
         padding: 10px 10px 10px 14px;
         font-size: 14px;
         font-weight: 700;

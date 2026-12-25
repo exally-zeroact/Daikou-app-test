@@ -6,8 +6,8 @@
    show 時に毎回 _hist_render() で daikou_history_<today> を再描画 (session 中の trip 追加に追随)。
    元 history.html は変更せず残存 (dual state・MA-6 まで bottom-nav は旧 html 経路維持)。 */
       #overlayHistory {
-        background: #f5f5f5;
-        color: #111;
+        background: #fff;
+        color: #2b2f36;
       }
       #overlayHistory .appbar {
         background: #007aff;
@@ -40,6 +40,7 @@
         padding: 16px;
         display: flex;
         flex-direction: column;
-        gap: 16px;
+        gap: 0;
+        padding-top: 6px;
         padding-bottom: 40px;
       }

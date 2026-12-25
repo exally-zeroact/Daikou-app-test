@@ -237,7 +237,7 @@
         let html = '';
         if (!list.length) {
           html =
-            '<div class="modal-item" style="justify-content:center;color:#6e6e73">' +
+            '<div class="modal-item" style="justify-content:center;color:#4f5866">' +
             '請求書の会社が登録されていません<br>（会社の管理画面から登録してください）' +
             '</div>';
         } else {
@@ -247,7 +247,7 @@
               (c) =>
                 `<div class="modal-item" onclick="pickInvoiceCustomer(${JSON.stringify(String(c.customer_id)).replace(/"/g, '&quot;')})">
       <span class="modal-item-name">${c.name}</span>
-      <span class="modal-item-price">${cur && cur.customer_id === c.customer_id ? '選択中' : ''}</span>
+      <span class="modal-item-price modal-item-sentaku">${cur && cur.customer_id === c.customer_id ? '選択中' : ''}</span>
     </div>`
             )
             .join('');

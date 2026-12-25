@@ -54,7 +54,7 @@
               i +
               ')"><span class="modal-item-name">' +
               String(g).replace(/[<>&]/g, '') +
-              '</span><span class="modal-item-price">' +
+              '</span><span class="modal-item-price modal-item-sentaku">' +
               (now === g ? '選択中' : '') +
               '</span></div>'
           )

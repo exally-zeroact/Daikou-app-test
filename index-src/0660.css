@@ -1,14 +1,14 @@
       /* ★2026-07-05 司さん指示: 走行を右へ移し左に余白ができた分、住所を大きく(11px→15px) */
       #overlayHistory .ride-route {
-        font-size: 15px;
-        color: #111;
-        font-weight: 700;
+        font-size: 14px;
+        color: #2b2f36;
+        font-weight: 500;
         margin-top: 3px;
         word-break: break-word;
         line-height: 1.35;
       }
       #overlayHistory .ride-route .route-sep {
-        color: #111;
+        color: #2b2f36;
         margin: 0 3px;
         font-weight: 700;
       }
@@ -33,5 +33,5 @@
       }
       #overlayHistory .empty-text {
         font-size: 15px;
-        color: #aaa;
+        color: #4f5866;
       }

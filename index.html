@@ -1165,8 +1165,8 @@
    show 時に毎回 _hist_render() で daikou_history_<today> を再描画 (session 中の trip 追加に追随)。
    元 history.html は変更せず残存 (dual state・MA-6 まで bottom-nav は旧 html 経路維持)。 */
       #overlayHistory {
-        background: #f5f5f5;
-        color: #111;
+        background: #fff;
+        color: #2b2f36;
       }
       #overlayHistory .appbar {
         background: #007aff;
@@ -1199,7 +1199,8 @@
         padding: 16px;
         display: flex;
         flex-direction: column;
-        gap: 16px;
+        gap: 0;
+        padding-top: 6px;
         padding-bottom: 40px;
       }
       /* ★設計変更宣言 (2026-05-23・履歴画面 横画面 左右余白・サイドレール込み調和):
@@ -1214,16 +1215,15 @@
         }
       }
       #overlayHistory .date-header {
-        font-size: 13px;
+        font-size: 16px;
         font-weight: 700;
-        color: #111;
-        letter-spacing: 1px;
-        padding: 4px 0;
+        color: #2b2f36;
+        letter-spacing: 0;
+        padding: 12px 0 8px;
       }
       #overlayHistory .summary-card {
-        background: #fff;
-        border-radius: 12px;
-        padding: 16px;
+        border-top: 1px solid #e1e6ed;
+        padding: 12px 0;
         display: grid;
         grid-template-columns: 1fr 1fr 1fr;
         gap: 8px;
@@ -1232,42 +1232,37 @@
         text-align: center;
       }
       #overlayHistory .summary-label {
-        font-size: 11px;
-        color: #111;
+        font-size: 12px;
+        color: #4f5866;
         margin-bottom: 4px;
       }
       #overlayHistory .summary-value {
         font-size: 18px;
         font-weight: 900;
-        color: #111;
+        color: #2b2f36;
       }
       #overlayHistory .summary-unit {
         font-size: 11px;
-        color: #111;
+        color: #2b2f36;
       }
       #overlayHistory .ride-list {
-        background: #fff;
-        border-radius: 12px;
         overflow: hidden;
+        margin-bottom: 18px;
       }
       #overlayHistory .ride-item {
-        padding: 14px 16px;
+        padding: 13px 0;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        border-bottom: 0.5px solid #f0f0f0;
-      }
-      #overlayHistory .ride-item:last-child {
-        border-bottom: none;
+        border-top: 1px solid #e1e6ed;
       }
       /* ★押せることを見せる (2026-08-05・履歴から直す)★
          司さん「その業務押したら追加料金や値引きや請求書などちゃんと編集できな」 */
       #overlayHistory .hist-naoseru-note {
-        margin: 8px 16px 0;
-        padding: 8px 10px;
-        border-radius: 8px;
-        background: #f2f2f7;
-        color: #3a3a3c;
+        margin: 0;
+        padding: 12px 16px;
+        border-bottom: 1px solid #e1e6ed;
+        color: #4f5866;
         font-size: 13px;
         line-height: 1.5;
       }
@@ -1275,15 +1270,15 @@
       #overlayHistory .ride-item.tappable {
         cursor: pointer;
         position: relative;
-        padding-right: 30px; /* 右端の「＞」ぶん */
+        padding-right: 22px; /* 右端の「＞」ぶん */
       }
       #overlayHistory .ride-item.tappable::after {
         content: '›';
         position: absolute;
-        right: 12px;
+        right: 0;
         top: 50%;
         transform: translateY(-50%);
-        color: #c7c7cc;
+        color: #0a5fd0;
         font-size: 26px;
         line-height: 1;
       }
@@ -1293,20 +1288,23 @@
       /* 直した代行の印（あとで見て分かるように） */
       #overlayHistory .ride-edited {
         font-size: 11px;
-        color: #c93400;
+        color: #0a5fd0;
         font-weight: 700;
+        background: #e4f0ff;
+        border-radius: 6px;
+        padding: 1px 7px;
       }
-      /* 取り消した 代行（2026-12-18 TORIKESHI 件4）＝灰色・押せない・行は 跡として 残す */
+      /* 取り消した 代行（2026-12-18 TORIKESHI 件4）＝灰色の 字・［取消］の 札・料金に 線・押せない（＞ なし）・行は 跡として 残す */
       #overlayHistory .ride-item.ride-torikeshi {
-        color: #8e8e93;
-        background: #f2f2f7;
+        color: #66707f;
       }
       #overlayHistory .ride-item.ride-torikeshi .ride-dist,
       #overlayHistory .ride-item.ride-torikeshi .ride-dist b,
       #overlayHistory .ride-item.ride-torikeshi .ride-fare,
       #overlayHistory .ride-item.ride-torikeshi .ride-times,
+      #overlayHistory .ride-item.ride-torikeshi .ride-route,
       #overlayHistory .ride-item.ride-torikeshi .ride-num {
-        color: #8e8e93;
+        color: #66707f;
       }
       #overlayHistory .ride-item.ride-torikeshi .ride-fare {
         text-decoration: line-through;
@@ -1314,17 +1312,17 @@
       #overlayHistory .ride-torikeshi-in {
         font-size: 13px;
         font-weight: 700;
-        color: #fff;
-        background: #8e8e93;
-        border-radius: 4px;
+        color: #4f5866;
+        background: #edf1f6;
+        border-radius: 6px;
         padding: 1px 6px;
       }
-      /* 値引きは紫・追加料金はオレンジ（走行中の画面と同じ色使い） */
+      /* 値引きは紫・追加料金と 請求書は 灰の 字 */
       #overlayHistory .ride-extras .r-d {
-        color: #5856d6;
+        color: #4a48c4;
       }
       #overlayHistory .ride-extras .r-i {
-        color: #007aff;
+        color: #4f5866;
       }
 
       /* ─── あとから直すシート (2026-08-05) ─── */
@@ -1339,9 +1337,9 @@
         padding: 4px 0 8px;
       }
       .te-fixed {
-        background: #f2f2f7;
-        border-radius: 10px;
-        padding: 10px 12px;
+        border-top: 1px solid #e1e6ed;
+        border-bottom: 1px solid #e1e6ed;
+        padding: 10px 0;
         margin-bottom: 12px;
       }
       .te-fixed-row {
@@ -1352,22 +1350,22 @@
       }
       .te-lbl {
         font-size: 13px;
-        color: #6b6b70;
+        color: #4f5866;
       }
       .te-val {
         font-size: 17px;
         font-weight: 700;
-        color: #1c1c1e;
+        color: #2b2f36;
       }
       .te-route {
-        font-size: 12px;
-        color: #6b6b70;
+        font-size: 13px;
+        color: #4f5866;
         margin-top: 4px;
         word-break: break-all;
       }
       .te-note {
-        font-size: 11px;
-        color: #8e8e93;
+        font-size: 12px;
+        color: #4f5866;
         margin-top: 6px;
       }
       .te-sec {
@@ -1379,74 +1377,93 @@
         align-items: center;
         font-size: 14px;
         font-weight: 700;
-        color: #1c1c1e;
+        color: #2b2f36;
         margin-bottom: 6px;
       }
       .te-add {
+        position: relative;
+        height: 36px;
         border: none;
         border-radius: 8px;
-        padding: 7px 14px;
+        padding: 0 14px;
         font-size: 14px;
         font-weight: 700;
         color: #fff;
-        background: #c93400; /* 追加料金オレンジ */
+        background: #0a5fd0; /* 3つとも 青の 塗り（白い 字の 濃さは shiroji-botan-kontorasuto が 見る） */
       }
-      .te-add-d {
-        background: #5856d6; /* 値引き紫 */
-      }
-      .te-add-i {
-        background: #0040dd; /* 請求書 青 */
+      .te-add::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: -4px;
+        bottom: -4px;
       }
       .te-add:active {
         opacity: 0.7;
       }
-      /* 支払（現金／PayPay）2026-12-15 B5：16px の 字＝高さ 44（全アプリの 決まり） */
+      /* 支払（現金／PayPay）2026-12-15 B5：14px の 字＝高さ 36・押す所 44（見えない ::after）。選んだ 方だけ 白い 札が 浮く */
       .te-pay {
         display: flex;
         flex-wrap: wrap;
-        gap: 8px;
+        background: #edf1f6;
+        border-radius: 9px;
+        padding: 3px;
       }
       .te-pay-btn {
-        flex: 1 1 0;
+        position: relative;
+        flex: 1 1 40%;
         min-width: 0;
-        height: 44px;
+        height: 36px;
         border: none;
-        border-radius: 8px;
-        font-size: 16px;
+        border-radius: 7px;
+        font-size: 14px;
         font-weight: 700;
-        color: #1c1c1e;
-        background: #e5e5ea;
+        color: #4f5866;
+        background: transparent;
+      }
+      .te-pay-btn::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: -4px;
+        bottom: -4px;
       }
       .te-pay-btn.on {
-        color: #fff;
-        background: #0040dd;
+        color: #0a5fd0;
+        background: #fff;
+        box-shadow: 0 1px 2px rgba(20, 40, 80, 0.18);
       }
       .te-pay-btn:disabled {
-        opacity: 0.4;
+        opacity: 0.55;
       }
       .te-pay-note {
-        flex-basis: 100%;
+        flex: 0 0 calc(100% + 6px);
+        box-sizing: border-box;
+        margin: 3px -3px -3px;
+        padding-top: 6px;
+        background: #fff;
         font-size: 13px;
-        color: #636366;
+        color: #4f5866;
       }
       .te-list:empty::before {
         content: 'なし';
         font-size: 13px;
-        color: #8e8e93;
+        color: #4f5866;
       }
       .te-row {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        padding: 9px 10px;
-        background: #fff;
-        border: 1px solid #e5e5ea;
-        border-radius: 8px;
+        padding: 9px 0;
+        border-top: 1px solid #e1e6ed;
+        color: #2b2f36;
         margin-bottom: 6px;
         font-size: 15px;
       }
       .te-row .te-x {
-        color: #ff3b30;
+        color: #b3261e;
         font-size: 20px;
         padding: 0 4px;
         line-height: 1;
@@ -1457,7 +1474,7 @@
         font-weight: 700;
       }
       .te-amt.minus {
-        color: #5856d6;
+        color: #4a48c4;
       }
       .te-total {
         display: flex;
@@ -1468,6 +1485,7 @@
         margin-top: 4px;
         font-size: 16px;
         font-weight: 700;
+        color: #2b2f36;
       }
       .te-total #teTotal {
         font-size: 26px;
@@ -1476,8 +1494,8 @@
       .te-uri {
         display: inline-flex;
         align-items: baseline;
-        border: 2px solid #007aff;
-        border-radius: 10px;
+        border: 1px solid #0a5fd0;
+        border-radius: 9px;
         padding: 2px 10px;
         background: #fff;
         font-size: 26px;
@@ -1497,7 +1515,7 @@
         outline: none;
         background: transparent;
         font: inherit;
-        color: #1c1c1e;
+        color: #2b2f36;
         text-align: right;
         width: 6.6ch;
         min-width: 0;
@@ -1515,7 +1533,7 @@
       .te-diff {
         font-size: 13px;
         font-weight: 700;
-        color: #c93400;
+        color: #b83200;
         text-align: right;
         min-height: 18px;
       }
@@ -1525,12 +1543,13 @@
       .te-save {
         width: 100%;
         border: none;
-        border-radius: 12px;
-        padding: 15px;
+        height: 48px;
+        border-radius: 10px;
+        padding: 0;
         font-size: 17px;
         font-weight: 700;
         color: #fff;
-        background: #2e7d54;
+        background: #0a5fd0;
       }
       .te-save:active {
         opacity: 0.8;
@@ -1552,12 +1571,12 @@
         flex-shrink: 0;
         height: 36px;
         padding: 0 12px;
-        border: 1px solid #d70015;
+        border: 1px solid #e5b9b5;
         border-radius: 8px;
         font-size: 14px;
         font-weight: 700;
         white-space: nowrap;
-        color: #d70015;
+        color: #b3261e;
         background: #fff;
       }
       .te-torikeshi::after {
@@ -1571,23 +1590,23 @@
       /* 押した 後＝釦は 赤く 塗る・合計は 線で 消す・直す 所は 薄く（押せない）・下の 釦も 赤 */
       .te-torikeshi-on .te-torikeshi {
         color: #fff;
-        background: #d70015;
+        background: #b3261e;
       }
       .te-torikeshi-on .te-sec {
         opacity: 0.35;
         pointer-events: none;
       }
       .te-torikeshi-on .te-save {
-        background: #d70015;
+        background: #b3261e;
       }
       .te-torikeshi-on .te-diff {
-        color: #d70015;
+        color: #b3261e;
         font-weight: 700;
       }
       .te-total-old {
         margin-right: 8px;
         font-size: 16px;
-        color: #8e8e93;
+        color: #4f5866;
         text-decoration: line-through;
       }
       .te-torikeshi:active {
@@ -1600,7 +1619,7 @@
       }
       #overlayHistory .ride-num {
         font-size: 13px;
-        color: #007aff; /* ★2026-07-05 司さん指示: 回目だけ青で乗車の区切りを分かりやすく(他は黒統一) */
+        color: #4f5866; /* 2026-07-05 は 青。12-26 案1（司さん「おけ」）＝区切りは 上の 線・回目は 灰 */
         font-weight: 700;
       }
       /* ★履歴の時刻行 (2026-06-20): 開始/経由/清算終了 を1行に・ラベル付き・折返し可 */
@@ -1611,7 +1630,7 @@
         gap: 2px 5px;
         font-size: 14px;
         font-weight: 700;
-        color: #111;
+        color: #2b2f36;
         margin: 1px 0;
       }
       #overlayHistory .ride-times .t-seg {
@@ -1622,24 +1641,24 @@
       #overlayHistory .ride-times .t-lbl {
         font-size: 10px;
         font-weight: 700;
-        color: #111;
+        color: #4f5866;
       }
       #overlayHistory .ride-times .t-wp .t-lbl {
-        color: #111;
+        color: #4f5866;
       }
       #overlayHistory .ride-times .t-arrow {
-        color: #111;
+        color: #2b2f36;
         font-weight: 700;
       }
       /* ★距離を見やすく (2026-06-20): 12px灰→13px濃色・数値は16px太字の青で強調 */
       #overlayHistory .ride-dist {
         font-size: 13px;
-        color: #333;
+        color: #4f5866;
       }
       #overlayHistory .ride-dist b {
         font-size: 16px;
         font-weight: 800;
-        color: #111;
+        color: #2b2f36;
       }
       /* ★2026-07-05: 右カラムに 走行(上)+金額(下) を縦バランス配置 */
       #overlayHistory .ride-right {
@@ -1655,11 +1674,11 @@
       #overlayHistory .ride-fare {
         font-size: 18px;
         font-weight: 900;
-        color: #111;
+        color: #2b2f36;
       }
       #overlayHistory .ride-extras {
-        font-size: 11px;
-        color: #c93400;
+        font-size: 12px;
+        color: #4f5866;
         margin-top: 2px;
       }
       /* ★設計変更宣言 (2026-05-16・履歴画面 経路表示):
@@ -1669,15 +1688,15 @@
          長い経路の折返し対応に word-break: break-word を付与。 */
       /* ★2026-07-05 司さん指示: 走行を右へ移し左に余白ができた分、住所を大きく(11px→15px) */
       #overlayHistory .ride-route {
-        font-size: 15px;
-        color: #111;
-        font-weight: 700;
+        font-size: 14px;
+        color: #2b2f36;
+        font-weight: 500;
         margin-top: 3px;
         word-break: break-word;
         line-height: 1.35;
       }
       #overlayHistory .ride-route .route-sep {
-        color: #111;
+        color: #2b2f36;
         margin: 0 3px;
         font-weight: 700;
       }
@@ -1702,7 +1721,7 @@
       }
       #overlayHistory .empty-text {
         font-size: 15px;
-        color: #aaa;
+        color: #4f5866;
       }
       /* ★設計変更宣言 (2026-05-15・MA Phase D・fare.html を #overlayFare に scope して移植):
          元 fare.html (1864 行) の visible UI / JS / CSS を index.html に取り込み。
@@ -3637,11 +3656,10 @@
         align-items: flex-start;
         gap: 8px;
         background: #ffffff;
-        color: #1c1c1e;
-        border: 1px solid #d6e4f7;
-        border-left: 5px solid #007aff;
-        border-radius: 12px;
-        box-shadow: 0 8px 28px rgba(10, 40, 90, 0.22);
+        color: #2b2f36;
+        border: 1px solid #0a5fd0;
+        border-left: 5px solid #0a5fd0;
+        border-radius: 10px;
         padding: 10px 10px 10px 14px;
         font-size: 14px;
         font-weight: 700;
@@ -3668,8 +3686,8 @@
         width: 100%;
         max-width: 360px;
         background: #ffffff;
-        color: #1c1c1e;
-        border-radius: 12px;
+        color: #2b2f36;
+        border-radius: 10px;
         padding: 16px;
         display: flex;
         flex-direction: column;
@@ -3684,6 +3702,11 @@
         font-size: 20px;
         width: 100%;
         box-sizing: border-box;
+        padding: 0 11px;
+        border: 1px solid #cbd5e1;
+        border-radius: 9px;
+        font-family: inherit;
+        color: #2b2f36;
       }
       .ochi-mado-ji {
         font-size: 16px;
@@ -3691,7 +3714,7 @@
       }
       .ochi-mado-ayamari {
         font-size: 14px;
-        color: #ff3b30;
+        color: #b3261e;
         min-height: 0;
       }
       .ochi-mado-ayamari:empty {
@@ -3701,14 +3724,15 @@
         height: 44px;
         font-size: 16px;
         font-weight: 700;
-        border-radius: 8px;
-        border: 1px solid #007aff;
-        background: #007aff;
+        border-radius: 10px;
+        border: 1px solid #0a5fd0;
+        background: #0a5fd0;
         color: #ffffff;
       }
       .ochi-mado-botan.ochi-mado-botan--mada {
         background: #ffffff;
-        color: #007aff;
+        border-color: #c9d6e6;
+        color: #0a5fd0;
       }
       .ochi-mado-botan:disabled {
         opacity: 0.4;
@@ -3724,12 +3748,12 @@
         flex-shrink: 0;
         height: 36px;
         padding: 0 12px;
-        border: 1px solid #007aff;
+        border: 1px solid #c9d6e6;
         border-radius: 8px;
         font-size: 14px;
         font-weight: 700;
         white-space: nowrap;
-        color: #007aff;
+        color: #0a5fd0;
         background: #fff;
       }
       .modosenai-shirase-tojiru::after {
@@ -3762,7 +3786,7 @@
       }
       .modal {
         background: #fff;
-        border-radius: 16px 16px 0 0;
+        border-radius: 10px 10px 0 0;
         width: 100%;
         max-width: 480px;
         padding: 20px 16px;
@@ -3776,24 +3800,24 @@
         margin-bottom: 16px;
       }
       .modal-title {
-        font-size: 16px;
+        font-size: 17px;
         font-weight: 700;
-        color: #111;
+        color: #2b2f36;
       }
       .modal-cancel {
         font-size: 14px;
-        color: #0040dd;
+        color: #0a5fd0;
+        font-weight: 700;
         cursor: pointer;
       }
       .modal-items {
         display: flex;
         flex-direction: column;
-        gap: 8px;
       }
       .modal-item {
-        background: #f5f5f5;
-        border-radius: 10px;
-        padding: 14px;
+        border-top: 1px solid #e1e6ed;
+        min-height: 52px;
+        color: #4f5866;
         display: flex;
         justify-content: space-between;
         align-items: center;
@@ -3803,14 +3827,21 @@
         background: #e5e5e5;
       }
       .modal-item-name {
-        font-size: 14px;
-        color: #111;
+        font-size: 15px;
+        color: #2b2f36;
         font-weight: 700;
       }
       .modal-item-price {
-        font-size: 14px;
-        color: #c93400;
+        font-size: 15px;
+        color: #2b2f36;
         font-weight: 900;
+      }
+      /* 会社・誰が乗った の 右の［選択中］だけ 青（金額は 黒） */
+      .modal-item-price.modal-item-sentaku {
+        color: #0a5fd0;
+        flex-shrink: 0; /* 長い 会社名の 時も「選択中」は 縦に 折れない */
+        margin-left: 8px;
+        white-space: nowrap;
       }
       /* ★設計変更宣言 (2026-05-19 再・modal-custom input はみ出し対策):
          旧: input flex: 1 / box-sizing 未指定で content-box 計算により
@@ -3819,10 +3850,8 @@
              span / button に flex-shrink: 0 で潰れ防止
          modal 内のみ・portrait/landscape どちらでも安全動作。 */
       .modal-custom {
-        background: #fff8f0;
-        border: 0.5px solid #ffd6a5;
-        border-radius: 10px;
-        padding: 12px;
+        border-top: 1px solid #e1e6ed;
+        padding: 12px 0 0;
         display: flex;
         justify-content: space-between;
         align-items: center;
@@ -3831,7 +3860,7 @@
       }
       .modal-custom span {
         font-size: 14px;
-        color: #c93400;
+        color: #2b2f36;
         font-weight: 700;
         white-space: nowrap;
         flex-shrink: 0;
@@ -3840,25 +3869,36 @@
         flex: 1;
         min-width: 0;
         box-sizing: border-box;
-        border: 0.5px solid #ddd;
-        border-radius: 8px;
+        height: 44px;
+        border: 1px solid #cbd5e1;
+        border-radius: 9px;
         padding: 8px 10px;
         font-size: 16px;
         text-align: right;
         font-family: 'Noto Sans JP', sans-serif;
       }
       .modal-custom-btn {
-        background: #c93400;
+        position: relative;
+        height: 36px;
+        background: #0a5fd0;
         border: none;
         border-radius: 8px;
-        padding: 8px 12px;
+        padding: 0 12px;
         color: #fff;
-        font-size: 13px;
+        font-size: 14px;
         font-weight: 700;
         cursor: pointer;
         font-family: 'Noto Sans JP', sans-serif;
         flex-shrink: 0;
         white-space: nowrap;
+      }
+      .modal-custom-btn::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: -4px;
+        bottom: -4px;
       }
 
       /* 横画面対応 */
@@ -6741,7 +6781,7 @@
           <div class="modal-cancel" onclick="closeExtraModal()">キャンセル</div>
         </div>
         <div class="modal-items" id="modalItems"></div>
-        <div class="modal-custom" style="margin-top: 8px">
+        <div class="modal-custom">
           <span>任意入力</span>
           <input type="number" id="customAmount" placeholder="0" inputmode="numeric" />
           <button class="modal-custom-btn" onclick="addCustomExtra()">追加料金</button>
@@ -6781,7 +6821,7 @@
           <div class="modal-cancel" onclick="closeDiscountModal()">キャンセル</div>
         </div>
         <div class="modal-items" id="discountModalItems"></div>
-        <div class="modal-custom" style="margin-top: 8px">
+        <div class="modal-custom">
           <span>任意入力</span>
           <input type="number" id="customDiscountAmount" placeholder="0" inputmode="numeric" />
           <button class="modal-custom-btn" onclick="addCustomDiscount()">値引き</button>
@@ -6889,7 +6929,7 @@
           <div class="modal-cancel" onclick="_te_pickClose()">キャンセル</div>
         </div>
         <div class="modal-items" id="tePickItems"></div>
-        <div class="modal-custom" id="tePickCustom" style="margin-top: 8px">
+        <div class="modal-custom" id="tePickCustom">
           <span>任意入力</span>
           <input type="number" id="tePickAmount" placeholder="0" inputmode="numeric" />
           <button class="modal-custom-btn" onclick="_te_pickCustom()">足す</button>
@@ -11955,7 +11995,7 @@
         let html = '';
         if (!list.length) {
           html =
-            '<div class="modal-item" style="justify-content:center;color:#6e6e73">' +
+            '<div class="modal-item" style="justify-content:center;color:#4f5866">' +
             '請求書の会社が登録されていません<br>（会社の管理画面から登録してください）' +
             '</div>';
         } else {
@@ -11965,7 +12005,7 @@
               (c) =>
                 `<div class="modal-item" onclick="pickInvoiceCustomer(${JSON.stringify(String(c.customer_id)).replace(/"/g, '&quot;')})">
       <span class="modal-item-name">${c.name}</span>
-      <span class="modal-item-price">${cur && cur.customer_id === c.customer_id ? '選択中' : ''}</span>
+      <span class="modal-item-price modal-item-sentaku">${cur && cur.customer_id === c.customer_id ? '選択中' : ''}</span>
     </div>`
             )
             .join('');
@@ -12035,7 +12075,7 @@
               i +
               ')"><span class="modal-item-name">' +
               String(g).replace(/[<>&]/g, '') +
-              '</span><span class="modal-item-price">' +
+              '</span><span class="modal-item-price modal-item-sentaku">' +
               (now === g ? '選択中' : '') +
               '</span></div>'
           )
@@ -15914,7 +15954,7 @@
               (dist / 1000).toFixed(1) +
               '<span class="summary-unit">km</span></div></div>' +
               '<div class="summary-item"><div class="summary-label">総売上</div>' +
-              '<div class="summary-value" style="color:#111;">¥' +
+              '<div class="summary-value" style="color:#2b2f36;">¥' +
               fare.toLocaleString() +
               '</div></div>'
             );
@@ -16320,10 +16360,10 @@
             const g = _te_noteGroupsOf(_cur.customer.customer_id);
             if (g.length) {
               noteHtml = _cur.customerNote
-                ? '<span class="te-note-pick" onclick="_te_pick(\'note\')" style="margin-left:8px;color:#007aff;font-weight:700;">' +
+                ? '<span class="te-note-pick" onclick="_te_pick(\'note\')" style="margin-left:8px;color:#0a5fd0;font-weight:700;">' +
                   _esc(_cur.customerNote) +
                   '</span>'
-                : '<span class="te-note-pick" onclick="_te_pick(\'note\')" style="margin-left:8px;color:#ff3b30;font-weight:700;">誰？</span>';
+                : '<span class="te-note-pick" onclick="_te_pick(\'note\')" style="margin-left:8px;color:#b3261e;font-weight:700;">誰？</span>';
             }
           }
           document.getElementById('teCustomer').innerHTML = _cur.customer
@@ -16483,12 +16523,12 @@
                       i +
                       ')"><span class="modal-item-name">' +
                       _esc(x.name) +
-                      '</span><span class="modal-item-price">' +
+                      '</span><span class="modal-item-price modal-item-sentaku">' +
                       (_cur.customerNote === x.name ? '選択中' : '') +
                       '</span></div>'
                   )
                   .join('')
-              : '<div class="modal-item" style="justify-content:center;color:#6e6e73">分け方が登録されていません</div>';
+              : '<div class="modal-item" style="justify-content:center;color:#4f5866">分け方が登録されていません</div>';
           } else if (mode === 'customer') {
             document.getElementById('tePickTitle').textContent = '請求書の会社を選ぶ';
             custom.style.display = 'none';
@@ -16510,14 +16550,14 @@
                       i +
                       ')"><span class="modal-item-name">' +
                       _esc(c.name) +
-                      '</span><span class="modal-item-price">' +
+                      '</span><span class="modal-item-price modal-item-sentaku">' +
                       (_cur.customer && _cur.customer.customer_id === c.customer_id
                         ? '選択中'
                         : '') +
                       '</span></div>'
                   )
                   .join('')
-              : '<div class="modal-item" style="justify-content:center;color:#6e6e73">請求書の会社が登録されていません</div>';
+              : '<div class="modal-item" style="justify-content:center;color:#4f5866">請求書の会社が登録されていません</div>';
             _pickList = list;
           } else {
             const isD = mode === 'discount';
@@ -16546,7 +16586,7 @@
                       '</span></div>'
                   )
                   .join('')
-              : '<div class="modal-item" style="justify-content:center;color:#6e6e73">登録がありません（下の任意入力で足せます）</div>';
+              : '<div class="modal-item" style="justify-content:center;color:#4f5866">登録がありません（下の任意入力で足せます）</div>';
           }
           el.innerHTML = html;
           document.getElementById('tePickOverlay').classList.add('show');

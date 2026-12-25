@@ -146,7 +146,7 @@
               (dist / 1000).toFixed(1) +
               '<span class="summary-unit">km</span></div></div>' +
               '<div class="summary-item"><div class="summary-label">総売上</div>' +
-              '<div class="summary-value" style="color:#111;">¥' +
+              '<div class="summary-value" style="color:#2b2f36;">¥' +
               fare.toLocaleString() +
               '</div></div>'
             );

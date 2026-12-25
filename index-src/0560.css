@@ -1,11 +1,10 @@
       /* ★押せることを見せる (2026-08-05・履歴から直す)★
          司さん「その業務押したら追加料金や値引きや請求書などちゃんと編集できな」 */
       #overlayHistory .hist-naoseru-note {
-        margin: 8px 16px 0;
-        padding: 8px 10px;
-        border-radius: 8px;
-        background: #f2f2f7;
-        color: #3a3a3c;
+        margin: 0;
+        padding: 12px 16px;
+        border-bottom: 1px solid #e1e6ed;
+        color: #4f5866;
         font-size: 13px;
         line-height: 1.5;
       }
@@ -13,15 +12,15 @@
       #overlayHistory .ride-item.tappable {
         cursor: pointer;
         position: relative;
-        padding-right: 30px; /* 右端の「＞」ぶん */
+        padding-right: 22px; /* 右端の「＞」ぶん */
       }
       #overlayHistory .ride-item.tappable::after {
         content: '›';
         position: absolute;
-        right: 12px;
+        right: 0;
         top: 50%;
         transform: translateY(-50%);
-        color: #c7c7cc;
+        color: #0a5fd0;
         font-size: 26px;
         line-height: 1;
       }
@@ -31,20 +30,23 @@
       /* 直した代行の印（あとで見て分かるように） */
       #overlayHistory .ride-edited {
         font-size: 11px;
-        color: #c93400;
+        color: #0a5fd0;
         font-weight: 700;
+        background: #e4f0ff;
+        border-radius: 6px;
+        padding: 1px 7px;
       }
-      /* 取り消した 代行（2026-12-18 TORIKESHI 件4）＝灰色・押せない・行は 跡として 残す */
+      /* 取り消した 代行（2026-12-18 TORIKESHI 件4）＝灰色の 字・［取消］の 札・料金に 線・押せない（＞ なし）・行は 跡として 残す */
       #overlayHistory .ride-item.ride-torikeshi {
-        color: #8e8e93;
-        background: #f2f2f7;
+        color: #66707f;
       }
       #overlayHistory .ride-item.ride-torikeshi .ride-dist,
       #overlayHistory .ride-item.ride-torikeshi .ride-dist b,
       #overlayHistory .ride-item.ride-torikeshi .ride-fare,
       #overlayHistory .ride-item.ride-torikeshi .ride-times,
+      #overlayHistory .ride-item.ride-torikeshi .ride-route,
       #overlayHistory .ride-item.ride-torikeshi .ride-num {
-        color: #8e8e93;
+        color: #66707f;
       }
       #overlayHistory .ride-item.ride-torikeshi .ride-fare {
         text-decoration: line-through;
@@ -52,17 +54,17 @@
       #overlayHistory .ride-torikeshi-in {
         font-size: 13px;
         font-weight: 700;
-        color: #fff;
-        background: #8e8e93;
-        border-radius: 4px;
+        color: #4f5866;
+        background: #edf1f6;
+        border-radius: 6px;
         padding: 1px 6px;
       }
-      /* 値引きは紫・追加料金はオレンジ（走行中の画面と同じ色使い） */
+      /* 値引きは紫・追加料金と 請求書は 灰の 字 */
       #overlayHistory .ride-extras .r-d {
-        color: #5856d6;
+        color: #4a48c4;
       }
       #overlayHistory .ride-extras .r-i {
-        color: #007aff;
+        color: #4f5866;
       }
 
       /* ─── あとから直すシート (2026-08-05) ─── */
@@ -77,9 +79,9 @@
         padding: 4px 0 8px;
       }
       .te-fixed {
-        background: #f2f2f7;
-        border-radius: 10px;
-        padding: 10px 12px;
+        border-top: 1px solid #e1e6ed;
+        border-bottom: 1px solid #e1e6ed;
+        padding: 10px 0;
         margin-bottom: 12px;
       }
       .te-fixed-row {
@@ -90,22 +92,22 @@
       }
       .te-lbl {
         font-size: 13px;
-        color: #6b6b70;
+        color: #4f5866;
       }
       .te-val {
         font-size: 17px;
         font-weight: 700;
-        color: #1c1c1e;
+        color: #2b2f36;
       }
       .te-route {
-        font-size: 12px;
-        color: #6b6b70;
+        font-size: 13px;
+        color: #4f5866;
         margin-top: 4px;
         word-break: break-all;
       }
       .te-note {
-        font-size: 11px;
-        color: #8e8e93;
+        font-size: 12px;
+        color: #4f5866;
         margin-top: 6px;
       }
       .te-sec {
@@ -117,74 +119,93 @@
         align-items: center;
         font-size: 14px;
         font-weight: 700;
-        color: #1c1c1e;
+        color: #2b2f36;
         margin-bottom: 6px;
       }
       .te-add {
+        position: relative;
+        height: 36px;
         border: none;
         border-radius: 8px;
-        padding: 7px 14px;
+        padding: 0 14px;
         font-size: 14px;
         font-weight: 700;
         color: #fff;
-        background: #c93400; /* 追加料金オレンジ */
+        background: #0a5fd0; /* 3つとも 青の 塗り（白い 字の 濃さは shiroji-botan-kontorasuto が 見る） */
       }
-      .te-add-d {
-        background: #5856d6; /* 値引き紫 */
-      }
-      .te-add-i {
-        background: #0040dd; /* 請求書 青 */
+      .te-add::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: -4px;
+        bottom: -4px;
       }
       .te-add:active {
         opacity: 0.7;
       }
-      /* 支払（現金／PayPay）2026-12-15 B5：16px の 字＝高さ 44（全アプリの 決まり） */
+      /* 支払（現金／PayPay）2026-12-15 B5：14px の 字＝高さ 36・押す所 44（見えない ::after）。選んだ 方だけ 白い 札が 浮く */
       .te-pay {
         display: flex;
         flex-wrap: wrap;
-        gap: 8px;
+        background: #edf1f6;
+        border-radius: 9px;
+        padding: 3px;
       }
       .te-pay-btn {
-        flex: 1 1 0;
+        position: relative;
+        flex: 1 1 40%;
         min-width: 0;
-        height: 44px;
+        height: 36px;
         border: none;
-        border-radius: 8px;
-        font-size: 16px;
+        border-radius: 7px;
+        font-size: 14px;
         font-weight: 700;
-        color: #1c1c1e;
-        background: #e5e5ea;
+        color: #4f5866;
+        background: transparent;
+      }
+      .te-pay-btn::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: -4px;
+        bottom: -4px;
       }
       .te-pay-btn.on {
-        color: #fff;
-        background: #0040dd;
+        color: #0a5fd0;
+        background: #fff;
+        box-shadow: 0 1px 2px rgba(20, 40, 80, 0.18);
       }
       .te-pay-btn:disabled {
-        opacity: 0.4;
+        opacity: 0.55;
       }
       .te-pay-note {
-        flex-basis: 100%;
+        flex: 0 0 calc(100% + 6px);
+        box-sizing: border-box;
+        margin: 3px -3px -3px;
+        padding-top: 6px;
+        background: #fff;
         font-size: 13px;
-        color: #636366;
+        color: #4f5866;
       }
       .te-list:empty::before {
         content: 'なし';
         font-size: 13px;
-        color: #8e8e93;
+        color: #4f5866;
       }
       .te-row {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        padding: 9px 10px;
-        background: #fff;
-        border: 1px solid #e5e5ea;
-        border-radius: 8px;
+        padding: 9px 0;
+        border-top: 1px solid #e1e6ed;
+        color: #2b2f36;
         margin-bottom: 6px;
         font-size: 15px;
       }
       .te-row .te-x {
-        color: #ff3b30;
+        color: #b3261e;
         font-size: 20px;
         padding: 0 4px;
         line-height: 1;
@@ -195,7 +216,7 @@
         font-weight: 700;
       }
       .te-amt.minus {
-        color: #5856d6;
+        color: #4a48c4;
       }
       .te-total {
         display: flex;
@@ -206,6 +227,7 @@
         margin-top: 4px;
         font-size: 16px;
         font-weight: 700;
+        color: #2b2f36;
       }
       .te-total #teTotal {
         font-size: 26px;
@@ -214,8 +236,8 @@
       .te-uri {
         display: inline-flex;
         align-items: baseline;
-        border: 2px solid #007aff;
-        border-radius: 10px;
+        border: 1px solid #0a5fd0;
+        border-radius: 9px;
         padding: 2px 10px;
         background: #fff;
         font-size: 26px;
@@ -235,7 +257,7 @@
         outline: none;
         background: transparent;
         font: inherit;
-        color: #1c1c1e;
+        color: #2b2f36;
         text-align: right;
         width: 6.6ch;
         min-width: 0;
@@ -253,7 +275,7 @@
       .te-diff {
         font-size: 13px;
         font-weight: 700;
-        color: #c93400;
+        color: #b83200;
         text-align: right;
         min-height: 18px;
       }
@@ -263,12 +285,13 @@
       .te-save {
         width: 100%;
         border: none;
-        border-radius: 12px;
-        padding: 15px;
+        height: 48px;
+        border-radius: 10px;
+        padding: 0;
         font-size: 17px;
         font-weight: 700;
         color: #fff;
-        background: #2e7d54;
+        background: #0a5fd0;
       }
       .te-save:active {
         opacity: 0.8;
@@ -290,12 +313,12 @@
         flex-shrink: 0;
         height: 36px;
         padding: 0 12px;
-        border: 1px solid #d70015;
+        border: 1px solid #e5b9b5;
         border-radius: 8px;
         font-size: 14px;
         font-weight: 700;
         white-space: nowrap;
-        color: #d70015;
+        color: #b3261e;
         background: #fff;
       }
       .te-torikeshi::after {
@@ -309,23 +332,23 @@
       /* 押した 後＝釦は 赤く 塗る・合計は 線で 消す・直す 所は 薄く（押せない）・下の 釦も 赤 */
       .te-torikeshi-on .te-torikeshi {
         color: #fff;
-        background: #d70015;
+        background: #b3261e;
       }
       .te-torikeshi-on .te-sec {
         opacity: 0.35;
         pointer-events: none;
       }
       .te-torikeshi-on .te-save {
-        background: #d70015;
+        background: #b3261e;
       }
       .te-torikeshi-on .te-diff {
-        color: #d70015;
+        color: #b3261e;
         font-weight: 700;
       }
       .te-total-old {
         margin-right: 8px;
         font-size: 16px;
-        color: #8e8e93;
+        color: #4f5866;
         text-decoration: line-through;
       }
       .te-torikeshi:active {
@@ -338,6 +361,6 @@
       }
       #overlayHistory .ride-num {
         font-size: 13px;
-        color: #007aff; /* ★2026-07-05 司さん指示: 回目だけ青で乗車の区切りを分かりやすく(他は黒統一) */
+        color: #4f5866; /* 2026-07-05 は 青。12-26 案1（司さん「おけ」）＝区切りは 上の 線・回目は 灰 */
         font-weight: 700;
       }
