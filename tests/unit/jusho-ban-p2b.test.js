@@ -216,8 +216,9 @@ function hashiru(rows, over = {}) {
   const p = spawnSync(
     process.execPath,
     ['--import', NISE, 'scripts/jusho-ban.mjs', 'kazu', '--to', 'test', ...args],
-    { cwd: REPO, encoding: 'utf8', env: { ...process.env, KAZU_NISE: JSON.stringify(nise) } }
+    { cwd: REPO, encoding: 'utf8', input: JSON.stringify(nise) }
   );
+  if (p.error) throw p.error; // 子が 起きて いない
   const all = p.stdout + p.stderr;
   expect(all).not.toContain(KAGI);
   expect(all).not.toContain('naka-no-ji'); // 倉庫の 返しの 本文

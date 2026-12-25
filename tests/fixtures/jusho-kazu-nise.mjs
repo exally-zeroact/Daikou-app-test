@@ -8,7 +8,8 @@ import { fileURLToPath } from 'url';
 import { KAGI, kuraNise, res } from '../lib/kura-nise.mjs';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const W = JSON.parse(process.env.KAZU_NISE);
+// 大きい 物は 標準入力で 渡す（Linux は 環境変数 1本 128KB まで＝超えると 子が 起きない）
+const W = JSON.parse(process.env.KAZU_NISE || fs.readFileSync(0, 'utf8'));
 const read = fs.readFileSync;
 const exists = fs.existsSync;
 const kagiKa = (p) => String(p).includes('.dk-storage-');
