@@ -96,7 +96,7 @@
             var obdDriving = window.OBD_DRIVE_DISTANCE === true && sp.valid;
             if (sourceEl) {
               sourceEl.textContent = obdDriving ? '🟢 OBD (車輪速度)' : '📡 GPS';
-              sourceEl.style.color = obdDriving ? '#34c759' : '#007aff';
+              sourceEl.style.color = obdDriving ? '#2e7d54' : '#0a5fd0';
             }
             // ★青バーチップ: 接続状態は #obdDot の色だけで示す (緑=接続済 / 半透明白=未接続)★
             //   ラベルは常に「OBD」固定 (速度はメーター本体に表示・ここでは重複させない)。

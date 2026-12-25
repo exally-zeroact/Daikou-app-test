@@ -4,8 +4,8 @@
    resetTime UI は元 #devSection 内で隠れていたので、本 phase で常時表示として復活。
    全 selector に #overlaySettings prefix を付与し既存 .row / .toggle 等との衝突を回避。 */
       #overlaySettings {
-        background: #f5f5f5;
-        color: #111;
+        background: #fff;
+        color: #2b2f36;
       }
       #overlaySettings .appbar {
         background: #007aff;

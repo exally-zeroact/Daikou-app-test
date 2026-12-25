@@ -7,8 +7,8 @@
          appbar-back は hideAllOverlays() + showOverlay('settings') で設定画面に戻る。
          旧 fare.html 内のローカル bottom-nav は移植不要 (index.html の bottom-nav が継続表示)。 */
       #overlayFare {
-        background: #e8f4fd;
-        color: #1c1c1e;
+        background: #fff;
+        color: #2b2f36;
         font-family: 'Noto Sans JP', sans-serif;
       }
       #overlayFare .appbar {
@@ -39,20 +39,22 @@
       }
       #overlayFare .tab-nav {
         display: flex;
-        border-bottom: 1.5px solid #b8d9ff;
+        margin: 12px 16px 0;
+        padding: 3px;
+        border-radius: 9px;
         overflow-x: auto;
         flex-shrink: 0;
         /* ★横に すべる 事を 見せる 影★ 2026-08-31
            実測(390px): 窓390px / 中身587px / はみ出し197px なのに 印が 1つも 無く、
            ★「その機能が 無い」と 思われる★状態だった。
-           仕掛け … 白い覆い(local)は 中身と 一緒に すべり、
+           仕掛け … 地と 同じ 色の 覆い(local)は 中身と 一緒に すべり、
                     影(scroll)は 枠に 貼り付く。
                     ⇒ ★すべれる 側にだけ 影が 出る★（JSは 使わない）
-           ※端に 着いたら その側の 影は 白い覆いに 隠れて 消える */
-        background-color: #fff;
+           ※端に 着いたら その側の 影は 覆いに 隠れて 消える */
+        background-color: #edf1f6;
         background-image:
-          linear-gradient(to right, #fff, rgba(255, 255, 255, 0)),
-          linear-gradient(to left, #fff, rgba(255, 255, 255, 0)),
+          linear-gradient(to right, #edf1f6 84%, rgba(237, 241, 246, 0)),
+          linear-gradient(to left, #edf1f6 84%, rgba(237, 241, 246, 0)),
           radial-gradient(farthest-side at 0% 50%, rgba(0, 86, 179, 0.55), rgba(0, 86, 179, 0)),
           radial-gradient(farthest-side at 100% 50%, rgba(0, 86, 179, 0.55), rgba(0, 86, 179, 0));
         background-position:
@@ -72,21 +74,23 @@
         display: none;
       }
       #overlayFare .tab-btn {
-        padding: 14px 16px;
-        font-size: 13px;
-        color: #0056b3;
+        flex: 1;
+        height: 36px;
+        padding: 0 4px;
+        font-size: 14px;
+        color: #4f5866;
         font-weight: 700;
         cursor: pointer;
         white-space: nowrap;
         border: none;
         background: transparent;
         font-family: 'Noto Sans JP', sans-serif;
-        border-bottom: 3px solid transparent;
+        border-radius: 7px;
       }
       #overlayFare .tab-btn.active {
-        color: #1c1c1e;
-        border-bottom-color: #007aff;
-        background: #e8f4fd;
+        color: #0a5fd0;
+        background: #fff;
+        box-shadow: 0 1px 2px rgba(20, 40, 80, 0.18);
       }
       #overlayFare .tab-content {
         padding: 16px;
@@ -100,22 +104,24 @@
       }
       #overlayFare .card {
         background: #fff;
-        border: 1.5px solid #b8d9ff;
-        border-radius: 12px;
-        padding: 14px 16px;
+        padding: 0 0 18px;
         margin-bottom: 12px;
       }
+      #overlayFare .card + .card {
+        border-top: 1px solid #e1e6ed;
+        padding-top: 16px;
+      }
       #overlayFare .card-title {
-        font-size: 13px;
-        color: #0056b3;
+        font-size: 16px;
+        color: #2b2f36;
         font-weight: 700;
         margin-bottom: 8px;
-        letter-spacing: 1px;
+        letter-spacing: 0;
         font-family: 'DM Mono', monospace;
       }
       #overlayFare .card-desc {
         font-size: 12px;
-        color: #0056b3;
+        color: #4f5866;
         line-height: 1.6;
         margin-bottom: 8px;
       }
@@ -137,14 +143,16 @@
       }
       #overlayFare .form-input {
         width: 120px;
+        height: 44px;
+        box-sizing: border-box;
         padding: 8px 10px;
-        border: 1px solid #b8d9ff;
-        border-radius: 8px;
+        border: 1px solid #cbd5e1;
+        border-radius: 9px;
         font-size: 16px;
-        font-family: 'DM Mono', monospace;
+        font-family: inherit;
         text-align: right;
-        background: #e8f4fd;
-        color: #1c1c1e;
+        background: #fff;
+        color: #2b2f36;
       }
       #overlayFare .form-input.text {
         font-family: 'Noto Sans JP', sans-serif;
@@ -158,7 +166,7 @@
       }
       #overlayFare .form-unit {
         font-size: 12px;
-        color: #0056b3;
+        color: #4f5866;
         font-family: 'DM Mono', monospace;
         margin-left: 4px;
       }
@@ -192,27 +200,30 @@
       #overlayFare .btn-add {
         display: block;
         width: 100%;
-        padding: 12px;
-        background: #e8f4fd;
-        border: 1.5px dashed #007aff;
+        height: 44px;
+        padding: 0;
+        background: #fff;
+        border: 1px solid #c9d6e6;
         border-radius: 10px;
-        color: #0056b3;
-        font-size: 14px;
+        color: #0a5fd0;
+        font-size: 16px;
         font-weight: 700;
         cursor: pointer;
         font-family: 'Noto Sans JP', sans-serif;
         margin-top: 8px;
       }
       #overlayFare .btn-add:active {
-        background: #b8d9ff;
+        background: #eef5ff;
       }
       #overlayFare .btn-del {
-        padding: 6px 12px;
+        height: 36px;
+        padding: 0 14px;
         background: #fff;
-        border: 1px solid #ff3b30;
-        border-radius: 6px;
-        color: #ff3b30;
-        font-size: 12px;
+        border: 1px solid #e5b9b5;
+        border-radius: 8px;
+        color: #b3261e;
+        font-size: 14px;
+        font-weight: 700;
         cursor: pointer;
         font-family: inherit;
       }

@@ -1107,9 +1107,9 @@
           //   ★既にある 注意の 箱（.apk-modal-warn）と 同じ 色★に そろえます。
           //   （新しい色を 作らない＝画面の中で 浮かない）
           const chuui = furui || wakaranai;
-          el.style.background = chuui ? '#fff8e1' : '#f2f2f7';
-          el.style.color = chuui ? '#7a4a00' : '#333';
-          el.style.border = chuui ? '1px solid #f59e0b' : '1px solid #d1d1d6';
+          el.style.background = chuui ? '#fffaf0' : '#f3f5f8';
+          el.style.color = chuui ? '#6e4a00' : '#4f5866';
+          el.style.border = chuui ? '1px solid #ecd9a8' : '1px solid #e1e6ed';
         }
         // ★★料金表は ここから 書かない（2026-10-09）★★
         //   司さん 2026-09-01「事務所からだけにしたんやないんか」。前は 隠れた 入力欄から

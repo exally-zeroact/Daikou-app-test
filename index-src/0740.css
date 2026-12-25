@@ -38,10 +38,11 @@
         display: flex;
         flex-direction: column;
         gap: 6px;
-        border-bottom: 0.5px solid #b8d9ff;
-      }
-      #overlayFare .extra-item:last-child {
-        border-bottom: none;
+        /* 代行中の 追加料金の 行（後ろの .extra-item）の 地・枠・丸みを ここでは 使わない */
+        background: none;
+        border: none;
+        border-top: 1px solid #e1e6ed;
+        border-radius: 0;
       }
       #overlayFare .extra-item-row {
         display: flex;
@@ -50,48 +51,52 @@
       }
       #overlayFare .extra-name {
         flex: 1;
-        border: 1px solid #b8d9ff;
-        border-radius: 8px;
+        height: 44px;
+        box-sizing: border-box;
+        border: 1px solid #cbd5e1;
+        border-radius: 9px;
         padding: 8px 10px;
         font-size: 16px;
-        font-family: 'Noto Sans JP', sans-serif;
-        background: #e8f4fd;
-        color: #1c1c1e;
+        font-family: inherit;
+        background: #fff;
+        color: #2b2f36;
       }
       #overlayFare .extra-amount {
         width: 110px;
-        border: 1px solid #b8d9ff;
-        border-radius: 8px;
+        height: 44px;
+        box-sizing: border-box;
+        border: 1px solid #cbd5e1;
+        border-radius: 9px;
         padding: 8px 10px;
         font-size: 16px;
         text-align: right;
-        font-family: 'DM Mono', monospace;
-        background: #e8f4fd;
-        color: #1c1c1e;
+        font-family: inherit;
+        background: #fff;
+        color: #2b2f36;
       }
       #overlayFare .extra-unit {
         font-size: 12px;
-        color: #0056b3;
+        color: #4f5866;
         white-space: nowrap;
         font-family: 'DM Mono', monospace;
       }
       #overlayFare .extra-del {
         background: #fff;
-        border: 1px solid #ff3b30;
-        border-radius: 6px;
-        padding: 6px 12px;
-        color: #ff3b30;
-        font-size: 12px;
+        border: 1px solid #e5b9b5;
+        border-radius: 8px;
+        height: 36px;
+        padding: 0 14px;
+        color: #b3261e;
+        font-size: 14px;
+        font-weight: 700;
         cursor: pointer;
         font-family: inherit;
         white-space: nowrap;
       }
       #overlayFare .item-card {
-        border: 1px solid #b8d9ff;
-        border-radius: 10px;
+        border-top: 1px solid #e1e6ed;
         padding: 12px;
         margin-bottom: 10px;
-        background: #e8f4fd;
       }
       #overlayFare .item-card-row {
         display: flex;

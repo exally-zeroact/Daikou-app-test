@@ -5,14 +5,12 @@
         overflow-y: auto;
         -webkit-overflow-scrolling: touch;
         background: #fff;
-        border-radius: 8px;
-        border: 1px solid #b8d9ff;
         overscroll-behavior-y: contain;
       }
       #overlayFare .preview-table {
         width: 100%;
         border-collapse: collapse;
-        font-family: 'DM Mono', monospace;
+        font-family: inherit;
         background: #fff;
       }
       #overlayFare .preview-table th,
@@ -20,18 +18,19 @@
         padding: 10px;
         font-size: 13px;
         text-align: right;
-        border-bottom: 0.5px solid #b8d9ff;
+        border-bottom: 1px solid #e1e6ed;
       }
       #overlayFare .preview-table th {
-        background: #b8d9ff;
-        color: #1c1c1e;
+        background: #fff;
+        color: #4f5866;
+        border-bottom-color: #cbd5e1;
         font-weight: 700;
         position: sticky;
         top: 0;
         z-index: 1;
       }
       #overlayFare .preview-table td {
-        color: #1c1c1e;
+        color: #2b2f36;
       }
       #overlayFare .preview-multiplier {
         padding: 10px;
@@ -58,12 +57,12 @@
         left: 50%;
         top: max(60px, calc(env(safe-area-inset-top) + 56px));
         transform: translateX(-50%);
-        background: #1c1c1e;
-        color: #b8d9ff;
+        background: #fff;
+        border: 1px solid #0a5fd0;
+        color: #2b2f36;
         border-radius: 10px;
         padding: 10px 16px;
         font-size: 13px;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
         z-index: 1050;
         width: 85%;
         max-width: 360px;
@@ -82,15 +81,16 @@
         #overlayFare .tab-nav {
           flex-direction: column;
           width: 160px;
-          border-right: 1.5px solid #b8d9ff;
-          border-bottom: none;
+          flex-shrink: 0;
+          align-self: flex-start;
+          margin: 24px 0 0 16px;
           overflow-y: auto;
           overflow-x: hidden;
           /* ★横長の 時は 縦に すべる★ので 影も 縦向きに 差し替える
              （横向きの 影を 残すと ★すべらない 側に 影が 出る★） */
           background-image:
-            linear-gradient(to bottom, #fff, rgba(255, 255, 255, 0)),
-            linear-gradient(to top, #fff, rgba(255, 255, 255, 0)),
+            linear-gradient(to bottom, #edf1f6 84%, rgba(237, 241, 246, 0)),
+            linear-gradient(to top, #edf1f6 84%, rgba(237, 241, 246, 0)),
             radial-gradient(farthest-side at 50% 0%, rgba(0, 86, 179, 0.55), rgba(0, 86, 179, 0)),
             radial-gradient(farthest-side at 50% 100%, rgba(0, 86, 179, 0.55), rgba(0, 86, 179, 0));
           background-position:
@@ -105,14 +105,9 @@
             100% 20px;
         }
         #overlayFare .tab-btn {
+          flex: none;
           text-align: left;
-          padding: 14px 16px;
-          border-bottom: 0.5px solid #b8d9ff;
-          border-left: 3px solid transparent;
-        }
-        #overlayFare .tab-btn.active {
-          border-left-color: #007aff;
-          border-bottom-color: #b8d9ff;
+          padding: 0 12px;
         }
         #overlayFare .tab-content {
           padding: 24px;

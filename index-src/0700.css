@@ -7,7 +7,7 @@
         line-height: 1.5;
         margin: 0 0 10px;
         padding: 6px 8px;
-        border-radius: 6px;
+        border-radius: 8px;
         white-space: normal;
         overflow-wrap: anywhere;
       }
@@ -17,26 +17,26 @@
         justify-content: space-between;
         gap: 12px;
         padding: 10px 0;
-        border-bottom: 1px solid #e5e5ea;
+        border-bottom: 1px solid #e1e6ed;
         font-size: 14px;
       }
 
       #overlayFare .yomu-na {
-        color: #6b6b70;
+        color: #4f5866;
         flex: 0 1 auto;
       }
 
       #overlayFare .yomu-at {
         font-weight: 700;
-        color: #1c1c1e;
+        color: #2b2f36;
         text-align: right;
         flex: 1 1 auto;
       }
 
       #overlayFare .miru-dake-obi {
-        background: #fff4e5;
-        color: #7a4b00;
-        border-bottom: 1px solid #f0d9b5;
+        background: #fffaf0;
+        color: #6e4a00;
+        border-bottom: 1px solid #ecd9a8;
         padding: 10px 14px;
         font-size: 13px;
         line-height: 1.6;

@@ -227,7 +227,7 @@
             function _setActMsg(t, ok) {
               if (actMsg) {
                 actMsg.textContent = t || '';
-                actMsg.style.color = ok === false ? '#ff3b30' : ok ? '#34c759' : '#8e8e93';
+                actMsg.style.color = ok === false ? '#b3261e' : ok ? '#2e7d54' : '#4f5866';
               }
             }
             if (actBtn)

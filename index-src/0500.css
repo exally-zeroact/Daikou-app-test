@@ -1,35 +1,40 @@
       /* ★設計変更宣言 (2026-05-14・MA-4-FIX): 内側の flex:1 + overflow-y:auto を撤去・親 .spa-overlay が scroll を担う。
-   display:flex + gap:16px は section 間スペーシング維持のため残置 (flex:1 削除で section 圧縮なし)。 */
+   section の 間は 細い線（.section の border-top）で 分ける＝gap は 0。 */
       #overlaySettings .wrap {
         padding: 16px;
         display: flex;
         flex-direction: column;
-        gap: 16px;
+        gap: 0;
       }
       #overlaySettings .section {
-        background: #fff;
-        border-radius: 12px;
+        border-top: 1px solid #e1e6ed;
+        padding: 8px 0;
         overflow: hidden;
       }
+      #overlaySettings .wrap > .section:first-child {
+        border-top: 0;
+        padding-top: 0;
+      }
       #overlaySettings .section-title {
-        font-size: 12px;
-        color: #8e8e93;
-        padding: 12px 16px 4px;
-        letter-spacing: 1px;
+        font-size: 16px;
+        font-weight: 700;
+        color: #2b2f36;
+        padding: 8px 0 4px;
+        letter-spacing: 0;
       }
       #overlaySettings .row {
-        padding: 14px 16px;
+        padding: 14px 0;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        border-bottom: 0.5px solid #f0f0f0;
+        border-bottom: 1px solid #e1e6ed;
       }
       #overlaySettings .row:last-child {
         border-bottom: none;
       }
       #overlaySettings .row-label {
         font-size: 15px;
-        color: #111;
+        color: #2b2f36;
       }
       #overlaySettings .row-input {
         width: 120px;
@@ -43,7 +48,7 @@
       }
       #overlaySettings .row-unit {
         font-size: 13px;
-        color: #8e8e93;
+        color: #4f5866;
         margin-left: 4px;
       }
       #overlaySettings .toggle {
@@ -75,10 +80,12 @@
       }
       #overlaySettings .btn-save {
         width: 100%;
-        padding: 16px;
-        background: #0040dd;
+        height: 44px;
+        padding: 0;
+        margin-top: 10px;
+        background: #0a5fd0;
         border: none;
-        border-radius: 12px;
+        border-radius: 10px;
         color: #fff;
         font-size: 16px;
         font-weight: 900;
@@ -95,43 +102,43 @@
       }
       #overlaySettings .save-msg {
         text-align: center;
-        color: #34c759;
+        color: #2e7d54;
         font-size: 13px;
         min-height: 20px;
         margin-top: 4px;
       }
       #overlaySettings .dl-info {
-        padding: 14px 16px;
+        padding: 14px 0;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        border-bottom: 0.5px solid #f0f0f0;
+        border-bottom: 1px solid #e1e6ed;
       }
       #overlaySettings .dl-info-label {
         font-size: 15px;
-        color: #111;
+        color: #2b2f36;
       }
       #overlaySettings .dl-info-value {
         font-size: 14px;
-        color: #007aff;
+        color: #0a5fd0;
         font-weight: 700;
-        font-family: monospace;
       }
       #overlaySettings .dl-update-btn-wrap {
-        padding: 12px 16px;
+        padding: 12px 0;
       }
       #overlaySettings .dl-update-btn {
         width: 100%;
-        padding: 14px;
-        background: #0040dd;
-        border: none;
+        min-height: 44px;
+        padding: 9px 8px;
+        background: #fff;
+        border: 1px solid #c9d6e6;
         border-radius: 10px;
-        color: #fff;
+        color: #0a5fd0;
         font-size: 15px;
         font-weight: 700;
         cursor: pointer;
         font-family: 'Noto Sans JP', sans-serif;
-        letter-spacing: 1px;
+        letter-spacing: 0;
         transition:
           transform 0.1s,
           filter 0.1s;
@@ -142,7 +149,8 @@
         filter: brightness(0.9);
       }
       #overlaySettings .dl-update-btn:disabled {
-        background: #aaa;
+        background: #edf1f6;
+        color: #4f5866;
         cursor: not-allowed;
       }
       #overlaySettings .settings-toast {
@@ -150,20 +158,59 @@
         left: 50%;
         top: max(60px, calc(env(safe-area-inset-top) + 56px));
         transform: translateX(-50%);
-        background: #e8f4fd;
-        border: 1.5px solid #007aff;
+        background: #fff;
+        border: 1px solid #0a5fd0;
         border-radius: 10px;
         padding: 10px 16px;
         font-size: 13px;
-        color: #1c1c1e;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+        color: #2b2f36;
         z-index: 1050;
         width: 85%;
         max-width: 360px;
         text-align: center;
-        font-weight: 600;
+        font-weight: 700;
         display: none;
       }
       #overlaySettings .settings-toast.show {
         display: block;
+      }
+      /* OBD の 行の 釦（接続・切断・k を較正・保存・削除）＝36px に そろえる。色は それぞれの 直書き */
+      #overlaySettings #obdSection .row button {
+        height: 36px;
+        padding: 0 14px;
+        font-size: 14px;
+        font-weight: 700;
+        font-family: inherit;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      #vehListCard,
+      #obdVehicleCard {
+        margin-top: 14px;
+        padding: 16px 0 0;
+        border-top: 1px solid #e1e6ed;
+        font-size: 14px;
+      }
+      #vehAddBtn {
+        height: 44px;
+        margin-top: 4px;
+        border: 1px solid #c9d6e6;
+        border-radius: 10px;
+        text-align: center;
+        line-height: 42px;
+        font-size: 16px;
+        font-weight: 700;
+        color: #0a5fd0;
+        cursor: pointer;
+      }
+      #overlaySettings #obdVehicleCard .row {
+        padding: 7px 0;
+        gap: 10px;
+      }
+      #obdVehicleCard input {
+        height: 44px;
+        box-sizing: border-box;
+        border: 1px solid #cbd5e1;
+        border-radius: 9px;
+        padding: 0 10px;
       }

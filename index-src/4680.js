@@ -240,7 +240,7 @@
                   if (_ks.length >= 3 && window.KCalib && window.KCalib.median) {
                     vehCalibStatusEl.textContent =
                       '✓ 較正済 K=' + window.KCalib.median(_ks).toFixed(3);
-                    vehCalibStatusEl.style.color = '#34c759';
+                    vehCalibStatusEl.style.color = '#2e7d54';
                   } else {
                     vehCalibStatusEl.textContent = '⚠ 未較正';
                     vehCalibStatusEl.style.color = '#c93400';
@@ -734,20 +734,18 @@
               rowsEl.innerHTML = '';
               if (!cars.length) {
                 rowsEl.innerHTML =
-                  '<div style="color:#8e8e93;padding:6px 2px;">まだ車がありません。「＋車を追加」で登録してください。</div>';
+                  '<div style="color:#4f5866;padding:6px 2px;">まだ車がありません。「＋車を追加」で登録してください。</div>';
               }
               cars.forEach(function (car) {
                 var st = _carStatusText(car);
                 var sel = car.id === activeId;
                 var row = document.createElement('div');
                 row.style.cssText =
-                  'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;border-radius:9px;margin-bottom:6px;background:#fff;border:1px solid ' +
-                  (sel ? '#007aff' : '#e5e5ea') +
-                  ';';
+                  'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-top:1px solid #e1e6ed;';
                 var left = document.createElement('div');
                 left.style.cssText = 'flex:1;cursor:pointer;';
                 left.innerHTML =
-                  '<div style="font-weight:700;">' +
+                  '<div style="font-size:15px;font-weight:700;color:#2b2f36;">' +
                   (sel ? '🔵 ' : '⚪ ') +
                   '🚗 ' +
                   _esc(car.name || car.model || car.id) +
@@ -772,7 +770,7 @@
                 };
                 var del = document.createElement('div');
                 del.textContent = '🗑';
-                del.style.cssText = 'cursor:pointer;font-size:16px;color:#ff3b30;padding:4px 6px;';
+                del.style.cssText = 'cursor:pointer;font-size:16px;color:#b3261e;padding:4px 6px;';
                 del.onclick = function (ev) {
                   ev.stopPropagation();
                   if (!window.confirm((car.name || 'この車') + ' を削除しますか？')) return;
