@@ -4,8 +4,7 @@
 //   使い方: node scripts/jusho-ban.mjs <junbi|dasu|kesu|modosu|miru|kazu> --to test|prod
 //            dasu --dir DIR [--g3 FILE] [--kasane] [--stop-after meta] ／ modosu --set SETID
 //   鍵＝C:/Users/zeroa/.dk-storage-<test|prod>（repo の 外・表に 出さない）。終わりの 番号 0＝良い・3＝止めた
-//   kazu（P2b・12-25）＝裏の 比べの 数を 読むだけ（[--at 時刻]）。0 今は 何も 無い／4 止める／5 見る／3 読めない
-//            鍵＝C:/Users/zeroa/.sentry-token（{"token","org"}・要る 権限 org:read・repo と CI に 置かない・出しに 書かない）
+//   kazu（P2b・12-25）＝裏の 比べの 数を 読むだけ（[--at 時刻]・同じ 鍵で 倉庫の 表から）。0 今は 何も 無い／4 止める／5 見る／3 読めない
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
@@ -297,197 +296,193 @@ export function atGate(at, now) {
     throw new Mon('shadow が 30日より 古い＝kesu then dasu（新しい at）');
 }
 
-// (d)：Sentry の 数（要件5）
-export const SENTRY_HOST = 'https://us.sentry.io';
-export const MSG_START = 'jusho-prepare-start';
-export const MSG_SUM = 'jusho-shadow-sum';
-export const MSG_WHY = 'jusho-why';
-export const SENTRY_FIELDS = [
-  'timestamp',
-  'message',
-  'jusho.set',
-  'jusho.at',
-  'jusho.run',
-  'daikome.line',
-  'jusho.os',
-  'jusho.dev',
-  'jusho.n',
-  'jusho.throw',
-  'jusho.diff',
-  'jusho.town',
-  'jusho.why',
-];
-export const SENTRY_PAGES_MAX = 20;
+// (d)：裏の 比べの 数（K1c-1・12-25）。自分の 倉庫の 表 2つ（supabase/apply-jusho-kage.sql）から 読む
+//   定め＝C:/Users/zeroa/reports/daikome_shadow_k1c1_v2_2026-12-25.md。誤りは 番号だけ 出す（本文・鍵は 出さない）
+export const MSG_START = 'start';
+export const MSG_SUM = 'sum';
+export const MSG_WHY = 'why';
 export const SUM_N_MIN = 20;
-export function sentryCfg(text) {
-  let c;
-  try {
-    c = JSON.parse(String(text));
-  } catch (e) {
-    throw new Mon('~/.sentry-token が JSON で ない');
-  }
-  if (!c || typeof c.token !== 'string' || !c.token.trim())
-    throw new Mon('~/.sentry-token に token が 無い');
-  if (typeof c.org !== 'string' || !/^[a-z0-9][a-z0-9_-]*$/.test(c.org))
-    throw new Mon('~/.sentry-token に org（slug）が 無い');
-  return { token: c.token.trim(), org: c.org };
-}
-export function sentryUrl(cfg, id, start, end) {
-  const q = new URLSearchParams();
-  q.set('start', start);
-  q.set('end', end);
-  q.set('per_page', '100');
-  for (const f of SENTRY_FIELDS) q.append('field', f);
-  q.set('query', `jusho.set:${id}`);
-  return `${SENTRY_HOST}/api/0/organizations/${cfg.org}/events/?${q.toString()}`;
-}
-// Link：rel="next" で results="true" の 時だけ 次が 在る
-export function nextLink(link) {
-  for (const part of String(link || '').split(',')) {
-    const m = /<([^>]+)>/.exec(part);
-    if (m && /rel="next"/.test(part) && /results="true"/.test(part)) return m[1];
-  }
-  return null;
-}
-async function sentryGet(cfg, url, fetchFn) {
-  let r;
-  try {
-    r = await fetchFn(url, { headers: { authorization: `Bearer ${cfg.token}` } });
-  } catch (e) {
-    throw new Mon(`Sentry に 届かない: ${e.message}`);
-  }
-  if (r.status !== 200) throw new Mon(`Sentry が ${r.status}`);
-  try {
-    return { r, j: JSON.parse(await r.text()) };
-  } catch (e) {
-    throw new Mon('Sentry の 返しが JSON で ない');
-  }
-}
-export async function sentryRows(cfg, id, start, end, fetchFn) {
-  let url = sentryUrl(cfg, id, start, end);
-  const rows = [];
-  for (let page = 1; url; page++) {
-    if (page > SENTRY_PAGES_MAX) throw new Mon(`Sentry の 頁が ${SENTRY_PAGES_MAX} を 越える`);
-    const { r, j } = await sentryGet(cfg, url, fetchFn);
-    if (!j || !Array.isArray(j.data)) throw new Mon('Sentry の 返しに data が 無い');
-    rows.push(...j.data);
-    url = nextLink(r.headers && r.headers.get ? r.headers.get('link') : null);
-  }
-  return rows;
-}
-// 札の at は 出した 機械の 時計・行の 時刻は Sentry の 時計＝1時間 前から 訊く（選ぶのは 札の at）
 export const HOUR_MS = 3600 * 1000;
-export const rowsStart = (at) => {
-  const t = Date.parse(at);
-  if (!Number.isFinite(t)) throw new Mon('at が 読めない');
-  return new Date(t - HOUR_MS).toISOString();
-};
-// P2b-1 要件5：捨てられた 数（試験と 本番は 同じ project＝両方の 線と アプリ 全体の 分）
-export const SUTETA_MS = 48 * HOUR_MS;
-export function projectOf(html) {
-  const m = /name="sentry-dsn"\s+content="https:\/\/[^"@\s]+@[^"/\s]+\/(\d+)"/.exec(String(html));
-  if (!m) throw new Mon('頭の index.html に sentry-dsn の 番号が 無い');
-  return m[1];
-}
-export function statsUrl(cfg, project, at, now) {
-  const t = Date.parse(at);
-  if (!Number.isFinite(t)) throw new Mon('at が 読めない');
-  const start = Math.max(Math.floor(t / HOUR_MS) * HOUR_MS, now.getTime() - SUTETA_MS);
-  const q = new URLSearchParams();
-  q.append('groupBy', 'outcome');
-  q.append('groupBy', 'reason');
-  q.set('field', 'sum(quantity)');
-  q.set('category', 'error');
-  q.set('project', project);
-  q.set('interval', '1h');
-  q.set('start', new Date(start).toISOString());
-  q.set('end', now.toISOString());
-  return `${SENTRY_HOST}/api/0/organizations/${cfg.org}/stats_v2/?${q.toString()}`;
-}
-// client_discard＝SDK が 端末で 捨てた 分（裏の 送りは SDK を 通らない）。知らない 名も 足す
-const TODOITA = ['accepted', 'client_discard'];
-export function sutetaOf(j) {
-  if (!j || !Array.isArray(j.groups)) throw new Mon('捨てられた 数の 返しに groups が 無い');
-  const o = { n: 0, wake: {} };
-  for (const g of j.groups) {
-    const out = g && g.by && g.by.outcome;
-    const n = g && g.totals && g.totals['sum(quantity)'];
-    if (!str(out) || !Number.isInteger(n) || n < 0)
-      throw new Mon('捨てられた 数の 行に outcome／数が 無い');
-    if (TODOITA.includes(out) || n === 0) continue;
-    const k = `${out}:${g.by.reason || '-'}`;
-    o.wake[k] = (o.wake[k] || 0) + n;
-    o.n += n;
-  }
-  return o;
-}
-export async function sutetaKazu(cfg, project, at, now, fetchFn) {
-  return sutetaOf((await sentryGet(cfg, statsUrl(cfg, project, at, now), fetchFn)).j);
-}
+export const YOMI_GYOU = 1000;
+export const YOMI_KAI = 3;
+const T_KOU = 'dk_jusho_kage_kou';
+const T_KAGE = 'dk_jusho_kage';
+const KAGE_RETSU = 'set,at,run,dev,msg,why,os,n,throw,diff,town,hajime';
 export const runTag = (run) => sha256(Buffer.from(canon(run), 'utf8'));
-const BASE_F = ['jusho.set', 'jusho.at', 'jusho.run', 'daikome.line', 'jusho.os', 'jusho.dev'];
-const SUM_F = ['jusho.n', 'jusho.throw', 'jusho.diff', 'jusho.town'];
 const str = (v) => typeof v === 'string' && v !== '';
+
+// kura＝{ url, key（倉庫の 鍵）, anon（客の 鍵・関数だけ）, fetch }
+async function kuraReq(kura, p, init, kai = 3) {
+  for (let i = 1; ; i++) {
+    try {
+      return await kura.fetch(`${kura.url}/rest/v1/${p}`, init);
+    } catch (e) {
+      if (i >= kai) throw new Mon('数の 倉庫に 届かない');
+    }
+  }
+}
+const kagiH = (k) => ({ apikey: k, authorization: `Bearer ${k}` });
+async function kuraJson(r, na) {
+  let t;
+  try {
+    t = await r.text();
+    return JSON.parse(t);
+  } catch (e) {
+    throw new Mon(`数の 倉庫の 返しが 読めない（${na}）`);
+  }
+}
+async function kuraGet(kura, table, q) {
+  const r = await kuraReq(kura, `${table}?${new URLSearchParams(q)}`, {
+    method: 'GET',
+    headers: { ...kagiH(kura.key), 'accept-profile': 'daikome', prefer: 'count=exact' },
+  });
+  // 206＝総数より 少ない 頁（続きが 在る）
+  if (r.status !== 200 && r.status !== 206)
+    throw new Mon(`数の 倉庫が 読めない（${table} ${r.status}）`);
+  const rows = await kuraJson(r, table);
+  const m = /\/(\d+)$/.exec(r.headers.get('content-range') || '');
+  if (!Array.isArray(rows) || !m) throw new Mon(`数の 倉庫の 返しの 形が 違う（${table}）`);
+  return { rows, total: Number(m[1]) };
+}
+// 受け付ける 公開の 行（在って 同じ run の 時だけ 返す）
+export async function kouYomu(kura, { set, at, run }) {
+  const { rows } = await kuraGet(kura, T_KOU, {
+    select: 'set,at,run,afure',
+    set: `eq.${set}`,
+    at: `eq.${at}`,
+  });
+  const k = rows[0];
+  if (rows.length !== 1 || !k || k.set !== set || k.at !== at || k.run !== run)
+    throw new Mon(`受け付ける 公開（kou）が 倉庫に 無い／違う: ${set} ${at}`);
+  if (!Number.isInteger(k.afure) || k.afure < 0) throw new Mon('kou の afure が 数で ない');
+  return k;
+}
+// 1行 入れて 読み戻す。送り直しは しない（入った 後の 2通目は 409 に 見える）
+export async function kouIreru(kura, { set, at, run }) {
+  const r = await kuraReq(
+    kura,
+    T_KOU,
+    {
+      method: 'POST',
+      headers: {
+        ...kagiH(kura.key),
+        'content-profile': 'daikome',
+        'content-type': 'application/json',
+        prefer: 'return=minimal',
+      },
+      body: JSON.stringify({ set, at, run }),
+    },
+    1
+  );
+  if (r.status !== 201) throw new Mon(`受け付ける 公開（kou）を 入れられない（${r.status}）`);
+  await kouYomu(kura, { set, at, run });
+}
+// 門：書く 前に、表 2つが 読めて、端末の 送り口（関数）が 正しい 形に 返す 事（kou に 無い 番号＝行は 増えない）
+export async function kageMon(kura, now) {
+  for (const t of [T_KOU, T_KAGE]) await kuraGet(kura, t, { select: 'set', limit: '1' });
+  const hex = (n) => crypto.randomBytes(n).toString('hex');
+  const r = await kuraReq(kura, 'rpc/dk_jusho_kage_ireru', {
+    method: 'POST',
+    headers: { ...kagiH(kura.anon), 'content-type': 'application/json' },
+    body: JSON.stringify({
+      p_set: hex(8),
+      p_at: now.toISOString(),
+      p_run: hex(32),
+      p_dev: hex(8),
+      p_os: 'other',
+      p_msg: MSG_START,
+      p_why: '',
+      p_n: null,
+      p_throw: null,
+      p_diff: null,
+      p_town: null,
+    }),
+  });
+  if (r.status !== 200) throw new Mon(`数の 送り口が 使えない（${r.status}）`);
+  if ((await kuraJson(r, '送り口')) !== false)
+    throw new Mon('数の 送り口が 知らない 公開を 断らない');
+}
+// 1つの 公開の 行を 全部。返し dame＝読み切れない 訳（その 時も 読めた 行は 返す＝止める 線を 先に 見る）
+export async function kageYomu(kura, { set, at }) {
+  const mita = new Map();
+  try {
+    for (let kai = 0; kai < YOMI_KAI; kai++) {
+      const ima = new Map();
+      let off = 0;
+      let p;
+      do {
+        p = await kuraGet(kura, T_KAGE, {
+          select: KAGE_RETSU,
+          set: `eq.${set}`,
+          at: `eq.${at}`,
+          order: 'run,dev,msg,why',
+          limit: String(YOMI_GYOU),
+          offset: String(off),
+        });
+        for (const r of p.rows) {
+          const kagi = JSON.stringify(r && [r.run, r.dev, r.msg, r.why]);
+          ima.set(kagi, r);
+          mita.set(kagi, r);
+        }
+        off += p.rows.length;
+      } while (p.rows.length && off < p.total);
+      if (ima.size === p.total) return { rows: [...ima.values()], dame: null };
+    }
+    throw new Mon(`数の 行が 総数と 合わない（${YOMI_KAI}回 読み直した）`);
+  } catch (e) {
+    if (!(e instanceof Mon)) throw e;
+    return { rows: [...mita.values()], dame: e };
+  }
+}
 // 行の 時刻：時差の 字が 無い 物は UTC と 読む
 const tsOf = (v) =>
   str(v) ? Date.parse(/(Z|[+-]\d\d:?\d\d)$/.test(v) ? v : `${v.replace(' ', 'T')}Z`) : NaN;
-// 行ごとに 4つの 札を 見直す・端末は jusho.dev で 1台・on の 門（deviceGate）は ios/android だけ 見る
+// 行ごとに 形を 見直す（違う 行は 数えず katachi に 足す）・端末は dev で 1台・on の 門（deviceGate）は ios/android だけ 見る
 //   etc＝ios/android で ない 端末（来ない はず・止める 線には 入れる）／hokaRun＝run だけ 違う 端末（版違いの 元）
-//   数は 端末の 中の 積み上げ（20・60・200 で 同じ 端末が 何回も 送る）＝足さずに 最大を 取る
+//   数は 端末の 中の 積み上げ（20・60・200 で 同じ 端末が 何回も 送る）＝倉庫が 大きい 方を 1行で 持つ
 const OSES = ['ios', 'android', 'etc'];
-export function countDevices(rows, { id, at, run, line }) {
-  const c = { ignored: 0, other: 0, hokaRun: new Set() };
+const HEX16 = /^[0-9a-f]{16}$/;
+const kazuOk = (r) =>
+  Number.isInteger(r.n) &&
+  r.n >= 1 &&
+  [r.throw, r.diff, r.town].every((v) => Number.isInteger(v) && v >= 0 && v <= r.n);
+function katachiOk(r, { id, at }) {
+  if (!r || r.set !== id || r.at !== at || !str(r.run) || !HEX16.test(r.dev)) return false;
+  if (!['ios', 'android', 'other'].includes(r.os)) return false;
+  if (r.msg === MSG_START) return Number.isFinite(tsOf(r.hajime));
+  if (r.msg === MSG_WHY) return str(r.why);
+  return r.msg === MSG_SUM && kazuOk(r);
+}
+export function countDevices(rows, { id, at, run }) {
+  const c = { ignored: 0, other: 0, katachi: 0, hokaRun: new Set() };
   for (const os of OSES) c[os] = { started: new Map(), sums: new Map(), whys: new Map() };
   for (const r of rows) {
-    if (!r || ![MSG_START, MSG_SUM, MSG_WHY].includes(r.message)) {
+    if (!katachiOk(r, { id, at })) {
+      c.katachi++;
+      continue;
+    }
+    if (r.run !== run) {
       c.ignored++;
+      c.hokaRun.add(r.dev);
       continue;
     }
-    for (const f of BASE_F) if (!str(r[f])) throw new Mon(`Sentry の 行に ${f} が 無い`);
-    const dev = r['jusho.dev'];
-    if (r['jusho.set'] !== id || r['jusho.at'] !== at || r['daikome.line'] !== line) {
-      c.ignored++;
-      continue;
+    if (r.os === 'other') c.other++;
+    const hako = c[r.os === 'other' ? 'etc' : r.os];
+    if (r.msg === MSG_START) hako.started.set(r.dev, tsOf(r.hajime));
+    else if (r.msg === MSG_SUM)
+      hako.sums.set(r.dev, { n: r.n, throw: r.throw, diff: r.diff, town: r.town });
+    else {
+      if (!hako.whys.has(r.why)) hako.whys.set(r.why, new Set());
+      hako.whys.get(r.why).add(r.dev);
     }
-    if (r['jusho.run'] !== run) {
-      c.ignored++;
-      c.hokaRun.add(dev);
-      continue;
-    }
-    let os = r['jusho.os'];
-    if (os !== 'ios' && os !== 'android') {
-      c.other++;
-      os = 'etc';
-    }
-    if (r.message === MSG_START) {
-      const t = tsOf(r.timestamp);
-      const p = c[os].started.get(dev);
-      c[os].started.set(dev, p === undefined ? t : Math.min(p, t));
-      continue;
-    }
-    if (r.message === MSG_WHY) {
-      const w = r['jusho.why'];
-      if (!str(w)) throw new Mon('Sentry の why の 行に jusho.why が 無い');
-      if (!c[os].whys.has(w)) c[os].whys.set(w, new Set());
-      c[os].whys.get(w).add(dev);
-      continue;
-    }
-    const v = {};
-    for (const f of SUM_F) {
-      const n = Number(r[f]);
-      if (r[f] == null || r[f] === '' || !Number.isInteger(n) || n < 0)
-        throw new Mon(`Sentry の sum の 行に ${f} が 無い／数で ない`);
-      v[f] = n;
-    }
-    const prev = c[os].sums.get(dev) || { n: 0, throw: 0, diff: 0, town: 0 };
-    c[os].sums.set(dev, {
-      n: Math.max(prev.n, v['jusho.n']),
-      town: Math.max(prev.town, v['jusho.town']),
-      throw: Math.max(prev.throw, v['jusho.throw']),
-      diff: Math.max(prev.diff, v['jusho.diff']),
-    });
   }
   return c;
+}
+// 数が 全部 揃って 読めた 事（読み切れた・形の 違う 行 0・kou が 在る）。だめ＝投げる・良ければ kou
+async function sorotta(kura, y, c, kou) {
+  if (y.dame) throw y.dame;
+  if (c.katachi) throw new Mon(`形の 違う 行が ${c.katachi}行`);
+  return kouYomu(kura, kou);
 }
 export function summaryOf(c) {
   const o = { ignored: c.ignored, other: c.other, throw: 0, diff: 0 };
@@ -547,7 +542,7 @@ export const hanChigai = (c) =>
   [...c.hokaRun].filter((d) => !OSES.some((os) => devsOf(c, os).has(d))).length;
 export const OS_MS = 24 * HOUR_MS;
 export const NOSUM_MS = 72 * HOUR_MS;
-export function miruSen(c, { at, now, runSame, suteta }) {
+export function miruSen(c, { at, now, runSame, afure }) {
   const out = [];
   const t = now.getTime();
   const whys = new Set(OSES.flatMap((os) => [...c[os].whys.keys()]));
@@ -568,7 +563,7 @@ export function miruSen(c, { at, now, runSame, suteta }) {
   const han = hanChigai(c);
   if (han >= 1 && han >= hajimeta(c)) out.push(`オ 版違い ${han}台（始めた ${hajimeta(c)}台）`);
   if (!runSame) out.push('カ 配って いる 頭の run が 一式の run と 違う');
-  if (suteta.n >= 1) out.push(`キ 捨てられた 数 ${suteta.n}（両方の 線と アプリ 全体の 分）`);
+  if (afure >= 1) out.push(`キ 入り切らず 断った 数 ${afure}`);
   return out;
 }
 export function kazuHyou(c) {
@@ -594,25 +589,6 @@ export function shadowRow(ban, at) {
   if (!rows.length) throw new Mon(at ? `rireki に shadow の at ${at} が 無い` : 'shadow が 無い');
   return rows[rows.length - 1];
 }
-const readTokenFile = () => fs.readFileSync(`${KEYDIR}/.sentry-token`, 'utf8');
-function cfgOf(readToken) {
-  let tok;
-  try {
-    tok = readToken();
-  } catch (e) {
-    throw new Mon('~/.sentry-token が 無い（Sentry の 数が 読めない）');
-  }
-  return sentryCfg(tok);
-}
-// P2b-1 要件7：本番に 出す 前に、数を 読む 2つの 口が 生きて いる 事（読めない まま 裏を 始めない）
-export async function dasuKazuGate({ to, id, project, now, readToken, fetch: f }) {
-  if (to !== 'prod') return;
-  const cfg = cfgOf(readToken);
-  const at = now.toISOString();
-  await sentryRows(cfg, id, rowsStart(at), at, f);
-  await sutetaKazu(cfg, project, at, now, f);
-}
-
 // P3（12-25）：別の 一式が もう 在る 時の 出し直し。返し＝出す 字（出し直しで なければ null）
 //   客に 出した（on の 行が 在る）別の 一式が 在れば 断る＝OLD 線が 出来るまで（test だけ --kasane で 通す・客は 居ない）
 //   裏だけ だった 別の 一式なら、--kasane が 在れば test も prod も 通す
@@ -708,6 +684,7 @@ export function checkHost(to, url) {
       `向き先が 表と 違う（${to}: 表 ${want || '無し'} ／ 頭の dk-config ${trimUrl(url)}）`
     );
 }
+const kuraOf = (url, key, anon, f = (u, i) => fetch(u, i)) => ({ url, key, anon, fetch: f });
 function targetOf(head, to) {
   const cfg = String(git(['show', `${head}:js/dk-config.js`]));
   const url = (/const SB_URL = '([^']+)'/.exec(cfg) || [])[1];
@@ -832,8 +809,19 @@ async function readBan(store, allowId, kasane) {
 
 // 要件7 [S5]：読み直して 同じ・頭が 動いていない 時だけ 書き、読み戻して 同じ 中身か
 //   J3c-b0 要件5：頭（git fetch・数秒）を 先に 見る＝読み直しと 書く の 間に git を 挟まない（kesu と 競らない）
-async function writeBan(store, first, to, head, nb, headFn = headOf, waitPub = realWaitPub(to)) {
+//   K1c-1：受け付ける 公開（kou）を 読み直しの 前に 入れる＝入らなければ ban は 書かない（端末の 送りが 全部 断られる 公開を 作らない）
+async function writeBan(
+  store,
+  first,
+  to,
+  head,
+  nb,
+  { kura, run },
+  headFn = headOf,
+  waitPub = realWaitPub(to)
+) {
   if (headFn(to) !== head) throw new Mon('頭が 途中で 動いた');
+  await kouIreru(kura, { set: nb.set, at: nb.at, run: runTag(run) });
   const again = await readBan(store, first.ban ? null : nb.set, first.kasane);
   if (again.sha !== first.sha) throw new Mon('ban.json が 途中で 変わった');
   const buf = Buffer.from(JSON.stringify(nb), 'utf8');
@@ -912,22 +900,15 @@ async function dasu(o) {
   const meta = makeMeta(bufs, g3, o.parity);
   const mb = metaBytes(meta);
   const id = setIdOf(meta);
-  if (o['stop-after'] !== 'meta')
-    await dasuKazuGate({
-      to: o.to,
-      id,
-      project: projectOf(show('index.html')),
-      now: new Date(),
-      readToken: readTokenFile,
-      fetch: (u, i) => fetch(u, i),
-    });
   const { url, anon } = targetOf(head, o.to);
+  const kura = kuraOf(url, keyOf(o.to), anon);
+  if (o['stop-after'] !== 'meta') await kageMon(kura, new Date());
   const store = new Store(url, keyOf(o.to));
   await probe(url, anon);
-  await dasuOku(store, { o, id, meta, mb, bufs, head });
+  await dasuOku(store, { o, id, meta, mb, bufs, head, kura });
 }
 // dasu の 後ろ半分（置き場を 読んで 置いて ban を 書く）。門は 全部 通った 後
-export async function dasuOku(store, { o, id, meta, mb, bufs, head }, deps = {}) {
+export async function dasuOku(store, { o, id, meta, mb, bufs, head, kura }, deps = {}) {
   const first = await readBan(store, id, o.kasane);
   const again = secondPub(first.ban, id, o.kasane, o.to);
   if (again) console.log(again);
@@ -958,8 +939,14 @@ export async function dasuOku(store, { o, id, meta, mb, bufs, head }, deps = {})
   );
   if (o['stop-after'] === 'meta') return console.log('stop-after meta（ban は そのまま）');
   // J3c-b2a 要件2：shadow を 書く（同じ 一式の shadow／tsukau の on は そのまま）
-  if (!dasuWrites(first.ban, id))
+  if (!dasuWrites(first.ban, id)) {
+    // K1c-1 の 前に 出した shadow は kou が 無い＝端末の 送りが 全部 断られる
+    if (first.ban.state === 'shadow')
+      await kouYomu(kura, { set: id, at: first.ban.at, run: runTag(meta.run) }).catch((e) => {
+        throw e instanceof Mon ? new Mon(`${e.message}＝kesu → dasu`) : e;
+      });
     return console.log(`もう この 一式が ${first.ban.state}（書かない）`);
+  }
   await writeBan(
     store,
     first,
@@ -973,9 +960,15 @@ export async function dasuOku(store, { o, id, meta, mb, bufs, head }, deps = {})
       at: new Date().toISOString(),
       by: 'dasu',
     }),
+    { kura, run: meta.run },
     deps.headOf,
     deps.waitPub
   );
+}
+// 置き場と 数の 倉庫（同じ 鍵）
+function sotoOf(head, to) {
+  const { url, anon } = targetOf(head, to);
+  return { store: new Store(url, keyOf(to)), kura: kuraOf(url, keyOf(to), anon) };
 }
 
 // J3c-b2a 要件3：shadow → on。門は 全部 書く 前（1つでも 外れたら exit3・0 書き）
@@ -988,12 +981,11 @@ export async function tsukau(o, deps = {}) {
     checkSet,
     fetch: (u, i) => fetch(u, i),
     now: () => new Date(),
-    readToken: readTokenFile,
     log: console.log,
     ...deps,
   };
   const head = d.headOf(o.to);
-  const store = d.store || new Store(targetOf(head, o.to).url, keyOf(o.to));
+  const { store, kura } = d.store ? d : sotoOf(head, o.to);
   const first = await readBan(store);
   tsukauBanGate(first.ban, o.set);
   const s = await d.loadSet((n) => store.get(n), o.set);
@@ -1003,14 +995,16 @@ export async function tsukau(o, deps = {}) {
   if (bad.length) throw new Mon(`頭と 違う 道: ${bad.join(',')}＝kesu → 見直し → dasu`);
   codeStill(first.ban.head, head, tilePaths(g3), d.git);
   atGate(first.ban.at, d.now());
-  const cfg = cfgOf(d.readToken);
-  const at = first.ban.at;
-  const rows = await sentryRows(cfg, o.set, rowsStart(at), d.now().toISOString(), d.fetch);
-  const c = countDevices(rows, { id: o.set, at, run: runTag(s.meta.run), line: o.to });
+  await kageMon(kura, d.now());
+  const kou = { set: o.set, at: first.ban.at, run: runTag(s.meta.run) };
+  const y = await kageYomu(kura, kou);
+  const c = countDevices(y.rows, { id: o.set, at: kou.at, run: kou.run });
   const sm = summaryOf(c);
   d.log(JSON.stringify({ tsukau: o.set, ...sm }));
   const tome = tomeSen(c);
   if (tome.length) throw new Mon(`止める 線が 立って いる: ${tome.join('／')}`);
+  const { afure } = await sorotta(kura, y, c, kou);
+  if (afure >= 1) throw new Mon(`入り切らず 断った 数 ${afure}＝数が 足りない`);
   deviceGate(sm);
   await writeBan(
     store,
@@ -1025,6 +1019,7 @@ export async function tsukau(o, deps = {}) {
       at: d.now().toISOString(),
       by: 'tsukau',
     }),
+    { kura, run: s.meta.run },
     d.headOf,
     d.waitPub || realWaitPub(o.to)
   );
@@ -1107,19 +1102,20 @@ async function loadSet(get, id) {
   return { meta, metaSha: sha256(m.buf), bufs };
 }
 
-async function modosu(o) {
-  const head = headOf(o.to);
-  const { url } = targetOf(head, o.to);
-  const store = new Store(url, keyOf(o.to));
+export async function modosu(o, deps = {}) {
+  const d = { headOf, git, runAt, loadSet, checkSet, now: () => new Date(), ...deps };
+  const head = d.headOf(o.to);
+  const { store, kura } = d.store ? d : sotoOf(head, o.to);
   const first = await readBan(store);
   if (!first.ban || !first.ban.rireki.some((r) => r.set === o.set))
     throw new Mon(`${o.set} は 履歴に 無い`);
-  const s = await loadSet((n) => store.get(n), o.set);
-  checkMetaRun(s.meta, runAt(head));
-  const g3 = checkSet(s.bufs);
-  const bad = headDiff(g3, (p) => git(['show', `${head}:${p}`]));
+  const s = await d.loadSet((n) => store.get(n), o.set);
+  checkMetaRun(s.meta, d.runAt(head));
+  const g3 = d.checkSet(s.bufs);
+  const bad = headDiff(g3, (p) => d.git(['show', `${head}:${p}`]));
   if (bad.length)
     throw new Mon(`頭が 動いた（${bad.join(',')}）＝見直しを 回して dasu --g3（新しい SETID）`);
+  await kageMon(kura, d.now());
   await writeBan(
     store,
     first,
@@ -1131,9 +1127,12 @@ async function modosu(o) {
       set: o.set,
       metaSha: s.metaSha,
       head,
-      at: new Date().toISOString(),
+      at: d.now().toISOString(),
       by: 'modosu',
-    })
+    }),
+    { kura, run: s.meta.run },
+    d.headOf,
+    d.waitPub || realWaitPub(o.to)
   );
 }
 
@@ -1152,7 +1151,6 @@ export async function kazu(o, deps = {}) {
     runAt,
     fetch: (u, i) => fetch(u, i),
     now: () => new Date(),
-    readToken: readTokenFile,
     log: console.log,
     ...deps,
   };
@@ -1166,37 +1164,30 @@ export async function kazu(o, deps = {}) {
   const meta = JSON.parse(m.buf.toString('utf8'));
   if (setIdOf(meta) !== set || !runShape(meta.run))
     throw new Mon(`sets/${set}.json の 中身が SETID と 合わない／run が 無い`);
-  const cfg = cfgOf(d.readToken);
+  const kura = kuraOf(trimUrl(HOSTS[o.to].url), keyOf(o.to), null, d.fetch);
   const now = d.now();
-  const rows = await sentryRows(cfg, set, rowsStart(at), now.toISOString(), d.fetch);
-  const c = countDevices(rows, { id: set, at, run: runTag(meta.run), line: o.to });
-  for (const os of OSES)
-    for (const ts of c[os].started.values())
-      if (!Number.isFinite(ts)) throw new Mon('Sentry の start の 行に timestamp が 無い');
+  const kou = { set, at, run: runTag(meta.run) };
+  const y = await kageYomu(kura, kou);
+  const c = countDevices(y.rows, { id: set, at, run: kou.run });
   d.log(JSON.stringify({ to: o.to, ban: ban.state, set, at, now: now.toISOString() }));
   for (const [os, v] of Object.entries(kazuHyou(c))) d.log(`${os} ${JSON.stringify(v)}`);
   d.log(`版違い ${hanChigai(c)}台`);
-  // 止める 線が 立てば、捨てられた 数や 頭が 読めなくても 4（3 より 先）
+  // 止める 線が 立てば、残りの 行・kou・頭が 読めなくても 4（3 より 先）
   const tome = tomeSen(c);
-  let suteta, runSame;
+  let afure, runSame;
   try {
-    const head = d.headOf(o.to);
-    runSame = sameRun(meta.run, d.runAt(head));
-    const project = projectOf(d.git(['show', `${head}:index.html`]));
-    suteta = await sutetaKazu(cfg, project, at, now, d.fetch);
+    ({ afure } = await sorotta(kura, y, c, kou));
+    d.log(`入り切らず 断った 数 ${afure}`);
+    runSame = sameRun(meta.run, d.runAt(d.headOf(o.to)));
   } catch (e) {
     if (!tome.length) throw e;
-    d.log(`捨てられた 数／頭が 読めない: ${e.message}`);
+    d.log(`読めない 所が 在る: ${e.message}`);
   }
-  if (suteta)
-    d.log(
-      `捨てられた 数（両方の 線と アプリ 全体の 分） ${suteta.n} ${JSON.stringify(suteta.wake)}`
-    );
   if (tome.length) {
     d.log(`判定 止める: ${tome.join('／')}`);
     return 4;
   }
-  const mi = miruSen(c, { at, now, runSame, suteta });
+  const mi = miruSen(c, { at, now, runSame, afure });
   if (mi.length) {
     d.log(`判定 見る: ${mi.join('／')}`);
     return 5;

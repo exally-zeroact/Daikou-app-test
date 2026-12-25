@@ -1,6 +1,6 @@
 // ★J3c-b2a ban の 3つの 状態（off/shadow/on）と tsukau（shadow→on）の 試験★ 2026-12-20
 //   定め＝C:/Users/zeroa/reports/daikome_j3c_b2a_v2_2026-12-20.md（## Tests）・v2c（J4 の 送り手の 取り決め）
-//   Sentry の 行と Link は 手で 書いた（Discover の 形・results="false" で 終わる）。道具の 組み立てから 作らない
+//   数の 行は 手で 書いた（倉庫の 表の 形・K1c-1）。道具の 組み立てから 作らない
 import { describe, it, expect } from 'vitest';
 import fs from 'fs';
 import os from 'os';
@@ -9,6 +9,7 @@ import { execFileSync } from 'child_process';
 import * as B from '../../scripts/jusho-ban.mjs';
 // ★一時 repo の git は kari-git の 環境で（pre-push の GIT_DIR を 引き継ぐと 本物の repo に 書く・12-20 踏んだ）★
 import kariGit from '../lib/kari-git.js';
+import { kuraNise, kuraOf, res } from '../lib/kura-nise.mjs';
 const { gitKankyo } = kariGit;
 
 const SET = '0123456789abcdef';
@@ -185,33 +186,28 @@ describe('要件3 (c) shadow の 間に 道が 動かない', () => {
   });
 });
 
-// ---------- (d) Sentry ----------
+// ---------- (d) 裏の 比べの 数 ----------
+const D = (s) => Buffer.from(s).toString('hex').padStart(16, '0');
 const start = (os, dev, over = {}) => ({
-  message: 'jusho-prepare-start',
-  'jusho.set': SET,
-  'jusho.at': AT,
-  'jusho.run': RUNTAG,
-  'daikome.line': 'test',
-  'jusho.os': os,
-  'jusho.dev': dev,
-  'jusho.n': null,
-  'jusho.throw': null,
-  'jusho.diff': null,
-  'jusho.town': null,
+  set: SET,
+  at: AT,
+  run: RUNTAG,
+  dev: D(dev),
+  msg: 'start',
+  why: '',
+  os,
+  n: null,
+  throw: null,
+  diff: null,
+  town: null,
+  hajime: AT,
   ...over,
 });
 const sum = (os, dev, n = 20, thr = 0, diff = 1, over = {}) =>
-  start(os, dev, {
-    message: 'jusho-shadow-sum',
-    'jusho.n': String(n),
-    'jusho.throw': String(thr),
-    'jusho.diff': String(diff),
-    'jusho.town': '3',
-    ...over,
-  });
+  start(os, dev, { msg: 'sum', n, throw: thr, diff, town: 3, ...over });
 const GOOD = [start('ios', 'i1'), sum('ios', 'i1'), start('android', 'a1'), sum('android', 'a1')];
 const gate = (rows) =>
-  B.deviceGate(B.summaryOf(B.countDevices(rows, { id: SET, at: AT, run: RUNTAG, line: 'test' })));
+  B.deviceGate(B.summaryOf(B.countDevices(rows, { id: SET, at: AT, run: RUNTAG })));
 
 describe('要件3 (d) 端末の 数', () => {
   it('iOS 1台＋Android 1台・n20・throw 0＝通る', () => {
@@ -227,136 +223,31 @@ describe('要件3 (d) 端末の 数', () => {
     ).toThrow(/android/);
     expect(() => gate([...GOOD, sum('android', 'a2', 30, 1)])).toThrow(/throw/);
   });
-  it('J4a 要件6：town 0 の 端末は 数えない・town 欄 無し＝止め', () => {
+  it('J4a 要件6：town 0 の 端末は 数えない', () => {
     expect(() =>
       gate([
         ...GOOD.slice(0, 2),
         start('android', 'a1'),
-        sum('android', 'a1', 20, 0, 1, { 'jusho.town': '0' }),
+        sum('android', 'a1', 20, 0, 1, { town: 0 }),
       ])
     ).toThrow(/town>=1/);
-    expect(() =>
-      gate([
-        ...GOOD.slice(0, 2),
-        start('android', 'a1'),
-        sum('android', 'a1', 20, 0, 1, { 'jusho.town': null }),
-      ])
-    ).toThrow(/jusho.town/);
-    expect(B.SENTRY_FIELDS).toContain('jusho.town');
-    expect(B.SENTRY_FIELDS).toContain('jusho.why');
   });
   it('start 2台・sum 1台＝止め（落ちた／殺された）', () => {
     expect(() => gate([...GOOD, start('ios', 'i2')])).toThrow(/sum が 来ない/);
   });
-  it('他の 線・他の run・古い at・他の set の 行は 数えない', () => {
-    for (const k of [
-      ['daikome.line', 'prod'],
-      ['jusho.run', 'f'.repeat(64)],
-      ['jusho.at', '2026-12-01T00:00:00.000Z'],
-      ['jusho.set', OTHER],
-    ]) {
-      const rows = [
-        GOOD[0],
-        GOOD[1],
-        start('android', 'a1', { [k[0]]: k[1] }),
-        sum('android', 'a1', 20, 0, 0, { [k[0]]: k[1] }),
-      ];
-      expect(() => gate(rows)).toThrow(/android/);
-    }
+  it('他の run の 行は 数えない', () => {
+    const f = { run: 'f'.repeat(64) };
+    const rows = [GOOD[0], GOOD[1], start('android', 'a1', f), sum('android', 'a1', 20, 0, 0, f)];
+    expect(() => gate(rows)).toThrow(/android/);
   });
   it('os other（PC・知らない）は 数えない', () => {
     const rows = [GOOD[0], GOOD[1], start('other', 'p1'), sum('other', 'p1')];
     expect(() => gate(rows)).toThrow(/android/);
-    expect(
-      B.summaryOf(B.countDevices(rows, { id: SET, at: AT, run: RUNTAG, line: 'test' })).other
-    ).toBe(2);
-  });
-  it('同じ 端末の 2行＝1台', () => {
-    const sm = B.summaryOf(
-      B.countDevices([...GOOD, sum('ios', 'i1', 25)], {
-        id: SET,
-        at: AT,
-        run: RUNTAG,
-        line: 'test',
-      })
-    );
-    expect(sm.ios.devs).toBe(1);
-    expect(sm.ios.summed).toBe(1);
-  });
-  it('欄が 無い・sum の 数が 数で ない＝exit3', () => {
-    const noDev = start('ios', 'i1');
-    delete noDev['jusho.dev'];
-    expect(() => gate([noDev])).toThrow(/jusho.dev/);
-    expect(() => gate([sum('ios', 'i1', 'x')])).toThrow(/jusho.n/);
-    expect(() => gate([start('ios', 'i1', { message: 'jusho-shadow-sum' })])).toThrow(/jusho.n/);
+    expect(B.summaryOf(B.countDevices(rows, { id: SET, at: AT, run: RUNTAG })).other).toBe(2);
   });
 });
 
-describe('要件5 Sentry の 読み', () => {
-  it('token の 紙：JSON・token・org slug', () => {
-    expect(B.sentryCfg('{"token":"t","org":"zeroact"}')).toEqual({ token: 't', org: 'zeroact' });
-    for (const t of [
-      'x',
-      '{}',
-      '{"token":"","org":"a"}',
-      '{"token":"t"}',
-      '{"token":"t","org":"A B"}',
-    ])
-      expect(() => B.sentryCfg(t)).toThrow(B.Mon);
-  });
-  it('URL：US の 口・org・start/end・欄・set', () => {
-    const u = new URL(B.sentryUrl({ token: 't', org: 'zeroact' }, SET, AT, NOW.toISOString()));
-    expect(u.origin + u.pathname).toBe('https://us.sentry.io/api/0/organizations/zeroact/events/');
-    expect(u.searchParams.get('start')).toBe(AT);
-    expect(u.searchParams.get('query')).toBe(`jusho.set:${SET}`);
-    expect(u.searchParams.getAll('field')).toContain('daikome.line');
-  });
-  it('Link：results="true" の next だけ 次へ（最後の 頁は results="false"）', () => {
-    const L = (r) =>
-      `<https://us.sentry.io/api/0/x/?cursor=0:0:1>; rel="previous"; results="false"; cursor="0:0:1", <https://us.sentry.io/api/0/x/?cursor=0:100:0>; rel="next"; results="${r}"; cursor="0:100:0"`;
-    expect(B.nextLink(L('true'))).toBe('https://us.sentry.io/api/0/x/?cursor=0:100:0');
-    expect(B.nextLink(L('false'))).toBe(null);
-    expect(B.nextLink(null)).toBe(null);
-  });
-  const resp = (status, body, more) => ({
-    status,
-    text: async () => body,
-    headers: {
-      get: () =>
-        `<https://us.sentry.io/next>; rel="next"; results="${more ? 'true' : 'false'}"; cursor="c"`,
-    },
-  });
-  it('2頁＝全部 読む', async () => {
-    const pages = [
-      resp(200, JSON.stringify({ data: GOOD.slice(0, 2) }), true),
-      resp(200, JSON.stringify({ data: GOOD.slice(2) }), false),
-    ];
-    const rows = await B.sentryRows({ token: 't', org: 'o' }, SET, AT, AT, async () =>
-      pages.shift()
-    );
-    expect(rows.length).toBe(4);
-  });
-  it('21頁＝exit3・500・JSON で ない・data 無し・届かない＝exit3', async () => {
-    const cfg = { token: 't', org: 'o' };
-    await expect(
-      B.sentryRows(cfg, SET, AT, AT, async () => resp(200, '{"data":[]}', true))
-    ).rejects.toThrow(/20/);
-    await expect(B.sentryRows(cfg, SET, AT, AT, async () => resp(500, ''))).rejects.toThrow(/500/);
-    await expect(B.sentryRows(cfg, SET, AT, AT, async () => resp(200, '<html>'))).rejects.toThrow(
-      /JSON/
-    );
-    await expect(B.sentryRows(cfg, SET, AT, AT, async () => resp(200, '{}'))).rejects.toThrow(
-      /data/
-    );
-    await expect(
-      B.sentryRows(cfg, SET, AT, AT, async () => {
-        throw new Error('net');
-      })
-    ).rejects.toThrow(/届かない/);
-  });
-});
-
-// ---------- tsukau の 通し（偽の 倉庫・偽の git・偽の Sentry）：止めは 0 書き・通れば on を 1回 ----------
+// ---------- tsukau の 通し（偽の 置き場・偽の git・偽の 数の 倉庫）：止めは 0 書き・通れば on を 1回 ----------
 const G3 = { code: { 'js/business.js': B.sha256(Buffer.from('biz')) }, files: {} };
 function world(over = {}) {
   let ban = over.ban === undefined ? shadowBan() : over.ban;
@@ -372,10 +263,15 @@ function world(over = {}) {
       return { st: 200, buf: Buffer.from('') };
     },
   };
-  const rows = over.rows || GOOD;
+  const kura = kuraNise({
+    rows: over.rows || GOOD,
+    kou: over.kou || [{ set: SET, at: AT, run: RUNTAG, afure: 0 }],
+    hen: over.hen,
+  });
   const deps = {
     waitPub: async () => 0,
     store,
+    kura: kuraOf(kura),
     headOf: () => 'b'.repeat(40),
     git: (args) => {
       if (args[0] === 'show') return Buffer.from('biz');
@@ -390,20 +286,10 @@ function world(over = {}) {
       bufs: {},
     }),
     checkSet: () => over.g3 || G3,
-    fetch: async () =>
-      over.fetch || {
-        status: 200,
-        text: async () => JSON.stringify({ data: rows }),
-        headers: { get: () => null },
-      },
     now: () => NOW,
-    readToken: () => {
-      if (over.noToken) throw new Error('ENOENT');
-      return '{"token":"t","org":"zeroact"}';
-    },
     log: () => {},
   };
-  return { store, deps, ban: () => ban };
+  return { store, kura, deps, ban: () => ban };
 }
 const tk = (w) => B.tsukau({ cmd: 'tsukau', to: 'test', set: SET }, w.deps);
 
@@ -415,6 +301,9 @@ describe('要件3 tsukau 通し', () => {
     expect(w.ban().state).toBe('on');
     expect(w.ban().v).toBe(3);
     expect(w.ban().rireki.at(-1).by).toBe('tsukau');
+    // on の 公開も 受け付ける（kou の at＝ban に 書いた 字）
+    expect(w.kura.kou.at(-1)).toEqual({ set: SET, at: w.ban().at, run: RUNTAG, afure: 0 });
+    expect(w.kura.kou.length).toBe(2);
   });
   const cases = [
     ['ban off', { ban: shadowBan({ state: 'off' }) }],
@@ -425,13 +314,22 @@ describe('要件3 tsukau 通し', () => {
     ['run 違い', { headRun: { ...RUN, io: '9'.repeat(64) } }],
     ['headDiff 1道', { g3: { code: { 'js/business.js': 'x'.repeat(64) }, files: {} } }],
     ['shadow の 間に commit', { log: 'c'.repeat(40) }],
-    ['token 無し', { noToken: true }],
-    ['Sentry 500', { fetch: { status: 500, text: async () => '', headers: { get: () => null } } }],
+    [
+      '行が 読めない（500）',
+      { hen: (k) => (k.table === 'dk_jusho_kage' && k.n ? res(500, '') : undefined) },
+    ],
+    ['kou 無し', { kou: [] }],
+    ['断った 数 1', { kou: [{ set: SET, at: AT, run: RUNTAG, afure: 1 }] }],
+    ['形の 違う 行', { rows: [...GOOD, start('win', 'w1')] }],
+    [
+      '送り口が 無い（404）',
+      { hen: (k) => (k.table.startsWith('rpc/') ? res(404, '') : undefined) },
+    ],
     ['iOS 0', { rows: GOOD.slice(2) }],
     // P2b：止める 線は kazu と 同じ 物（端末の 数の 門 だけ なら 通る 行に why の throw が 1台）
     [
       '止める 線（why throw 1台）',
-      { rows: [...GOOD, start('ios', 'i1', { message: 'jusho-why', 'jusho.why': 'throw' })] },
+      { rows: [...GOOD, start('ios', 'i1', { msg: 'why', why: 'throw' })] },
     ],
     ['ban.at 31日', { ban: shadowBan({ at: '2026-11-21T00:00:00.000Z' }) }],
   ];
@@ -440,6 +338,9 @@ describe('要件3 tsukau 通し', () => {
       const w = world(over);
       await expect(tk(w)).rejects.toThrow(B.Mon);
       expect(w.store.puts.length).toBe(0);
+      expect(
+        w.kura.yobi.filter((y) => y.method === 'POST' && y.table === 'dk_jusho_kage_kou')
+      ).toEqual([]);
     });
   it('通った 後の kesu＝off', () => {
     const on = B.nextBan(shadowBan(), {

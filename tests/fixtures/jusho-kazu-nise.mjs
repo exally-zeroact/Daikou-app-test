@@ -1,24 +1,25 @@
-// 子プロセスの jusho-ban.mjs kazu に 偽の 外（公開の 置き場・Sentry・git・鍵の 紙）を 渡す（node --import で 先に 読む）
+// 子プロセスの jusho-ban.mjs kazu に 偽の 外（公開の 置き場・数の 倉庫・git・鍵の 紙）を 渡す（node --import で 先に 読む）
 //   外へは 1通も 出さない。知らない 宛先・GET 以外・知らない git は 投げる
 import fs from 'fs';
 import path from 'path';
 import cp from 'child_process';
 import { syncBuiltinESMExports } from 'module';
 import { fileURLToPath } from 'url';
+import { KAGI, kuraNise, res } from '../lib/kura-nise.mjs';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const W = JSON.parse(process.env.KAZU_NISE);
 const read = fs.readFileSync;
-fs.readFileSync = (p, ...a) => {
-  if (String(p).endsWith('.sentry-token')) {
-    if (W.noToken) throw new Error('ENOENT');
-    return '{"token":"himitsu-no-ji","org":"zeroact"}';
-  }
-  return read(p, ...a);
-};
+const exists = fs.existsSync;
+const kagiKa = (p) => String(p).includes('.dk-storage-');
+fs.existsSync = (p) => (kagiKa(p) ? !W.noKey : exists(p));
+fs.readFileSync = (p, ...a) => (kagiKa(p) ? KAGI : read(p, ...a));
 cp.execFileSync = (cmd, args) => {
   const a = cmd === 'git' ? args.slice(2) : [];
-  if (a[0] === 'fetch') return Buffer.from('');
+  if (a[0] === 'fetch') {
+    if (W.gitDame) throw new Error('git ga dame');
+    return Buffer.from('');
+  }
   if (a[0] === 'rev-parse') return Buffer.from('b'.repeat(40) + '\n');
   if (a[0] === 'show') {
     const p = a[1].split(':')[1];
@@ -30,17 +31,22 @@ cp.execFileSync = (cmd, args) => {
   throw new Error(`知らない 命令: ${cmd} ${args.join(' ')}`);
 };
 syncBuiltinESMExports();
-const res = (status, body) => new Response(body, { status });
+const kura = kuraNise({
+  rows: W.rows,
+  kou: W.kou,
+  hen: ({ table, off }) => {
+    if (table !== 'dk_jusho_kage') return undefined;
+    if (W.karaHenji) return null;
+    if (W.kageSt && off >= (W.kageOff || 0)) return res(W.kageSt, 'naka-no-ji');
+    return undefined;
+  },
+});
 globalThis.fetch = async (url, init = {}) => {
   const u = String(url);
   if ((init.method || 'GET') !== 'GET') throw new Error('GET で ない');
   if (u.includes('/object/public/jusho/ban.json')) return res(200, JSON.stringify(W.ban));
   if (u.includes('/object/public/jusho/sets/'))
     return W.sets === null ? res(404, '{}') : res(200, W.sets);
-  if (W.karaHenji && u.includes('/events/')) return null;
-  if (u.startsWith('https://us.sentry.io/') && u.includes('/events/'))
-    return res(200, JSON.stringify({ data: W.rows }));
-  if (u.startsWith('https://us.sentry.io/') && u.includes('/stats_v2/'))
-    return res(W.statsSt || 200, JSON.stringify(W.stats));
+  if (u.startsWith('https://khawdrnvssdenumbiwfg.supabase.co/rest/v1/')) return kura.fetch(u, init);
   throw new Error(`知らない 宛先: ${u}`);
 };

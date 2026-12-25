@@ -202,16 +202,18 @@ describe('J3c-b0 要件5b secondPub', () => {
 });
 
 describe('J3c-b0 要件5 writeBan の 順', () => {
-  it('headOf が 読み直しの 前・読み直しと PUT の 間に git が 無い', () => {
+  it('headOf→kou→読み直し→PUT・読み直しと PUT の 間に git も 数の 倉庫も 無い', () => {
     const i = SRC.indexOf('async function writeBan(');
     const body = SRC.slice(i, SRC.indexOf('\n}\n', i));
     const h = body.search(/head(Of|Fn)\(/); // J3c-b2a：tsukau の 試験の 為に 頭の 読みを 渡せる（既定＝headOf）
+    const k = body.indexOf('kouIreru(');
     const r = body.indexOf('readBan(');
     const p = body.indexOf("store.put('ban.json'");
     expect(h).toBeGreaterThan(-1);
-    expect(h).toBeLessThan(r);
+    expect(k).toBeGreaterThan(h);
+    expect(r).toBeGreaterThan(k);
     expect(p).toBeGreaterThan(r);
     const mid = body.slice(r, p);
-    expect(mid.includes('git(') || /head(Of|Fn)\(/.test(mid)).toBe(false);
+    expect(mid.includes('git(') || /head(Of|Fn)\(|kura|kou/.test(mid)).toBe(false);
   });
 });
