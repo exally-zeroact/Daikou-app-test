@@ -130,6 +130,8 @@ export const WEBKIT_KUMI = [
   'shukei-kirikae-1gyou.spec.js',
   // 月次集計の 日ごとの 表の 左の 見出しが 折れない・日の 升目が はみ出さない（2026-10-23）
   'shukei-hi-midashi.spec.js',
+  // 運営画面の 再設定の リンクで 変わるのは 本人の パスワードだけ（リンクは iPhone の メールから 開く・2026-12-26 検算で WebKit 0本と 分かった）
+  'admin-pwreset.spec.js',
 ];
 
 export default defineConfig({
