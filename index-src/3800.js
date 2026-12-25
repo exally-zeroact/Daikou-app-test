@@ -1,3 +1,81 @@
+      function showScreen(name) {
+        window.__dkScreen = name; // J4c v2 要件2：今の 画面の 名（読む だけ）
+        document.getElementById('screenIdle').style.display = name === 'idle' ? 'flex' : 'none';
+        document.getElementById('screenDriving').style.display =
+          name === 'driving' ? 'block' : 'none';
+        document.getElementById('screenFare').style.display = name === 'fare' ? 'block' : 'none';
+        // 2026/05/01追加：業務管理画面
+        const elBStart = document.getElementById('screenBusinessStart');
+        const elBReport = document.getElementById('screenBusinessReport');
+        if (elBStart) elBStart.style.display = name === 'businessStart' ? 'flex' : 'none';
+        if (elBReport) elBReport.style.display = name === 'businessReport' ? 'flex' : 'none';
+        // ★今日の車 選択ストリップを更新(業務開始画面を出す時)★
+        if (name === 'businessStart' && typeof window._updateBizCarSelect === 'function')
+          window._updateBizCarSelect();
+        if (typeof window._updateCalibGate === 'function') window._updateCalibGate(); // ★代行開始の較正ゲート表示更新★
+        if (typeof window._updateSetupGuide === 'function') window._updateSetupGuide(); // ★初回オンボーディング誘導更新★
+
+        // ★設計変更宣言 (2026-05-24・横画面サイドレール + grid・iOS Safari :has() bug 回避):
+        //   body.classList で screen 状態を class detection 化。既存 :has() rule は・触らず並記。
+        //   理由: iOS Safari の :has() + style 属性 selector mutation 後 再評価されない既知 bug
+        //         (= L2685 既存コメント根拠) を・class mutation 経由で・安全に・回避。
+        //   - body.screen-idle / body.screen-businessstart 横画面 → サイドレール 64px 表示
+        //   - body.screen-businessstart 横画面 → grid-template-columns: 1fr (= 大ボタン中央配置確保)
+        //   - body.screen-driving / body.screen-fare → サイドレール非表示維持 (= 運転中ナビ不要)
+        const _body = document.body;
+        if (_body && _body.classList) {
+          _body.classList.toggle('screen-idle', name === 'idle');
+          _body.classList.toggle('screen-driving', name === 'driving');
+          _body.classList.toggle('screen-fare', name === 'fare');
+          _body.classList.toggle('screen-businessstart', name === 'businessStart');
+          _body.classList.toggle('screen-businessreport', name === 'businessReport');
+        }
+
+        // 全ボタンのリセット
+        const btnMain = document.getElementById('btnMain');
+        const btnRow = document.getElementById('btnRow');
+        const btnBackP = document.getElementById('btnBackPortrait');
+        const btnBackL = document.getElementById('btnBackLandscape');
+        const btnResumeL = document.getElementById('btnResumeLandscape');
+        const btnConfirmL = document.getElementById('btnConfirmLandscape');
+        const btnPayPay = document.getElementById('btnPayPay');
+        if (btnMain) btnMain.classList.remove('show');
+        if (btnPayPay) btnPayPay.classList.remove('show');
+        if (btnRow) btnRow.classList.remove('show');
+        if (btnBackP) btnBackP.classList.remove('show');
+        if (btnBackL) btnBackL.classList.remove('show');
+        if (btnResumeL) btnResumeL.classList.remove('show');
+        if (btnConfirmL) btnConfirmL.classList.remove('show');
+        const _bdcReset = document.getElementById('btnDrivingConfirm');
+        if (_bdcReset) _bdcReset.classList.remove('show');
+
+        // 画面ごとの表示
+        if (name === 'idle') {
+          if (btnMain) {
+            btnMain.textContent = '代行開始';
+            btnMain.classList.add('show');
+          }
+        } else if (name === 'driving') {
+          if (btnRow) btnRow.classList.add('show');
+          const _bdc = document.getElementById('btnDrivingConfirm');
+          if (_bdc) _bdc.classList.add('show');
+        } else if (name === 'fare') {
+          if (btnMain) {
+            btnMain.textContent = '精算終了';
+            btnMain.classList.add('show');
+          }
+          if (btnBackP) btnBackP.classList.add('show');
+          if (btnBackL) btnBackL.classList.add('show');
+          if (btnPayPay) btnPayPay.classList.add('show'); // ［PayPayで精算］（12-15 B）
+        } else if (name === 'businessReport') {
+          // 2026/05/01：横画面では右側 btn-area に[続ける]/[終了]を表示
+          //    縦画面では screenBusinessReport 内のボタンが既に表示される
+          if (btnResumeL) btnResumeL.classList.add('show');
+          if (btnConfirmL) btnConfirmL.classList.add('show');
+        }
+        // businessStart は btn-area のボタン全部非表示（リセットだけ）
+        window._obiOku();
+      }
       // 起動直後の初期状態にも上記表示制御を即適用
       // ★設計変更宣言 (2026-05-10): btnMain (代行開始) を無条件で .show する処理を削除
       //   旧: 起動時に btnMain.classList.add('show') を呼ぶ

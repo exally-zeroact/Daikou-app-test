@@ -408,6 +408,7 @@
               } else {
                 ban.style.display = 'none';
               }
+              if (window._obiOku) window._obiOku();
             } catch (_) {
               /* 表示のみ・距離/課金に無関係 */
             }

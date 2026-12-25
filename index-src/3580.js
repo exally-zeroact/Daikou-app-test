@@ -86,6 +86,7 @@
             } else {
               const sensorBanner = document.getElementById('sensorRestoreBanner');
               if (sensorBanner) sensorBanner.style.display = 'block';
+              if (window._obiOku) window._obiOku();
               if (typeof dlog === 'function') dlog('[復元] センサー再起動バナー表示');
             }
           }

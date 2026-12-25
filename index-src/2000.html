@@ -15,16 +15,12 @@
         top: max(60px, calc(env(safe-area-inset-top) + 56px));
         z-index: 9996;
         background: #ff9800;
-        border-radius: 12px;
-        padding: 14px;
+        border-radius: 8px;
+        padding: 4px;
         text-align: center;
         box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
       "
     >
-      <div style="color: #fff; font-size: 14px; line-height: 1.5; margin-bottom: 10px">
-        <strong style="font-size: 15px">📡 センサー再起動が必要です</strong><br />
-        <span style="font-size: 12px">下のボタンを押すと許可ダイアログが出ます</span>
-      </div>
       <button
         id="sensorRestoreBtn"
         onclick="onSensorRestoreTap()"
@@ -32,15 +28,16 @@
           background: #fff;
           color: #ff9800;
           border: none;
-          border-radius: 8px;
-          padding: 12px 24px;
-          font-size: 16px;
+          border-radius: 6px;
+          padding: 0 4px;
+          font-size: min(16px, 4.8vw);
+          line-height: 20px;
           font-weight: 700;
           width: 100%;
           cursor: pointer;
         "
       >
-        センサーを再起動する
+        📡 センサー再起動が必要です・押す
       </button>
     </div>
 

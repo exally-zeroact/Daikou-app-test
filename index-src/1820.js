@@ -325,6 +325,7 @@
         if (state.distance_m > 500000 && !_tripLimitWarningShown) {
           const b = document.getElementById('tripLimitWarningBanner');
           if (b) b.style.display = 'block';
+          if (window._obiOku) window._obiOku();
           _tripLimitWarningShown = true;
           if (typeof dlog === 'function') dlog('[TripLimit] 500km 超過警告表示');
         }

@@ -146,6 +146,23 @@
         overscroll-behavior-y: contain;
         touch-action: pan-y pinch-zoom;
       }
+      /* センサーの帯（METER-AN1 P5a）＝帯ごと44・背の低い画面は30。押せる所は ::after で帯いっぱい */
+      #sensorRestoreBtn {
+        display: block;
+        position: relative;
+        height: 36px;
+      }
+      #sensorRestoreBtn::after {
+        content: '';
+        position: absolute;
+        inset: -4px;
+      }
+      @media (orientation: portrait) and (max-height: 599px),
+        (orientation: landscape) and (max-height: 329px) {
+        #sensorRestoreBtn {
+          height: 22px;
+        }
+      }
       /* 背の 低い 縦（〜700）は 合計・距離の 札を 詰めて、ふだんの 形（内訳 数行）は 動かさずに［走行に戻る］まで 出す */
       /*   測った（12-18・320x568・請求書 在り・追加 無し）：日時 50・合計＋距離 140・内訳 145・戻る 37＋上 14 で 55px 足りなかった */
       @media (orientation: portrait) and (max-height: 700px) {
@@ -5589,6 +5606,7 @@
         if (state.distance_m > 500000 && !_tripLimitWarningShown) {
           const b = document.getElementById('tripLimitWarningBanner');
           if (b) b.style.display = 'block';
+          if (window._obiOku) window._obiOku();
           _tripLimitWarningShown = true;
           if (typeof dlog === 'function') dlog('[TripLimit] 500km 超過警告表示');
         }
@@ -5888,16 +5906,12 @@
         top: max(60px, calc(env(safe-area-inset-top) + 56px));
         z-index: 9996;
         background: #ff9800;
-        border-radius: 12px;
-        padding: 14px;
+        border-radius: 8px;
+        padding: 4px;
         text-align: center;
         box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
       "
     >
-      <div style="color: #fff; font-size: 14px; line-height: 1.5; margin-bottom: 10px">
-        <strong style="font-size: 15px">📡 センサー再起動が必要です</strong><br />
-        <span style="font-size: 12px">下のボタンを押すと許可ダイアログが出ます</span>
-      </div>
       <button
         id="sensorRestoreBtn"
         onclick="onSensorRestoreTap()"
@@ -5905,15 +5919,16 @@
           background: #fff;
           color: #ff9800;
           border: none;
-          border-radius: 8px;
-          padding: 12px 24px;
-          font-size: 16px;
+          border-radius: 6px;
+          padding: 0 4px;
+          font-size: min(16px, 4.8vw);
+          line-height: 20px;
           font-weight: 700;
           width: 100%;
           cursor: pointer;
         "
       >
-        センサーを再起動する
+        📡 センサー再起動が必要です・押す
       </button>
     </div>
 
@@ -8818,6 +8833,7 @@
             } else {
               const sensorBanner = document.getElementById('sensorRestoreBanner');
               if (sensorBanner) sensorBanner.style.display = 'block';
+              if (window._obiOku) window._obiOku();
               if (typeof dlog === 'function') dlog('[復元] センサー再起動バナー表示');
             }
           }
@@ -10006,6 +10022,7 @@
         const banner = document.getElementById('sensorRestoreBanner');
         if (banner) {
           banner.style.display = 'block';
+          if (window._obiOku) window._obiOku();
           setTimeout(() => banner.scrollIntoView({ behavior: 'smooth', block: 'end' }), 100);
         }
         // 「センサーを許可する」青ボタンも未許可なら常に表示
@@ -12321,6 +12338,190 @@
       //   待機(idle)   : btn-main [代行開始]
       //   実車(driving): btn-row [追加料金][確定]
       //   支払(fare)   : btn-back-portrait（縦画面）+ btn-back-landscape（横画面）+ btn-main [精算終了]
+      // ★警告の帯の置き場所（METER-AN1 P5a）★ 席は決め打ち・探さない・見張らない。
+      //   出る条件・押した時・計算には触らない。失敗したら帯は元の場所のまま出る。
+      (function () {
+        const TANPAN = '⚠ 距離が過小：アプリを再起動'; // 狭い所・OBDの帯と同時の時だけの短い字
+        const OKURU = [
+          ['driving', 'screenDriving'],
+          ['fare', 'screenFare'],
+        ];
+        const kaku = function (e, na, v) {
+          if (e.style[na] !== v) e.style[na] = v;
+        };
+        const mieru = function (q) {
+          return Array.from(document.querySelectorAll(q))
+            .map(function (e) {
+              return e.getBoundingClientRect();
+            })
+            .filter(function (r) {
+              return r.height > 0;
+            });
+        };
+        // 送れる所の下の余白。元の値は画面の大きさごとに1回だけ読む（毎回消すと送った位置が飛ぶ）
+        const yohaku = function (ima, takasa) {
+          OKURU.forEach(function (o) {
+            const f = document.getElementById(o[1]);
+            if (!f) return;
+            if (o[0] !== ima || !(takasa > 0)) {
+              kaku(f, 'paddingBottom', '');
+              return;
+            }
+            const kagi = window.innerWidth + 'x' + window.innerHeight;
+            if (f._obiKagi !== kagi) {
+              const mae = f.scrollTop;
+              f.style.paddingBottom = '';
+              f._obiMoto = parseFloat(window.getComputedStyle(f).paddingBottom) || 0;
+              f._obiKagi = kagi;
+              f.style.paddingBottom = f._obiMoto + takasa + 'px';
+              f.scrollTop = mae;
+              return;
+            }
+            kaku(f, 'paddingBottom', f._obiMoto + takasa + 'px');
+          });
+        };
+        window._obiOku = function () {
+          try {
+            const obi = [
+              'obdReconnectBar',
+              'tripLimitWarningBanner',
+              'sensorRestoreBanner',
+              'calibBanner',
+            ]
+              .map(function (i) {
+                return document.getElementById(i);
+              })
+              .filter(function (e) {
+                return e && e.style.display !== 'none' && e.getClientRects().length;
+              });
+            const ima = window.__dkScreen || '';
+            if (!obi.length) {
+              yohaku(ima, 0);
+              return;
+            }
+            const W = window.innerWidth;
+            const H = window.innerHeight;
+            const yoko = W > H;
+            const ab = document.getElementById('appbar').getBoundingClientRect();
+            const mado = mieru('.modal-overlay').length > 0;
+            const obdDeru = obi[0].id === 'obdReconnectBar';
+            const aka =
+              window._autoCalibKDegraded === true || window._autoCalibKNotApplied === true;
+            // 下の釦の列（この上に積む）
+            const kutan = mieru('#btnMain,.btn-area button,.btn-main-idle-portrait').filter(
+              function (r) {
+                return r.top > H * (yoko ? 0.3 : 0.55);
+              }
+            );
+            const kutanUe = kutan.length
+              ? Math.min.apply(
+                  null,
+                  kutan.map(function (r) {
+                    return r.top;
+                  })
+                ) - 4
+              : null;
+            const okuru = ima === 'driving' || ima === 'fare';
+            const hi =
+              ima === 'businessReport' ? mieru('#screenBusinessReport .dateTimeLine')[0] : null;
+            let ue = hi ? Math.max(ab.bottom, hi.bottom + 2) : ab.bottom;
+            const shitaMoto = yoko ? H - 4 : kutanUe;
+            let shita = shitaMoto;
+            obi.forEach(function (e) {
+              const kousei = e.id === 'calibBanner';
+              if (kousei && aka) {
+                if (e.textContent !== TANPAN) e._obiMoto = e.textContent;
+                const mijikai =
+                  ima === 'idle' || ima === 'businessStart' || obdDeru || H < (yoko ? 380 : 600);
+                const ji = mijikai ? TANPAN : e._obiMoto || TANPAN;
+                if (e.textContent !== ji) e.textContent = ji;
+              }
+              let hidari = 'max(8px, env(safe-area-inset-left))';
+              let migi = yoko ? W * 0.38 + 'px' : '8px';
+              let tate = H < 330 || W < 300 ? '3px' : '5px';
+              if (kousei && ima === 'businessStart') tate = '3px';
+              const shu =
+                kousei && ima === 'idle' ? mieru('#btnMain,.btn-main-idle-portrait')[0] : null;
+              if (shu) {
+                tate = '2px';
+                if (yoko) {
+                  hidari = shu.left + 'px';
+                  migi = 'max(8px, env(safe-area-inset-right))'; // 釦の幅だと橙が3行になり画面の下へ出る
+                }
+              }
+              kaku(e, 'left', hidari);
+              kaku(e, 'right', migi);
+              kaku(e, 'bottom', 'auto');
+              kaku(e, 'width', 'auto');
+              kaku(e, 'maxWidth', 'none');
+              kaku(e, 'transform', 'none');
+              kaku(e, 'boxSizing', 'border-box');
+              kaku(e, 'textAlign', 'center');
+              kaku(e, 'whiteSpace', 'normal');
+              kaku(e, 'borderRadius', '8px');
+              if (e.id !== 'sensorRestoreBanner') {
+                kaku(e, 'fontSize', '13px');
+                kaku(e, 'lineHeight', '16px');
+                kaku(e, 'letterSpacing', '0px');
+                kaku(e, 'padding', tate + ' 8px');
+              }
+              let h = e.getBoundingClientRect().height;
+              let t;
+              // 背の低い横（568x320）は釦の下に入りきらない＝左下へ
+              const hairanai = shu && yoko && shu.bottom + 4 + h > H;
+              if (hairanai) {
+                kaku(e, 'left', 'max(8px, env(safe-area-inset-left))');
+                kaku(e, 'right', W * 0.38 + 'px');
+                h = e.getBoundingClientRect().height;
+              }
+              if (hairanai) {
+                t = H - 4 - h;
+              } else if (shu) {
+                t = shu.bottom + 4; // 較正の帯（橙・赤）＝代行開始の釦の少し下（司さん）
+              } else if (!mado && shita !== null && okuru) {
+                t = shita - h;
+                shita = t - 2;
+              } else if (kousei && ima === 'businessStart') {
+                // 業務開始＝日時の字と案内の札の間（1行ぶん空いている）。OBDの帯が出ても動かない
+                const d = mieru('#screenBusinessStart .dateTimeLine')[0];
+                let okutta = 0; // 画面を送っても帯は付いて行かない
+                let p = document.getElementById('screenBusinessStart');
+                for (; p; p = p.parentElement) okutta += p.scrollTop;
+                t = d ? Math.max(ue, d.bottom + okutta + 7 - h / 2) : ue;
+              } else {
+                t = ue;
+                ue += h + 2;
+              }
+              kaku(e, 'top', Math.round(t) + 'px');
+            });
+            // 帯の高さぶん、代行中・精算の中身を下まで送れるようにする
+            let takasa = 0;
+            const oku = OKURU.find(function (o) {
+              return o[0] === ima;
+            });
+            const f = oku && document.getElementById(oku[1]);
+            if (f && shita !== shitaMoto) {
+              const ura = Math.max(0, shitaMoto - f.getBoundingClientRect().bottom);
+              takasa = Math.ceil(shitaMoto - shita + (yoko ? 4 : 0) - ura + 4);
+            }
+            yohaku(ima, takasa);
+          } catch (_e) {
+            /* 置き場所だけ・帯は出たまま。距離と料金には触らない */
+          }
+        };
+        window.addEventListener('resize', window._obiOku);
+        // 窓を開け閉めした押しの中で置き直す（500ms 待つと、帯が追加料金の釦の上に残り、次の押しを取る）
+        document.addEventListener('click', window._obiOku);
+        document.addEventListener(
+          'click',
+          function () {
+            window.requestAnimationFrame(window._obiOku); // 途中で止められた押し・後から開く窓
+          },
+          true
+        );
+        setInterval(window._obiOku, 500);
+      })();
+
       function showScreen(name) {
         window.__dkScreen = name; // J4c v2 要件2：今の 画面の 名（読む だけ）
         document.getElementById('screenIdle').style.display = name === 'idle' ? 'flex' : 'none';
@@ -12397,6 +12598,7 @@
           if (btnConfirmL) btnConfirmL.classList.add('show');
         }
         // businessStart は btn-area のボタン全部非表示（リセットだけ）
+        window._obiOku();
       }
       // 起動直後の初期状態にも上記表示制御を即適用
       // ★設計変更宣言 (2026-05-10): btnMain (代行開始) を無条件で .show する処理を削除
@@ -13213,6 +13415,7 @@
                 } else {
                   const _b = document.getElementById('sensorRestoreBanner');
                   if (_b) _b.style.display = 'block';
+                  if (window._obiOku) window._obiOku();
                   if (typeof dlog === 'function')
                     dlog('[Business] active 復元: orange banner 強制表示');
                 }
@@ -13664,6 +13867,7 @@
               const banner = document.getElementById('sensorRestoreBanner');
               if (banner) {
                 banner.style.display = 'block';
+                if (window._obiOku) window._obiOku();
               }
               dlog('[GPS] センサー許可失敗・バナー表示');
             }
@@ -13738,6 +13942,7 @@
             const banner = document.getElementById('sensorRestoreBanner');
             if (banner) {
               banner.style.display = 'block';
+              if (window._obiOku) window._obiOku();
               setTimeout(() => {
                 banner.style.display = 'none';
               }, 10000);
@@ -13772,6 +13977,7 @@
             return;
           }
           document.getElementById('sensorRestoreBanner').style.display = 'block';
+          if (window._obiOku) window._obiOku();
           return;
         }
 
@@ -20165,6 +20371,7 @@
               } else {
                 ban.style.display = 'none';
               }
+              if (window._obiOku) window._obiOku();
             } catch (_) {
               /* 表示のみ・距離/課金に無関係 */
             }
@@ -21096,6 +21303,8 @@
               var _ab = document.getElementById('appbar');
               var _shita = _ab ? Math.round(_ab.getBoundingClientRect().bottom) : 0;
               reconBar.style.top = (_shita > 0 ? _shita : 0) + 'px';
+              // 代行中・精算では日時と料金に被るので、すぐ後に決まった席へ置く（METER-AN1 P5a）
+              if (window._obiOku) window._obiOku();
             }
             // ★帯を すぐ 書き直せる ように 外へ 出す★ 2026-09-08
             window._obdBarKakinaosu = window._obdBarKakinaosu || function () {};

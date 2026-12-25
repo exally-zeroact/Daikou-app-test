@@ -150,6 +150,7 @@
               const banner = document.getElementById('sensorRestoreBanner');
               if (banner) {
                 banner.style.display = 'block';
+                if (window._obiOku) window._obiOku();
               }
               dlog('[GPS] センサー許可失敗・バナー表示');
             }
@@ -224,6 +225,7 @@
             const banner = document.getElementById('sensorRestoreBanner');
             if (banner) {
               banner.style.display = 'block';
+              if (window._obiOku) window._obiOku();
               setTimeout(() => {
                 banner.style.display = 'none';
               }, 10000);
@@ -258,6 +260,7 @@
             return;
           }
           document.getElementById('sensorRestoreBanner').style.display = 'block';
+          if (window._obiOku) window._obiOku();
           return;
         }
 

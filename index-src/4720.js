@@ -202,6 +202,8 @@
               var _ab = document.getElementById('appbar');
               var _shita = _ab ? Math.round(_ab.getBoundingClientRect().bottom) : 0;
               reconBar.style.top = (_shita > 0 ? _shita : 0) + 'px';
+              // 代行中・精算では日時と料金に被るので、すぐ後に決まった席へ置く（METER-AN1 P5a）
+              if (window._obiOku) window._obiOku();
             }
             // ★帯を すぐ 書き直せる ように 外へ 出す★ 2026-09-08
             window._obdBarKakinaosu = window._obdBarKakinaosu || function () {};

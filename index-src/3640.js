@@ -221,6 +221,7 @@
         const banner = document.getElementById('sensorRestoreBanner');
         if (banner) {
           banner.style.display = 'block';
+          if (window._obiOku) window._obiOku();
           setTimeout(() => banner.scrollIntoView({ behavior: 'smooth', block: 'end' }), 100);
         }
         // 「センサーを許可する」青ボタンも未許可なら常に表示

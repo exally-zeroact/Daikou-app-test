@@ -336,6 +336,7 @@
                 } else {
                   const _b = document.getElementById('sensorRestoreBanner');
                   if (_b) _b.style.display = 'block';
+                  if (window._obiOku) window._obiOku();
                   if (typeof dlog === 'function')
                     dlog('[Business] active 復元: orange banner 強制表示');
                 }

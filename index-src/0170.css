@@ -9,6 +9,23 @@
         overscroll-behavior-y: contain;
         touch-action: pan-y pinch-zoom;
       }
+      /* センサーの帯（METER-AN1 P5a）＝帯ごと44・背の低い画面は30。押せる所は ::after で帯いっぱい */
+      #sensorRestoreBtn {
+        display: block;
+        position: relative;
+        height: 36px;
+      }
+      #sensorRestoreBtn::after {
+        content: '';
+        position: absolute;
+        inset: -4px;
+      }
+      @media (orientation: portrait) and (max-height: 599px),
+        (orientation: landscape) and (max-height: 329px) {
+        #sensorRestoreBtn {
+          height: 22px;
+        }
+      }
       /* 背の 低い 縦（〜700）は 合計・距離の 札を 詰めて、ふだんの 形（内訳 数行）は 動かさずに［走行に戻る］まで 出す */
       /*   測った（12-18・320x568・請求書 在り・追加 無し）：日時 50・合計＋距離 140・内訳 145・戻る 37＋上 14 で 55px 足りなかった */
       @media (orientation: portrait) and (max-height: 700px) {
