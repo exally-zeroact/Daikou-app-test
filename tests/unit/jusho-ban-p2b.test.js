@@ -192,14 +192,14 @@ describe('P2b-2 見る 線', () => {
 // ---------- 命令を 子プロセスで 本当に 走らせる（外は 全部 偽＝jusho-kazu-nise.mjs）----------
 const NISE = pathToFileURL(path.join(REPO, 'tests/fixtures/jusho-kazu-nise.mjs')).href;
 function hashiru(rows, over = {}) {
-  const { h = 30, args = [], off, kou, kouNashi, ...w } = over;
+  const { h = 30, args = [], off, kou, kouNashi, banHen, ...w } = over;
   // 本当の 時計で 走る＝at を 今から h時間 前に 置き 行も 合わせる
   const a = new Date(Date.now() - h * H).toISOString();
   const ts = new Date(Date.now() - (h - 0.5) * H).toISOString();
   const row = (state, x) => ({ set: SET, state, head: 'a'.repeat(40), at: x });
   const last = off ? new Date().toISOString() : a;
   const nise = {
-    ban: {
+    ban: (banHen || ((b) => b))({
       v: 3,
       state: off ? 'off' : 'shadow',
       set: SET,
@@ -207,7 +207,7 @@ function hashiru(rows, over = {}) {
       head: 'a'.repeat(40),
       at: last,
       rireki: off ? [row('shadow', a), row('off', last)] : [row('shadow', a)],
-    },
+    }),
     sets: B.metaBytes(META).toString('utf8'),
     rows: rows.map((r) => ({ ...r, at: a, hajime: r.hajime && ts })),
     kou: [{ set: SET, at: a, run: TAG, afure: 0, ...kou }].slice(kouNashi ? 1 : 0),
@@ -215,7 +215,15 @@ function hashiru(rows, over = {}) {
   };
   const p = spawnSync(
     process.execPath,
-    ['--import', NISE, 'scripts/jusho-ban.mjs', 'kazu', '--to', 'test', ...args],
+    [
+      '--import',
+      NISE,
+      'scripts/jusho-ban.mjs',
+      'kazu',
+      '--to',
+      'test',
+      ...args.map((x) => (x === 'KONO-AT' ? a : x)),
+    ],
     { cwd: REPO, encoding: 'utf8', input: JSON.stringify(nise) }
   );
   if (p.error) throw p.error; // 子が 起きて いない
@@ -284,6 +292,140 @@ describe('P2b-2 終わりの 番号（子プロセス）', () => {
     it(`${name}→${want}`, () => {
       const r = hashiru(rows, over);
       expect(r.all).toMatch(re);
+      expect(r.st).toBe(want);
+    }, 30000);
+});
+
+// ---------- K1c-2：客に 出す 件を 始める 材料の 1行（定め＝reports/daikome_shadow_k1c2_v5_2026-12-25.md）----------
+const NANA = 7 * 24;
+const ZAI = [
+  start('ios', 'i1'),
+  start('android', 'a1'),
+  sum('ios', 'i1', 60, 30, 5),
+  sum('android', 'a1', 60, 30, 5),
+];
+describe('K1c-2 材料の 判じ', () => {
+  const BAN = { state: 'shadow', set: SET, at: AT };
+  const z = (rows, over = {}, h = NANA) =>
+    B.zairyou(count(rows), {
+      ban: BAN,
+      set: SET,
+      at: AT,
+      now: at(h),
+      runSame: true,
+      afure: 0,
+      ...over,
+    });
+  const HAKO = (n) => `60回・町 30回 比べた 箱が ${n}つ（2つ 要る）`;
+  it('全部 揃った＝足りない 物 0', () => {
+    expect(z(ZAI)).toEqual([]);
+  });
+  for (const [name, ban] of [
+    ['off', { ...BAN, state: 'off' }],
+    ['on', { ...BAN, state: 'on' }],
+    ['別の set', { ...BAN, set: '0'.repeat(16) }],
+    ['別の at', { ...BAN, at: '2026-12-21T00:30:00.000Z' }],
+  ])
+    it(`今の 公開で ない：${name}`, () => {
+      expect(z(ZAI, { ban })).toEqual(['今 出て いる 裏の 公開で ない']);
+    });
+  it('7日の 前後・時刻が 読めない', () => {
+    expect(z(ZAI, {}, NANA - 0.001)).toEqual(['7日 たって いない']);
+    expect(z(ZAI, {}, NANA + 1)).toEqual([]);
+    expect(z(ZAI, { now: new Date(NaN) })).toEqual(['7日 たって いない']);
+  });
+  it('箱の 数：n 59・町 29・other・1つだけ・同じ 番号の 2行は 数えない', () => {
+    const I1 = sum('ios', 'i1', 60, 30, 5);
+    expect(z([I1, sum('ios', 'i2', 60, 30, 5)])).toEqual([]);
+    for (const r of [
+      sum('ios', 'i2', 59, 30, 5),
+      sum('ios', 'i2', 60, 29, 5),
+      sum('other', 'p1', 60, 30, 5),
+      sum('android', 'i1', 60, 30, 5),
+      { ...sum('ios', 'i2', 60, 30, 5), ...OLD },
+      start('ios', 'i2'),
+    ])
+      expect(z([I1, r])).toEqual([HAKO(1)]);
+    expect(z([])).toEqual([HAKO(0)]);
+  });
+  it('throw の 在る 箱は 数えず 異常にも 出る', () => {
+    expect(z([ZAI[2], sum('android', 'a1', 60, 30, 5, 1)])).toEqual([
+      HAKO(1),
+      '異常の 線が 立って いる',
+    ]);
+  });
+  it('異常・町 0（other も）・版・断った 数を 1つずつ', () => {
+    expect(z([...ZAI, why('ios', 'i1', 'throw')])).toEqual(['異常の 線が 立って いる']);
+    for (const os of ['ios', 'android', 'other'])
+      expect(z([...ZAI, sum(os, 'x3', 20, 0, 0)])).toEqual(['町が 1回も 出ない 箱が 在る']);
+    for (const runSame of [false, undefined])
+      expect(z(ZAI, { runSame })).toEqual(['配って いる 版が 一式と 違う']);
+    for (const afure of [1, undefined]) expect(z(ZAI, { afure })).toEqual(['断った 数が 在る']);
+  });
+  it('見る 線の ア・ウ・エ・オは 妨げに しない', () => {
+    const v = ['v1', 'v2', 'v3'].map((d) => why('ios', d, 'run', OLD));
+    const rows = [
+      sum('ios', 'i1', 60, 30, 5),
+      sum('ios', 'i2', 60, 30, 5),
+      start('ios', 'i3'),
+      why('ios', 'i1', 'killed'),
+      ...v,
+    ];
+    expect(miru(rows, NANA).map((x) => x[0])).toEqual(['ア', 'ウ', 'エ', 'オ']);
+    expect(z(rows)).toEqual([]);
+  });
+  it('足りない 物は 全部 並べる', () => {
+    const over = { ban: { ...BAN, state: 'off' }, runSame: false, afure: 2 };
+    expect(z([sum('ios', 'i1', 20, 0, 0, 1)], over, 1)).toHaveLength(7);
+  });
+});
+describe('K1c-2 材料の 1行（子プロセス・終わりの 番号は 変わらない）', () => {
+  const N7 = { h: NANA + 1 };
+  const YOME = '材料 まだ：読めない';
+  // 後から 出し直した 裏が 今の 公開
+  const ATO = '2099-01-01T00:00:00.000Z';
+  const dashi = (b) => ({
+    ...b,
+    at: ATO,
+    rireki: [...b.rireki, { ...b.rireki[0], at: ATO }],
+  });
+  const cases = [
+    ['揃った', ZAI, N7, 0, '材料 揃った'],
+    ['揃った（見る 線 ア は 在る）', [...ZAI, why('ios', 'i1', 'killed')], N7, 5, '材料 揃った'],
+    ['6日', ZAI, { h: NANA - 24 }, 0, '材料 まだ：7日 たって いない'],
+    ['kesu の 後', ZAI, { ...N7, off: true }, 0, '材料 まだ：今 出て いる 裏の 公開で ない'],
+    [
+      '--at の 古い 公開',
+      ZAI,
+      { ...N7, banHen: dashi, args: ['--at', 'KONO-AT'] },
+      0,
+      '材料 まだ：今 出て いる 裏の 公開で ない',
+    ],
+    ['頭の run', ZAI, { ...N7, headKawatta: true }, 5, '材料 まだ：配って いる 版が 一式と 違う'],
+    ['断った 数', ZAI, { ...N7, kou: { afure: 1 } }, 5, '材料 まだ：断った 数が 在る'],
+    ['止める 線', [...ZAI, why('ios', 'i1', 'throw')], N7, 4, '材料 まだ：異常の 線が 立って いる'],
+    ['行が 読めない', ZAI, { ...N7, kageSt: 403 }, 3, YOME],
+    ['行の 返しが 壊れた', ZAI, { ...N7, karaHenji: true }, 3, YOME],
+    ['形の 違う 行', [...ZAI, start('win', 'w1')], N7, 3, YOME],
+    ['kou 無し', ZAI, { ...N7, kouNashi: true }, 3, YOME],
+    ['頭が 読めない', ZAI, { ...N7, gitDame: true }, 3, YOME],
+    [
+      '頭が 読めない＋止める 線',
+      [...ZAI, why('ios', 'i1', 'throw')],
+      { ...N7, gitDame: true },
+      4,
+      YOME,
+    ],
+  ];
+  for (const [name, rows, over, want, ji] of cases)
+    it(`${name}→${want}`, () => {
+      const r = hashiru(rows, over);
+      const g = r.all.split(/\r?\n/);
+      const zai = g.filter((x) => x.startsWith('材料'));
+      expect(zai).toEqual([ji]);
+      const han = g.findIndex((x) => x.startsWith('判定'));
+      expect(han >= 0).toBe(want !== 3);
+      if (han >= 0) expect(g.indexOf(ji)).toBeLessThan(han);
       expect(r.st).toBe(want);
     }, 30000);
 });

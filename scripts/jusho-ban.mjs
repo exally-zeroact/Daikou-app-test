@@ -5,6 +5,7 @@
 //            dasu --dir DIR [--g3 FILE] [--kasane] [--stop-after meta] ／ modosu --set SETID
 //   鍵＝C:/Users/zeroa/.dk-storage-<test|prod>（repo の 外・表に 出さない）。終わりの 番号 0＝良い・3＝止めた
 //   kazu（P2b・12-25）＝裏の 比べの 数を 読むだけ（[--at 時刻]・同じ 鍵で 倉庫の 表から）。0 今は 何も 無い／4 止める／5 見る／3 読めない
+//     判定の 前に 毎回 1行「材料 揃った」か「材料 まだ：足りない 物」（K1c-2・終わりの 番号は 変えない）
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
@@ -564,6 +565,35 @@ export function miruSen(c, { at, now, runSame, afure }) {
   if (han >= 1 && han >= hajimeta(c)) out.push(`オ 版違い ${han}台（始めた ${hajimeta(c)}台）`);
   if (!runSame) out.push('カ 配って いる 頭の run が 一式の run と 違う');
   if (afure >= 1) out.push(`キ 入り切らず 断った 数 ${afure}`);
+  return out;
+}
+// K1c-2（12-25）：客に 出す 件（on）を 始める 材料。返し＝足りない 物の 名前（空＝揃った）
+//   定め＝C:/Users/zeroa/reports/daikome_shadow_k1c2_v5_2026-12-25.md。見る 線の 字は 読まず 元の 値で 判じる
+//   見る 線の ア・ウ・エ・オは 妨げに しない（1度の 電波切れで ずっと 立つ）。箱＝端末の 番号（1台の スマホに 2つ 在り得る）
+export const ZAI_MS = 7 * 24 * HOUR_MS;
+export const ZAI_N = 60;
+export const ZAI_TOWN = 30;
+export const ZAI_HAKO = 2;
+export const ZAI_YOMENAI = '材料 まだ：読めない';
+export function zairyou(c, { ban, set, at, now, runSame, afure }) {
+  const out = [];
+  if (!(ban.state === 'shadow' && ban.set === set && ban.at === at))
+    out.push('今 出て いる 裏の 公開で ない');
+  if (!(now.getTime() - Date.parse(at) >= ZAI_MS)) out.push('7日 たって いない');
+  const x = new Set(
+    ['ios', 'android'].flatMap((os) =>
+      [...c[os].sums]
+        .filter(([, v]) => v.n >= ZAI_N && v.town >= ZAI_TOWN && v.throw === 0)
+        .map(([d]) => d)
+    )
+  ).size;
+  if (x < ZAI_HAKO)
+    out.push(`${ZAI_N}回・町 ${ZAI_TOWN}回 比べた 箱が ${x}つ（${ZAI_HAKO}つ 要る）`);
+  if (tomeSen(c).length) out.push('異常の 線が 立って いる');
+  if (OSES.some((os) => [...c[os].sums.values()].some((v) => v.town === 0)))
+    out.push('町が 1回も 出ない 箱が 在る');
+  if (runSame !== true) out.push('配って いる 版が 一式と 違う');
+  if (afure !== 0) out.push('断った 数が 在る');
   return out;
 }
 export function kazuHyou(c) {
@@ -1167,7 +1197,10 @@ export async function kazu(o, deps = {}) {
   const kura = kuraOf(trimUrl(HOSTS[o.to].url), keyOf(o.to), null, d.fetch);
   const now = d.now();
   const kou = { set, at, run: runTag(meta.run) };
-  const y = await kageYomu(kura, kou);
+  const y = await kageYomu(kura, kou).catch((e) => {
+    d.log(ZAI_YOMENAI);
+    throw e;
+  });
   const c = countDevices(y.rows, { id: set, at, run: kou.run });
   d.log(JSON.stringify({ to: o.to, ban: ban.state, set, at, now: now.toISOString() }));
   for (const [os, v] of Object.entries(kazuHyou(c))) d.log(`${os} ${JSON.stringify(v)}`);
@@ -1179,7 +1212,10 @@ export async function kazu(o, deps = {}) {
     ({ afure } = await sorotta(kura, y, c, kou));
     d.log(`入り切らず 断った 数 ${afure}`);
     runSame = sameRun(meta.run, d.runAt(d.headOf(o.to)));
+    const mada = zairyou(c, { ban, set, at, now, runSame, afure });
+    d.log(mada.length ? `材料 まだ：${mada.join('／')}` : '材料 揃った');
   } catch (e) {
+    d.log(ZAI_YOMENAI);
     if (!tome.length) throw e;
     d.log(`読めない 所が 在る: ${e.message}`);
   }
