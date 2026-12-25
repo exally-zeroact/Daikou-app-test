@@ -39,6 +39,9 @@ const DOUGU = [
   { f: 'apply-meisai-naosu.mjs', hiki: ['--ateru'] },
   // 2026-12-13 TEGYOU 手の行を 結ぶ 関数 3本＋引き金（dk_te_gyou_*）・--k2 も 同じ 止めを 通る
   { f: 'apply-te-gyou.mjs', hiki: ['--ateru'] },
+  // 2026-12-25 K1a 住所の 裏の 比べの 数を 受ける 倉庫・--tojiru（閉じる）も 書く 側
+  { f: 'apply-jusho-kage.mjs', hiki: ['--ateru'] },
+  { f: 'apply-jusho-kage.mjs', hiki: ['--tojiru'] },
 ];
 
 function ne(ref) {
@@ -55,6 +58,7 @@ function ne(ref) {
     'apply-home-city-kansuu.sql',
     'apply-meisai-naosu.sql',
     'apply-te-gyou.sql',
+    'apply-jusho-kage.sql',
     'apply-k2-shift-hazusu.sql',
   ])
     fs.copyFileSync(path.join(ROOT, 'supabase', f), path.join(d, 'supabase', f));
@@ -100,22 +104,31 @@ function hashiru(d, dougu, tsuika) {
 
 describe('★書く 道具 3本の 本番の 止め（子で 走らせて 数える）★', { timeout: 60000 }, () => {
   for (const dougu of DOUGU) {
-    it(dougu.f + '：本番で --honban 無し＝倉庫へ 1回も 向かわず 止まる', () => {
-      const r = hashiru(ne(HON), dougu, []);
-      expect(r.fetchKazu, r.out).toBe(0);
-      expect(r.status, r.out).toBe(3);
-      expect(r.out).toContain('--honban');
-    });
-    it(dougu.f + '：本番で --honban 付き＝倉庫へ 向かう（止めが 道を 塞いでいる 証し）', () => {
-      const r = hashiru(ne(HON), dougu, ['--honban']);
-      expect(r.fetchKazu, r.out).toBeGreaterThan(0);
-    });
-    it(dougu.f + '：知らない 倉庫＝向かわず 止まる', () => {
+    it(
+      dougu.f + ' ' + dougu.hiki[0] + '：本番で --honban 無し＝倉庫へ 1回も 向かわず 止まる',
+      () => {
+        const r = hashiru(ne(HON), dougu, []);
+        expect(r.fetchKazu, r.out).toBe(0);
+        expect(r.status, r.out).toBe(3);
+        expect(r.out).toContain('--honban');
+      }
+    );
+    it(
+      dougu.f +
+        ' ' +
+        dougu.hiki[0] +
+        '：本番で --honban 付き＝倉庫へ 向かう（止めが 道を 塞いでいる 証し）',
+      () => {
+        const r = hashiru(ne(HON), dougu, ['--honban']);
+        expect(r.fetchKazu, r.out).toBeGreaterThan(0);
+      }
+    );
+    it(dougu.f + ' ' + dougu.hiki[0] + '：知らない 倉庫＝向かわず 止まる', () => {
       const r = hashiru(ne(SHIRANAI), dougu, ['--honban']);
       expect(r.fetchKazu, r.out).toBe(0);
       expect(r.status, r.out).toBe(3);
     });
-    it(dougu.f + '：テストの 倉庫＝向かう', () => {
+    it(dougu.f + ' ' + dougu.hiki[0] + '：テストの 倉庫＝向かう', () => {
       const r = hashiru(ne(TEST), dougu, []);
       expect(r.fetchKazu, r.out).toBeGreaterThan(0);
     });
