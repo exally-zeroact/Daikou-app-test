@@ -142,7 +142,7 @@ async function shadowNi(page, jotai, state) {
   );
   jotai.meta = mb;
   jotai.ban = Buffer.from(
-    JSON.stringify({ v: 3, state, set: SET, metaSha: sha(mb), head: 'x', at: AT, rireki: [] })
+    JSON.stringify({ v: 4, state, set: SET, metaSha: sha(mb), head: 'x', at: AT, rireki: [] })
   );
   // 起動の 時の 読み（「無い」の 返事）が 走って いる 間の read() は それに 相乗りする（決め）＝終わらせてから 読み直す（待たないと 3/3 赤）
   await page.evaluate(async () => {

@@ -1131,7 +1131,7 @@
         ban = null;
       }
       const okBan =
-        ban && ban.v === 3 && (ban.state === 'off' || ban.state === 'shadow' || ban.state === 'on');
+        ban && ban.v === 4 && (ban.state === 'off' || ban.state === 'shadow' || ban.state === 'on');
       if (!okBan) {
         setKage(false);
         goOff('pointer');

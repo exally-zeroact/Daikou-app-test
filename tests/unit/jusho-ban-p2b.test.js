@@ -200,7 +200,7 @@ function hashiru(rows, over = {}) {
   const last = off ? new Date().toISOString() : a;
   const nise = {
     ban: (banHen || ((b) => b))({
-      v: 3,
+      v: 4,
       state: off ? 'off' : 'shadow',
       set: SET,
       metaSha: 'm',

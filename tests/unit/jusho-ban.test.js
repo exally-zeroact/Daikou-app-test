@@ -323,7 +323,7 @@ describe('要件6・7 ban', () => {
     expect(b.rireki.length).toBe(50);
     expect(b.rireki[0].set).toBe('s3');
     expect(b.rireki[49].set).toBe('s52');
-    expect(b.v).toBe(3); // P2a：v3 だけ 書く
+    expect(b.v).toBe(4); // P1n-2：v4 だけ 書く
   });
   it('404＝無し・5xx／壊れた JSON／v 違い＝止め', () => {
     expect(B.parseBan(404, Buffer.from(''))).toBe(null);

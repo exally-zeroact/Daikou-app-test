@@ -163,7 +163,7 @@ function metaOf(o = {}) {
 function banOf(mb, o = {}) {
   return Buffer.from(
     JSON.stringify({
-      v: 3,
+      v: 4,
       state: 'on',
       set: SET,
       metaSha: sha(mb),

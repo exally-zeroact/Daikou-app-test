@@ -117,7 +117,7 @@ const YOI = ['ios', 'android'].map((os, i) =>
 );
 const TH = [gyou({ dev: '0'.repeat(16), msg: 'why', why: 'throw', os: 'ios' })];
 const BAN = {
-  v: 3,
+  v: 4,
   state: 'shadow',
   set: SET,
   metaSha: 'm',

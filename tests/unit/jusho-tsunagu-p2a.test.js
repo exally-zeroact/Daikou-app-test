@@ -66,7 +66,7 @@ const metaOf = (o = {}) =>
   );
 const META = { [SET_A]: metaOf(), [SET_B]: metaOf({ memo: 'b' }) };
 const banOf = (state, set = SET_A, at = AT1, o = {}) => ({
-  v: 3,
+  v: 4,
   state,
   set,
   metaSha: sha(META[set]),
@@ -641,12 +641,13 @@ describe('P2a-2 止まりの 知らせ・数の 段', () => {
     await a.osu();
     expect(d.kazu()).toMatchObject({ n: 3, town: 1, diff: 1 });
   });
-  it('ban は v3 だけ（v2・v4 → off）・知らせの 字に throw と killed が 在り code が 無い', async () => {
-    for (const v of [2, 4]) {
-      const d = tanmatsu({ ban: banOf('shadow', SET_A, AT1, { v }) });
-      const a = await d.hiraku();
-      expect([v, a.state(), d.gets]).toEqual([v, 'off', []]);
-    }
+  it('ban は v4 だけ（v2・v3・v5 の shadow と on → off・網にも 触らない）・知らせの 字に throw と killed が 在り code が 無い', async () => {
+    for (const v of [2, 3, 5])
+      for (const st of ['shadow', 'on']) {
+        const d = tanmatsu({ ban: banOf(st, SET_A, AT1, { v }) });
+        const a = await d.hiraku();
+        expect([v, st, a.state(), d.gets]).toEqual([v, st, 'off', []]);
+      }
     expect([T.WHYS.includes('throw'), T.WHYS.includes('killed'), T.WHYS.includes('code')]).toEqual([
       true,
       true,

@@ -21,7 +21,7 @@ const SET = B.setIdOf(META);
 const S2 = '2'.repeat(16);
 const kou = (at, set = SET) => ({ set, at, run: B.runTag(RUN), afure: 0 });
 const banOf = (state, at, set = SET, over = {}) => ({
-  v: 3,
+  v: 4,
   state,
   set,
   metaSha: 'm',

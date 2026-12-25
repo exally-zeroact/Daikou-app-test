@@ -217,7 +217,7 @@ const dasu = (w, o = {}) =>
   B.dasuOku(w.store, { ...X, o: { to: 'prod', ...o }, head: HEAD, kura: kuraOf(w.kura) }, deps);
 const RIREKI = { set: X.id, state: 'shadow', head: HEAD, at: AT, by: 'dasu' };
 const OFF = {
-  v: 3,
+  v: 4,
   state: 'off',
   set: X.id,
   metaSha: 'm',
