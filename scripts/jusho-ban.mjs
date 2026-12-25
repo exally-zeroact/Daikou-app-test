@@ -1,11 +1,13 @@
 // ★住所タイルの 置き場と 出す／引っ込める／戻す／見る（J3c-a・テスト版だけ）★ 2026-12-20
 //   定め＝C:/Users/zeroa/reports/daikome_j3c_a_v2_2026-12-20.md（要件1〜10）・契約 daikome_j3c_keiyaku_2026-12-20.md
 //   J4a（12-21）：--to prod は miru・kesu・junbi・dasu（--g3 要る・shadow だけ）。tsukau・modosu の 本番は まだ 閉じる
-//   使い方: node scripts/jusho-ban.mjs <junbi|dasu|kesu|modosu|miru|kazu> --to test|prod
+//   使い方: node scripts/jusho-ban.mjs <junbi|dasu|kesu|modosu|miru|kazu|souji> --to test|prod
 //            dasu --dir DIR [--g3 FILE] [--kasane] [--stop-after meta] ／ modosu --set SETID
 //   鍵＝C:/Users/zeroa/.dk-storage-<test|prod>（repo の 外・表に 出さない）。終わりの 番号 0＝良い・3＝止めた
 //   kazu（P2b・12-25）＝裏の 比べの 数を 読むだけ（[--at 時刻]・同じ 鍵で 倉庫の 表から）。0 今は 何も 無い／4 止める／5 見る／3 読めない
 //     判定の 前に 毎回 1行「材料 揃った」か「材料 まだ：足りない 物」（K1c-2・終わりの 番号は 変えない）
+//     一番 初めに 終わりの 知らせ（30日 たった・切った 後も 数が 残って いる）。在れば 0 で なく 5（K1c-3）
+//   souji（K1c-3）＝裏の 数を 倉庫から 消す。無印は 見るだけ・--yaru で 消す。裏が 出て いる 間は 断る。0 残り 無し／5 まだ 在る／3 止めた
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
@@ -358,6 +360,36 @@ export async function kouYomu(kura, { set, at, run }) {
   if (!Number.isInteger(k.afure) || k.afure < 0) throw new Mon('kou の afure が 数で ない');
   return k;
 }
+// 受け付ける 公開を 全部（知らせと 掃除が 使う）。総数と 合わなければ 読めない
+export async function kouZen(kura) {
+  const m = new Map();
+  let off = 0;
+  let p;
+  do {
+    p = await kuraGet(kura, T_KOU, {
+      select: 'set,at',
+      order: 'set,at',
+      limit: String(YOMI_GYOU),
+      offset: String(off),
+    });
+    for (const r of p.rows) {
+      if (!r) throw new Mon('kou の 行の 形が 違う');
+      m.set(JSON.stringify([r.set, r.at]), { set: r.set, at: r.at });
+    }
+    off += p.rows.length;
+  } while (p.rows.length && off < p.total);
+  if (m.size !== p.total) throw new Mon('kou の 行が 総数と 合わない');
+  return [...m.values()];
+}
+// 1つの 公開を 消す（数の 行は 外部鍵で 一緒に 消える）。set と at の 両方で 指す・もう 無くても 良い
+async function kouKesu(kura, { set, at }) {
+  const q = new URLSearchParams({ set: `eq.${set}`, at: `eq.${at}` });
+  const r = await kuraReq(kura, `${T_KOU}?${q}`, {
+    method: 'DELETE',
+    headers: { ...kagiH(kura.key), 'content-profile': 'daikome', prefer: 'return=minimal' },
+  });
+  if (r.status !== 204) throw new Mon(`kou を 消せない（${r.status}）: ${set} ${at}`);
+}
 // 1行 入れて 読み戻す。送り直しは しない（入った 後の 2通目は 409 に 見える）
 export async function kouIreru(kura, { set, at, run }) {
   const r = await kuraReq(
@@ -613,6 +645,63 @@ export function kazuHyou(c) {
   }
   return o;
 }
+// ---------- K1c-3（12-25）：終わりの 知らせと 掃除 ----------
+//   定め＝C:/Users/zeroa/reports/daikome_shadow_k1c3_v2_2026-12-25.md・終わり方 daikome_shadow_p4c_owari_v6_2026-12-25.md
+// ban の 状態：shadow・on・off・nai（404）・koware（読めたが 形が 違う）・yomenai（届かない・他の 番号）。後の 3つは e も 返す
+export async function banJotai(yomu) {
+  let r;
+  try {
+    r = await yomu();
+  } catch (e) {
+    return { jotai: 'yomenai', e };
+  }
+  if (r.st === 404) return { jotai: 'nai', e: new Mon('ban.json が 無い') };
+  if (r.st !== 200) return { jotai: 'yomenai', e: new Mon(`ban.json が 読めない（${r.st}）`) };
+  let ban;
+  try {
+    ban = parseBan(r.st, r.buf);
+  } catch (e) {
+    return { jotai: 'koware', e };
+  }
+  if (ban.state === 'on' && !(str(ban.set) && str(ban.at)))
+    return { jotai: 'koware', e: new Mon('ban.json の set／at が 字で ない') };
+  return { jotai: ban.state, ban };
+}
+const onNo = (b, k) => b.jotai === 'on' && k.set === b.ban.set && k.at === b.ban.at;
+const NICHI_MS = 24 * HOUR_MS;
+export const OWARI_NICHI = 30;
+// at が 読めない・今より 先（掃除でも 消さない＝席が その 1行だけ 手で 消す）
+const okashii = (k, now) => !str(k.set) || !str(k.at) || !(Date.parse(k.at) <= now.getTime());
+const kouJi = (k) => `  ${k.set} ${k.at}`;
+// 返し ji＝出す 字・kiku＝終わりの 番号に 効く（0 を 5 に する）
+export function shirase(kou, b, now) {
+  const hen = kou.filter((k) => okashii(k, now));
+  const yoi = kou.filter((k) => !okashii(k, now));
+  const nichi = Math.floor(
+    (now.getTime() - Math.min(...yoi.map((k) => Date.parse(k.at)))) / NICHI_MS
+  );
+  const n = yoi.length ? `（${nichi}日）` : '（日数は 分からない）';
+  const tatta = yoi.length > 0 && nichi >= OWARI_NICHI;
+  const nokoru = b.jotai === 'on' ? kou.filter((k) => !onNo(b, k)) : kou;
+  const aru = nokoru.length > 0;
+  const TATTA = '30日 たった＝数を 紙へ 残す';
+  let t = null;
+  if (b.jotai === 'shadow') t = tatta ? `${TATTA} → kesu → souji` : null;
+  else if (b.jotai === 'on')
+    t = aru ? `裏の 古い 公開が 残って いる${n}＝数を 紙へ 残してから souji` : null;
+  else if (b.jotai === 'koware')
+    t = `ban が 壊れて いる${aru ? `・数が 残って いる${n}` : ''}＝kesu の 案内に 従う`;
+  else if (b.jotai === 'yomenai') t = `裏の 状態が 分からない${aru ? n : ''}＝もう1度 kazu`;
+  else if (aru)
+    t = tatta
+      ? `${TATTA} → souji`
+      : `裏は 切れて いる・数が 残って いる${n}。出し直すなら 消さない・これで 終わりなら 数を 紙へ 残してから souji`;
+  const ji = [];
+  if (t) ji.push(`知らせ ${t}`, ...nokoru.map(kouJi));
+  else if ((b.jotai === 'off' || b.jotai === 'nai') && !aru) ji.push('知らせ 数は 片付いて いる');
+  if (hen.length) ji.push('知らせ at が おかしい kou', ...hen.map(kouJi));
+  return { ji, kiku: !!t || hen.length > 0 };
+}
 // どの 公開か：--at が 無ければ rireki の 一番 後の shadow（kesu の 後も 読める）
 export function shadowRow(ban, at) {
   const rows = ban.rireki.filter((r) => r && r.state === 'shadow' && (!at || r.at === at));
@@ -639,15 +728,22 @@ export function parseArgs(argv) {
   for (let i = 1; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--kasane') o.kasane = true;
+    else if (a === '--yaru') o.yaru = true;
     else if (a.startsWith('--')) o[a.slice(2)] = argv[++i];
     else throw new Mon(`知らない 引数: ${a}`);
   }
-  if (!['junbi', 'dasu', 'kesu', 'modosu', 'miru', 'tsukau', 'kazu'].includes(o.cmd))
+  if (!['junbi', 'dasu', 'kesu', 'modosu', 'miru', 'tsukau', 'kazu', 'souji'].includes(o.cmd))
     throw new Mon(`知らない 命令: ${o.cmd}`);
   if (o.to !== 'test' && o.to !== 'prod') throw new Mon('--to test|prod が 要る');
   // J4a v2 要件3：本番は miru・kesu・junbi・dasu（--g3 見直しが 要る・shadow だけ）。tsukau・modosu は まだ 閉じる
-  if (o.to === 'prod' && !['miru', 'kesu', 'junbi', 'dasu', 'kazu'].includes(o.cmd))
-    throw new Mon(`本番の ${o.cmd} は まだ 閉じて いる（miru・kesu・junbi・dasu・kazu だけ）`);
+  if (o.to === 'prod' && !['miru', 'kesu', 'junbi', 'dasu', 'kazu', 'souji'].includes(o.cmd))
+    throw new Mon(
+      `本番の ${o.cmd} は まだ 閉じて いる（miru・kesu・junbi・dasu・kazu・souji だけ）`
+    );
+  if (o.yaru && o.cmd !== 'souji') throw new Mon('--yaru は souji だけ');
+  // 1つだけの つもりで 全部 消さない（--set・--at 等は 断る）
+  if (o.cmd === 'souji' && Object.keys(o).some((k) => !['cmd', 'to', 'yaru'].includes(k)))
+    throw new Mon('souji は --to と --yaru だけ（公開を 1つだけ 選ぶ 事は できない）');
   if ('at' in o && (o.cmd !== 'kazu' || !o.at)) throw new Mon('--at <時刻> は kazu だけ');
   if (o.to === 'prod' && o.cmd === 'dasu' && !o.g3)
     throw new Mon('本番の dasu は --g3（本番の 頭で 回した 見直し）が 要る');
@@ -1174,9 +1270,11 @@ const pubGet = (url, f) => async (n) => {
 };
 
 // P2b：裏の 比べの 数を 読む（GET だけ・何も 書かない）。返し 0 今は 何も 無い／4 止める／5 見る・読めない＝投げる（3）
+//   K1c-3：一番 初めに ban と kou を 読み 終わりの 知らせを 出す（後が 読めなくても 出る）。知らせが 在れば 0 も 5
 export async function kazu(o, deps = {}) {
   const d = {
     headOf,
+    keyOf,
     git,
     runAt,
     fetch: (u, i) => fetch(u, i),
@@ -1184,18 +1282,34 @@ export async function kazu(o, deps = {}) {
     log: console.log,
     ...deps,
   };
+  const now = d.now();
   const get = pubGet(trimUrl(HOSTS[o.to].url), d.fetch);
-  const b = await get('ban.json');
-  const ban = parseBan(b.st, b.buf);
-  if (!ban) throw new Mon('ban.json が 無い');
+  const kuraNo = () => kuraOf(trimUrl(HOSTS[o.to].url), d.keyOf(o.to), null, d.fetch);
+  const b = await banJotai(() => get('ban.json'));
+  let kiku = false;
+  let dame = null;
+  try {
+    const s = shirase(await kouZen(kuraNo()), b, now);
+    for (const x of s.ji) d.log(x);
+    kiku = s.kiku;
+  } catch (e) {
+    d.log('知らせ 読めない');
+    dame = e;
+  }
+  if (b.e) throw b.e;
+  const v = await kazuNakami(o, d, { ban: b.ban, get, kuraNo, now });
+  if (v === 4) return 4;
+  if (dame) throw dame;
+  return kiku ? 5 : v;
+}
+async function kazuNakami(o, d, { ban, get, kuraNo, now }) {
   const { set, at } = shadowRow(ban, o.at);
   const m = await get(`sets/${set}.json`);
   if (m.st !== 200) throw new Mon(`sets/${set}.json が 読めない（${m.st}）`);
   const meta = JSON.parse(m.buf.toString('utf8'));
   if (setIdOf(meta) !== set || !runShape(meta.run))
     throw new Mon(`sets/${set}.json の 中身が SETID と 合わない／run が 無い`);
-  const kura = kuraOf(trimUrl(HOSTS[o.to].url), keyOf(o.to), null, d.fetch);
-  const now = d.now();
+  const kura = kuraNo();
   const kou = { set, at, run: runTag(meta.run) };
   const y = await kageYomu(kura, kou).catch((e) => {
     d.log(ZAI_YOMENAI);
@@ -1231,6 +1345,59 @@ export async function kazu(o, deps = {}) {
   const mada = now.getTime() - Date.parse(at) < OS_MS ? '・24時間 まで' : '';
   d.log(`判定 今は 何も 無い（始めた ${hajimeta(c)}台${mada}）`);
   return 0;
+}
+
+// K1c-3：裏の 数の 掃除（定め 3）。ban は 倉庫の 今の 中身で 見る（公開の 道は 古い 写しが 在り得る）
+//   消す 物＝at が 1時間 以上 前の 公開。ただし 今 on の 公開は 残す。1時間 たたない 物は 出して いる 途中かも 知れない
+export const SOUJI_MS = HOUR_MS;
+export async function souji(o, deps = {}) {
+  const url = trimUrl(HOSTS[o.to].url);
+  const d = { now: () => new Date(), log: console.log, ...deps };
+  const store = d.store || new Store(url, keyOf(o.to));
+  const kura = d.kura || kuraOf(url, keyOf(o.to), null);
+  const b = await banJotai(() => store.getFresh('ban.json'));
+  if (b.e && b.jotai !== 'nai') throw b.e;
+  if (b.jotai === 'shadow') throw new Mon('裏が まだ 出て いる＝先に kesu（1行も 消して いない）');
+  const hajime = d.now();
+  // 「消す」は 始めの 時刻で 決める（走って いる 間に 1時間を 越えた 物を 残りと 数えない）
+  const wake = (k, now) => {
+    if (okashii(k, now)) return 'hen';
+    if (onNo(b, k)) return 'on';
+    return hajime.getTime() - Date.parse(k.at) >= SOUJI_MS ? 'kesu' : 'matsu';
+  };
+  let kou = await kouZen(kura);
+  d.log(
+    `souji ${o.to} ban=${b.jotai} 公開 ${kou.length}つ${o.yaru ? '' : '（見るだけ・消すのは --yaru）'}`
+  );
+  const kesuNo = kou.filter((k) => wake(k, hajime) === 'kesu');
+  for (const k of kesuNo) {
+    const { total } = await kuraGet(kura, T_KAGE, {
+      select: 'set',
+      set: `eq.${k.set}`,
+      at: `eq.${k.at}`,
+      limit: '1',
+    });
+    if (o.yaru) await kouKesu(kura, k);
+    d.log(`${o.yaru ? '消した' : '消す 物'} ${k.set} ${k.at} ${total}行`);
+  }
+  if (o.yaru) kou = await kouZen(kura);
+  const ima = d.now();
+  const NA = {
+    hen: 'at が おかしい（souji では 消えない＝席が その 1行だけ 手で 消す）',
+    kesu: o.yaru ? '消した はずなのに 残って いる' : '消す 物',
+    matsu: '1時間 たって いない（後で もう1度）',
+    on: '今 on の 公開',
+  };
+  const kazoe = { hen: 0, kesu: 0, matsu: 0, on: 0 };
+  for (const k of kou) {
+    const w = wake(k, ima);
+    kazoe[w]++;
+    d.log(`残り ${k.set} ${k.at} ${NA[w]}`);
+  }
+  d.log(`残り ${kou.length}つ`);
+  if (kazoe.hen) return 3;
+  if (kazoe.kesu) return o.yaru ? 3 : 5;
+  return kazoe.matsu ? 5 : 0;
 }
 
 // 要件9：読むだけ（公開の 道で 読む＝鍵 要らない）。probe は テストだけ（本番に 書きに 行かない）
@@ -1270,8 +1437,8 @@ async function miru(o) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   (async () => {
     const o = parseArgs(process.argv.slice(2));
-    const v = await { junbi, dasu, kesu, modosu, miru, tsukau, kazu }[o.cmd](o);
-    return o.cmd === 'kazu' ? v : 0;
+    const v = await { junbi, dasu, kesu, modosu, miru, tsukau, kazu, souji }[o.cmd](o);
+    return ['kazu', 'souji'].includes(o.cmd) ? v : 0;
   })().then(
     (v) => (process.exitCode = v),
     (e) => {

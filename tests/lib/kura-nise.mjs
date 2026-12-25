@@ -41,6 +41,14 @@ export function kuraNise({ rows = [], kou = [], hen = () => undefined } = {}) {
       w.kou.push({ afure: 0, ...b });
       return res(201, '');
     }
+    if (method === 'DELETE' && table === 'dk_jusho_kage_kou') {
+      if (h['content-profile'] !== 'daikome') return res(404, '');
+      // 渡した 条件だけで 消す（片方だけなら 本物も 多く 消える）・数の 行は 外部鍵で 一緒に 消える
+      const ataru = (r) => ['set', 'at'].every((f) => !q.has(f) || `eq.${r[f]}` === q.get(f));
+      w.kou = w.kou.filter((r) => !ataru(r));
+      w.rows = w.rows.filter((r) => w.kou.some((x) => x.set === r.set && x.at === r.at));
+      return res(204, '');
+    }
     if (method !== 'GET') throw new Error(`知らない 命令: ${method} ${table}`);
     if (h['accept-profile'] !== 'daikome') return res(404, '');
     let a = hyou.slice();

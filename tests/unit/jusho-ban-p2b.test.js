@@ -256,7 +256,7 @@ describe('P2b-2 終わりの 番号（子プロセス）', () => {
     ['始めた10・版違い1', [...JUU, ...V(1)], {}, 0, /版違い 1台/],
     ['頭の run が 替わる', JUU, { headKawatta: true }, 5, /カ /],
     ['断った 数 1', YOI, { kou: { afure: 1 } }, 5, /キ 入り切らず 断った 数 1/],
-    ['kesu の 後も 読める', YOI, { off: true }, 0, /"ban":"off"/],
+    ['kesu の 後も 読める（数が 残る＝5・K1c-3）', YOI, { off: true }, 5, /"ban":"off"/],
     ['倉庫 403', YOI, { kageSt: 403 }, 3, /dk_jusho_kage 403/],
     ['kou 無し', YOI, { kouNashi: true }, 3, /kou.*無い/],
     ['kou の run が 違う', YOI, { kou: OLD }, 3, /kou/],
@@ -393,7 +393,7 @@ describe('K1c-2 材料の 1行（子プロセス・終わりの 番号は 変わ
     ['揃った', ZAI, N7, 0, '材料 揃った'],
     ['揃った（見る 線 ア は 在る）', [...ZAI, why('ios', 'i1', 'killed')], N7, 5, '材料 揃った'],
     ['6日', ZAI, { h: NANA - 24 }, 0, '材料 まだ：7日 たって いない'],
-    ['kesu の 後', ZAI, { ...N7, off: true }, 0, '材料 まだ：今 出て いる 裏の 公開で ない'],
+    ['kesu の 後', ZAI, { ...N7, off: true }, 5, '材料 まだ：今 出て いる 裏の 公開で ない'],
     [
       '--at の 古い 公開',
       ZAI,
