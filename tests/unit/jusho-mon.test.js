@@ -7,6 +7,7 @@ import os from 'os';
 import path from 'path';
 import { execFileSync, spawnSync } from 'child_process';
 import { createRequire } from 'module';
+import { pathToFileURL } from 'url';
 import * as M from '../../scripts/jusho-mon.mjs';
 import * as B from '../../scripts/jusho-ban.mjs';
 
@@ -365,6 +366,146 @@ describe('S1 門は base の 版で 走る（一時 repo）', () => {
       fs.rmSync(r.d, { recursive: true, force: true });
     }
   });
+});
+
+// ---------- P1n-0 版4の 公開の 札（12-25）----------
+//   定め＝C:/Users/zeroa/reports/daikome_shadow_p1n0_mon4_v1_2026-12-25.md。期待は 紙から 手で 書いた
+const fuda = (v, state) => ({ st: 200, body: { v, state, set: '0'.repeat(16), head: A } });
+
+describe('P1n-0 札の 版（pointerOf・decide）', () => {
+  const revs = () => ({ [A]: tree0(), [C]: tree0({ 'js/business.js': 'b2' }) });
+  const yomu = (body) => M.pointerOf(200, Buffer.from(JSON.stringify(body)), 'test');
+  for (const v of [3, 4]) {
+    it(`版${v} の off＝off と 読み、守る道が 変わっても 通す`, async () => {
+      expect(yomu(fuda(v, 'off').body)).toEqual({ state: 'off', head: A });
+      const f = fakeFetch({ test: fuda(v, 'off') });
+      expect((await run(fakeG(revs()), f)).code).toBe(0);
+      expect(f.seen).toEqual(['test']);
+    });
+    for (const state of ['shadow', 'on'])
+      it(`版${v} の ${state}＝${state} と 読み、守る道が 変わる 時は 断る`, async () => {
+        expect(yomu(fuda(v, state).body)).toEqual({ state, head: A });
+        await expect(run(fakeG(revs()), fakeFetch({ test: fuda(v, state) }))).rejects.toThrow(
+          `住所タイルが test で ${state}。`
+        );
+      });
+  }
+  for (const [name, v, state] of [
+    ['版5 の off', 5, 'off'],
+    ['版0 の off', 0, 'off'],
+    ['字の "4" の off', '4', 'off'],
+    ['4.5 の off', 4.5, 'off'],
+    ['版4 の 知らない state', 4, 'maybe'],
+    ['版4 で state 無し', 4, undefined],
+    ['版1 の shadow', 1, 'shadow'],
+  ])
+    it(`${name}＝Mon（待っても・Jusho-Kinkyu でも 通らない）`, async () => {
+      const kin = { [C]: 'fix\n\nJusho-Kinkyu: 料金の 直し\n' };
+      const e = await run(fakeG(revs(), kin), fakeFetch({ test: fuda(v, state) })).then(
+        () => null,
+        (x) => x
+      );
+      expect(e).toBeInstanceOf(B.Mon);
+      expect(e).not.toBeInstanceOf(M.Yomenai);
+      expect(e.message).toMatch(/v\/state が 知らない/);
+    });
+});
+
+// 本物の 命令を 子で 走らせる。守る道（js/business.js）を 変えた 一時 repo と 偽の 網＝外へ 1通も 出さない。
+//   偽の 網は --import で 子と 孫（base の 門）の 両方に 入る。札と 記録は ファイルで 渡す（環境変数に 大きい 物を 入れない）
+describe('P1n-0 本物の 命令3つ（--pre-push・--ci・--cron）', () => {
+  function monRepo(body) {
+    const r = tmpRepo();
+    const ami = fs.mkdtempSync(path.join(os.tmpdir(), 'jusho-mon-ami-'));
+    const kesu = () => {
+      for (const d of [r.d, ami]) fs.rmSync(d, { recursive: true, force: true });
+    };
+    try {
+      for (const dir of ['scripts', 'js'])
+        for (const n of fs.readdirSync(path.join(ROOT, dir)))
+          if (/\.m?js$/.test(n)) r.put(`${dir}/${n}`, fs.readFileSync(path.join(ROOT, dir, n)));
+      // 県の データの 道は 0本に する（門は 1道に git を 2回 起こす＝本物の 101本だと Windows で 1回 10秒）
+      r.put('js/data-registry.js', REG0);
+      r.put('js/dk-config.js', cfg(URL_T));
+      const base = r.commit('base');
+      // 門が 中で 読む 物なので 中身は 本物の まま、末に 1行 足して 変える
+      fs.appendFileSync(path.join(r.d, 'js/business.js'), '\n// kaeta\n');
+      const tree = r.commit('tree');
+      // 札の head は base（cron は そこから 今の 頭までを 比べる）
+      fs.writeFileSync(path.join(ami, 'fuda.json'), JSON.stringify({ ...body, head: base }));
+      fs.writeFileSync(path.join(ami, 'seen.txt'), '');
+      fs.writeFileSync(
+        path.join(ami, 'ami.mjs'),
+        `import fs from 'fs';
+const at = (n) => new URL(n, import.meta.url);
+globalThis.fetch = async (url) => {
+  fs.appendFileSync(at('seen.txt'), String(url).split('?')[0] + '\\n');
+  return new Response(fs.readFileSync(at('fuda.json')), { status: 200 });
+};
+`
+      );
+      const env = gitKankyo({
+        NODE_OPTIONS: `--import=${pathToFileURL(path.join(ami, 'ami.mjs')).href}`,
+      });
+      const hashiru = (args, input = '') =>
+        spawnSync(process.execPath, ['scripts/jusho-mon.mjs', ...args], {
+          cwd: r.d,
+          env,
+          input,
+          encoding: 'utf8',
+        });
+      const seen = () => fs.readFileSync(path.join(ami, 'seen.txt'), 'utf8').trim().split('\n');
+      return { base, tree, hashiru, seen, kesu };
+    } catch (e) {
+      kesu();
+      throw e;
+    }
+  }
+  const REG0 = `window.DataRegistry = {
+  PREFECTURES_47: Array.from({ length: 47 }, (_, i) => 'p' + i),
+  DATA_REGISTRY: { perPref: [] },
+  expandPerPref: () => [],
+};
+`;
+  const BAN = `${URL_T}/storage/v1/object/public/jusho/ban.json`;
+  const MEIREI = {
+    '--pre-push': (t) =>
+      t.hashiru(['--pre-push', 'origin'], `refs/heads/main ${t.tree} refs/heads/main ${t.base}\n`),
+    '--ci': (t) => t.hashiru(['--ci', '--tree', t.tree, '--base', t.base]),
+    '--cron': (t) => t.hashiru(['--cron']),
+  };
+  for (const [name, hashiru] of Object.entries(MEIREI)) {
+    it(`${name}：版4 の off＝exit 0`, () => {
+      const t = monRepo({ v: 4, state: 'off', set: '0'.repeat(16) });
+      try {
+        const x = hashiru(t);
+        expect(x.stderr).toBe('');
+        expect(x.stdout).toContain(
+          name === '--cron'
+            ? 'jusho-mon cron: test は off'
+            : 'jusho-mon(base 版): 守る道 1 本 変わる・指し札 test は on/shadow で ない'
+        );
+        expect(x.status).toBe(0);
+        expect(t.seen()).toEqual([BAN]);
+      } finally {
+        t.kesu();
+      }
+    });
+    it(`${name}：版4 の shadow で 守る道が 変わる＝exit 3（kesu の 命令を 出す）`, () => {
+      const t = monRepo({ v: 4, state: 'shadow', set: '0'.repeat(16) });
+      try {
+        const x = hashiru(t);
+        expect(x.stderr).toContain('住所タイルが test で shadow。');
+        expect(x.stderr).toContain('kesu --to test');
+        expect(x.stderr).toContain('変わる道: js/business.js');
+        expect(x.status).toBe(3);
+        // cron は 札を 読んで から base の 門が もう1回 読む
+        expect(t.seen()).toEqual(name === '--cron' ? [BAN, BAN] : [BAN]);
+      } finally {
+        t.kesu();
+      }
+    });
+  }
 });
 
 describe('S3 oshu.sh：作業木に husky の 門が 無い＝押さない（exit 5）', () => {
