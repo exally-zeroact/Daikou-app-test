@@ -1,6 +1,6 @@
 -- ============================================================
--- ★住所の 裏の 比べの 数を 受ける 倉庫（表 2つ・関数 1つ）★ 2026-12-25 K1a
---   定め＝reports/daikome_shadow_k1a_kura_v3_2026-12-25.md
+-- ★住所の 裏の 比べの 数を 受ける 倉庫（表 2つ・関数 3つ・定時 1本）★ 2026-12-25 K1a・K1d
+--   定め＝reports/daikome_shadow_k1a_kura_v3_2026-12-25.md・期限の 消し＝daikome_shadow_k1d_jidou_kesu_v2_2026-12-25.md
 --   当てる 道具＝scripts/apply-jusho-kage.mjs だけ（1つの 取引・読み戻し付き）。何度 当てても 同じ・行は 消えない
 --   ★会社・人・車・住所・位置・IP の 欄は 作らない★（端末の 番号は 公開ごとに 作り直す 乱数）
 --   字を 変えたら 道具の SQL_SHA256 も 直す
@@ -92,4 +92,52 @@ end;
 $fn$;
 revoke all on function public.dk_jusho_kage_ireru(text, text, text, text, text, text, text, integer, integer, integer, integer) from public;
 grant execute on function public.dk_jusho_kage_ireru(text, text, text, text, text, text, text, integer, integer, integer, integer) to anon, authenticated;
+
+-- ★K1d 期限の 消し★ 客への 約束＝最初に 受け取った 日から 90日 以内に 消す。人が 忘れても 倉庫が 毎日 自分で 消す
+--   公開ごとに 消す（数の 行は 外部鍵で 一緒に 消える）。受け取りは 必ず tsukuri の 後＝80日で 消せば 余り 10日
+create or replace function daikome.dk_jusho_kage_kigen()
+returns integer
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $fn$
+declare
+  n integer;
+begin
+  delete from daikome.dk_jusho_kage_kou where tsukuri < now() - interval '80 days';
+  get diagnostics n = row_count;
+  return n;
+end;
+$fn$;
+revoke all on function daikome.dk_jusho_kage_kigen() from public, anon, authenticated, service_role;
+
+-- 定時の 様子を 返す（読むだけ・席の 鍵だけ）。席の 鍵は cron を 直に 読めない
+create or replace function public.dk_jusho_kage_mihari()
+returns json
+language sql
+stable
+security definer
+set search_path = ''
+as $fn$
+  select json_build_object(
+    'hon', (select count(*) from cron.job j where j.jobname = 'dk-jusho-kage-kigen'),
+    'active', (select bool_and(j.active) from cron.job j where j.jobname = 'dk-jusho-kage-kigen'),
+    'meirei', (select min(j.command) from cron.job j where j.jobname = 'dk-jusho-kage-kigen'),
+    'jikoku', (select min(j.schedule) from cron.job j where j.jobname = 'dk-jusho-kage-kigen'),
+    'seikou', (select max(d.end_time) from cron.job_run_details d join cron.job j on j.jobid = d.jobid
+                where j.jobname = 'dk-jusho-kage-kigen' and d.status = 'succeeded'),
+    'shippai', (select max(d.end_time) from cron.job_run_details d join cron.job j on j.jobid = d.jobid
+                 where j.jobname = 'dk-jusho-kage-kigen' and d.status = 'failed'),
+    'furui', (select min(k.tsukuri) from daikome.dk_jusho_kage_kou k));
+$fn$;
+revoke all on function public.dk_jusho_kage_mihari() from public, anon, authenticated, service_role;
+grant execute on function public.dk_jusho_kage_mihari() to service_role;
+
+-- 毎日 18:23（UTC）＝3:23（日本）。同じ 名なら 上書き＝何度 当てても 1本。止めて あっても 当てれば また 動く
+--   字を 変えたら scripts/jusho-kigen.mjs も 直す
+select cron.schedule('dk-jusho-kage-kigen', '23 18 * * *', 'select daikome.dk_jusho_kage_kigen()');
+select cron.alter_job(
+  job_id := (select j.jobid from cron.job j where j.jobname = 'dk-jusho-kage-kigen'),
+  active := true);
 notify pgrst, 'reload schema';

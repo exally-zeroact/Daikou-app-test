@@ -9,7 +9,7 @@ import { execFileSync } from 'child_process';
 import * as B from '../../scripts/jusho-ban.mjs';
 // ★一時 repo の git は kari-git の 環境で（pre-push の GIT_DIR を 引き継ぐと 本物の repo に 書く・12-20 踏んだ）★
 import kariGit from '../lib/kari-git.js';
-import { kuraNise, kuraOf, res } from '../lib/kura-nise.mjs';
+import { MIHARI_DAME, kuraNise, kuraOf, res } from '../lib/kura-nise.mjs';
 const { gitKankyo } = kariGit;
 
 const SET = '0123456789abcdef';
@@ -267,6 +267,7 @@ function world(over = {}) {
     rows: over.rows || GOOD,
     kou: over.kou || [{ set: SET, at: AT, run: RUNTAG, afure: 0 }],
     hen: over.hen,
+    mihari: over.mihari,
   });
   const deps = {
     waitPub: async () => 0,
@@ -323,8 +324,11 @@ describe('要件3 tsukau 通し', () => {
     ['形の 違う 行', { rows: [...GOOD, start('win', 'w1')] }],
     [
       '送り口が 無い（404）',
-      { hen: (k) => (k.table.startsWith('rpc/') ? res(404, '') : undefined) },
+      { hen: (k) => (k.table === 'rpc/dk_jusho_kage_ireru' ? res(404, '') : undefined) },
     ],
+    // K1d：期限の 消しが 決めた 通りで ない
+    ...MIHARI_DAME.map(([n, mihari]) => [`期限の 消しが ${n}`, { mihari }]),
+    ['期限の 消しが 読めない', { hen: (k) => (/mihari/.test(k.table) ? res(500, '') : undefined) }],
     ['iOS 0', { rows: GOOD.slice(2) }],
     // P2b：止める 線は kazu と 同じ 物（端末の 数の 門 だけ なら 通る 行に why の throw が 1台）
     [

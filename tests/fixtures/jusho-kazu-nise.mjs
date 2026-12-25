@@ -37,7 +37,9 @@ syncBuiltinESMExports();
 const kura = kuraNise({
   rows: W.rows,
   kou: W.kou,
+  mihari: W.mihari,
   hen: ({ table, off }) => {
+    if (table === 'rpc/dk_jusho_kage_mihari' && W.mihariSt) return res(W.mihariSt, 'naka-no-ji');
     if (table !== 'dk_jusho_kage') return undefined;
     if (W.karaHenji) return null;
     if (W.kageSt && off >= (W.kageOff || 0)) return res(W.kageSt, 'naka-no-ji');

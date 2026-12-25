@@ -1,17 +1,35 @@
 // 数の 倉庫（daikome.dk_jusho_kage_kou・dk_jusho_kage・送り口の 関数）の 偽物。外へは 1通も 出さない
 //   本物と 同じに 断る：鍵・profile・同じ 鍵の 行（409）・関数の 11個の 引数。知らない 宛先は 投げる
+//   mihari＝期限の 消しの 様子（K1d）。無印は「決めた 通り・公開 0」＝字も 番号も 変えない。字は 手で 書いた
 //   hen(k)＝k 番目の 呼び（{method, table, off, n}）の 返しを 差し替える（undefined なら そのまま）
 export const KAGI = 'himitsu-no-ji';
 export const ANON = 'anon-no-ji';
 const HIKISUU =
   'p_at,p_dev,p_diff,p_msg,p_n,p_os,p_run,p_set,p_throw,p_town,p_why';
+export const MIHARI = {
+  hon: 1,
+  active: true,
+  meirei: 'select daikome.dk_jusho_kage_kigen()',
+  jikoku: '23 18 * * *',
+  seikou: null,
+  shippai: null,
+  furui: null,
+};
+// 書く 前の 門が 断る 物（dasu・modosu・tsukau の 3つとも）
+export const MIHARI_DAME = [
+  ['仕事が 無い', { hon: 0, active: null, meirei: null, jikoku: null }],
+  ['2本', { hon: 2 }],
+  ['停止', { active: false }],
+  ['命令が 違う', { meirei: 'select daikome.dk_jusho_kage_kigen() ' }],
+  ['時刻が 違う', { jikoku: '23 18 * * 0' }],
+];
 export const res = (status, body, range) =>
   new Response(status === 204 ? null : typeof body === 'string' ? body : JSON.stringify(body), {
     status,
     headers: range ? { 'content-range': range } : {},
   });
 
-export function kuraNise({ rows = [], kou = [], hen = () => undefined } = {}) {
+export function kuraNise({ rows = [], kou = [], mihari = {}, hen = () => undefined } = {}) {
   const w = { rows, kou, yobi: [] };
   w.fetch = async (url, init = {}) => {
     const u = new URL(String(url));
@@ -32,6 +50,11 @@ export function kuraNise({ rows = [], kou = [], hen = () => undefined } = {}) {
       return res(200, w.kou.some((x) => x.set === b.p_set && x.at === b.p_at));
     }
     if (h.apikey !== KAGI) return res(401, '');
+    if (table === 'rpc/dk_jusho_kage_mihari') {
+      // 読むだけの 関数＝GET で 呼ぶ・public の 物（daikome を 指すと 無い）
+      if (method !== 'GET' || h['accept-profile']) return res(404, '');
+      return res(200, { ...MIHARI, ...mihari });
+    }
     const hyou = { dk_jusho_kage_kou: w.kou, dk_jusho_kage: w.rows }[table];
     if (!hyou) throw new Error(`知らない 宛先: ${u}`);
     if (method === 'POST' && table === 'dk_jusho_kage_kou') {

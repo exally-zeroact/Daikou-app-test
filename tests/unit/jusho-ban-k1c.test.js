@@ -5,7 +5,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 import * as B from '../../scripts/jusho-ban.mjs';
-import { ANON, KAGI, kuraNise, kuraOf, res } from '../lib/kura-nise.mjs';
+import { ANON, KAGI, MIHARI_DAME, kuraNise, kuraOf, res } from '../lib/kura-nise.mjs';
 
 const SET = '0123456789abcdef';
 const HEAD = 'b'.repeat(40);
@@ -64,6 +64,7 @@ describe('kageMon（書く 前の 門）', () => {
     expect(w.yobi.map((y) => `${y.method} ${y.table}`)).toEqual([
       `GET ${T_KOU}`,
       `GET ${T_KAGE}`,
+      'GET rpc/dk_jusho_kage_mihari',
       'POST rpc/dk_jusho_kage_ireru',
     ]);
   });
@@ -73,7 +74,7 @@ describe('kageMon（書く 前の 門）', () => {
     const kura = kuraOf(w);
     const f = kura.fetch;
     kura.fetch = (u, i) => {
-      if (u.includes('/rpc/')) b = JSON.parse(i.body);
+      if (u.includes('/rpc/dk_jusho_kage_ireru')) b = JSON.parse(i.body);
       return f(u, i);
     };
     await B.kageMon(kura, NOW);
@@ -273,11 +274,19 @@ describe('ban を 書く 口は 先に kou を 入れる', () => {
   it('modosu：送り口が 無い＝kou も ban も 書かない', async () => {
     const w = sekai({
       ban: OFF,
-      hen: (k) => (k.table.startsWith('rpc/') ? res(404, '') : undefined),
+      hen: (k) => (k.table === 'rpc/dk_jusho_kage_ireru' ? res(404, '') : undefined),
     });
     await expect(modosu(w)).rejects.toThrow(/送り口/);
     expect([w.kura.kou, w.ban()]).toEqual([[], OFF]);
   });
+  // K1d：期限の 消しが 決めた 通りで なければ 裏を 出さない
+  const yomenai = ['読めない', { hen: (k) => (/mihari/.test(k.table) ? res(403, '') : undefined) }];
+  for (const [name, x] of [...MIHARI_DAME.map(([n, mihari]) => [n, { mihari }]), yomenai])
+    it(`modosu：期限の 消しが ${name}＝kou も ban も 書かない`, async () => {
+      const w = sekai({ ban: OFF, ...x });
+      await expect(modosu(w)).rejects.toThrow(/期限の 消し/);
+      expect([w.kura.kou, w.ban()]).toEqual([[], OFF]);
+    });
   it('2回目の 公開（off の 後）＝at の 違う 行が もう 1つ', async () => {
     const w = sekai({ ban: OFF, kou: [{ set: X.id, at: AT, run: TAG, afure: 0 }] });
     await dasu(w);
@@ -343,13 +352,14 @@ describe('字で 見る 所', () => {
     const f = kura.fetch;
     const tsukatta = [];
     kura.fetch = (u, i) => {
-      tsukatta.push([u.includes('/rpc/'), i.headers.apikey]);
+      tsukatta.push([u.includes('/rpc/dk_jusho_kage_ireru'), i.headers.apikey]);
       return f(u, i);
     };
     await B.kageMon(kura, NOW);
     expect(tsukatta).toEqual([
       [false, KAGI],
       [false, KAGI],
+      [false, KAGI], // 期限の 消しの 様子（K1d）
       [true, ANON],
     ]);
   });

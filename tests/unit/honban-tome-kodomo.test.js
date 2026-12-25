@@ -68,6 +68,7 @@ function ne(ref) {
     'db-token.mjs',
     'sql-guard.mjs',
     'honban-tome.mjs',
+    'jusho-kigen.mjs',
     'apply-kyuryo-pw-4keta.mjs',
   ])
     fs.copyFileSync(path.join(ROOT, 'scripts', f), path.join(d, 'scripts', f));

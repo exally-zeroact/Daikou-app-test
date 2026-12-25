@@ -7,6 +7,7 @@
 //   kazu（P2b・12-25）＝裏の 比べの 数を 読むだけ（[--at 時刻]・同じ 鍵で 倉庫の 表から）。0 今は 何も 無い／4 止める／5 見る／3 読めない
 //     判定の 前に 毎回 1行「材料 揃った」か「材料 まだ：足りない 物」（K1c-2・終わりの 番号は 変えない）
 //     一番 初めに 終わりの 知らせ（30日 たった・切った 後も 数が 残って いる）。在れば 0 で なく 5（K1c-3）
+//     続けて 期限の 消し（倉庫の 定時・80日で 自分で 消す）の 様子。動いて いなければ 0 で なく 5・読めなければ 3（K1d）
 //   souji（K1c-3）＝裏の 数を 倉庫から 消す。無印は 見るだけ・--yaru で 消す。裏が 出て いる 間は 断る。0 残り 無し／5 まだ 在る／3 止めた
 import fs from 'fs';
 import path from 'path';
@@ -19,6 +20,7 @@ const require = createRequire(import.meta.url);
 const K = require('./jusho-g3-kensa.js');
 const TL = require('../js/jusho-tile.js'); // J4a：meta.hdr の 長さは 端末と 同じ TL.hdrEnd
 import { runOfShow, sameRun, RUN_PARTS } from './jusho-run.mjs';
+import { kigenAu } from './jusho-kigen.mjs';
 
 export const BUCKET = 'jusho';
 export const CAP = 5 * 1024 * 1024 * 1024; // 要件1：置き場は 5GB まで（使う額の 上限が API で 読めない 代わり）
@@ -410,9 +412,25 @@ export async function kouIreru(kura, { set, at, run }) {
   if (r.status !== 201) throw new Mon(`受け付ける 公開（kou）を 入れられない（${r.status}）`);
   await kouYomu(kura, { set, at, run });
 }
-// 門：書く 前に、表 2つが 読めて、端末の 送り口（関数）が 正しい 形に 返す 事（kou に 無い 番号＝行は 増えない）
+// K1d（12-25）：倉庫が 期限で 自分で 消す 定時の 様子（supabase/apply-jusho-kage.sql の mihari）。GET＝読むだけ
+//   返し { hon, active, meirei, jikoku, seikou 最後の 成功, shippai 最後の 失敗, furui 一番 古い 公開の 時刻 }（時刻は 無ければ null）
+export async function kigenYomu(kura) {
+  const r = await kuraReq(kura, 'rpc/dk_jusho_kage_mihari', {
+    method: 'GET',
+    headers: kagiH(kura.key),
+  });
+  if (r.status !== 200) throw new Mon(`期限の 消しの 様子が 読めない（${r.status}）`);
+  const m = await kuraJson(r, '期限の 消し');
+  const toki = (v) => v === null || Number.isFinite(tsOf(v));
+  if (!m || !Number.isInteger(m.hon) || !['seikou', 'shippai', 'furui'].every((k) => toki(m[k])))
+    throw new Mon('期限の 消しの 様子の 形が 違う');
+  return m;
+}
+// 門：書く 前に、表 2つが 読めて、期限の 消しの 定時が 決めた 通りで、端末の 送り口（関数）が 正しい 形に 返す 事（kou に 無い 番号＝行は 増えない）
 export async function kageMon(kura, now) {
   for (const t of [T_KOU, T_KAGE]) await kuraGet(kura, t, { select: 'set', limit: '1' });
+  if (!kigenAu(await kigenYomu(kura)))
+    throw new Mon('期限の 消しが 動いて いない＝scripts/apply-jusho-kage.mjs で 当て直す');
   const hex = (n) => crypto.randomBytes(n).toString('hex');
   const r = await kuraReq(kura, 'rpc/dk_jusho_kage_ireru', {
     method: 'POST',
@@ -701,6 +719,22 @@ export function shirase(kou, b, now) {
   else if ((b.jotai === 'off' || b.jotai === 'nai') && !aru) ji.push('知らせ 数は 片付いて いる');
   if (hen.length) ji.push('知らせ at が おかしい kou', ...hen.map(kouJi));
   return { ji, kiku: !!t || hen.length > 0 };
+}
+// K1d：期限の 消しの 知らせ（定め 5の 表）。公開が 0 で 定時が 合えば 何も 出さない
+export const KIGEN_FURUI_MS = 81 * NICHI_MS;
+export const KIGEN_SEIKOU_MS = 3 * NICHI_MS;
+export function kigenJi(m, now) {
+  const tatta = (v, ms) => now.getTime() - tsOf(v) > ms;
+  const aru = m.furui !== null;
+  const tomatta =
+    aru &&
+    tatta(m.furui, KIGEN_SEIKOU_MS) &&
+    (m.seikou === null || tatta(m.seikou, KIGEN_SEIKOU_MS));
+  if (!kigenAu(m) || (aru && tatta(m.furui, KIGEN_FURUI_MS)) || tomatta)
+    return { ji: ['★期限の 消しが 動いて いない★'], kiku: true };
+  if (!aru) return { ji: [], kiku: false };
+  const s = m.seikou === null ? 'まだ 無い' : new Date(tsOf(m.seikou)).toISOString();
+  return { ji: [`期限の 消し 最後の 成功 ${s}`], kiku: false };
 }
 // どの 公開か：--at が 無ければ rireki の 一番 後の shadow（kesu の 後も 読める）
 export function shadowRow(ban, at) {
@@ -1295,6 +1329,14 @@ export async function kazu(o, deps = {}) {
   } catch (e) {
     d.log('知らせ 読めない');
     dame = e;
+  }
+  try {
+    const s = kigenJi(await kigenYomu(kuraNo()), now);
+    for (const x of s.ji) d.log(x);
+    kiku = kiku || s.kiku;
+  } catch (e) {
+    d.log('期限の 消し 読めない');
+    dame = dame || e;
   }
   if (b.e) throw b.e;
   const v = await kazuNakami(o, d, { ban: b.ban, get, kuraNo, now });
