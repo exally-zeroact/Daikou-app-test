@@ -45,7 +45,38 @@
     }
     return; // ここで止める（この先は動かせない）
   }
-  const sb = window.supabase.createClient(cfg.SB_URL, cfg.ANON_KEY);
+  // ★再設定のリンクの券は、この頁の変数だけに取る（12-26 ADMIN-PWRESET・login.html と同じ形）★
+  //   直す前＝部品が券を保存し、決める時は「今 入っている人」で送っていた
+  //   ＝別のタブで別の人が入ると、その人のパスワードが変わった。
+  //   ★読んで消すのは部品が読めた後★（読めない時は # を残す＝「読み直す」で券が生きる）
+  const link = readLink();
+  const sb = window.supabase.createClient(cfg.SB_URL, cfg.ANON_KEY, {
+    auth: { detectSessionInUrl: false },
+  });
+
+  // 券が使える＝{ token, refresh, sub, email }／誤り・壊れた券＝{ dame: true }／リンクでない＝null
+  function readLink() {
+    const h = new URLSearchParams(String(location.hash || '').replace(/^#/, ''));
+    const aru = ['access_token', 'error', 'error_code', 'error_description'].some(function (k) {
+      return h.has(k);
+    });
+    if (!aru) return null;
+    history.replaceState(null, '', location.pathname + location.search);
+    const token = h.get('access_token');
+    const refresh = h.get('refresh_token');
+    if (!token || !refresh || h.get('type') !== 'recovery') return { dame: true };
+    try {
+      const b = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      const bytes = Uint8Array.from(atob(b), function (c) {
+        return c.charCodeAt(0);
+      });
+      const j = JSON.parse(new TextDecoder().decode(bytes));
+      if (!j.sub) return { dame: true };
+      return { token: token, refresh: refresh, sub: j.sub, email: j.email || '' };
+    } catch (_) {
+      return { dame: true };
+    }
+  }
 
   let rows = []; // 会社ぜんぶ
   let curEmail = '';
@@ -256,17 +287,98 @@
     const b = $('savePwBtn');
     b.disabled = true;
     b.textContent = '保存中…';
-    sb.auth.updateUser({ password: p1 }).then(function (r) {
+    putPass(p1).then(function (k) {
+      // 答えが落ちた後の押し直しで「前と同じ」＝さっきの分が通っている
+      const tootta = k.ok || (k.code === 'same_password' && ochita === p1);
+      if (tootta) return hairu(); // ★釦は戻さない★（2度目を送らせない）
       b.disabled = false;
       b.textContent = '決めて、はじめる';
-      if (r.error) {
-        $('msg3').textContent = '時間が経ちすぎました。もう一度メールを送ってください。';
-        return;
+      if (k.code === 'same_password') {
+        $('msg3').textContent = '前と同じパスワードは使えません。別のパスワードを入れてください。';
+      } else if (k.code === 'weak_password') {
+        $('msg3').textContent = 'パスワードは6文字以上にしてください';
+      } else if (k.status === 401 || k.status === 403) {
+        okuriNaosu(KIGEN);
+      } else if (!k.status || k.status >= 500 || k.status === 429) {
+        if (k.status !== 429) ochita = p1;
+        $('msg3').textContent = 'つながりませんでした。少し待ってから、もう一度押してください。';
+      } else {
+        okuriNaosu('保存できませんでした。もう一度メールを送ってください。');
       }
-      toast('パスワードを決めました');
-      boot();
     });
   };
+
+  const KIGEN = 'リンクの期限が切れました。もう一度メールを送ってください。';
+  let ken = link && !link.dame ? link : null;
+  let ochita = null; // 答えが返らなかった時のパスワード
+
+  // ★リンクの券で直に送る★＝今 誰が入っていても、変わるのはリンクの人だけ
+  function putPass(p) {
+    const ac = new AbortController();
+    const t = setTimeout(function () {
+      ac.abort();
+    }, 30000);
+    return fetch(cfg.SB_URL + '/auth/v1/user', {
+      method: 'PUT',
+      headers: {
+        apikey: cfg.ANON_KEY,
+        Authorization: 'Bearer ' + ken.token,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ password: p }),
+      signal: ac.signal,
+    })
+      .then(function (r) {
+        if (r.ok) return { ok: true };
+        return r.json().then(
+          function (j) {
+            return { status: r.status, code: String((j && j.error_code) || '') };
+          },
+          function () {
+            return { status: r.status, code: '' };
+          }
+        );
+      })
+      .catch(function () {
+        return { status: 0, code: '' };
+      })
+      .finally(function () {
+        clearTimeout(t);
+      });
+  }
+
+  // 券は使えない＝捨てて、メールを送る札へ
+  function okuriNaosu(ji) {
+    ken = null;
+    show('login');
+    card('sendCard');
+    $('msg2').textContent = ji;
+  }
+
+  // 決めた後に初めて、リンクの人で入る
+  function hairu() {
+    const k = ken;
+    sb.auth
+      .setSession({ access_token: k.token, refresh_token: k.refresh })
+      .then(function (r) {
+        const u = !r.error && r.data && r.data.user;
+        return !!u && u.id === k.sub;
+      })
+      .catch(function () {
+        return false;
+      })
+      .then(function (haitta) {
+        ken = null;
+        if (haitta) {
+          toast('パスワードを決めました');
+          boot();
+          return;
+        }
+        card('loginCard');
+        $('msg').textContent = 'パスワードを決めました。ログインしてください。';
+      });
+  }
+
   $('refresh').onclick = function () {
     loadList();
   };
@@ -274,13 +386,6 @@
 
   // ── 起動: ログインを見る → ★ダイコメの運営か判定★ ──
   function boot() {
-    // ★メールのリンクから戻ってきた時は、そのままパスワードを決めてもらう★ 2026-08-07
-    //   （司さん「新規ではいるボタン作れ」。決めるのは本人）
-    if (/access_token=/.test(location.hash || '')) {
-      show('login');
-      card('setPwCard');
-      return;
-    }
     sb.auth.getUser().then(function (r) {
       const u = r.data && r.data.user;
       if (!u) {
@@ -557,5 +662,21 @@
       });
   }
 
-  boot();
+  // ★メールのリンクから戻ってきた時は、そのままパスワードを決めてもらう★ 2026-08-07
+  //   （司さん「新規ではいるボタン作れ」。決めるのは本人）
+  if (ken) {
+    if (ken.email) {
+      const p = document.createElement('p');
+      p.className = 'lead';
+      p.id = 'pwWho';
+      p.textContent = ken.email;
+      $('pw1').before(p);
+    }
+    show('login');
+    card('setPwCard');
+  } else if (link) {
+    okuriNaosu(KIGEN);
+  } else {
+    boot();
+  }
 })();

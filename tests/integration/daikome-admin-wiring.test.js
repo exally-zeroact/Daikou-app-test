@@ -53,7 +53,7 @@ describe('★他のアプリの管理画面と同じ形であること★', () =
     //   事務所のログイン(login.html)と同じ形。これは「入り方が増えた」のではなく
     //   ★パスワードを決める道★。毎回メールで入る形（魔法のリンク）にはしていない。
     expect(JS, '★毎回メールで入る形になっている★').not.toMatch(/magiclink/i);
-    expect(JS, 'パスワードを決める道が無い').toContain('updateUser({ password:');
+    // 決める道そのものは tests/e2e/admin-pwreset.spec.js が画面を動かして見る
   });
 
   it('権限が無ければ はっきり断る', () => {
@@ -205,13 +205,10 @@ describe('★はじめて入る道があること★', () => {
   });
 
   it('★決めるのは本人★（こちらでパスワードを決めていない）', () => {
-    expect(JS, '本人が決める所が無い').toContain('updateUser({ password:');
+    // ★updateUser は「今 入っている人」を変える★＝リンクの人とは限らない（12-26 ADMIN-PWRESET）
+    expect(JS, '★今 入っている人のパスワードを変える口がある★').not.toMatch(/\.updateUser\(/);
     expect(JS, '★短いパスワードを通している★').toMatch(/p1\.length < 6/);
     expect(JS, '打ち間違い（2つ違う）を見ていない').toMatch(/p1 !== p2/);
-  });
-
-  it('メールのリンクから戻ったら、そのまま決める画面になる', () => {
-    expect(JS).toMatch(/access_token=[\s\S]{0,120}setPwCard/);
   });
 
   it('戻り先はこの画面（別の場所に飛ばさない）', () => {
