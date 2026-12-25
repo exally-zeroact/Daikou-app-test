@@ -1,4 +1,4 @@
-      /* ★右グループ: 業務/使い方/設定 ナビ (青バー内・ラベルのみ・active は白+下線) */
+      /* ★右グループ: 業務/使い方/設定 ナビ (青バー内・ラベルのみ・active は青+下線) */
       .appbar-nav {
         display: flex;
         align-items: center;
@@ -20,11 +20,11 @@
       .appbar-nav .nav-label {
         font-size: 13px;
         font-weight: 800; /* ★2026-07-18 司さん指示: タブ文字が薄い→濃く(0.72→0.95)太く */
-        color: rgba(255, 255, 255, 0.95);
+        color: #4f5866;
         letter-spacing: 0.2px;
       }
       .appbar-nav .nav-item.active .nav-label {
-        color: #fff;
+        color: #0a5fd0;
       }
       .appbar-nav .nav-item.active::after {
         content: '';
@@ -34,7 +34,7 @@
         bottom: -1px;
         height: 2.5px;
         border-radius: 2px;
-        background: #fff;
+        background: #0a5fd0;
       }
       .appbar-nav .nav-item:active {
         opacity: 0.6;

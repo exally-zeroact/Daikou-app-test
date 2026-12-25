@@ -2,14 +2,19 @@
    旧: flex-direction:column で 1 列縦積み・スクロール必須
    新: grid 2x2 + 各カード 2 行 (label/value) で全 4 カードが 1 画面に収まる */
       .stat-card-large {
-        background: #f5f5f5;
-        border-radius: 12px;
-        padding: 14px 10px; /* ★2026-07-18 司さん指示: カードを少し高く(10→14) */
+        padding: 17px 8px 18px;
         text-align: center;
+      }
+      /* 2026-12-26 案1：灰の札を やめ、4つを 細い線で 仕切る */
+      .stat-card-large:nth-child(odd) {
+        border-right: 1px solid #e1e6ed;
+      }
+      .stat-card-large:nth-child(-n + 2) {
+        border-bottom: 1px solid #e1e6ed;
       }
       .stat-card-large .stat-label {
         font-size: 12px; /* ★2026-07-18 司さん指示: ラベルを濃く大きく(見にくい) */
-        color: #555;
+        color: #4f5866;
         font-weight: 700;
         margin-bottom: 4px;
         letter-spacing: 0.5px;
@@ -18,7 +23,7 @@
       .stat-card-large .stat-value {
         font-size: 30px; /* ★2026-07-18 司さん指示: 数字を大きく(22→30・見にくい) */
         font-weight: 900;
-        color: #111;
+        color: #2b2f36;
         line-height: 1.05;
         min-height: 32px; /* 長い 売上を 出して 字が 縮んでも 札の 高さは 動かない（12-24） */
         display: block;
@@ -32,6 +37,7 @@
       /* 字は px で 決める＝札の 数の 字（30px・縮む 事が 在る）に つられず 1行 */
       #uriageTen {
         font-size: 16px;
+        color: #0a5fd0;
         font-weight: 700;
         letter-spacing: 0;
         white-space: nowrap;
@@ -44,13 +50,15 @@
       }
       .stat-card-large .stat-unit {
         font-size: 13px;
-        color: #555;
+        color: #4f5866;
         margin-left: 3px;
         font-weight: 700;
       }
       .stats-dashboard {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 12px; /* ★2026-07-18 司さん指示: カード同士の隙間をバランス(8→12) */
-        padding: 0 12px;
+        gap: 0;
+        margin: 0 12px;
+        border-top: 1px solid #e1e6ed;
+        border-bottom: 1px solid #e1e6ed;
       }

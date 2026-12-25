@@ -81,7 +81,7 @@
       body {
         font-family: 'Noto Sans JP', sans-serif;
         background: #fff;
-        color: #111;
+        color: #2b2f36;
         /* ★2026-07-18 司さん指示: 画面タッチで文字が選択されコピー/ペーストのメニューが出るのを防ぐ。
            user-select は継承するので body で一括禁止 → アプリUI全体が非選択に。長押しの callout も抑止。
            入力欄(input/textarea/contenteditable)と .selectable / 端末ID欄(inline user-select:all)は
@@ -183,7 +183,8 @@
 
       /* AppBar */
       .appbar {
-        background: #007aff;
+        background: #fff;
+        border-bottom: 1px solid #e1e6ed;
         padding: 6px 12px;
         /* ★横画面ノッチ対策: 左右も safe-area を確保 (OBDチップ/ナビが切れない) */
         padding-left: max(12px, env(safe-area-inset-left));
@@ -211,16 +212,16 @@
         flex-shrink: 1; /* 狭い時は左グループが先に縮む(ナビは flex-shrink:0 で死守) */
       }
       .appbar-title {
-        font-size: 13px;
+        font-size: 17px;
+        line-height: 19px;
         font-weight: 700;
-        color: #fff;
-        letter-spacing: 0.2px;
-        background: rgba(255, 255, 255, 0.22);
-        border-radius: 13px;
-        padding: 3px 9px;
+        color: #2b2f36;
+        letter-spacing: 0;
+        background: none;
+        padding: 3px 2px 3px 0;
         white-space: nowrap;
       }
-      /* ★右グループ: 業務/使い方/設定 ナビ (青バー内・ラベルのみ・active は白+下線) */
+      /* ★右グループ: 業務/使い方/設定 ナビ (青バー内・ラベルのみ・active は青+下線) */
       .appbar-nav {
         display: flex;
         align-items: center;
@@ -242,11 +243,11 @@
       .appbar-nav .nav-label {
         font-size: 13px;
         font-weight: 800; /* ★2026-07-18 司さん指示: タブ文字が薄い→濃く(0.72→0.95)太く */
-        color: rgba(255, 255, 255, 0.95);
+        color: #4f5866;
         letter-spacing: 0.2px;
       }
       .appbar-nav .nav-item.active .nav-label {
-        color: #fff;
+        color: #0a5fd0;
       }
       .appbar-nav .nav-item.active::after {
         content: '';
@@ -256,7 +257,7 @@
         bottom: -1px;
         height: 2.5px;
         border-radius: 2px;
-        background: #fff;
+        background: #0a5fd0;
       }
       .appbar-nav .nav-item:active {
         opacity: 0.6;
@@ -281,20 +282,11 @@
         .appbar-left {
           gap: 4px;
         }
-        .appbar-title {
-          font-size: 12px;
-          padding: 3px 7px;
-        }
         .appbar-nav {
           gap: 6px;
         }
         .appbar-nav .nav-label {
           font-size: 12px;
-        }
-        /* ★specificity を .appbar .gps-pill に上げる: 基底 .gps-pill が source-order で後にあり
-           等specificityだと負けるため (監査指摘・2026-06-20)。 */
-        .appbar .gps-pill {
-          padding: 3px 6px;
         }
         .appbar-left .surcharge-badge {
           padding: 2px 6px;
@@ -309,10 +301,6 @@
       .appbar.appbar--surcharge .appbar-left {
         gap: 4px;
       }
-      .appbar.appbar--surcharge .appbar-title {
-        font-size: 12px;
-        padding: 3px 7px;
-      }
       .appbar.appbar--surcharge .appbar-nav {
         gap: 6px;
       }
@@ -322,12 +310,34 @@
       .appbar.appbar--surcharge .gps-pill {
         padding: 3px 6px;
       }
+      /* 2026-12-26 案1：題が 17px に なった分、360 以下は 題と 札を 詰めて 1段に 収める。
+         札は 下の .gps-pill が 後ろに 在る＝.appbar .gps-pill で 強さを 上げる */
+      @media (max-width: 360px) {
+        .appbar .appbar-title {
+          font-size: 14px;
+        }
+        .appbar .gps-pill,
+        .appbar.appbar--surcharge .gps-pill {
+          padding: 3px 5px;
+        }
+        .appbar .gps-pill .gps-acc,
+        .appbar .obd-chip {
+          font-size: 11px;
+        }
+      }
+      /* 割増が 出ている 時は 390 未満で 題を 詰める（「OBD 再接続」でも 1段・12-26 測った） */
+      @media (max-width: 389px) {
+        .appbar.appbar--surcharge .appbar-title {
+          font-size: 14px;
+        }
+      }
       .gps-pill {
         display: flex;
         align-items: center;
         gap: 4px;
-        background: rgba(255, 255, 255, 0.2);
-        border-radius: 20px;
+        background: #edf1f6;
+        color: #4f5866;
+        border-radius: 6px;
         padding: 3px 8px;
       }
       .gps-dot {
@@ -348,23 +358,25 @@
         border: none;
         cursor: pointer;
         font-family: 'Noto Sans JP', sans-serif;
+        font-size: 12px;
         font-weight: 700;
-        color: #fff;
+        color: #4f5866;
       }
       .obd-chip.is-disabled {
-        opacity: 0.45;
+        color: #66707f;
+        background: #f3f5f8;
         cursor: default;
       }
-      /* ★司さん2026-06-27: OBD接続中は緑ベタ塗りで一目で分かるように(未接続=半透明白のまま) */
+      /* ★司さん2026-06-27: OBD接続中は緑で一目で分かるように(未接続=灰のまま・2026-12-26 案1で薄い緑の地に濃い緑の字) */
       .obd-chip.connected {
-        background: #34c759;
-        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35) inset;
+        background: #edf7f0;
+        color: #2e7d54;
       }
       /* ★OBD切断時(再接続促し・司さん2026-06-30「全部の画面に途切れたら出して」):
          一度繋いだ後に途切れたらチップを赤ベタにして一目で異常+タップ再接続を誘導 */
       .obd-chip.reconnect {
-        background: #d70015;
-        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.4) inset;
+        background: #b3261e;
+        color: #fff;
       }
       /* PWAインストール促進バナー */
       .pwa-banner {
@@ -710,13 +722,13 @@
         font-family: 'Noto Sans JP', sans-serif;
       }
       .gps-acc {
-        font-size: 11px;
-        color: #fff;
-        opacity: 0.8;
+        font-size: 12px;
+        font-weight: 700;
+        color: inherit;
       }
       .surcharge-badge {
-        background: #d70015;
-        border-radius: 8px;
+        background: #b3261e;
+        border-radius: 6px;
         padding: 3px 8px;
         cursor: pointer;
         white-space: nowrap;
@@ -728,23 +740,23 @@
         gap: 6px;
         align-items: center;
         padding: 8px 12px;
-        background: #e8f4fd;
-        border-bottom: 1px solid #b8d9ff;
+        background: #fff;
+        border-bottom: 1px solid #e1e6ed;
       }
       .surcharge-group.show {
         display: flex;
       }
       .surcharge-btn {
+        height: 32px;
         padding: 6px 10px;
-        border-radius: 18px;
-        border: 1.5px solid;
+        border-radius: 8px;
+        border: 1px solid #c9d6e6;
         font-size: 12px;
         font-weight: 700;
-        font-family: 'DM Mono', monospace;
+        font-family: 'Noto Sans JP', sans-serif;
         cursor: pointer;
         background: #fff;
-        color: #999;
-        border-color: #ccc;
+        color: #4f5866;
         -webkit-tap-highlight-color: transparent;
       }
       .surcharge-btn.on {
@@ -753,9 +765,9 @@
       .surcharge-mult {
         margin-left: auto;
         font-size: 13px;
-        color: #1c1c1e;
+        color: #2b2f36;
         font-weight: 700;
-        font-family: 'DM Mono', monospace;
+        font-family: 'Noto Sans JP', sans-serif;
       }
       @media (orientation: landscape) {
         .surcharge-group {
@@ -2405,7 +2417,7 @@
         text-align: center;
         font-size: 16px;
         font-weight: 700;
-        color: #374151;
+        color: #2b2f36;
         padding: 0 12px;
         letter-spacing: 0.5px;
         line-height: 1.2;
@@ -2421,22 +2433,20 @@
         text-align: center;
         font-size: 18px;
         font-weight: 700;
-        color: #111;
+        color: #2b2f36;
         /* ★2026-07-18 司さん指示: 日時の幅を下のカードと揃える(左右12px=stats-dashboardと同じ) */
         padding: 14px 12px 12px;
-        letter-spacing: 1px;
+        letter-spacing: 0;
       }
       /* ★2026-12-13 コンサル 止め4: 280/320 で 時刻だけ 次の 行に 落ちた → 狭い 縦は 字を 少し 小さく 1行に */
       @media (orientation: portrait) and (max-width: 359px) {
         .idle-datetime-line {
           font-size: clamp(15px, 5.2vw, 18px);
-          letter-spacing: 0.5px;
         }
       }
       @media (orientation: landscape) and (max-width: 600px) {
         .idle-datetime-line.dateTimeLine {
           font-size: 16px;
-          letter-spacing: 0.5px;
         }
       }
       /* ★2026-07-18 司さん指示: 縦画面は上に寄りすぎ→適度に下げてバランス(中央寄せはしない・上に余白) */
@@ -2479,14 +2489,19 @@
    旧: flex-direction:column で 1 列縦積み・スクロール必須
    新: grid 2x2 + 各カード 2 行 (label/value) で全 4 カードが 1 画面に収まる */
       .stat-card-large {
-        background: #f5f5f5;
-        border-radius: 12px;
-        padding: 14px 10px; /* ★2026-07-18 司さん指示: カードを少し高く(10→14) */
+        padding: 17px 8px 18px;
         text-align: center;
+      }
+      /* 2026-12-26 案1：灰の札を やめ、4つを 細い線で 仕切る */
+      .stat-card-large:nth-child(odd) {
+        border-right: 1px solid #e1e6ed;
+      }
+      .stat-card-large:nth-child(-n + 2) {
+        border-bottom: 1px solid #e1e6ed;
       }
       .stat-card-large .stat-label {
         font-size: 12px; /* ★2026-07-18 司さん指示: ラベルを濃く大きく(見にくい) */
-        color: #555;
+        color: #4f5866;
         font-weight: 700;
         margin-bottom: 4px;
         letter-spacing: 0.5px;
@@ -2495,7 +2510,7 @@
       .stat-card-large .stat-value {
         font-size: 30px; /* ★2026-07-18 司さん指示: 数字を大きく(22→30・見にくい) */
         font-weight: 900;
-        color: #111;
+        color: #2b2f36;
         line-height: 1.05;
         min-height: 32px; /* 長い 売上を 出して 字が 縮んでも 札の 高さは 動かない（12-24） */
         display: block;
@@ -2509,6 +2524,7 @@
       /* 字は px で 決める＝札の 数の 字（30px・縮む 事が 在る）に つられず 1行 */
       #uriageTen {
         font-size: 16px;
+        color: #0a5fd0;
         font-weight: 700;
         letter-spacing: 0;
         white-space: nowrap;
@@ -2521,15 +2537,17 @@
       }
       .stat-card-large .stat-unit {
         font-size: 13px;
-        color: #555;
+        color: #4f5866;
         margin-left: 3px;
         font-weight: 700;
       }
       .stats-dashboard {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 12px; /* ★2026-07-18 司さん指示: カード同士の隙間をバランス(8→12) */
-        padding: 0 12px;
+        gap: 0;
+        margin: 0 12px;
+        border-top: 1px solid #e1e6ed;
+        border-bottom: 1px solid #e1e6ed;
       }
       /* ★設計変更宣言 (2026-05-19・司さん指示 履歴/業務終了 横並び):
          portrait: display: contents で wrap 透過・既存縦並び挙動維持
@@ -2545,7 +2563,7 @@
         margin: 8px 12px 0;
         background: #fff;
         border: 2px solid #0040dd;
-        border-radius: 12px;
+        border-radius: 10px;
         color: #0040dd;
         font-size: 15px; /* ★2026-07-18 司さん指示: 履歴の文字が細い→太字化+少し大きく */
         font-weight: 800;
@@ -2567,7 +2585,7 @@
         margin: 6px 12px 0;
         background: #fff;
         border: 2px solid #d70015;
-        border-radius: 12px;
+        border-radius: 10px;
         color: #d70015;
         font-size: 15px; /* ★2026-07-18 司さん指示: 業務終了の文字が細い→太字化+少し大きく */
         font-weight: 800;
@@ -2595,14 +2613,14 @@
       /* ★設計変更宣言 (2026-05-14): box-sizing:border-box で border 含めた寸法を統一・どんな border 設定でも .btn-business-resume-start と完全同サイズになる */
       .btn-business-start {
         box-sizing: border-box;
-        width: 80%;
-        max-width: 300px;
-        padding: 14px;
-        background: #0040dd;
+        width: calc(100% - 32px);
+        height: 48px;
+        padding: 0;
+        background: #0a5fd0;
         border: none;
-        border-radius: 12px;
+        border-radius: 10px;
         color: #fff;
-        font-size: 15px;
+        font-size: 18px;
         font-weight: 700;
         letter-spacing: 2px;
         font-family: 'Noto Sans JP', sans-serif;
@@ -2680,7 +2698,7 @@
         z-index: -1;
         inset: 0;
         border-radius: inherit;
-        background: #0040dd;
+        background: #0a5fd0;
         pointer-events: none;
       }
       #screenBusinessStart.bs-afure .btn-business-start::before {
@@ -2725,14 +2743,14 @@
    margin-top: -18px→-4px: 赤注記(resume-note)と被っていた(実測6px重なり)のを 8px の隙間に修正。 */
       .btn-business-resume-start {
         box-sizing: border-box;
-        width: 66%;
-        max-width: 240px;
-        padding: 11px;
+        width: calc(100% - 32px);
+        height: 44px;
+        padding: 0;
         background: #fff;
-        border: 2px solid #007aff;
-        border-radius: 12px;
-        color: #007aff;
-        font-size: 14px;
+        border: 1px solid #c9d6e6;
+        border-radius: 10px;
+        color: #0a5fd0;
+        font-size: 16px;
         font-weight: 700;
         letter-spacing: 1px;
         font-family: 'Noto Sans JP', sans-serif;
@@ -2749,10 +2767,19 @@
       .resume-note {
         text-align: center;
         font-size: 13px;
-        color: #ff3b30;
+        color: #b3261e;
         font-weight: 700;
         padding: 0 16px;
         max-width: 80%;
+      }
+      /* 今日の車の 一覧の 1行（中身は _renderBizCarDropdown が 作る） */
+      .bizCarOpt {
+        box-sizing: border-box;
+        min-height: 52px;
+        color: #2b2f36;
+      }
+      .bizCarOpt + .bizCarOpt {
+        border-top: 1px solid #e1e6ed;
       }
 
       /* 業務終了画面（日報） */
@@ -2983,8 +3010,8 @@
       }
       /* GPSピル: GPS良好(dotが.ok)のとき緑ベタ塗り = OBD接続中と同じ表現。 */
       .appbar .gps-pill:not(.obd-chip):has(.gps-dot.ok) {
-        background: #34c759;
-        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35) inset;
+        background: #edf7f0;
+        color: #2e7d54;
       }
       /* ★設計変更宣言 (2026-05-15・経由地点 + 住所表示機能):
          driving-grid 内の経由地点記録カード。既存 meter-card と同じ border-radius / padding
@@ -3327,7 +3354,7 @@
         display: flex;
         flex-direction: column;
         gap: 8px;
-        border-top: 0.5px solid #f0f0f0;
+        border-top: 0.5px solid #e1e6ed;
       }
 
       /* メインボタン（idle:代行開始 / fare:精算終了） */
@@ -3335,9 +3362,9 @@
         display: none;
         width: 100%;
         padding: 18px;
-        background: #0040dd;
+        background: #0a5fd0;
         border: none;
-        border-radius: 12px;
+        border-radius: 10px;
         color: #fff;
         font-size: 18px;
         font-weight: 900;
@@ -3403,11 +3430,11 @@
       }
       /* ★請求書・2026-07-31: ダイコメ青。追加料金オレンジ/値引き紫と区別 */
       .btn-invoice {
-        background: #0040dd;
+        background: #0a5fd0;
       }
       /* 会社が選ばれている間は色を変える(選び間違いにその場で気づける) */
       .btn-invoice.is-selected {
-        background: #002a99;
+        background: #073f8c;
         box-shadow: inset 0 0 0 2px #ffffff;
       }
       .btn-confirm {
@@ -3433,7 +3460,7 @@
         background: #d70015;
         color: #fff;
         border: none;
-        border-radius: 12px;
+        border-radius: 10px;
         font-size: 15px;
         font-weight: 700;
         letter-spacing: 2px;
@@ -3454,7 +3481,7 @@
         padding: 8px 14px;
         background: #fff;
         border: 1.5px solid #ff3b30;
-        border-radius: 8px;
+        border-radius: 10px;
         color: #ff3b30;
         font-size: 13px;
         font-weight: 700;
@@ -3495,9 +3522,9 @@
         width: calc(100% - 24px);
         margin: 40px 12px 4px; /* 上 40px 余白 (= 業務終了との間) */
         padding: 14px;
-        background: #0040dd;
+        background: #0a5fd0;
         border: none;
-        border-radius: 12px;
+        border-radius: 10px;
         color: #fff;
         font-size: 16px;
         font-weight: 900;
@@ -3920,8 +3947,8 @@
         .stats-dashboard {
           display: grid !important;
           grid-template-columns: 1fr 1fr !important;
-          gap: 6px !important;
-          padding: 0 12px !important;
+          gap: 0 !important;
+          padding: 0 !important;
           max-width: 80% !important;
           width: 100% !important;
           box-sizing: border-box !important;
@@ -3973,7 +4000,7 @@
           font-weight: 800 !important;
           letter-spacing: 1px !important;
           font-family: 'Noto Sans JP', sans-serif !important;
-          border-radius: 12px !important;
+          border-radius: 10px !important;
           background: #fff !important;
           cursor: pointer !important;
           -webkit-tap-highlight-color: transparent !important;
@@ -4053,7 +4080,7 @@
           padding: 14px 8px;
           background: #fff;
           border: 2px solid #ff3b30;
-          border-radius: 12px;
+          border-radius: 10px;
           color: #ff3b30;
           font-size: 14px;
           font-weight: 900;
@@ -4095,7 +4122,7 @@
           padding: 14px 8px;
           background: #0040dd;
           border: none;
-          border-radius: 12px;
+          border-radius: 10px;
           color: #fff;
           font-size: 15px;
           font-weight: 900;
@@ -4114,7 +4141,7 @@
           padding: 14px 8px;
           background: #fff;
           border: 1.5px solid #d70015;
-          border-radius: 12px;
+          border-radius: 10px;
           color: #d70015;
           font-size: 15px;
           font-weight: 700;
@@ -4165,7 +4192,7 @@
           overflow: hidden !important;
         }
         .appbar-title {
-          font-size: 14px !important;
+          font-size: 17px !important;
           line-height: 40px !important;
           margin: 0 !important;
           padding: 0 !important;
@@ -4176,11 +4203,11 @@
           gap: 8px !important;
         }
         .gps-acc {
-          font-size: 10px !important;
+          font-size: 12px !important;
         }
         .gps-pill {
           padding: 3px 10px !important;
-          font-size: 10px !important;
+          font-size: 12px !important;
         }
         /* ★設計変更宣言 (2026-05-15・修正1): .menu-btn landscape 上書き削除済 (ハンバーガーメニュー撤去) */
 
@@ -4229,7 +4256,7 @@
           flex-direction: column;
           gap: 8px;
           border-top: none;
-          border-left: 0.5px solid #f0f0f0;
+          border-left: 0.5px solid #e1e6ed;
           height: calc(100vh - 40px - var(--dk-band, 0px) - var(--dk-swband, 0px));
           max-height: calc(100vh - 40px - var(--dk-band, 0px) - var(--dk-swband, 0px));
           height: calc(100dvh - 40px - var(--dk-band, 0px) - var(--dk-swband, 0px));
@@ -4241,13 +4268,13 @@
         .btn-main {
           padding: 14px !important;
           font-size: 15px !important;
-          border-radius: 12px !important;
+          border-radius: 10px !important;
           letter-spacing: 2px !important;
         }
         .btn-sub {
           padding: 14px !important;
           font-size: 15px !important;
-          border-radius: 12px !important;
+          border-radius: 10px !important;
           letter-spacing: 2px !important;
         }
         .btn-row {
@@ -4272,23 +4299,21 @@
            ボタンも完全同じ container 設定にすることで・幅・左右マージン・中心を完全一致。
            portrait は本 @media 外なので影響なし。 */
         .btn-business-start {
-          max-width: 80% !important;
-          width: 100% !important;
+          width: calc(100% - 32px) !important;
           margin-left: auto !important;
           margin-right: auto !important;
           box-sizing: border-box !important;
-          padding: 14px !important;
-          font-size: 15px !important;
+          padding: 0 !important;
+          font-size: 18px !important;
           letter-spacing: 2px !important;
         }
         .btn-business-resume-start {
-          max-width: 80% !important;
-          width: 100% !important;
+          width: calc(100% - 32px) !important;
           margin-left: auto !important;
           margin-right: auto !important;
           box-sizing: border-box !important;
-          padding: 14px !important;
-          font-size: 15px !important;
+          padding: 0 !important;
+          font-size: 16px !important;
           letter-spacing: 2px !important;
         }
         .btn-business-resume {
@@ -4365,12 +4390,11 @@
           box-sizing: border-box;
           display: grid !important;
           grid-template-columns: 1fr 1fr;
-          gap: 16px; /* ★2026-07-18 司さん指示: 横のカード同士の隙間をバランス(6→12→16) */
+          gap: 0;
         }
         .stat-card-large {
           margin-bottom: 0 !important;
-          /* ★2026-07-18 司さん指示: カードの縦幅を広げる(8→18px) */
-          padding: 18px 12px !important;
+          padding: 17px 8px 18px !important;
         }
         .stat-card-large .stat-label {
           font-size: 14px !important; /* ★2026-07-18 横も文字を大きく(12→14) */
@@ -4808,7 +4832,7 @@
         margin-bottom: 8px;
         background: #15803d;
         border: none;
-        border-radius: 12px;
+        border-radius: 10px;
         color: #fff;
         font-size: 15px;
         font-weight: 900;
@@ -5279,11 +5303,11 @@
           el.style.display = 'block';
           // kind: 'progress' (青) / 'complete' (緑)
           if (kind === 'complete') {
-            el.style.color = '#34c759';
-            el.style.background = 'rgba(52, 199, 89, 0.1)';
+            el.style.color = '#2e7d54';
+            el.style.background = '#f4fbf6';
           } else {
-            el.style.color = '#0040dd';
-            el.style.background = 'rgba(0, 122, 255, 0.08)';
+            el.style.color = '#0a5fd0';
+            el.style.background = '#eef5ff';
           }
         }
 
@@ -6016,11 +6040,11 @@
             display: none;
             text-align: center;
             font-size: 13px;
-            color: #0040dd;
+            color: #0a5fd0;
             font-weight: 600;
             padding: 10px 18px;
             margin: 0 24px;
-            background: rgba(0, 122, 255, 0.08);
+            background: #eef5ff;
             border-radius: 10px;
             line-height: 1.5;
             max-width: 320px;
@@ -6034,15 +6058,15 @@
             display: none;
             text-align: center;
             font-size: 13px;
-            color: #8a6d00;
+            color: #6e4a00;
             font-weight: 600;
             padding: 10px 16px;
-            margin: 0 24px;
-            background: rgba(255, 193, 7, 0.14);
-            border: 1px solid rgba(255, 193, 7, 0.45);
+            width: calc(100% - 32px);
+            box-sizing: border-box;
+            background: #fffaf0;
+            border: 1px solid #ecd9a8;
             border-radius: 10px;
             line-height: 1.5;
-            max-width: 340px;
           "
         >
           <div id="licenseBannerMsg"></div>
@@ -6051,11 +6075,12 @@
             type="button"
             style="
               margin-top: 8px;
-              padding: 6px 18px;
-              font-size: 13px;
+              height: 36px;
+              padding: 0 16px;
+              font-size: 14px;
               font-weight: 700;
               color: #fff;
-              background: #52b788;
+              background: #0a5fd0;
               border: none;
               border-radius: 8px;
               cursor: pointer;
@@ -6074,14 +6099,15 @@
           "
           style="
             display: none;
-            background: #0040dd;
+            background: #0a5fd0;
             color: #fff;
             border: none;
             border-radius: 10px;
-            padding: 14px 28px;
+            height: 44px;
+            padding: 0 28px;
             font-size: 16px;
             font-weight: 700;
-            letter-spacing: 1px;
+            letter-spacing: 0;
             cursor: pointer;
             font-family: 'Noto Sans JP', sans-serif;
           "
@@ -6092,8 +6118,8 @@
           id="sensorPermissionNote"
           style="
             display: none;
-            font-size: 12px;
-            color: #8e8e93;
+            font-size: 13px;
+            color: #4f5866;
             text-align: center;
             padding: 0 24px;
             line-height: 1.5;
@@ -6107,22 +6133,21 @@
           id="setupGuide"
           style="
             display: none;
-            width: 80%;
-            max-width: 300px;
+            width: calc(100% - 32px);
             box-sizing: border-box;
             padding: 13px 15px;
-            background: #fffbe6;
-            border: 1px solid #ffd666;
-            border-radius: 12px;
+            background: #fffaf0;
+            border: 1px solid #ecd9a8;
+            border-radius: 10px;
             font-size: 13px;
           "
         >
-          <div style="font-weight: 700; margin-bottom: 8px; color: #8a5300">
+          <div style="font-weight: 700; font-size: 15px; margin-bottom: 8px; color: #6e4a00">
             <span style="display: inline-block">🚗 はじめの設定</span
             ><span style="display: inline-block">（この車を</span
             ><span style="display: inline-block">使えるように）</span>
           </div>
-          <div id="setupSteps"></div>
+          <div id="setupSteps" style="color: #2b2f36; font-size: 14px"></div>
           <button
             id="setupRegBtn"
             type="button"
@@ -6134,11 +6159,12 @@
               display: none;
               margin-top: 8px;
               width: 100%;
-              padding: 10px;
-              background: #0040dd;
+              height: 36px;
+              padding: 0;
+              background: #0a5fd0;
               color: #fff;
               border: none;
-              border-radius: 9px;
+              border-radius: 8px;
               font-size: 14px;
               font-weight: 700;
               cursor: pointer;
@@ -6160,19 +6186,18 @@
             align-items: center;
             justify-content: space-between;
             gap: 10px;
-            width: 80%;
-            max-width: 300px;
+            width: calc(100% - 32px);
             padding: 12px 14px;
             background: #fff;
-            border: 2px solid #0040dd;
-            border-radius: 12px;
+            border: 1px solid #c9d6e6;
+            border-radius: 10px;
             cursor: pointer;
             box-sizing: border-box;
           "
         >
           <div style="text-align: left; min-width: 0">
-            <div style="font-size: 11px; color: #6e6e73">今日の車</div>
-            <div style="font-weight: 700; font-size: 15px; color: #1c1c1e">
+            <div style="font-size: 12px; color: #6e6e73">今日の車</div>
+            <div style="font-weight: 700; font-size: 16px; color: #2b2f36">
               🚗 <span id="bizCarName">未登録</span>
               <span
                 id="bizCarCalib"
@@ -6191,9 +6216,9 @@
             style="
               flex: 0 0 auto;
               white-space: nowrap;
-              color: #0040dd;
+              color: #0a5fd0;
               font-weight: 700;
-              font-size: 13px;
+              font-size: 14px;
             "
           >
             変更 ▼
@@ -6228,9 +6253,8 @@
               display: flex;
               flex-direction: column;
               background: #fff;
-              border-radius: 16px;
+              border-radius: 10px;
               overflow: hidden;
-              box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
             "
           >
             <div
@@ -6240,17 +6264,17 @@
                 align-items: center;
                 justify-content: space-between;
                 padding: 14px 18px;
-                border-bottom: 1px solid #f0f0f0;
+                border-bottom: 1px solid #e1e6ed;
               "
             >
-              <span style="font-weight: 800; font-size: 16px; color: #1c1c1e">🚗 今日の車</span>
+              <span style="font-weight: 700; font-size: 16px; color: #2b2f36">🚗 今日の車</span>
               <button
                 type="button"
                 onclick="window._closeBizCarModal && window._closeBizCarModal()"
                 style="
                   border: none;
-                  background: #f2f2f7;
-                  color: #555;
+                  background: #fff;
+                  color: #4f5866;
                   width: 30px;
                   height: 30px;
                   border-radius: 50%;
@@ -6280,16 +6304,17 @@
             if (window._obdOsu) window._obdOsu('gyoumu');
           "
           style="
-            width: 80%;
-            max-width: 300px;
+            width: calc(100% - 32px);
             box-sizing: border-box;
-            padding: 13px 14px;
+            height: 44px;
+            padding: 0;
             background: #fff;
-            border: 2px solid #0040dd;
-            border-radius: 12px;
-            color: #0040dd;
-            font-size: 15px;
+            border: 1px solid #c9d6e6;
+            border-radius: 10px;
+            color: #0a5fd0;
+            font-size: 16px;
             font-weight: 700;
+            font-family: 'Noto Sans JP', sans-serif;
             cursor: pointer;
           "
         >
@@ -6309,12 +6334,15 @@
             text-align: center;
             font-size: 13px;
             font-weight: 700;
-            letter-spacing: 1px;
+            letter-spacing: 0;
             padding: 8px 16px;
-            margin: 6px 24px 0;
-            border-radius: 8px;
-            background: #fdecea;
-            color: #c0392b;
+            margin: 18px 24px 0;
+            position: relative;
+            z-index: 2;
+            border: 1px solid #e9b8b4;
+            border-radius: 10px;
+            background: #fdf1f0;
+            color: #8c1d18;
             line-height: 1.4;
           "
         ></div>
@@ -11594,7 +11622,7 @@
         // ★割増バッジが青バーに加わる分・バーを少し詰めて1段を死守(2026-06-20)★
         if (appbar) appbar.classList.add('appbar--surcharge');
         // デフォルトOFF：グレー、押してON：赤。★ON/OFFは色で示し文字は「割増」のみ(青バー1段死守・2026-06-20)★
-        badge.style.background = surchargeOn ? '#FF3B30' : '#8E8E93';
+        badge.style.background = surchargeOn ? '#b3261e' : '#8E8E93';
         document.getElementById('surchargeLabel').textContent = '割増';
       }
 
@@ -14419,8 +14447,8 @@
           if (window._mmReadyZeroSince == null) window._mmReadyZeroSince = now;
           if (now - window._mmReadyZeroSince >= 30000) {
             ind.textContent = '⚠ 位置情報の精度が低下しています';
-            ind.style.background = '#FDECEA';
-            ind.style.color = '#C0392B';
+            ind.style.background = '#fdf1f0';
+            ind.style.color = '#8c1d18';
             ind.style.display = 'block';
           } else {
             ind.style.display = 'none';
@@ -20024,7 +20052,7 @@
               var ks = pv && Array.isArray(pv.calibKs) ? pv.calibKs : [];
               if (ks.length >= 3 && window.KCalib && window.KCalib.median) {
                 calibEl.textContent = '✓較正済 K=' + window.KCalib.median(ks).toFixed(3);
-                calibEl.style.color = '#248a3d';
+                calibEl.style.color = '#2e7d54';
               } else {
                 calibEl.textContent = '⚠未較正';
                 calibEl.style.color = '#c93400';
@@ -20043,7 +20071,7 @@
           function _carStatusText(car) {
             var ks = car && Array.isArray(car.calibKs) ? car.calibKs : [];
             if (ks.length >= 3 && window.KCalib && window.KCalib.median)
-              return { t: '✓ 較正済 K=' + window.KCalib.median(ks).toFixed(3), c: '#34c759' };
+              return { t: '✓ 較正済 K=' + window.KCalib.median(ks).toFixed(3), c: '#2e7d54' };
             return { t: '⚠ 未較正', c: '#c93400' };
           }
           // ★監査P1是正: 車を切り替えた瞬間に worker._vehicleId を同期(K混入防止)★。
@@ -20192,7 +20220,7 @@
                   (done ? '✅' : '⬜') +
                   '</span><span style="font-weight:600;white-space:nowrap;flex:0 0 auto;">' +
                   label +
-                  '</span><span style="color:#6e6e73;font-size:12px;flex:1 1 100%;padding-left:23px;">' +
+                  '</span><span style="color:#4f5866;font-size:12px;flex:1 1 100%;padding-left:23px;">' +
                   hint +
                   '</span></div>'
                 );
@@ -20302,9 +20330,9 @@
                 html +=
                   '<div class="bizCarOpt" data-carid="' +
                   _esc(car.id) +
-                  '" style="display:flex;align-items:center;gap:8px;padding:11px 14px;cursor:pointer;border-top:1px solid #eee;background:' +
+                  '" style="display:flex;align-items:center;gap:8px;padding:11px 14px;cursor:pointer;background:' +
                   (sel ? '#eff6ff' : '#fff') +
-                  ';"><span style="flex:1;font-weight:700;font-size:14px;">' +
+                  ';"><span style="flex:1;font-weight:700;font-size:15px;">' +
                   (sel ? '🔵 ' : '⚪ ') +
                   '🚗 ' +
                   _esc(car.name || car.model || car.id) +
@@ -20314,17 +20342,17 @@
                   _esc(st.t) +
                   '</span><span class="bizCarDel" data-carid="' +
                   _esc(car.id) +
-                  '" title="削除" style="font-size:16px;color:#ff3b30;padding:2px 2px 2px 8px;cursor:pointer;">🗑</span></div>';
+                  '" title="削除" style="font-size:16px;color:#b3261e;padding:2px 2px 2px 8px;cursor:pointer;">🗑</span></div>';
               });
               html +=
-                '<div id="bizCarAddRow" style="padding:11px 14px;cursor:pointer;border-top:1px solid #eee;color:#007aff;font-weight:700;font-size:14px;text-align:center;">＋ 車を追加</div>' +
-                '<div id="bizCarAddForm" style="display:none;padding:11px 14px;border-top:1px solid #eee;background:#f7f7f9;">' +
-                '<input id="bizAddName" placeholder="車の名前(例:アルト)" style="width:100%;padding:7px 9px;border:1px solid #d1d1d6;border-radius:7px;font-size: 16px;margin-bottom:6px;box-sizing:border-box;-webkit-appearance:none;height:34px;"/>' +
-                '<div style="font-size:11px;color:#6e6e73;margin-bottom:4px;line-height:1.4;">工場タイヤ（<b>運転席ドアのシール</b>のサイズ）</div>' +
-                '<input id="bizAddTire" placeholder="例:155/65R14" style="width:100%;padding:7px 9px;border:1px solid #d1d1d6;border-radius:7px;font-size: 16px;margin-bottom:8px;box-sizing:border-box;-webkit-appearance:none;height:34px;"/>' +
-                '<div style="font-size:11px;color:#6e6e73;margin-bottom:4px;line-height:1.4;">今のタイヤ（<b>サイズが違う場合のみ</b>・替えてなければ空欄）</div>' +
-                '<input id="bizAddTireCurrent" placeholder="例:165/55R15" style="width:100%;padding:7px 9px;border:1px solid #d1d1d6;border-radius:7px;font-size: 16px;margin-bottom:8px;box-sizing:border-box;-webkit-appearance:none;height:34px;"/>' +
-                '<button id="bizAddSave" type="button" style="width:100%;padding:9px;background:#0040dd;color:#fff;border:none;border-radius:7px;font-weight:700;font-size:14px;cursor:pointer;">追加して選択</button></div>';
+                '<div id="bizCarAddRow" style="padding:11px 14px;cursor:pointer;border-top:1px solid #e1e6ed;color:#0a5fd0;font-weight:700;font-size:14px;text-align:center;">＋ 車を追加</div>' +
+                '<div id="bizCarAddForm" style="display:none;padding:11px 14px;border-top:1px solid #e1e6ed;background:#fff;">' +
+                '<input id="bizAddName" placeholder="車の名前(例:アルト)" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:9px;font-size: 16px;margin-bottom:6px;box-sizing:border-box;-webkit-appearance:none;height:44px;"/>' +
+                '<div style="font-size:12px;color:#4f5866;margin-bottom:4px;line-height:1.4;">工場タイヤ（<b>運転席ドアのシール</b>のサイズ）</div>' +
+                '<input id="bizAddTire" placeholder="例:155/65R14" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:9px;font-size: 16px;margin-bottom:8px;box-sizing:border-box;-webkit-appearance:none;height:44px;"/>' +
+                '<div style="font-size:12px;color:#4f5866;margin-bottom:4px;line-height:1.4;">今のタイヤ（<b>サイズが違う場合のみ</b>・替えてなければ空欄）</div>' +
+                '<input id="bizAddTireCurrent" placeholder="例:165/55R15" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:9px;font-size: 16px;margin-bottom:8px;box-sizing:border-box;-webkit-appearance:none;height:44px;"/>' +
+                '<button id="bizAddSave" type="button" style="width:100%;height:44px;padding:0;background:#0a5fd0;color:#fff;border:none;border-radius:10px;font-weight:700;font-size:16px;cursor:pointer;">追加して選択</button></div>';
               dd.innerHTML = html;
               Array.prototype.forEach.call(dd.querySelectorAll('.bizCarOpt'), function (opt) {
                 opt.onclick = function () {
@@ -20340,11 +20368,11 @@
                   var rowEl = delEl.parentNode;
                   if (!rowEl) return;
                   rowEl.onclick = null; // 確認中は行タップでの選択を無効化
-                  rowEl.style.background = '#fff5f5';
+                  rowEl.style.background = '#fdf1f0';
                   rowEl.innerHTML =
-                    '<span style="flex:1;font-size:13px;font-weight:700;color:#ff3b30;">この車を削除？</span>' +
-                    '<button class="bizDelYes" type="button" style="padding:6px 12px;background:#d70015;color:#fff;border:none;border-radius:7px;font-size:13px;font-weight:700;cursor:pointer;">削除</button>' +
-                    '<button class="bizDelNo" type="button" style="padding:6px 12px;background:#f2f2f7;color:#333;border:none;border-radius:7px;font-size:13px;font-weight:700;cursor:pointer;">キャンセル</button>';
+                    '<span style="flex:1;font-size:15px;font-weight:700;color:#b3261e;">この車を削除？</span>' +
+                    '<button class="bizDelYes" type="button" style="height:36px;padding:0 12px;background:#b3261e;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;">削除</button>' +
+                    '<button class="bizDelNo" type="button" style="height:36px;padding:0 12px;background:#fff;color:#0a5fd0;border:1px solid #c9d6e6;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;">キャンセル</button>';
                   var yes = rowEl.querySelector('.bizDelYes');
                   var no = rowEl.querySelector('.bizDelNo');
                   if (yes)
@@ -21114,8 +21142,8 @@
                     ? '⏳ OBD 待ち'
                     : '🔌 OBDを接続';
                 bizObd.style.background = '#fff';
-                bizObd.style.borderColor = '#0040dd';
-                bizObd.style.color = '#0040dd';
+                bizObd.style.borderColor = '#c9d6e6';
+                bizObd.style.color = '#0a5fd0';
               }
             }
 

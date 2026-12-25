@@ -5,10 +5,12 @@
         border: none;
         cursor: pointer;
         font-family: 'Noto Sans JP', sans-serif;
+        font-size: 12px;
         font-weight: 700;
-        color: #fff;
+        color: #4f5866;
       }
       .obd-chip.is-disabled {
-        opacity: 0.45;
+        color: #66707f;
+        background: #f3f5f8;
         cursor: default;
       }

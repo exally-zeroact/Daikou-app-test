@@ -18,7 +18,7 @@
         z-index: -1;
         inset: 0;
         border-radius: inherit;
-        background: #0040dd;
+        background: #0a5fd0;
         pointer-events: none;
       }
       #screenBusinessStart.bs-afure .btn-business-start::before {

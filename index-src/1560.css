@@ -33,12 +33,11 @@
           box-sizing: border-box;
           display: grid !important;
           grid-template-columns: 1fr 1fr;
-          gap: 16px; /* ★2026-07-18 司さん指示: 横のカード同士の隙間をバランス(6→12→16) */
+          gap: 0;
         }
         .stat-card-large {
           margin-bottom: 0 !important;
-          /* ★2026-07-18 司さん指示: カードの縦幅を広げる(8→18px) */
-          padding: 18px 12px !important;
+          padding: 17px 8px 18px !important;
         }
         .stat-card-large .stat-label {
           font-size: 14px !important; /* ★2026-07-18 横も文字を大きく(12→14) */

@@ -8,20 +8,11 @@
         .appbar-left {
           gap: 4px;
         }
-        .appbar-title {
-          font-size: 12px;
-          padding: 3px 7px;
-        }
         .appbar-nav {
           gap: 6px;
         }
         .appbar-nav .nav-label {
           font-size: 12px;
-        }
-        /* ★specificity を .appbar .gps-pill に上げる: 基底 .gps-pill が source-order で後にあり
-           等specificityだと負けるため (監査指摘・2026-06-20)。 */
-        .appbar .gps-pill {
-          padding: 3px 6px;
         }
         .appbar-left .surcharge-badge {
           padding: 2px 6px;

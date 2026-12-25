@@ -5,7 +5,7 @@
         text-align: center;
         font-size: 16px;
         font-weight: 700;
-        color: #374151;
+        color: #2b2f36;
         padding: 0 12px;
         letter-spacing: 0.5px;
         line-height: 1.2;
@@ -21,8 +21,8 @@
         text-align: center;
         font-size: 18px;
         font-weight: 700;
-        color: #111;
+        color: #2b2f36;
         /* ★2026-07-18 司さん指示: 日時の幅を下のカードと揃える(左右12px=stats-dashboardと同じ) */
         padding: 14px 12px 12px;
-        letter-spacing: 1px;
+        letter-spacing: 0;
       }

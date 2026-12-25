@@ -7,10 +7,6 @@
       .appbar.appbar--surcharge .appbar-left {
         gap: 4px;
       }
-      .appbar.appbar--surcharge .appbar-title {
-        font-size: 12px;
-        padding: 3px 7px;
-      }
       .appbar.appbar--surcharge .appbar-nav {
         gap: 6px;
       }
@@ -20,12 +16,34 @@
       .appbar.appbar--surcharge .gps-pill {
         padding: 3px 6px;
       }
+      /* 2026-12-26 案1：題が 17px に なった分、360 以下は 題と 札を 詰めて 1段に 収める。
+         札は 下の .gps-pill が 後ろに 在る＝.appbar .gps-pill で 強さを 上げる */
+      @media (max-width: 360px) {
+        .appbar .appbar-title {
+          font-size: 14px;
+        }
+        .appbar .gps-pill,
+        .appbar.appbar--surcharge .gps-pill {
+          padding: 3px 5px;
+        }
+        .appbar .gps-pill .gps-acc,
+        .appbar .obd-chip {
+          font-size: 11px;
+        }
+      }
+      /* 割増が 出ている 時は 390 未満で 題を 詰める（「OBD 再接続」でも 1段・12-26 測った） */
+      @media (max-width: 389px) {
+        .appbar.appbar--surcharge .appbar-title {
+          font-size: 14px;
+        }
+      }
       .gps-pill {
         display: flex;
         align-items: center;
         gap: 4px;
-        background: rgba(255, 255, 255, 0.2);
-        border-radius: 20px;
+        background: #edf1f6;
+        color: #4f5866;
+        border-radius: 6px;
         padding: 3px 8px;
       }
       .gps-dot {

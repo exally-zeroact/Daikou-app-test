@@ -279,7 +279,7 @@
               var ks = pv && Array.isArray(pv.calibKs) ? pv.calibKs : [];
               if (ks.length >= 3 && window.KCalib && window.KCalib.median) {
                 calibEl.textContent = '✓較正済 K=' + window.KCalib.median(ks).toFixed(3);
-                calibEl.style.color = '#248a3d';
+                calibEl.style.color = '#2e7d54';
               } else {
                 calibEl.textContent = '⚠未較正';
                 calibEl.style.color = '#c93400';
@@ -298,7 +298,7 @@
           function _carStatusText(car) {
             var ks = car && Array.isArray(car.calibKs) ? car.calibKs : [];
             if (ks.length >= 3 && window.KCalib && window.KCalib.median)
-              return { t: '✓ 較正済 K=' + window.KCalib.median(ks).toFixed(3), c: '#34c759' };
+              return { t: '✓ 較正済 K=' + window.KCalib.median(ks).toFixed(3), c: '#2e7d54' };
             return { t: '⚠ 未較正', c: '#c93400' };
           }
           // ★監査P1是正: 車を切り替えた瞬間に worker._vehicleId を同期(K混入防止)★。
@@ -447,7 +447,7 @@
                   (done ? '✅' : '⬜') +
                   '</span><span style="font-weight:600;white-space:nowrap;flex:0 0 auto;">' +
                   label +
-                  '</span><span style="color:#6e6e73;font-size:12px;flex:1 1 100%;padding-left:23px;">' +
+                  '</span><span style="color:#4f5866;font-size:12px;flex:1 1 100%;padding-left:23px;">' +
                   hint +
                   '</span></div>'
                 );
@@ -557,9 +557,9 @@
                 html +=
                   '<div class="bizCarOpt" data-carid="' +
                   _esc(car.id) +
-                  '" style="display:flex;align-items:center;gap:8px;padding:11px 14px;cursor:pointer;border-top:1px solid #eee;background:' +
+                  '" style="display:flex;align-items:center;gap:8px;padding:11px 14px;cursor:pointer;background:' +
                   (sel ? '#eff6ff' : '#fff') +
-                  ';"><span style="flex:1;font-weight:700;font-size:14px;">' +
+                  ';"><span style="flex:1;font-weight:700;font-size:15px;">' +
                   (sel ? '🔵 ' : '⚪ ') +
                   '🚗 ' +
                   _esc(car.name || car.model || car.id) +
@@ -569,17 +569,17 @@
                   _esc(st.t) +
                   '</span><span class="bizCarDel" data-carid="' +
                   _esc(car.id) +
-                  '" title="削除" style="font-size:16px;color:#ff3b30;padding:2px 2px 2px 8px;cursor:pointer;">🗑</span></div>';
+                  '" title="削除" style="font-size:16px;color:#b3261e;padding:2px 2px 2px 8px;cursor:pointer;">🗑</span></div>';
               });
               html +=
-                '<div id="bizCarAddRow" style="padding:11px 14px;cursor:pointer;border-top:1px solid #eee;color:#007aff;font-weight:700;font-size:14px;text-align:center;">＋ 車を追加</div>' +
-                '<div id="bizCarAddForm" style="display:none;padding:11px 14px;border-top:1px solid #eee;background:#f7f7f9;">' +
-                '<input id="bizAddName" placeholder="車の名前(例:アルト)" style="width:100%;padding:7px 9px;border:1px solid #d1d1d6;border-radius:7px;font-size: 16px;margin-bottom:6px;box-sizing:border-box;-webkit-appearance:none;height:34px;"/>' +
-                '<div style="font-size:11px;color:#6e6e73;margin-bottom:4px;line-height:1.4;">工場タイヤ（<b>運転席ドアのシール</b>のサイズ）</div>' +
-                '<input id="bizAddTire" placeholder="例:155/65R14" style="width:100%;padding:7px 9px;border:1px solid #d1d1d6;border-radius:7px;font-size: 16px;margin-bottom:8px;box-sizing:border-box;-webkit-appearance:none;height:34px;"/>' +
-                '<div style="font-size:11px;color:#6e6e73;margin-bottom:4px;line-height:1.4;">今のタイヤ（<b>サイズが違う場合のみ</b>・替えてなければ空欄）</div>' +
-                '<input id="bizAddTireCurrent" placeholder="例:165/55R15" style="width:100%;padding:7px 9px;border:1px solid #d1d1d6;border-radius:7px;font-size: 16px;margin-bottom:8px;box-sizing:border-box;-webkit-appearance:none;height:34px;"/>' +
-                '<button id="bizAddSave" type="button" style="width:100%;padding:9px;background:#0040dd;color:#fff;border:none;border-radius:7px;font-weight:700;font-size:14px;cursor:pointer;">追加して選択</button></div>';
+                '<div id="bizCarAddRow" style="padding:11px 14px;cursor:pointer;border-top:1px solid #e1e6ed;color:#0a5fd0;font-weight:700;font-size:14px;text-align:center;">＋ 車を追加</div>' +
+                '<div id="bizCarAddForm" style="display:none;padding:11px 14px;border-top:1px solid #e1e6ed;background:#fff;">' +
+                '<input id="bizAddName" placeholder="車の名前(例:アルト)" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:9px;font-size: 16px;margin-bottom:6px;box-sizing:border-box;-webkit-appearance:none;height:44px;"/>' +
+                '<div style="font-size:12px;color:#4f5866;margin-bottom:4px;line-height:1.4;">工場タイヤ（<b>運転席ドアのシール</b>のサイズ）</div>' +
+                '<input id="bizAddTire" placeholder="例:155/65R14" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:9px;font-size: 16px;margin-bottom:8px;box-sizing:border-box;-webkit-appearance:none;height:44px;"/>' +
+                '<div style="font-size:12px;color:#4f5866;margin-bottom:4px;line-height:1.4;">今のタイヤ（<b>サイズが違う場合のみ</b>・替えてなければ空欄）</div>' +
+                '<input id="bizAddTireCurrent" placeholder="例:165/55R15" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:9px;font-size: 16px;margin-bottom:8px;box-sizing:border-box;-webkit-appearance:none;height:44px;"/>' +
+                '<button id="bizAddSave" type="button" style="width:100%;height:44px;padding:0;background:#0a5fd0;color:#fff;border:none;border-radius:10px;font-weight:700;font-size:16px;cursor:pointer;">追加して選択</button></div>';
               dd.innerHTML = html;
               Array.prototype.forEach.call(dd.querySelectorAll('.bizCarOpt'), function (opt) {
                 opt.onclick = function () {
@@ -595,11 +595,11 @@
                   var rowEl = delEl.parentNode;
                   if (!rowEl) return;
                   rowEl.onclick = null; // 確認中は行タップでの選択を無効化
-                  rowEl.style.background = '#fff5f5';
+                  rowEl.style.background = '#fdf1f0';
                   rowEl.innerHTML =
-                    '<span style="flex:1;font-size:13px;font-weight:700;color:#ff3b30;">この車を削除？</span>' +
-                    '<button class="bizDelYes" type="button" style="padding:6px 12px;background:#d70015;color:#fff;border:none;border-radius:7px;font-size:13px;font-weight:700;cursor:pointer;">削除</button>' +
-                    '<button class="bizDelNo" type="button" style="padding:6px 12px;background:#f2f2f7;color:#333;border:none;border-radius:7px;font-size:13px;font-weight:700;cursor:pointer;">キャンセル</button>';
+                    '<span style="flex:1;font-size:15px;font-weight:700;color:#b3261e;">この車を削除？</span>' +
+                    '<button class="bizDelYes" type="button" style="height:36px;padding:0 12px;background:#b3261e;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;">削除</button>' +
+                    '<button class="bizDelNo" type="button" style="height:36px;padding:0 12px;background:#fff;color:#0a5fd0;border:1px solid #c9d6e6;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;">キャンセル</button>';
                   var yes = rowEl.querySelector('.bizDelYes');
                   var no = rowEl.querySelector('.bizDelNo');
                   if (yes)

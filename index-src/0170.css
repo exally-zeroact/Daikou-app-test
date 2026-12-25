@@ -46,7 +46,8 @@
 
       /* AppBar */
       .appbar {
-        background: #007aff;
+        background: #fff;
+        border-bottom: 1px solid #e1e6ed;
         padding: 6px 12px;
         /* ★横画面ノッチ対策: 左右も safe-area を確保 (OBDチップ/ナビが切れない) */
         padding-left: max(12px, env(safe-area-inset-left));

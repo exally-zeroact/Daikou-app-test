@@ -230,8 +230,8 @@
                     ? '⏳ OBD 待ち'
                     : '🔌 OBDを接続';
                 bizObd.style.background = '#fff';
-                bizObd.style.borderColor = '#0040dd';
-                bizObd.style.color = '#0040dd';
+                bizObd.style.borderColor = '#c9d6e6';
+                bizObd.style.color = '#0a5fd0';
               }
             }
 

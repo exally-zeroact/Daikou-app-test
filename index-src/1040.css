@@ -4,14 +4,14 @@
    margin-top: -18px→-4px: 赤注記(resume-note)と被っていた(実測6px重なり)のを 8px の隙間に修正。 */
       .btn-business-resume-start {
         box-sizing: border-box;
-        width: 66%;
-        max-width: 240px;
-        padding: 11px;
+        width: calc(100% - 32px);
+        height: 44px;
+        padding: 0;
         background: #fff;
-        border: 2px solid #007aff;
-        border-radius: 12px;
-        color: #007aff;
-        font-size: 14px;
+        border: 1px solid #c9d6e6;
+        border-radius: 10px;
+        color: #0a5fd0;
+        font-size: 16px;
         font-weight: 700;
         letter-spacing: 1px;
         font-family: 'Noto Sans JP', sans-serif;

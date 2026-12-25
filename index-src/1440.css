@@ -8,9 +8,9 @@
         width: calc(100% - 24px);
         margin: 40px 12px 4px; /* 上 40px 余白 (= 業務終了との間) */
         padding: 14px;
-        background: #0040dd;
+        background: #0a5fd0;
         border: none;
-        border-radius: 12px;
+        border-radius: 10px;
         color: #fff;
         font-size: 16px;
         font-weight: 900;

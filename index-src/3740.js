@@ -179,7 +179,7 @@
         // ★割増バッジが青バーに加わる分・バーを少し詰めて1段を死守(2026-06-20)★
         if (appbar) appbar.classList.add('appbar--surcharge');
         // デフォルトOFF：グレー、押してON：赤。★ON/OFFは色で示し文字は「割増」のみ(青バー1段死守・2026-06-20)★
-        badge.style.background = surchargeOn ? '#FF3B30' : '#8E8E93';
+        badge.style.background = surchargeOn ? '#b3261e' : '#8E8E93';
         document.getElementById('surchargeLabel').textContent = '割増';
       }
 

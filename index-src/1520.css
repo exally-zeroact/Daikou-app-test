@@ -157,8 +157,8 @@
         .stats-dashboard {
           display: grid !important;
           grid-template-columns: 1fr 1fr !important;
-          gap: 6px !important;
-          padding: 0 12px !important;
+          gap: 0 !important;
+          padding: 0 !important;
           max-width: 80% !important;
           width: 100% !important;
           box-sizing: border-box !important;
@@ -210,7 +210,7 @@
           font-weight: 800 !important;
           letter-spacing: 1px !important;
           font-family: 'Noto Sans JP', sans-serif !important;
-          border-radius: 12px !important;
+          border-radius: 10px !important;
           background: #fff !important;
           cursor: pointer !important;
           -webkit-tap-highlight-color: transparent !important;

@@ -1,8 +1,8 @@
       /* ★OBD切断時(再接続促し・司さん2026-06-30「全部の画面に途切れたら出して」):
          一度繋いだ後に途切れたらチップを赤ベタにして一目で異常+タップ再接続を誘導 */
       .obd-chip.reconnect {
-        background: #d70015;
-        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.4) inset;
+        background: #b3261e;
+        color: #fff;
       }
       /* PWAインストール促進バナー */
       .pwa-banner {
@@ -348,13 +348,13 @@
         font-family: 'Noto Sans JP', sans-serif;
       }
       .gps-acc {
-        font-size: 11px;
-        color: #fff;
-        opacity: 0.8;
+        font-size: 12px;
+        font-weight: 700;
+        color: inherit;
       }
       .surcharge-badge {
-        background: #d70015;
-        border-radius: 8px;
+        background: #b3261e;
+        border-radius: 6px;
         padding: 3px 8px;
         cursor: pointer;
         white-space: nowrap;
@@ -366,23 +366,23 @@
         gap: 6px;
         align-items: center;
         padding: 8px 12px;
-        background: #e8f4fd;
-        border-bottom: 1px solid #b8d9ff;
+        background: #fff;
+        border-bottom: 1px solid #e1e6ed;
       }
       .surcharge-group.show {
         display: flex;
       }
       .surcharge-btn {
+        height: 32px;
         padding: 6px 10px;
-        border-radius: 18px;
-        border: 1.5px solid;
+        border-radius: 8px;
+        border: 1px solid #c9d6e6;
         font-size: 12px;
         font-weight: 700;
-        font-family: 'DM Mono', monospace;
+        font-family: 'Noto Sans JP', sans-serif;
         cursor: pointer;
         background: #fff;
-        color: #999;
-        border-color: #ccc;
+        color: #4f5866;
         -webkit-tap-highlight-color: transparent;
       }
       .surcharge-btn.on {
@@ -391,9 +391,9 @@
       .surcharge-mult {
         margin-left: auto;
         font-size: 13px;
-        color: #1c1c1e;
+        color: #2b2f36;
         font-weight: 700;
-        font-family: 'DM Mono', monospace;
+        font-family: 'Noto Sans JP', sans-serif;
       }
       @media (orientation: landscape) {
         .surcharge-group {

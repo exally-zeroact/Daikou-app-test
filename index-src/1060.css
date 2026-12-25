@@ -3,10 +3,19 @@
       .resume-note {
         text-align: center;
         font-size: 13px;
-        color: #ff3b30;
+        color: #b3261e;
         font-weight: 700;
         padding: 0 16px;
         max-width: 80%;
+      }
+      /* 今日の車の 一覧の 1行（中身は _renderBizCarDropdown が 作る） */
+      .bizCarOpt {
+        box-sizing: border-box;
+        min-height: 52px;
+        color: #2b2f36;
+      }
+      .bizCarOpt + .bizCarOpt {
+        border-top: 1px solid #e1e6ed;
       }
 
       /* 業務終了画面（日報） */

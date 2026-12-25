@@ -2,12 +2,10 @@
       @media (orientation: portrait) and (max-width: 359px) {
         .idle-datetime-line {
           font-size: clamp(15px, 5.2vw, 18px);
-          letter-spacing: 0.5px;
         }
       }
       @media (orientation: landscape) and (max-width: 600px) {
         .idle-datetime-line.dateTimeLine {
           font-size: 16px;
-          letter-spacing: 0.5px;
         }
       }

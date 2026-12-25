@@ -5,7 +5,7 @@
       body {
         font-family: 'Noto Sans JP', sans-serif;
         background: #fff;
-        color: #111;
+        color: #2b2f36;
         /* ★2026-07-18 司さん指示: 画面タッチで文字が選択されコピー/ペーストのメニューが出るのを防ぐ。
            user-select は継承するので body で一括禁止 → アプリUI全体が非選択に。長押しの callout も抑止。
            入力欄(input/textarea/contenteditable)と .selectable / 端末ID欄(inline user-select:all)は

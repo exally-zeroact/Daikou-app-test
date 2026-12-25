@@ -18,7 +18,7 @@
           padding: 14px 8px;
           background: #fff;
           border: 2px solid #ff3b30;
-          border-radius: 12px;
+          border-radius: 10px;
           color: #ff3b30;
           font-size: 14px;
           font-weight: 900;
@@ -60,7 +60,7 @@
           padding: 14px 8px;
           background: #0040dd;
           border: none;
-          border-radius: 12px;
+          border-radius: 10px;
           color: #fff;
           font-size: 15px;
           font-weight: 900;
@@ -79,7 +79,7 @@
           padding: 14px 8px;
           background: #fff;
           border: 1.5px solid #d70015;
-          border-radius: 12px;
+          border-radius: 10px;
           color: #d70015;
           font-size: 15px;
           font-weight: 700;
@@ -130,7 +130,7 @@
           overflow: hidden !important;
         }
         .appbar-title {
-          font-size: 14px !important;
+          font-size: 17px !important;
           line-height: 40px !important;
           margin: 0 !important;
           padding: 0 !important;
@@ -141,11 +141,11 @@
           gap: 8px !important;
         }
         .gps-acc {
-          font-size: 10px !important;
+          font-size: 12px !important;
         }
         .gps-pill {
           padding: 3px 10px !important;
-          font-size: 10px !important;
+          font-size: 12px !important;
         }
         /* ★設計変更宣言 (2026-05-15・修正1): .menu-btn landscape 上書き削除済 (ハンバーガーメニュー撤去) */
 
@@ -194,7 +194,7 @@
           flex-direction: column;
           gap: 8px;
           border-top: none;
-          border-left: 0.5px solid #f0f0f0;
+          border-left: 0.5px solid #e1e6ed;
           height: calc(100vh - 40px - var(--dk-band, 0px) - var(--dk-swband, 0px));
           max-height: calc(100vh - 40px - var(--dk-band, 0px) - var(--dk-swband, 0px));
           height: calc(100dvh - 40px - var(--dk-band, 0px) - var(--dk-swband, 0px));
@@ -206,13 +206,13 @@
         .btn-main {
           padding: 14px !important;
           font-size: 15px !important;
-          border-radius: 12px !important;
+          border-radius: 10px !important;
           letter-spacing: 2px !important;
         }
         .btn-sub {
           padding: 14px !important;
           font-size: 15px !important;
-          border-radius: 12px !important;
+          border-radius: 10px !important;
           letter-spacing: 2px !important;
         }
         .btn-row {
@@ -237,23 +237,21 @@
            ボタンも完全同じ container 設定にすることで・幅・左右マージン・中心を完全一致。
            portrait は本 @media 外なので影響なし。 */
         .btn-business-start {
-          max-width: 80% !important;
-          width: 100% !important;
+          width: calc(100% - 32px) !important;
           margin-left: auto !important;
           margin-right: auto !important;
           box-sizing: border-box !important;
-          padding: 14px !important;
-          font-size: 15px !important;
+          padding: 0 !important;
+          font-size: 18px !important;
           letter-spacing: 2px !important;
         }
         .btn-business-resume-start {
-          max-width: 80% !important;
-          width: 100% !important;
+          width: calc(100% - 32px) !important;
           margin-left: auto !important;
           margin-right: auto !important;
           box-sizing: border-box !important;
-          padding: 14px !important;
-          font-size: 15px !important;
+          padding: 0 !important;
+          font-size: 16px !important;
           letter-spacing: 2px !important;
         }
         .btn-business-resume {
