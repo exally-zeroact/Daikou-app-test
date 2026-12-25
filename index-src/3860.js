@@ -484,6 +484,8 @@
           } catch (_) {
             /* ignore */
           }
+          // ★出し消しは hidden と display の 両方に 書く★（display を 直書きすると hidden だけでは 消えない）
+          _vu.band.hidden = false;
           _vu.band.setAttribute(
             'style',
             'position:fixed;left:0;right:0;z-index:99998;display:block;text-align:left;' +
@@ -499,6 +501,7 @@
           );
           _vu.msg.textContent = text;
           _vu.btn.hidden = !label;
+          _vu.btn.style.display = label ? 'inline-block' : 'none';
           _vu.btn.textContent = label || '';
           _vu.btn.onclick = onTap || null;
           _vuSageru(_vu.band);
@@ -536,7 +539,10 @@
             });
         }
         function _vuBandKesu() {
-          if (_vu.band) _vu.band.hidden = true;
+          if (_vu.band) {
+            _vu.band.hidden = true;
+            _vu.band.style.display = 'none';
+          }
           _vuModosu();
         }
         window.__dkSwBand = function () {

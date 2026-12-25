@@ -291,6 +291,39 @@ test('② 業務中は 帯も 読み直しも 無し・終われば 帯', async 
       })
       .toBe('新しい版があります');
     expect(kazu(), '★帯の 前に 読み直した★').toBe(yomi1);
+
+    // ★出す→消す→もう一度 出す→消す★ を 画面の 実の 高さで 見る（字の 有無だけでは 見えたままを 見逃す）
+    const mieru = () =>
+      page.evaluate(() => {
+        const taka = (id) => {
+          const e = document.getElementById(id);
+          return e ? Math.round(e.getBoundingClientRect().height) : 0;
+        };
+        return {
+          band: taka('dkSwBand') > 0,
+          btn: taka('dkSwBandBtn') >= 44,
+          yohaku: document.documentElement.style.getPropertyValue('--dk-swband') !== '',
+        };
+      });
+    const DERU = { band: true, btn: true, yohaku: true };
+    const KIERU = { band: false, btn: false, yohaku: false };
+    await expect.poll(mieru, { timeout: 5000 }).toEqual(DERU);
+    for (let kai = 1; kai <= 2; kai++) {
+      await page.evaluate(() => {
+        window.Business.getState = () => ({ start_time: 111, active: true });
+      });
+      await expect
+        .poll(mieru, { timeout: 10000, message: '★業務開始で 帯が 消えない（' + kai + '回目）★' })
+        .toEqual(KIERU);
+      await sawaru(page);
+      await page.evaluate(() => {
+        window.Business.getState = window.__mae;
+      });
+      await expect
+        .poll(mieru, { timeout: 15000, message: '★帯が もう一度 出ない（' + kai + '回目）★' })
+        .toEqual(DERU);
+      expect(await page.evaluate(() => window.__dkSwBand())).toBe('新しい版があります');
+    }
   } finally {
     await new Promise((r) => srv.close(r));
   }
