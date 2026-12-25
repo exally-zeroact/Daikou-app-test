@@ -3,11 +3,12 @@
 // ============================================================
 // ★J4c v2（12-21）住所の 置き場を 画面に 繋いだ 時の 本物の 画面（Chromium＋WebKit）★
 //   定め＝C:/Users/zeroa/reports/daikome_j4c_v2_2026-12-21.md（Tests・要件5）
-//   ①webdriver の 画面 → Sentry へ 0本（shadow の 一式を 読み、押しても）
-//   ②webdriver で ない 画面（P1a v5・12-25）→ 本物の SDK に user_id・console・会社の 番号入りの 通信を 覚えさせた 後でも、住所の 送り 3種の 本文は 手書きの 鍵だけ
+//   送り＝K1b v2（12-25）：宛先は 自分の 倉庫の 関数だけ・Sentry へは 0本
+//   ①webdriver の 画面 → 倉庫へも Sentry へも 0本（shadow の 一式を 読み、押しても）
+//   ②webdriver で ない 画面→ 本物の SDK に user_id・console・会社の 番号入りの 通信を 覚えさせた 後でも、住所の 送り 3種の 本文は 手書きの 鍵だけ
 //     ②b SDK が 無くても 送れる
 //   ③shadow の 住所 ＝ off の 住所（parity の 点・バイト 同じ）・shadow に 本当に なって いる（ban → sets → RUN6 一致）
-//   倉庫（supabase）は 全部 止める・ban.json／sets/ だけ 自前で 返す。repo の ファイルは 触らない
+//   倉庫（supabase）は 全部 止める・ban.json／sets/ と 数の 受け口だけ 自前で 返す。repo の ファイルは 触らない
 // ============================================================
 const fs = require('node:fs');
 const path = require('node:path');
@@ -23,6 +24,13 @@ const PTS = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'parity', 'point
 const LINE = (/const ENV = '(test|prod)';/.exec(
   fs.readFileSync(path.join(ROOT, 'js', 'dk-config.js'), 'utf8')
 ) || [])[1];
+// 数の 送り先（手書き）。鍵は その 線の 公開用の 鍵＝役が anon で あることも 下で 見る
+const KURA = { test: 'khawdrnvssdenumbiwfg', prod: 'tnfwipbgfgjaymlszeid' }[LINE];
+const OKURI = `https://${KURA}.supabase.co/rest/v1/rpc/dk_jusho_kage_ireru`;
+const ANON = (/const ANON_KEY =\s*'([^']+)';/.exec(
+  fs.readFileSync(path.join(ROOT, 'js', 'dk-config.js'), 'utf8')
+) || [])[1];
+const RUN64 = 'ab'.repeat(32);
 const SET = '0123456789abcdef';
 const AT = '2026-12-21T03:00:00.000Z';
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
@@ -63,6 +71,25 @@ async function hiraku(page, jotai, webdriver) {
   });
   await page.route(/supabase\.co\//, async (r) => {
     const u = r.request().url();
+    if (u.includes('/rpc/dk_jusho_kage_ireru')) {
+      // 下見（OPTIONS）は 数えない。本物の 受け口と 同じ 形＝200 で 中身が true
+      if (r.request().method() !== 'OPTIONS')
+        jotai.okuri.push({
+          url: u,
+          method: r.request().method(),
+          headers: r.request().headers(),
+          body: r.request().postData() || '',
+        });
+      return r.fulfill({
+        status: 200,
+        body: 'true',
+        contentType: 'application/json',
+        headers: {
+          'access-control-allow-origin': '*',
+          'access-control-allow-headers': 'apikey, authorization, content-type',
+        },
+      });
+    }
     const m = u.match(/\/storage\/v1\/object\/public\/jusho\/([^?]+)/);
     if (!m) return r.abort();
     jotai.gets.push(m[1]);
@@ -137,8 +164,8 @@ async function osu(page) {
   }, PTS);
 }
 
-test('①webdriver → Sentry へ 0本（shadow で 20回 押しても）', async ({ page }) => {
-  const jotai = { ban: null, meta: null, gets: [], ingest: [] };
+test('①webdriver → 倉庫へも Sentry へも 0本（shadow で 20回 押しても）', async ({ page }) => {
+  const jotai = { ban: null, meta: null, gets: [], ingest: [], okuri: [] };
   await hiraku(page, jotai, true);
   await shadowNi(page, jotai, 'shadow');
   await page.evaluate(() => Business.start());
@@ -153,23 +180,22 @@ test('①webdriver → Sentry へ 0本（shadow で 20回 押しても）', asyn
     }).send('jusho-why', { 'jusho.why': 'run' }, { set: '0123456789abcdef', at: 'x', run: 'r' })
   );
   expect(sent).toBe(false);
+  expect(jotai.okuri.length).toBe(0);
   expect(jotai.ingest.length).toBe(0);
 });
 
-// 住所の 送りだけ（SDK 自身の 送りは URL に sentry_client が 在る）
-function jushoDake(jotai) {
-  const out = [];
-  (jotai.urls || []).forEach((u, i) => {
-    if (!u.includes('sentry_client')) out.push({ url: u, body: jotai.ingest[i] });
-  });
-  return out;
+// Sentry へ 出た 住所の 送り（SDK 自身の 送りは URL に sentry_client が 在る）
+function sentryNoJusho(jotai) {
+  return (jotai.urls || []).filter(
+    (u, i) => !u.includes('sentry_client') || /"message":"jusho-/.test(jotai.ingest[i])
+  );
 }
 const USER = 'himitsu-user-7f3a';
 const KAISHA = 'himitsu-kaisha-91c2';
 const CONSOLE = 'himitsu-console-55de';
 // 3種を 順に 送る（画面の 本物の fetch・本物の 乱数）
 async function sanshu(page) {
-  return page.evaluate(async () => {
+  return page.evaluate(async (run) => {
     const snd = JushoTsunagu.sender({
       root: window,
       ls: localStorage,
@@ -179,64 +205,54 @@ async function sanshu(page) {
           .map((x) => x.toString(16).padStart(2, '0'))
           .join(''),
     });
-    const base = { set: '0123456789abcdef', at: '2026-12-21T03:00:00.000Z', run: 'r'.repeat(64) };
+    const base = { set: '0123456789abcdef', at: '2026-12-21T03:00:00.000Z', run };
     const kazu = { 'jusho.n': 20, 'jusho.throw': 0, 'jusho.diff': 2, 'jusho.town': 19 };
     return [
       await snd.send('jusho-prepare-start', { 'jusho.set': base.set }, base),
       await snd.send('jusho-shadow-sum', kazu, base),
       await snd.send('jusho-why', { 'jusho.why': 'run' }, base),
     ];
-  });
+  }, RUN64);
 }
-// 本文が 手書きの 一覧と 完全に 同じか（鍵を 1つ 足しても 赤）
-function honbunWoMiru(okuri) {
+// 宛先・頭・本文が 手書きと 完全に 同じか（鍵を 1つ 足しても 赤）
+function okuriWoMiru(jotai) {
+  const okuri = jotai.okuri;
   expect(['test', 'prod']).toContain(LINE);
+  expect(JSON.parse(Buffer.from(ANON.split('.')[1], 'base64url').toString()).role).toBe('anon');
   expect(okuri.length).toBe(3);
   const kyotsu = {
-    'jusho.set': '0123456789abcdef',
-    'jusho.at': '2026-12-21T03:00:00.000Z',
-    'jusho.run': 'r'.repeat(64),
-    'jusho.dev': expect.stringMatching(/^[0-9a-f]{16}$/),
-    'jusho.os': expect.stringMatching(/^(ios|android|other)$/),
-    'daikome.line': LINE,
+    p_set: '0123456789abcdef',
+    p_at: '2026-12-21T03:00:00.000Z',
+    p_run: RUN64,
+    p_dev: expect.stringMatching(/^[0-9a-f]{16}$/),
+    p_os: expect.stringMatching(/^(ios|android)$/),
   };
+  const nashi = { p_n: null, p_throw: null, p_diff: null, p_town: null };
   const machi = [
-    ['jusho-prepare-start', {}],
-    [
-      'jusho-shadow-sum',
-      { 'jusho.n': '20', 'jusho.throw': '0', 'jusho.diff': '2', 'jusho.town': '19' },
-    ],
-    ['jusho-why', { 'jusho.why': 'run' }],
+    { ...kyotsu, p_msg: 'start', p_why: '', ...nashi },
+    { ...kyotsu, p_msg: 'sum', p_why: '', p_n: 20, p_throw: 0, p_diff: 2, p_town: 19 },
+    { ...kyotsu, p_msg: 'why', p_why: 'run', ...nashi },
   ];
-  const ids = new Set();
   okuri.forEach((o, i) => {
-    expect(o.url).toMatch(
-      /^https:\/\/[^/]+\.sentry\.io\/api\/\d+\/envelope\/\?sentry_version=7&sentry_key=[0-9a-f]+$/
-    );
-    const gyou = o.body.split('\n').map((x) => JSON.parse(x));
-    const id = gyou[0].event_id;
-    expect(id).toMatch(/^[0-9a-f]{32}$/);
-    ids.add(id);
-    expect(gyou).toEqual([
-      { event_id: id, sent_at: expect.stringMatching(/^\d{4}-\d\d-\d\dT[\d:.]+Z$/) },
-      { type: 'event' },
-      {
-        event_id: id,
-        platform: 'other',
-        level: 'info',
-        message: machi[i][0],
-        tags: { ...kyotsu, ...machi[i][1] },
-      },
-    ]);
-    for (const x of [USER, KAISHA, CONSOLE]) expect(o.body).not.toContain(x);
+    expect(o.url).toBe(OKURI);
+    expect(o.method).toBe('POST');
+    expect(o.headers.apikey).toBe(ANON);
+    expect(o.headers.authorization).toBe('Bearer ' + ANON);
+    expect(o.headers['content-type']).toBe('application/json');
+    for (const x of ['cookie', 'referer', 'baggage', 'sentry-trace', 'x-client-info'])
+      expect(o.headers[x]).toBeUndefined();
+    expect(JSON.parse(o.body)).toEqual(machi[i]);
+    for (const x of [USER, KAISHA, CONSOLE])
+      expect(o.body + JSON.stringify(o.headers)).not.toContain(x);
   });
-  expect(ids.size).toBe(3);
+  expect(new Set(okuri.map((o) => JSON.parse(o.body).p_dev)).size).toBe(1);
+  expect(sentryNoJusho(jotai)).toEqual([]);
 }
 
 test('②webdriver で ない → 本物の SDK が 人・会社・console を 覚えていても 送る 字は 手書きの 鍵だけ', async ({
   page,
 }) => {
-  const jotai = { ban: null, meta: null, gets: [], ingest: [], urls: [] };
+  const jotai = { ban: null, meta: null, gets: [], ingest: [], urls: [], okuri: [] };
   const b = await taba();
   await page.route(TABA, (r) =>
     r.fulfill({
@@ -266,20 +282,20 @@ test('②webdriver で ない → 本物の SDK が 人・会社・console を �
   const sdk = jotai.ingest.find((x) => x.includes('sdk-no-1tsuu'));
   for (const x of [USER, KAISHA, CONSOLE]) expect(sdk).toContain(x);
   expect(await sanshu(page)).toEqual([true, true, true]);
-  honbunWoMiru(jushoDake(jotai));
+  okuriWoMiru(jotai);
 });
 
 test('②b SDK が 読めない 画面でも 住所の 送りは 出る', async ({ page }) => {
-  const jotai = { ban: null, meta: null, gets: [], ingest: [], urls: [] };
+  const jotai = { ban: null, meta: null, gets: [], ingest: [], urls: [], okuri: [] };
   await page.route(TABA, (r) => r.abort());
   await hiraku(page, jotai, false);
   expect(await page.evaluate(() => typeof window.Sentry)).toBe('undefined');
   expect(await sanshu(page)).toEqual([true, true, true]);
-  honbunWoMiru(jushoDake(jotai));
+  okuriWoMiru(jotai);
 });
 
 test('③shadow の 住所 ＝ off の 住所（parity の 点・バイト 同じ）', async ({ page }) => {
-  const jotai = { ban: null, meta: null, gets: [], ingest: [] };
+  const jotai = { ban: null, meta: null, gets: [], ingest: [], okuri: [] };
   await hiraku(page, jotai, true);
   expect(await page.evaluate(() => JushoTsunagu._one()._ps.state)).toBe('off');
   await page.evaluate(() => Business.start());

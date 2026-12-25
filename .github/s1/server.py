@@ -1,7 +1,7 @@
 # S1a v6：手元の 配り口（127.0.0.1:8080）。木は 書き換えない＝配る 時だけ 替える。<meta dir>/mode（none|off|shadow）で 組を 切り替える
 #   none＝index.html から jusho の 5本を 抜く／off＝ban.json の state を off／shadow＝meta.mjs の まま。sw.js は 全部の 組で 404（両側 同じ・sw.js:130 の 先取りを 外す）
 #   index.html の 頭に 頁の 失敗を 集める 1行（window.__s1err）を 足す
-#   R-a index.html の sentry-dsn を 空に／R-b jusho-tsunagu.js の 住所の 置き場 を 手元へ（RUN6 の 外の ファイル）
+#   R-a index.html の sentry-dsn を 空に／R-c jusho-tsunagu.js の 数の 送り先（倉庫の 関数）を 手元へ＝倉庫に 書かない／R-b jusho-tsunagu.js の 住所の 置き場 を 手元へ（RUN6 の 外の ファイル）
 #   /jusho/ban.json・/jusho/sets/<id>.json＝meta.mjs が 作った 物／/jusho/f/<sha>＝test の 倉庫へ 読むだけで 中継
 #   他の /jusho/ と sentry 宛は 数えて 赤の 元に する。使い方: python3 server.py <木> <meta dir> <log json>
 import http.server, json, os, sys, threading, urllib.request, urllib.error
@@ -10,8 +10,10 @@ ROOT, MDIR, LOG = sys.argv[1], sys.argv[2], sys.argv[3]
 UP = 'https://khawdrnvssdenumbiwfg.supabase.co/storage/v1/object/public/jusho/f/'
 HOST_OLD = "C.SB_URL.replace(/\\/+$/, '') + '/storage/v1/object/public/jusho/'"
 HOST_NEW = "'http://127.0.0.1:8080/jusho/'"
+RPC_OLD = "moto + '/rest/v1/rpc/dk_jusho_kage_ireru'"
+RPC_NEW = "'http://127.0.0.1:8080/okuri'"
 DSN_OLD = 'content="https://775d00adba8a9e571066831320e8d6dc@o4511406201634816.ingest.us.sentry.io/4511406221885440"'
-st = {'rw_err': 0, 'rw_none': 0, 'sw404': 0, 'rw_a': 0, 'rw_b': 0, 'f_get': 0, 'f_bytes': 0, 'f_bad': 0, 'ban': 0, 'sets': 0, 'other_jusho': [], 'sentry': 0}
+st = {'rw_err': 0, 'rw_none': 0, 'sw404': 0, 'rw_a': 0, 'rw_b': 0, 'rw_c': 0, 'okuri': 0, 'f_get': 0, 'f_bytes': 0, 'f_bad': 0, 'ban': 0, 'sets': 0, 'other_jusho': [], 'sentry': 0}
 lock = threading.Lock()
 
 
@@ -79,6 +81,9 @@ class H(http.server.SimpleHTTPRequestHandler):
             if t.count(HOST_OLD) == 1:
                 st['rw_b'] += 1
                 t = t.replace(HOST_OLD, HOST_NEW, 1)
+            if t.count(RPC_OLD) == 1:
+                st['rw_c'] += 1
+                t = t.replace(RPC_OLD, RPC_NEW, 1)
             save()
             return self.body(200, t.encode('utf-8'), 'application/javascript; charset=utf-8')
         if p == '/sw.js':
@@ -90,6 +95,15 @@ class H(http.server.SimpleHTTPRequestHandler):
             save()
             return self.body(404, b'', 'text/plain')
         return super().do_GET()
+
+    def do_POST(self):
+        self.rfile.read(int(self.headers.get('Content-Length') or 0))
+        if self.path != '/okuri':
+            return self.body(404, b'', 'text/plain')
+        with lock:
+            st['okuri'] += 1
+        save()
+        return self.body(200, b'false', 'application/json')
 
     def jusho(self, rest):
         if rest == 'ban.json':

@@ -6,7 +6,7 @@
 //     要件2 jushoIdle＝読む だけ（写し）
 //     要件3 ban.json → sets/<id>.json（sha）→ meta v3 → RUN6 → setMeta。読めない／古い（180秒）→ off
 //     要件1 shadow＝null を 返し 後で 数える・20 で sum を 1回
-//     送り＝P1a v5（12-25・SDK を 使わず 1通を 自分で 組む・200 だけ 受かった）
+//     送り＝K1b v2（12-25・自分の 倉庫の 関数へ 11個・200 で 中身が true だけ 受かった）
 //     RUN6＝scripts/jusho-run.mjs と 同じ 数・runTag＝jusho-ban と 同じ
 //   わざと壊す：hook の typeof を 外す → Promise／物 が 住所に なり 赤／fresh を 見ない → 181秒 で 赤
 // ============================================================
@@ -405,8 +405,8 @@ describe('J4c 要件1 shadow（null を 返し 後で 数える）', () => {
   });
 });
 
-// ---------- 送り（P1a v5・SDK を 使わない）----------
-//   定め＝C:/Users/zeroa/reports/daikome_shadow_p1a_okuri_v5_2026-12-25.md（要件1〜8・網 i）
+// ---------- 送り（K1b v2・自分の 倉庫へ）----------
+//   定め＝C:/Users/zeroa/reports/daikome_shadow_k1b_tanmatsu_v2_2026-12-25.md
 //   鍵の 一覧は 手で 書く（コードの 一覧を 読まない）
 const T0 = Date.UTC(2026, 11, 25, 3, 0, 0);
 const DEV_A = '0123456789abcdef';
@@ -414,10 +414,10 @@ function sRig(o = {}) {
   const posts = [];
   const timers = [];
   const clock = { t: T0 };
-  const net = { fn: async () => ({ status: 200, headers: { get: () => null } }) };
+  const net = { fn: st(200) };
   const g = {
-    SENTRY_DSN: 'dsn' in o ? o.dsn : 'https://k@o1.ingest.example/12',
-    DKConfig: 'DK' in o ? o.DK : { ENV: 'test' },
+    SENTRY_DSN: 'https://k@o1.ingest.example/12', // 在っても 使わない
+    DKConfig: 'DK' in o ? o.DK : { ENV: 'test', SB_URL: 'https://souko.example', ANON_KEY: 'ANON' },
     navigator: { userAgent: o.ua || 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0)', webdriver: !!o.wd },
     AbortController,
     setTimeout: (f, ms) => timers.push({ f, ms }),
@@ -433,94 +433,105 @@ function sRig(o = {}) {
   let c = 0;
   const rnd16 = o.rnd16 || (() => (++c).toString(16).padStart(16, '0'));
   const snd = T.sender({ root: g, ls, now: () => clock.t, rnd16 });
-  const body = (i) => posts[i].opt.body.split('\n').map((x) => JSON.parse(x));
+  const body = (i) => JSON.parse(posts[i].opt.body);
   return { snd, g, ls, posts, timers, clock, net, body };
 }
-const st = (status, h) => async () => ({ status, headers: { get: (k) => (h || {})[k] || null } });
+// 倉庫の 返事（v＝中身・200 で なければ 中身は 読まれない＝読んだら 赤に なる 投げ）
+const st =
+  (status, h, v = true) =>
+  async () => ({
+    status,
+    headers: { get: (k) => (h || {})[k] || null },
+    json: async () => {
+      if (status !== 200) throw new Error('200 で ないのに 中身を 読んだ');
+      return v;
+    },
+  });
 const BASE = { set: SET, at: AT, run: 'r'.repeat(64) };
 const MSGS = ['jusho-prepare-start', 'jusho-shadow-sum', 'jusho-why'];
+const KAZU = { 'jusho.n': 20, 'jusho.throw': 0, 'jusho.diff': 2, 'jusho.town': 19 };
+const FUDA = { 'jusho-shadow-sum': KAZU, 'jusho-why': { 'jusho.why': 'run' } };
+const RPC = 'https://souko.example/rest/v1/rpc/dk_jusho_kage_ireru';
+const KYOTSU = {
+  p_set: SET,
+  p_at: AT,
+  p_run: 'r'.repeat(64),
+  p_dev: '0000000000000001',
+  p_os: 'ios',
+};
+const NASHI = { p_n: null, p_throw: null, p_diff: null, p_town: null };
 
-describe('P1a 送り（1通を 自分で 組む）', () => {
-  it('宛先・頭・本文3行・札が 手書きの 一覧と 完全に 同じ（timestamp 無し・platform other）', async () => {
+describe('K1b 送り（自分の 倉庫の 関数へ）', () => {
+  it('宛先・頭・中身11個が 手書きと 完全に 同じ（数は 数の まま・ログインの 札 無し）', async () => {
     const r = sRig();
-    const tags = { 'jusho.n': 20, 'jusho.throw': 0, 'jusho.diff': 2, 'jusho.town': 19 };
-    expect(await r.snd.send('jusho-shadow-sum', tags, BASE)).toBe(true);
+    expect(await r.snd.send('jusho-shadow-sum', KAZU, BASE)).toBe(true);
     expect(r.posts.length).toBe(1);
-    expect(r.posts[0].url).toBe(
-      'https://o1.ingest.example/api/12/envelope/?sentry_version=7&sentry_key=k'
-    );
+    expect(r.posts[0].url).toBe(RPC);
     const { signal, body, ...opt } = r.posts[0].opt;
     expect(signal).toBeInstanceOf(AbortSignal);
     expect(typeof body).toBe('string');
     expect(opt).toEqual({
       method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+      headers: { apikey: 'ANON', Authorization: 'Bearer ANON', 'Content-Type': 'application/json' },
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
       cache: 'no-store',
     });
-    const b = r.body(0);
-    const id = b[0].event_id;
-    expect(id).toMatch(/^[0-9a-f]{32}$/);
-    expect(b).toEqual([
-      { event_id: id, sent_at: '2026-12-25T03:00:00.000Z' },
-      { type: 'event' },
-      {
-        event_id: id,
-        platform: 'other',
-        level: 'info',
-        message: 'jusho-shadow-sum',
-        tags: {
-          'jusho.set': SET,
-          'jusho.at': AT,
-          'jusho.run': 'r'.repeat(64),
-          'jusho.dev': '0000000000000001',
-          'jusho.os': 'ios',
-          'jusho.n': '20',
-          'jusho.throw': '0',
-          'jusho.diff': '2',
-          'jusho.town': '19',
-          'daikome.line': 'test',
-        },
-      },
-    ]);
+    expect(r.body(0)).toEqual({
+      ...KYOTSU,
+      p_msg: 'sum',
+      p_why: '',
+      p_n: 20,
+      p_throw: 0,
+      p_diff: 2,
+      p_town: 19,
+    });
   });
-  it('一覧に 無い 札・知らない 知らせは 落とす・値は 80字まで・共通の 札は 呼ぶ側が 変えられない', async () => {
+  it('start と why も いつも 11個（要らない 数は null）・共通の 物は 呼ぶ側が 変えられない・at は 切らない', async () => {
     const r = sRig();
-    await r.snd.send(
-      'jusho-why',
-      { 'jusho.why': 'x'.repeat(200), company_id: 'C1', user: 'u', 'jusho.dev': 'nise' },
-      BASE
-    );
-    const t = r.body(0)[2].tags;
-    expect(Object.keys(t).sort()).toEqual([
-      'daikome.line',
-      'jusho.at',
-      'jusho.dev',
-      'jusho.os',
-      'jusho.run',
-      'jusho.set',
-      'jusho.why',
-    ]);
-    expect(t['jusho.why']).toBe('x'.repeat(80));
-    expect(t['jusho.dev']).toBe('0000000000000001');
-    expect(await r.snd.send('hoka', {}, BASE)).toBe(false);
-    expect(r.posts.length).toBe(1);
-  });
-  it('event_id は 1通ごとに 違う', async () => {
-    const r = sRig();
-    await r.snd.send('jusho-why', { 'jusho.why': 'run' }, BASE);
-    await r.snd.send('jusho-why', { 'jusho.why': 'run' }, BASE);
+    const at = 'a'.repeat(200);
+    const hoka = { ...KAZU, company_id: 'C1', user: 'u', 'jusho.dev': 'nise', 'jusho.set': 'nise' };
+    await r.snd.send('jusho-prepare-start', { ...hoka, 'jusho.why': 'x' }, { ...BASE, at });
+    await r.snd.send('jusho-why', { ...hoka, 'jusho.why': 'sha' }, { ...BASE, at });
+    expect(r.body(0)).toEqual({ ...KYOTSU, p_at: at, p_msg: 'start', p_why: '', ...NASHI });
+    expect(r.body(1)).toEqual({ ...KYOTSU, p_at: at, p_msg: 'why', p_why: 'sha', ...NASHI });
+    for (const m of ['hoka', 'toString', '__proto__'])
+      expect(await r.snd.send(m, {}, BASE)).toBe(false);
     expect(r.posts.length).toBe(2);
-    expect(r.body(0)[0].event_id).not.toBe(r.body(1)[0].event_id);
+  });
+  it('sum の 数が 整数で ない → 送らず false', async () => {
+    const r = sRig();
+    for (const k of Object.keys(KAZU))
+      for (const v of [undefined, null, NaN, '20', 1.5])
+        expect(await r.snd.send('jusho-shadow-sum', { ...KAZU, [k]: v }, BASE)).toBe(false);
+    expect(await r.snd.send('jusho-shadow-sum', undefined, BASE)).toBe(false);
+    expect(r.posts.length).toBe(0);
+  });
+  it('200 でも 中身が true で なければ 受かって いない（false・字の true・1・null・読めない）', async () => {
+    const yomenai = async () => ({
+      status: 200,
+      headers: { get: () => null },
+      json: async () => {
+        throw new SyntaxError('x');
+      },
+    });
+    for (const fn of [...[false, 'true', 1, null, [true]].map((v) => st(200, {}, v)), yomenai]) {
+      const r = sRig();
+      r.net.fn = fn;
+      for (const m of MSGS) expect(await r.snd.send(m, FUDA[m], BASE)).toBe(false);
+      expect(r.ls.getItem('jusho-sent')).toBeNull();
+      r.net.fn = st(200);
+      expect(await r.snd.send('jusho-prepare-start', {}, BASE)).toBe(true);
+      expect(r.posts.length).toBe(4);
+    }
   });
   it('start は set＋at で 1回（受かった 後は 送らず true・頁を 開き直しても）・at が 違えば また・sum は 呼ぶ 度に 送る（段は page が 数える＝P2a）', async () => {
     const r = sRig();
     expect(await r.snd.send('jusho-prepare-start', {}, BASE)).toBe(true);
     expect(await r.snd.send('jusho-prepare-start', {}, BASE)).toBe(true);
     expect(r.posts.length).toBe(1);
-    expect(await r.snd.send('jusho-shadow-sum', {}, BASE)).toBe(true);
-    expect(await r.snd.send('jusho-shadow-sum', {}, BASE)).toBe(true);
+    expect(await r.snd.send('jusho-shadow-sum', KAZU, BASE)).toBe(true);
+    expect(await r.snd.send('jusho-shadow-sum', KAZU, BASE)).toBe(true);
     expect(r.posts.length).toBe(3);
     const r2 = sRig({ ls: r.ls });
     expect(await r2.snd.send('jusho-prepare-start', {}, BASE)).toBe(true);
@@ -528,19 +539,21 @@ describe('P1a 送り（1通を 自分で 組む）', () => {
     expect(await r2.snd.send('jusho-prepare-start', {}, { ...BASE, at: 'x2' })).toBe(true);
     expect(r2.posts.length).toBe(1);
   });
-  it('送らない：webdriver・線の 字 無し・base 欠け・DSN 無し／割れない', async () => {
+  it('送らない：webdriver・向き先か 鍵が 無い／字で ない・base 欠け', async () => {
     const dame = [
       { wd: true },
       { DK: undefined },
       { DK: {} },
-      { dsn: '' },
-      { dsn: 'kowareta' },
-      { dsn: 'https://o1.ingest.example/12' },
-      { dsn: 'https://k@o1.ingest.example/abc' },
+      { DK: { SB_URL: '', ANON_KEY: 'ANON' } },
+      { DK: { SB_URL: '/', ANON_KEY: 'ANON' } },
+      { DK: { SB_URL: 5, ANON_KEY: 'ANON' } },
+      { DK: { SB_URL: 'https://souko.example' } },
+      { DK: { SB_URL: 'https://souko.example', ANON_KEY: '' } },
     ];
     for (const o of dame) {
       const r = sRig(o);
-      for (const m of MSGS) expect(await r.snd.send(m, {}, BASE), JSON.stringify(o)).toBe(false);
+      for (const m of MSGS)
+        expect(await r.snd.send(m, FUDA[m], BASE), JSON.stringify(o)).toBe(false);
       expect(r.posts.length).toBe(0);
     }
     const r = sRig();
@@ -548,14 +561,10 @@ describe('P1a 送り（1通を 自分で 組む）', () => {
       expect(await r.snd.send('jusho-why', {}, b)).toBe(false);
     expect(r.posts.length).toBe(0);
   });
-  it('DSN は 画面の meta からも 読む', async () => {
-    const r = sRig({ dsn: undefined });
-    r.g.document = {
-      querySelector: (q) =>
-        q === 'meta[name="sentry-dsn"]' ? { getAttribute: () => 'https://m@h.example/7' } : null,
-    };
-    expect(await r.snd.send('jusho-why', {}, BASE)).toBe(true);
-    expect(r.posts[0].url).toBe('https://h.example/api/7/envelope/?sentry_version=7&sentry_key=m');
+  it('向き先の 末尾の / は 落とす', async () => {
+    const r = sRig({ DK: { SB_URL: 'https://souko.example//', ANON_KEY: 'ANON' } });
+    expect(await r.snd.send('jusho-why', { 'jusho.why': 'run' }, BASE)).toBe(true);
+    expect(r.posts[0].url).toBe(RPC);
   });
   const shippai = {
     投げる: () => {
@@ -572,10 +581,10 @@ describe('P1a 送り（1通を 自分で 組む）', () => {
     it(`${name} → false・札 無し・次に また 送れる`, async () => {
       const r = sRig();
       r.net.fn = fn;
-      for (const m of MSGS) expect(await r.snd.send(m, {}, BASE)).toBe(false);
+      for (const m of MSGS) expect(await r.snd.send(m, FUDA[m], BASE)).toBe(false);
       expect(r.ls.getItem('jusho-sent')).toBeNull();
       r.net.fn = st(200);
-      for (const m of MSGS) expect(await r.snd.send(m, {}, BASE)).toBe(true);
+      for (const m of MSGS) expect(await r.snd.send(m, FUDA[m], BASE)).toBe(true);
       expect(r.posts.length).toBe(6);
     });
   }
@@ -589,6 +598,45 @@ describe('P1a 送り（1通を 自分で 組む）', () => {
     expect(await p).toBe(false);
     expect(r.posts[0].opt.signal.aborted).toBe(true);
     expect(r.ls.getItem('jusho-sent')).toBeNull();
+  });
+  it('頭だけ 来て 中身が 止まる → 10秒で 切る・後から 来た 投げは 飲む・次に また 送れる', async () => {
+    const more = [];
+    const kiku = (e) => more.push(e);
+    process.on('unhandledRejection', kiku);
+    try {
+      for (const ato of ['nageru', 'kuru']) {
+        const r = sRig();
+        let ok, dame;
+        let yonda;
+        const yomu = new Promise((d) => (yonda = d));
+        r.net.fn = async () => ({
+          status: 200,
+          headers: { get: () => null },
+          json: () => {
+            yonda();
+            return new Promise((a, b) => {
+              ok = a;
+              dame = b;
+            });
+          },
+        });
+        const p = r.snd.send('jusho-prepare-start', {}, BASE);
+        await yomu;
+        expect(r.timers.map((x) => [x.ms, !!x.cut])).toEqual([[10000, false]]);
+        r.timers[0].f();
+        expect(await p).toBe(false);
+        if (ato === 'nageru') dame(new Error('AbortError'));
+        else ok(true);
+        await new Promise((d) => setTimeout(d, 5));
+        expect(r.ls.getItem('jusho-sent')).toBeNull();
+        r.net.fn = st(200);
+        expect(await r.snd.send('jusho-prepare-start', {}, BASE)).toBe(true);
+        expect(r.posts.length).toBe(2);
+      }
+      expect(more).toEqual([]);
+    } finally {
+      process.off('unhandledRejection', kiku);
+    }
   });
   it('429 → Retry-After の 間は 0通（数で 読めない → 60秒）', async () => {
     for (const [h, ms] of [
@@ -616,7 +664,7 @@ describe('P1a 送り（1通を 自分で 組む）', () => {
     expect(r.posts.length).toBe(3);
   });
   it('端末の 番号：公開ごとに 替わる・同じ 公開は 開き直しても 同じ・前の 形は 作り直す', async () => {
-    const dev = (r, i) => r.body(i)[2].tags['jusho.dev'];
+    const dev = (r, i) => r.body(i).p_dev;
     const ls = makeLs();
     ls.setItem('jusho-dev', DEV_A); // 前の 形（字 だけ・公開を またぐ）
     const r = sRig({ ls });
@@ -642,7 +690,7 @@ describe('P1a 送り（1通を 自分で 組む）', () => {
       expect(await r.snd.send('jusho-prepare-start', {}, BASE)).toBe(true);
       expect(await r.snd.send('jusho-prepare-start', {}, BASE)).toBe(true);
       expect(r.posts.length).toBe(2);
-      expect(r.body(1)[2].tags['jusho.dev']).toBe(r.body(0)[2].tags['jusho.dev']);
+      expect(r.body(1).p_dev).toBe(r.body(0).p_dev);
     }
   });
   it('札は 箱を 読み直して 足す（送っている 間に 別の 札が 入っても 消さない）', async () => {
@@ -651,18 +699,19 @@ describe('P1a 送り（1通を 自分で 組む）', () => {
     r.net.fn = () => new Promise((d) => (ok200 = d));
     const p = r.snd.send('jusho-prepare-start', {}, BASE);
     r.ls.setItem('jusho-sent', JSON.stringify({ hoka: 5 }));
-    ok200({ status: 200, headers: { get: () => null } });
+    ok200(await st(200)());
     expect(await p).toBe(true);
     expect(JSON.parse(r.ls.getItem('jusho-sent'))).toEqual({
       hoka: 5,
       [`jusho-prepare-start|${SET}|${AT}`]: T0,
     });
   });
-  it('line は 送る 時に 読む（後で 変わる → 新しい 値）', async () => {
+  it('向き先は 送る 時に 読む（後で 変わる → 新しい 値）', async () => {
     const r = sRig();
-    r.g.DKConfig = { ENV: 'prod' };
-    await r.snd.send('jusho-why', {}, BASE);
-    expect(r.body(0)[2].tags['daikome.line']).toBe('prod');
+    r.g.DKConfig = { SB_URL: 'https://hoka.example', ANON_KEY: 'B' };
+    await r.snd.send('jusho-why', { 'jusho.why': 'run' }, BASE);
+    expect(r.posts[0].url).toBe('https://hoka.example/rest/v1/rpc/dk_jusho_kage_ireru');
+    expect(r.posts[0].opt.headers.apikey).toBe('B');
   });
   it('os', () => {
     const n = (ua, mt) => T.osOf({ userAgent: ua, maxTouchPoints: mt || 0 });

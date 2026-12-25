@@ -213,7 +213,7 @@ def one_run(i, arm, last_pid):
             if not c or c.get('n') != picks:
                 bad('C3')
             sv = R['srv']
-            if not (sv.get('rw_a', 0) >= 1 and sv.get('rw_b', 0) >= 1 and sv.get('f_bad', 0) == 0 and sv.get('f_get', 0) >= 1):
+            if not (sv.get('rw_a', 0) >= 1 and sv.get('rw_b', 0) >= 1 and sv.get('rw_c', 0) >= 1 and sv.get('f_bad', 0) == 0 and sv.get('f_get', 0) >= 1):
                 bad('server')
         else:
             if R['srv'].get('rw_none', 0) < 1:
