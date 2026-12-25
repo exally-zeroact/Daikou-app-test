@@ -34,21 +34,30 @@ async function hiraite(page, url) {
   return urls;
 }
 
+// ★移る 方は 決まった 秒で なく 画面が 替わるまで 待つ（上限 10秒）★ 2026-12-25
+//   CI で 1.5秒の 内に 入力の 返事が 来ず 赤に なった（run 51692634121 の 1回目）。替わらなければ 今まで 通り 赤。
+//   移さない 方は 「替わらない 事」を 見るので hiraite の 決まった 秒の まま。
+async function nyuryokuHe(page, url, mae = '') {
+  const urls = michi(page);
+  await page.goto(url, { waitUntil: 'commit' }).catch(() => {});
+  await expect
+    .poll(() => urls.join(' → '), { message: mae + '通った 画面', timeout: 10000 })
+    .toMatch(/(^| → )\/nyuryoku\.html( → |$)/);
+}
+
 const STANDALONE = () => {
   Object.defineProperty(window.navigator, 'standalone', { get: () => true, configurable: true });
 };
 
 test('Safari の タブ・ブックマーク（standalone で ない）で 入ったら 入力へ', async ({ page }) => {
   await sotoTomeru(page);
-  const urls = await hiraite(page, '/dashboard.html');
-  expect(urls, '通った 画面: ' + urls.join(' → ')).toContain('/nyuryoku.html');
+  await nyuryokuHe(page, '/dashboard.html');
 });
 
 test('ホーム画面の アプリ（standalone）で 入ったら 入力へ', async ({ page }) => {
   await page.addInitScript(STANDALONE);
   await sotoTomeru(page);
-  const urls = await hiraite(page, '/dashboard.html');
-  expect(urls, '通った 画面: ' + urls.join(' → ')).toContain('/nyuryoku.html');
+  await nyuryokuHe(page, '/dashboard.html');
 });
 
 test('タスクキルの 後（新しい 窓）も また 入力へ', async ({ browser, baseURL }) => {
@@ -56,8 +65,7 @@ test('タスクキルの 後（新しい 窓）も また 入力へ', async ({ b
     const ctx = await browser.newContext({ baseURL });
     const page = await ctx.newPage();
     await sotoTomeru(page);
-    const urls = await hiraite(page, '/dashboard.html');
-    expect(urls, i + 1 + '回目 通った 画面: ' + urls.join(' → ')).toContain('/nyuryoku.html');
+    await nyuryokuHe(page, '/dashboard.html', i + 1 + '回目 ');
     await ctx.close();
   }
 });
