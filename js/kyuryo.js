@@ -214,6 +214,8 @@
       return null;
     }
   })();
+  // ★事務所の 見た目（案1）の 印★ 2026-12-27＝本人の 画面（?t=）には 付けない（css/kyuryo.css の body.jimusho）
+  if (!HONNIN) document.body.classList.add('jimusho');
 
   // ---------- 起動 ----------
   // ★月の 読みの 番号★（古い 月の 返事が 後から 来ても 捨てる・対立役 止3）＝本人の 画面は すぐ 下で 始まる＝その 前に 決める（後で 決めると 始めた 読みの 番号が 消える）
@@ -4750,28 +4752,21 @@
       var r = JisuuHozon.noriNashi(CTX, d);
       return r.cars.length + r.hito.length > 0;
     });
-    if (!more.length) {
-      return (
-        '<div class="card noprint nori-obi nori-obi-ok"><span class="note" style="margin:0">' +
-        'この 期間に 乗った人の 入れ漏れは ありません。</span></div>'
-      );
-    }
+    if (!more.length) return ''; // ★無い 時は 出さない★ 2026-12-27（案1）
     return (
-      '<div class="card noprint nori-obi"><div class="nnari">給料が出る人の居ない車・記録の無い車の人がいる日：' +
+      '<div class="card noprint nori-obi"><div class="nnari"><span>乗った人の入れ漏れ</span>' +
       more
         .map(function (d) {
           return (
             '<a class="nnhi" href="nyuryoku.html?hi=' +
             d +
             '">' +
-            +d.slice(5, 7) +
-            '/' +
-            +d.slice(8, 10) +
+            mdw(d).replace('(', '（').replace(')', '）') +
             '</a>'
           );
         })
         .join('') +
-      '</div><div class="note" style="margin:4px 0 0">日を 押すと 入力の 画面の その 日へ 行きます（車を 開いて 乗った人と 時数を 入れます）。</div></div>'
+      '</div></div>'
     );
   }
   // ★★その 期に 渡す 給料の 合計（#haraiCard）★★ 2026-11-06（司さん「切り替える度に その時に 渡す 給料の 合計」）
@@ -4802,18 +4797,32 @@
       c.hidden = true;
       return;
     }
-    $('haraiKi').textContent = PERIOD.rangeLabel + ' の 分　全員に 渡す 給料';
-    $('haraiGaku').textContent = '¥' + yen(REP.harai);
+    // 期の 日付は すぐ 上の 月の 帯（#monthLabel）に 出ている
+    $('haraiKi').textContent = '全員に渡す給料（' + REP.employees.length + '人）';
+    $('haraiGaku').innerHTML = yen(REP.harai) + '<small> 円</small>';
     // ★差引支給が マイナスの 人が 居れば 一言★ 2026-11-06（作った後 対立役 注2）
     //   額は「みんなの給料」と 同じ（マイナスも 足す）＝額は 変えない（変えるなら お金の 決め＝司さんに 訊く）。字だけ 足す
     var minus = REP.employees.filter(function (e) {
       return PayrollDaily.haraiGaku(e.totalPay) < 0;
     }).length;
-    $('haraiNote').textContent =
-      REP.employees.length +
-      '人ぶん（明細の 差引支給の 合計）' +
-      (minus ? '・差引支給が マイナスの 人 ' + minus + '人を 含みます' : '');
+    $('haraiNote').textContent = minus ? '差引支給が マイナスの 人 ' + minus + '人を 含みます' : '';
     c.hidden = false;
+  }
+  // ★会社に残る分の 1行★ 2026-12-27（引く 額は − を 付ける・0 は そのまま）
+  function nokoriGyou(na, ji, kei) {
+    return (
+      '<div class="nokori-gyou' +
+      (kei ? ' kei' : '') +
+      '"><span>' +
+      na +
+      '</span><b>' +
+      ji +
+      '</b></div>'
+    );
+  }
+  function hikuYen(v) {
+    var r = Math.round(v);
+    return (r > 0 ? '− ' + yen(r) : yen(0 - r)) + ' 円';
   }
   function renderSlips() {
     haraiNuru();
@@ -4843,6 +4852,8 @@
       return;
     }
     var html = noriMoreObi() + adjChui();
+    // ★1人の 額は 上の 合計と 同じ 門★ 2026-12-27（読めない・読み込み中は 控除の 抜けた 額や 前の 期の 額に なる＝出さない）
+    var gakuDasu = !!$('haraiCard') && !$('haraiCard').hidden;
     // ★描き直した＝前の 紙の 帯を 消す（送らない）★（チェックと「選んだ人を 印刷」は 2026-11-06 に 消した・帯を 消す 所は 残す）
     setTimeout(nurikae, 0);
     REP.employees.forEach(function (e, ei) {
@@ -4858,15 +4869,23 @@
           ei +
           '"><div class="kami-ue noprint">' +
           // ★印刷する 人の チェックは 消した★ 2026-11-06（「選んだ人を 印刷」を 消した＝押しても 何も 起きない 欄に なる）
+          '<div class="kami-ue-gyou"><div class="kami-ue-hito">' +
           '<span class="kami-ue-na" data-emp="' +
           esc(String(e.employee_id)) +
           '">' +
           esc(e.name) +
           '</span>' +
+          (gakuDasu
+            ? '<span class="kami-ue-ji">' +
+              hrs(e.totalHours) +
+              ' 時間</span></div><span class="kami-ue-gaku">' +
+              yen(PayrollDaily.haraiGaku(e.totalPay)) +
+              ' 円</span></div>'
+            : '</div></div>') +
           '<div class="kami-ue-btn">' +
           '<button class="btn ghost" data-meisai-qr="' +
           esc(e.employee_id || '') +
-          '">QRを 見せる</button>' +
+          '">QR</button>' +
           '<button class="btn ghost" data-meisai-okuru="' +
           esc(e.employee_id || '') +
           '">送る</button>' +
@@ -5021,18 +5040,14 @@
     //   みんなの給料＝明細の 差引支給を 全員分 足した 額（REP.harai）＝月次集計の 回の 額と 同じ
     //   会社に残る分＝売上 − みんなの給料 − 積立（REP.nokori・決まりは js/payroll-daily.js の 1か所）
     html +=
-      '<div class="card noprint"><b>会社に残る分</b>　¥' +
-      yen(REP.nokori) +
+      '<div class="card noprint nokori"><h2>会社に残る分</h2>' +
       // ★売上・積立は 自分の 車も 入れた 全部★ 2026-10-23 件G（月次集計と 同じ 数・売上 − 給料 − 積立 ＝ 会社に残る分）
-      '<div class="note">売上合計 ¥' +
-      yen(REP.uriageZen) +
-      '　／　積立 ¥' +
-      yen(REP.reserveTotal + REP.reserveOwnerTotal) +
-      '　／　みんなの給料 ¥' +
-      yen(REP.harai) +
-      '　／　時数合計 ' +
-      hrs(REP.poolHoursTotal) +
-      ' 時間</div></div>';
+      nokoriGyou('売上合計', yen(REP.uriageZen) + ' 円') +
+      nokoriGyou('積立', hikuYen(REP.reserveTotal + REP.reserveOwnerTotal)) +
+      nokoriGyou('みんなの給料', hikuYen(REP.harai)) +
+      nokoriGyou('会社に残る分', yen(REP.nokori) + ' 円', true) +
+      nokoriGyou('時数合計', hrs(REP.poolHoursTotal) + ' 時間') +
+      '</div>';
     // ★箱の 高さを 保って 入れ替える★ 2026-10-23（入れ替えた 直後は 紙の 箱が 空＝ページが 短く なり、
     //   幅を 測る 所で 巻いた 位置が その 底へ 詰められた。webkit 390×664 で 1147→469・kami-maki-zurenai）
     var tamotsu = box.offsetHeight;

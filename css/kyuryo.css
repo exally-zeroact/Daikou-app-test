@@ -1740,3 +1740,531 @@ td.taishoku-ran {
   padding-top: 0 !important;
   padding-bottom: 0 !important;
 }
+
+/* ★★事務所の 画面の 見た目＝案1（白い 地・箱は 横線・青は 押す 所）★★ 2026-12-27
+   body.jimusho は js/kyuryo.js が 本人の 画面（?t=）で ない 時だけ 付ける＝本人の 画面には 1つも 効かない。
+   @media screen＝刷る 時も 効かない。色と 字は .wrap から 下だけ（紙を 組んで 測る 箱は body 直下＝紙の 字は 変わらない） */
+@media screen {
+  body.jimusho {
+    background: #fff;
+  }
+
+  body.jimusho .wrap,
+  body.jimusho #haifuMise {
+    --blue: #0a5fd0;
+    --ink: #2b2f36;
+    --muted: #4f5866;
+    --bg: #fff;
+    --line: #e1e6ed;
+    --waku: #cbd5e1;
+    --waku-b: #c9d6e6;
+    --danger: #b3261e;
+
+    color: var(--ink);
+    font-size: 15px;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+  }
+
+  body.jimusho .wrap {
+    padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 24px
+      max(16px, env(safe-area-inset-left));
+  }
+
+  body.jimusho.embedded .wrap {
+    padding-top: 8px;
+  }
+
+  /* 画面の 中の 紙は 紙の 字の まま（上の .wrap の 字を 入れない） */
+  body.jimusho :is(.hn-kami-waku, .tpl-thumb) {
+    --blue: #007aff;
+    --ink: #14243d;
+    --muted: #5a6b82;
+    --line: #dbe7f7;
+    --danger: #e0483d;
+
+    color: #14243d;
+    font-size: 16px;
+    line-height: 1.7;
+    font-variant-numeric: normal;
+  }
+
+  /* 頭＝画面の 名前・会社の 名前・ログアウト */
+  body.jimusho .top {
+    min-height: 36px;
+    margin-bottom: 0;
+  }
+
+  body.jimusho .logo {
+    display: none;
+  }
+
+  body.jimusho .top .tag {
+    margin: 0;
+    padding: 0;
+    background: none;
+    color: var(--ink);
+    font-size: 20px;
+    line-height: 1.3;
+  }
+
+  body.jimusho .sub {
+    margin: -4px 0 12px;
+    overflow-wrap: anywhere;
+  }
+
+  /* 切り替え（画面・払う 回・従業員／退職者）＝薄い 帯の 中で 選んだ 物だけ 白 */
+  body.jimusho :is(.tabs, .periodbar, .emp-kiri) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 0;
+    justify-content: stretch;
+    margin: 0 0 16px;
+    padding: 3px;
+    border-radius: 9px;
+    background: #edf1f6;
+  }
+
+  body.jimusho .periodbar {
+    margin: 10px 0 0;
+  }
+
+  body.jimusho .emp-kiri {
+    margin: 0 0 16px;
+  }
+
+  body.jimusho .periodbar:empty {
+    display: none;
+  }
+
+  body.jimusho #modoruMidashi:empty {
+    display: none;
+  }
+
+  body.jimusho .modoru-bar .emp-kiri {
+    flex: 1 1 auto;
+    margin: 0;
+  }
+
+  body.jimusho :is(.tab, .pbtn, .kiri) {
+    flex: 1 1 auto;
+    padding: 0 4px;
+    border: 0;
+    border-radius: 7px;
+    background: none;
+    color: var(--muted);
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  body.jimusho :is(.tab, .pbtn, .kiri).on {
+    background: #fff;
+    color: var(--blue-d);
+    box-shadow: 0 1px 2px #1428502e;
+  }
+
+  /* 月を 送る */
+  body.jimusho .monthbar {
+    gap: 0;
+    min-height: 44px;
+    border-radius: 9px;
+    box-shadow: inset 0 0 0 1px var(--waku);
+  }
+
+  body.jimusho .monthbar .m {
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  body.jimusho .navb {
+    width: 46px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 16px;
+  }
+
+  body.jimusho .navb span {
+    font-size: 24px;
+    line-height: 0;
+  }
+
+  body.jimusho .hitobar {
+    margin-top: 10px;
+  }
+
+  /* 箱 → 横線 */
+  body.jimusho .card {
+    margin: 0;
+    padding: 16px 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    background: none;
+  }
+
+  body.jimusho .slip {
+    margin: 0;
+    padding: 12px 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    background: none;
+  }
+
+  body.jimusho .card > :is(.title, h2) {
+    font-size: 16px;
+  }
+
+  body.jimusho .note {
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  body.jimusho .th-sub {
+    color: var(--muted);
+    font-size: 11px;
+  }
+
+  body.jimusho .saved {
+    color: #1c7c3f;
+    font-size: 13px;
+  }
+
+  /* 釦（青＝決める・ghost＝白） */
+  body.jimusho :is(.btn, #btnLogout, a.nnhi, .tpl-pdf) {
+    padding: 0 14px;
+    border: 1px solid var(--blue-d);
+    border-radius: 8px;
+    background: var(--blue-d);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  body.jimusho :is(.btn.ghost, #btnLogout, a.nnhi, .tpl-pdf) {
+    border-color: #c9d6e6;
+    background: #fff;
+    color: var(--blue-d);
+  }
+
+  body.jimusho :is(.btn, .btn.ghost):is(.btn-off, :disabled) {
+    border-color: #dfe5ec;
+    background: #fff;
+    color: #8a95a5;
+  }
+
+  /* 見える 高さ 36（字14px）。押す所 44 は 上の 共通の ::after */
+  body.jimusho :is(.btn, .tab, .pbtn, .kiri, #btnLogout, a.nnhi, .tpl-pdf) {
+    min-height: 36px !important;
+    padding-top: 8px !important;
+    padding-bottom: 8px !important;
+  }
+
+  /* 入れる 欄・選ぶ 欄 */
+  body.jimusho .wrap input:not([type='checkbox'], [type='radio']) {
+    padding: 0 8px;
+    border: 1px solid var(--waku);
+    border-radius: 9px;
+    background-color: #fff;
+    font-family: inherit;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  body.jimusho .wrap #hokaBody .txt {
+    min-width: 11em;
+  }
+
+  body.jimusho .wrap select {
+    max-width: 100%;
+    padding: 0 28px 0 11px;
+    border: 1px solid var(--waku);
+    border-radius: 9px;
+    font-family: inherit;
+    font-weight: 600;
+    color: var(--ink);
+    appearance: none;
+    background: #fff
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M0 1h10L5 9z' fill='%234f5866'/%3E%3C/svg%3E")
+      no-repeat right 11px center / 10px;
+  }
+
+  body.jimusho .wrap .hito-sel {
+    max-width: none;
+  }
+
+  body.jimusho .wrap :is(input, select):focus {
+    outline: none;
+    border-color: var(--blue-d);
+  }
+
+  /* 警告の 帯 */
+  body.jimusho :is(#err, #meisaiGaiObi, .nori-obi, .adj-chui, .kami-mado .err, .rolewarn) {
+    margin: 0 0 10px;
+    padding: 11px 12px;
+    border: 1px solid #e9b8b4;
+    border-radius: 10px;
+    background: #fdf1f0;
+    color: #8c1d18;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  body.jimusho .rolewarn {
+    margin: 5px 0 0;
+  }
+
+  body.jimusho .nori-obi .note {
+    color: inherit;
+    font-size: inherit;
+  }
+
+  body.jimusho .nori-obi .nnari {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    color: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+  }
+
+  body.jimusho .nori-obi .nnari > :first-child {
+    flex: 1 1 auto;
+  }
+
+  body.jimusho .nori-obi .nnhi {
+    margin: 0;
+  }
+
+  /* 全員に 渡す 給料 */
+  body.jimusho .harai-ki {
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  body.jimusho .harai-gaku {
+    font-size: 34px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.5px;
+  }
+
+  body.jimusho .harai-gaku small {
+    font-size: 16px;
+  }
+
+  body.jimusho .harai-note:empty {
+    display: none;
+  }
+
+  /* 1人ぶん＝名前・時間・額 ／ 釦 */
+  body.jimusho .kami-ue {
+    display: block;
+    margin: 0;
+  }
+
+  body.jimusho .kami-ue-gyou {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    margin-bottom: 8px;
+  }
+
+  body.jimusho .kami-ue-hito {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  body.jimusho .kami-ue-na {
+    display: block;
+    font-weight: 500;
+  }
+
+  body.jimusho .kami-ue-ji {
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  body.jimusho .kami-ue-gaku {
+    flex: 0 0 auto;
+    font-size: 18px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  body.jimusho .adj-panel {
+    margin: 10px 0 0;
+    padding: 10px 0 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+  }
+
+  body.jimusho :is(.adj-msg, .hoka-chui) {
+    color: #8c1d18;
+  }
+
+  body.jimusho .hoka-chui {
+    color: var(--muted);
+  }
+
+  body.jimusho .kami-mado {
+    margin-top: 12px;
+  }
+
+  body.jimusho .hn-kami-waku {
+    border-color: var(--waku);
+    border-radius: 6px;
+  }
+
+  body.jimusho .slip .hn-kami-waku:last-child {
+    margin-bottom: 0;
+  }
+
+  /* 会社に残る分 */
+  body.jimusho .nokori h2 {
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+
+  body.jimusho .nokori-gyou {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 52px;
+    padding: 4px 0;
+    border-top: 1px solid var(--line);
+  }
+
+  body.jimusho .nokori-gyou b {
+    white-space: nowrap;
+  }
+
+  body.jimusho .nokori-gyou.kei {
+    font-weight: 700;
+  }
+
+  body.jimusho .nokori-gyou.kei b {
+    font-size: 18px;
+  }
+
+  /* 表（従業員・給料の 設定） */
+  body.jimusho :is(.emp-pane, .car-pane, .role-pane) th {
+    border-bottom: 1px solid var(--waku);
+    background: none;
+  }
+
+  body.jimusho .role-pane :is(th, td) {
+    padding: 8px 4px;
+  }
+
+  body.jimusho .save-bar {
+    margin-top: 0;
+    background: #fff;
+  }
+
+  body.jimusho .tpl-card {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+
+  body.jimusho .tpl-card.on {
+    border-color: var(--blue-d);
+    box-shadow: 0 0 0 1px var(--blue-d) inset;
+  }
+}
+
+/* 1人1枚・1役割1枚（狭い 画面）も 箱で なく 横線 */
+@media screen and (max-width: 620px) {
+  body.jimusho :is(.emp-pane, .role-pane) tr {
+    margin: 0;
+    padding: 12px 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+  }
+
+  body.jimusho .role-pane td {
+    padding: 5px 0;
+  }
+
+  body.jimusho .role-pane td[data-l='消す'] {
+    right: 0;
+    padding: 0;
+  }
+}
+
+/* ★横向きの スマホ★ 役割の 表は 747px 要る（WebKit）＝621〜780 で 右が 切れた（境は 車の 箱と 同じ 860） ⇒ 1役割を 折り返して 並べる */
+@media screen and (min-width: 621px) and (max-width: 860px) {
+  body.jimusho .role-pane thead {
+    display: none;
+  }
+
+  body.jimusho .role-pane :is(table, tbody) {
+    display: block;
+  }
+
+  body.jimusho .role-pane tr {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    padding: 10px 0;
+    border-top: 1px solid var(--line);
+  }
+
+  body.jimusho .role-pane td {
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+
+  body.jimusho .role-body td[data-l]:not([data-l='消す'])::before {
+    content: attr(data-l);
+    display: block;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  body.jimusho .role-pane td[data-l='消す'] {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+}
+
+@media screen and (max-width: 860px) {
+  body.jimusho .car-pane tr {
+    margin: 0;
+    padding: 12px 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+  }
+}
+
+@media screen and (max-width: 359px) {
+  body.jimusho .wrap select {
+    padding: 0 18px 0 6px;
+    background-position: right 5px center;
+  }
+}
+
+/* ★280px（折りたたみの 閉じた 画面）★ 払い方の 一番 長い 字を 欄に 入れる */
+@media screen and (max-width: 299px) {
+  body.jimusho .wrap select {
+    font-weight: 500;
+    letter-spacing: -1.2px;
+  }
+}

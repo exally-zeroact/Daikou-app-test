@@ -89,7 +89,7 @@ test('★明細の「QRを 見せる」で その人の QR が 出る★', async
   await botan.waitFor({ state: 'visible', timeout: 8000 });
   console.log('★明細の ボタンの 字★ ' + (await botan.textContent()).trim());
   // ★字も 見る★（空の ボタンでも 押せてしまい 緑に なる のを 防ぐ）
-  expect((await botan.textContent()).trim(), '★ボタンの 字が 違います★').toBe('QRを 見せる');
+  expect((await botan.textContent()).trim(), '★ボタンの 字が 違います★').toBe('QR');
   // ★もう「この人のPDF」は 出さない★（司さん 2026-09-04）
   expect(
     await page.locator('#paneSlip').innerText(),

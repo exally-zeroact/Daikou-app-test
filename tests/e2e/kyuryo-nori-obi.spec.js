@@ -31,7 +31,7 @@ test('★①② 入れ漏れの 日を 帯に 出し、押すと 入力の そ�
   await hiraku(page, K.zairyou());
   const obi = page.locator('#slips .nori-obi');
   await expect(obi).toHaveCount(1);
-  await expect(obi.locator('.nnhi')).toHaveText(['8/1']);
+  await expect(obi.locator('.nnhi')).toHaveText(['8/1（土）']);
   await expect(obi.locator('.nnhi').first()).toHaveAttribute('href', 'nyuryoku.html?hi=2026-08-01');
   // 2026-10-23 明細の 右に テンプレ（司さん「明細と時数を入れるの間にテンプレのボタン」）
   await expect(page.locator('.tab')).toHaveText(['明細', 'テンプレ', '従業員', '給料の設定']);
@@ -50,7 +50,9 @@ test('★①② 入れ漏れの 日を 帯に 出し、押すと 入力の そ�
   const p2 = await page.context().newPage();
   await hiraku(p2, F2);
   await expect(p2.locator('#slips .nori-obi .nnhi')).toHaveCount(0);
-  await expect(p2.locator('#slips .nori-obi')).toContainText('入れ漏れは ありません');
+  // 無い 時は 帯ごと 出さない（2026-12-27 案1）＝明細は 描かれている（空の 画面で 緑に しない）
+  await expect(p2.locator('#slips .nori-obi')).toHaveCount(0);
+  expect(await p2.locator('#slips .slip').count()).toBeGreaterThan(0);
   await p2.close();
 });
 

@@ -154,10 +154,10 @@ describe('★給料タブ ＝ 同じ 数★', () => {
     expect(reps.map((r) => r.harai)).toEqual(MEISAI);
   });
   it('画面は REP.harai／REP.nokori を 出す（丸める 前の staffTotalAll・日ごとの ownerShareTotal を 出さない）', () => {
-    const a = KYU.indexOf('<b>会社に残る分</b>');
+    const a = KYU.indexOf('<h2>会社に残る分</h2>');
     const kakera = KYU.slice(a, a + 900);
     expect(kakera).toMatch(/yen\(REP\.nokori\)/);
-    expect(kakera).toMatch(/みんなの給料 ¥' \+\s*yen\(REP\.harai\)/);
+    expect(kakera).toMatch(/'みんなの給料', hikuYen\(REP\.harai\)/);
     expect(kakera).not.toMatch(/REP\.staffTotalAll|REP\.ownerShareTotal/);
   });
   // ★上の 合計の 箱（その 期に 渡す 給料）も REP.harai を そのまま 出す★ 2026-11-06（自分で 足し直さない）
@@ -166,7 +166,7 @@ describe('★給料タブ ＝ 同じ 数★', () => {
     const a = KYU.indexOf('function haraiNuru()');
     expect(a, 'haraiNuru が 無い').toBeGreaterThan(0);
     const kakera = KYU.slice(a, KYU.indexOf('function renderSlips()', a));
-    expect(kakera).toContain("$('haraiGaku').textContent = '¥' + yen(REP.harai);");
+    expect(kakera).toContain("$('haraiGaku').innerHTML = yen(REP.harai) + '<small> 円</small>';");
     expect(kakera).not.toMatch(/REP\.staffTotalAll|REP\.ownerShareTotal|reduce\(/);
     // ★出さない 門★（読み込み中・読めない・計算 できない・本人）＝明細の PDF と 同じ 門（設計前 対立役 止1・止2）
     for (const mon of [

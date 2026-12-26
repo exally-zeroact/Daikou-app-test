@@ -34,7 +34,7 @@ test('★名前を 選ぶと その人の 明細だけ・PDF も その人だけ
   for (const s of ['#printCard', '#btnPrint', '#btnPrintSel', '#kamiCard', '.slip-pick'])
     await expect(page.locator(s), '★消した ' + s + ' が 残っている★').toHaveCount(0);
   const goukei = (await page.locator('#haraiGaku').textContent()) || '';
-  expect(goukei, '★合計が 出ていない★').toMatch(/^¥[0-9,]+$/);
+  expect(goukei, '★合計が 出ていない★').toMatch(/^[0-9,]+ 円$/);
 
   // ① 名前を 選ぶ ⇒ その人の 明細だけ
   const namae = opts[2];

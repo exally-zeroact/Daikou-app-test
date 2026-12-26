@@ -142,9 +142,9 @@ for (const mode of ['all_total', 'others_total']) {
 
 describe('★給料タブの 字★', () => {
   it('売上合計・積立は 自分の 車も 入れた 全部（月次集計と 同じ 数）を 出す', () => {
-    const a = KYU.indexOf('<b>会社に残る分</b>');
+    const a = KYU.indexOf('<h2>会社に残る分</h2>');
     const k = KYU.slice(a, a + 1200);
     expect(k).toMatch(/yen\(REP\.uriageZen\)/);
-    expect(k).toMatch(/yen\(REP\.reserveTotal \+ REP\.reserveOwnerTotal\)/);
+    expect(k).toMatch(/hikuYen\(REP\.reserveTotal \+ REP\.reserveOwnerTotal\)/);
   });
 });

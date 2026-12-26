@@ -13,27 +13,20 @@
       var r = JisuuHozon.noriNashi(CTX, d);
       return r.cars.length + r.hito.length > 0;
     });
-    if (!more.length) {
-      return (
-        '<div class="card noprint nori-obi nori-obi-ok"><span class="note" style="margin:0">' +
-        'この 期間に 乗った人の 入れ漏れは ありません。</span></div>'
-      );
-    }
+    if (!more.length) return ''; // ★無い 時は 出さない★ 2026-12-27（案1）
     return (
-      '<div class="card noprint nori-obi"><div class="nnari">給料が出る人の居ない車・記録の無い車の人がいる日：' +
+      '<div class="card noprint nori-obi"><div class="nnari"><span>乗った人の入れ漏れ</span>' +
       more
         .map(function (d) {
           return (
             '<a class="nnhi" href="nyuryoku.html?hi=' +
             d +
             '">' +
-            +d.slice(5, 7) +
-            '/' +
-            +d.slice(8, 10) +
+            mdw(d).replace('(', '（').replace(')', '）') +
             '</a>'
           );
         })
         .join('') +
-      '</div><div class="note" style="margin:4px 0 0">日を 押すと 入力の 画面の その 日へ 行きます（車を 開いて 乗った人と 時数を 入れます）。</div></div>'
+      '</div></div>'
     );
   }

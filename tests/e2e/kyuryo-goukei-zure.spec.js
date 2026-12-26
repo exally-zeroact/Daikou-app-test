@@ -192,7 +192,7 @@ test('★給料タブ：みんなの給料 ＝ 明細の 紙の 合計の 全員
       return m ? Number(m[1].replace(/,/g, '')) : null;
     });
     const t = (document.getElementById('slips') || document.body).textContent;
-    const minna = /みんなの給料 ¥(\d{1,3}(?:,\d{3})*)/.exec(t);
+    const minna = /みんなの給料(?:− )?(\d{1,3}(?:,\d{3})*) 円/.exec(t);
     const obi = document.getElementById('meisaiGaiObi');
     return {
       label: (document.getElementById('monthLabel') || {}).textContent || '',

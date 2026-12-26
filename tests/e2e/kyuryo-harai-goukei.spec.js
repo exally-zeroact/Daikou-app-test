@@ -43,8 +43,8 @@ function juniNichiMo(f) {
 }
 
 function minnaNo(t) {
-  const m = /みんなの給料 ¥([0-9,]+)/.exec(t || '');
-  return m ? '¥' + m[1] : null;
+  const m = /みんなの給料\s*(?:− )?([0-9,]+) 円/.exec(t || '');
+  return m ? m[1] + ' 円' : null;
 }
 
 // ①
@@ -71,19 +71,25 @@ test('① 期を 替える たびに その 期に 渡す 給料の 合計が �
       range: (document.querySelector('#monthLabel .mb-2') || {}).textContent || '',
       shita: (document.querySelector('#slips') || {}).innerText || '',
       ninzu: document.querySelectorAll('#slips .slip').length,
+      wa: [...document.querySelectorAll('#slips .kami-ue-gaku')].reduce(
+        (a, e) => a + Number(e.textContent.replace(/[^0-9-]/g, '')),
+        0
+      ),
     }));
-    mita.push({ pidx, ki: r.ki, gaku: r.gaku, note: r.note, ninzu: r.ninzu });
+    mita.push({ pidx, range: r.range, ki: r.ki, gaku: r.gaku, note: r.note, ninzu: r.ninzu });
     expect(r.range, '★期の 字が 読めない＝この 見張りは 何も 見ていない★').not.toBe('');
-    expect(r.ki, '★期を 替えても 合計の 期の 字が 替わらない★').toBe(
-      r.range + ' の 分　全員に 渡す 給料'
-    );
+    expect(r.ki).toBe('全員に渡す給料（' + r.ninzu + '人）');
     expect(r.gaku, '★下の「みんなの給料」と 違う★').toBe(minnaNo(r.shita));
-    expect(r.note).toBe(r.ninzu + '人ぶん（明細の 差引支給の 合計）');
+    expect(r.note, '★マイナスの 人が 居ないのに 一言が 出た★').toBe('');
+    // 1人ずつの 額を 足すと 上の 合計（案1 で 名前の 右に 額を 出す・2026-12-27）
+    expect(r.wa.toLocaleString('ja-JP') + ' 円', '★1人ずつの 額の 和が 合計と 違う★').toBe(r.gaku);
   }
   // eslint-disable-next-line no-console
   console.log('★合計★ ' + JSON.stringify(mita));
   // ★固い 数★（試験の 材料 tests/fixtures/kyuryo-real.json から 出る 額・2026-11-06 に 測った）
   expect(mita.map((x) => x.gaku)).toEqual(KITAI);
+  // 期の 字は 月の 帯（#monthLabel）に 出る＝期を 替えると 替わる
+  expect(new Set(mita.map((x) => x.range)).size, '★期を 替えても 期の 字が 替わらない★').toBe(3);
   await expect(card).toBeVisible();
   expect(err, '★画面が 落ちた★').toEqual([]);
 });
@@ -108,6 +114,10 @@ test('② 手当・控除が 読めない ⇒ 合計を 出さない', async ({ 
   );
   await expect(page.locator('#haraiCard')).toHaveCount(1);
   await expect(page.locator('#haraiCard'), '★読めないのに 合計を 出した★').toBeHidden();
+  await expect(
+    page.locator('#slips .kami-ue-gaku'),
+    '★読めないのに 1人の 額を 出した★'
+  ).toHaveCount(0);
   expect(err).toEqual([]);
 });
 
@@ -139,7 +149,9 @@ test('③ 期を 替えた 読み込み中は（名前を 選び直しても）�
     }
   });
   await page.waitForTimeout(200);
-  const yomichu2 = await page.locator('#haraiCard').isVisible();
+  const yomichu2 =
+    (await page.locator('#haraiCard').isVisible()) ||
+    (await page.locator('#slips .kami-ue-gaku').count()) > 0;
   // eslint-disable-next-line no-console
   console.log('★読み込み中★ ' + JSON.stringify({ mae, yomichu1, yomichu2 }));
   expect(yomichu1, '★期を 替えた 読み込み中に 前の 期の 額が 残った★').toBe(false);
@@ -149,13 +161,12 @@ test('③ 期を 替えた 読み込み中は（名前を 選び直しても）�
     timeout: 20000,
   });
   const ki = await page.locator('#haraiKi').textContent();
-  const range = await page.locator('#monthLabel .mb-2').textContent();
-  expect(ki).toBe(range + ' の 分　全員に 渡す 給料');
+  expect(ki).toMatch(/^全員に渡す給料（\d+人）$/);
   expect(err).toEqual([]);
 });
 
 // ★固い 数★（①）
-const KITAI = ['¥36,900', '¥16,000', '¥0']; // 2026-11-06 測った（1〜10日＝1日・2日／11〜20日＝12日に 写した 1日分／21日〜＝無し）
+const KITAI = ['36,900 円', '16,000 円', '0 円']; // 2026-11-06 測った（1〜10日＝1日・2日／11〜20日＝12日に 写した 1日分／21日〜＝無し）
 
 // ④ 差引支給が マイナスの 人が 居る ⇒ 額は「みんなの給料」と 同じ（変えない）・字で 一言（作った後 対立役 注2）
 //   わざと壊す：haraiNuru の minus の 一言を 外す ⇒ 赤
