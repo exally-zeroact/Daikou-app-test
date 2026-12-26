@@ -144,8 +144,14 @@
               }
               let h = e.getBoundingClientRect().height;
               let t;
-              // 背の低い横（568x320）は釦の下に入りきらない＝左下へ
-              const hairanai = shu && yoko && shu.bottom + 4 + h > H;
+              // 背の低い横（568x320）は釦の下に入りきらない＝すぐ上の空きへ。そこも狭ければ左下へ
+              const ireru = !(shu && yoko && shu.bottom + 4 + h > H);
+              const ueAki =
+                !ireru &&
+                mieru('.btn-business-end-landscape-idle').every(function (b) {
+                  return b.bottom + 4 <= shu.top - 4 - h;
+                });
+              const hairanai = !ireru && !ueAki;
               if (hairanai) {
                 kaku(e, 'left', 'max(8px, env(safe-area-inset-left))');
                 kaku(e, 'right', W * 0.38 + 'px');
@@ -153,6 +159,8 @@
               }
               if (hairanai) {
                 t = H - 4 - h;
+              } else if (ueAki) {
+                t = shu.top - 4 - h;
               } else if (shu) {
                 t = shu.bottom + 4; // 較正の帯（橙・赤）＝代行開始の釦の少し下（司さん）
               } else if (!mado && shita !== null && okuru) {

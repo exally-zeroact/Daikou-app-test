@@ -116,9 +116,9 @@ for (const [w, h] of [
         const q = document.getElementById('calibBanner').getBoundingClientRect();
         const nama = [];
         const out = [];
-        for (const e of document.querySelectorAll('button')) {
+        for (const e of document.querySelectorAll('button,#uriageFuda')) {
           const b = e.getBoundingClientRect();
-          if (b.height < 1 || !/履歴|業務終了|代行開始/.test(e.textContent)) continue;
+          if (b.height < 1 || !/履歴|業務終了|代行開始|本日売上/.test(e.textContent)) continue;
           nama.push(e.textContent.trim());
           const y = Math.min(q.bottom, b.bottom) - Math.max(q.top, b.top);
           const x = Math.min(q.right, b.right) - Math.max(q.left, b.left);
@@ -264,6 +264,55 @@ for (const [w, h] of [
       await page.evaluate(() => {
         document.querySelectorAll('.modal-overlay').forEach((e) => e.classList.remove('show'));
       });
+    }
+  });
+}
+
+// センサー未許可の業務開始＝日時の字と［センサーを許可する］の間に帯が入り、出ても釦は動かない（METER-AN1 P5d）
+for (const [w, h] of [
+  [280, 568],
+  [360, 640],
+  [440, 956],
+  [568, 320],
+  [844, 390],
+]) {
+  test(`センサー未許可で較正の帯が許可の釦に被らない ${w}x${h}`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await hiraku(page);
+    await page.evaluate(() => {
+      showScreen('businessStart');
+      sessionStorage.removeItem('sensorGranted');
+      window.updateStartButtonsGate();
+    });
+    await page.waitForFunction(() =>
+      document.getElementById('screenBusinessStart').classList.contains('bs-mikyoka')
+    );
+    const kuraberu = () =>
+      page.evaluate(() => {
+        const hako = (e) => e.getBoundingClientRect();
+        const c = document.getElementById('calibBanner');
+        return {
+          botan: hako(document.getElementById('btnSensorPermission')).top,
+          deru: c.getClientRects().length > 0,
+          shita: hako(c).bottom,
+          takasa: hako(c).height,
+        };
+      });
+    const mae = await kuraberu();
+    expect(mae.deru, '帯が無い時').toBe(false);
+    for (const aka of [true, false]) {
+      await dasu(page, { obd: false, aka: true, sensor: false });
+      if (!aka) {
+        await page.evaluate(() => {
+          window._autoCalibKNotApplied = false; // 橙（較正中）
+          window._updateCalibGate();
+          window._obiOku();
+        });
+      }
+      const r = await kuraberu();
+      expect(r.takasa, '帯が出ていない').toBeGreaterThan(10);
+      expect(r.shita, '許可の釦に被る').toBeLessThanOrEqual(r.botan);
+      expect(r.botan, '帯で釦が動く').toBe(mae.botan);
     }
   });
 }

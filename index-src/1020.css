@@ -5,6 +5,10 @@
              (bs-mikyoka は 許可ボタンの 見え方に JS で 合わせる)。許可後は 今まで通り 全部 出る。
              縦の 開始画面は 空の 帯(線つき)を 出さず、同じ 高さの 余白を 巻く箱の 外に 持たせる
              (Android の 下の バーに 業務開始が 隠れない 床 72px は そのまま)。 */
+      /* 日時の字との間に 較正の帯が 1行 入る 余白（帯が 出ても 釦は 動かない・被らない） */
+      #screenBusinessStart.bs-mikyoka > #btnSensorPermission {
+        margin-top: 14px;
+      }
       #screenBusinessStart.bs-mikyoka > #setupGuide,
       #screenBusinessStart.bs-mikyoka > #bizCarSelect,
       #screenBusinessStart.bs-mikyoka > #bizObdConnect {
