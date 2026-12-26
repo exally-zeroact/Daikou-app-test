@@ -4,6 +4,7 @@
 //   前：料金の真上に縦長で出る・画面の外へ出る・下に隠れた［✕］へ押しが素通しで、請求先や追加料金が黙って消えた。
 //   答えは _obiOku の返す値でなく、画面の字の矩形・elementFromPoint・本物の指（touchscreen.tap）で確かめる。
 const { test, expect } = require('@playwright/test');
+const fs = require('fs');
 
 test.use({ hasTouch: true, serviceWorkers: 'block' });
 
@@ -37,8 +38,40 @@ async function katachi(page, env) {
   });
 }
 
+// ★画面の字体★ 本物は通信で後から届き、測った後に届くと行の高さが 1〜3px 縮む（12-27 CI が赤）。
+//   手元の字体を渡し、届いてから測る＝ここで見るのは知らせの席だけ
+const JITAI = [400, 700, 900];
+async function jitaiWoWatasu(page) {
+  const atama = { 'access-control-allow-origin': '*' };
+  await page.route('https://fonts.googleapis.com/**', (r) =>
+    r.fulfill({
+      contentType: 'text/css',
+      headers: atama,
+      body: JITAI.map(
+        (w) =>
+          `@font-face{font-family:'Noto Sans JP';font-style:normal;font-weight:${w};font-display:swap;` +
+          `src:url(https://fonts.gstatic.com/shiken/noto-sans-jp-${w}.woff2) format('woff2')}`
+      ).join(''),
+    })
+  );
+  await page.route('https://fonts.gstatic.com/**', (r) =>
+    r.fulfill({
+      contentType: 'font/woff2',
+      headers: atama,
+      body: fs.readFileSync('tests/e2e/fonts/' + r.request().url().split('/').pop()),
+    })
+  );
+}
+const jitaiGaTodoku = (page) =>
+  page.waitForFunction(async (n) => {
+    const noto = [...document.fonts].filter((f) => f.family.includes('Noto Sans JP'));
+    await Promise.all(noto.map((f) => f.load()));
+    return noto.length === n && noto.every((f) => f.status === 'loaded');
+  }, JITAI.length);
+
 async function hiraku(page, w, h, env = 'prod') {
   await katachi(page, env);
+  await jitaiWoWatasu(page);
   await page.setViewportSize({ width: w, height: h });
   await page.addInitScript(
     (k) => {
@@ -56,6 +89,7 @@ async function hiraku(page, w, h, env = 'prod') {
   await page.waitForFunction(
     () => typeof showScreen === 'function' && typeof Meter !== 'undefined' && window._obiOku
   );
+  await jitaiGaTodoku(page);
   await page.evaluate(() => {
     for (const id of ['dlOverlay', 'trainingConsentBanner', 'pwaBanner', 'apkBanner'])
       document.getElementById(id)?.remove();

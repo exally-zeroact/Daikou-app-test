@@ -596,12 +596,13 @@
       "shutten.html",
       "sub.html",
       "terms.html",
-      "test-dashboard.html"
+      "test-dashboard.html",
+      "tests/e2e/toast-seki.spec.js"
     ]
   },
   "fonts.gstatic.com": {
     "riyuu": "画面の 字の 書体（Google Fonts）",
-    "file": ["tests/e2e/gyoumuchu-btn.spec.js"]
+    "file": ["tests/e2e/gyoumuchu-btn.spec.js", "tests/e2e/toast-seki.spec.js"]
   },
   "for...in": {
     "riyuu": "住所ではない（ファイル名・変数・CSS の 名前が 同じ 形に 見える だけ）",
