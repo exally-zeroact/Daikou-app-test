@@ -219,8 +219,12 @@ for (const [w, h] of OOKISA) {
       expect(mae).toEqual(
         kata === 'seikyu' ? { kyaku: '902', tsuika: 0 } : { kyaku: '', tsuika: 2 }
       );
-      await page.evaluate((b) => showToastLong(b), NAGAI);
-      const m = await kasaneru(page, q);
+      // 字の幅は端末で違い、短いと［✕］に届かない事がある（WebKit 390x844）＝重なるまで文を足す
+      let m = null;
+      for (let n = 1; n <= 4 && !m; n++) {
+        await page.evaluate((b) => showToastLong(b), Array(n).fill(NAGAI).join('\n'));
+        m = await kasaneru(page, q);
+      }
       if (m) {
         kabutta++;
         await page.touchscreen.tap(m.x, m.y);

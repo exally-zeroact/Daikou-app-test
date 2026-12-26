@@ -219,6 +219,8 @@ for (const [w, h] of SIZES) {
     const bad = [];
     for (const seikyu of [false, true]) {
       await seisanGamen(page, seikyu);
+      // 1つ前の 代行を 精算した 短い知らせ（2〜5秒で 消える）が 退いてから 測る＝ここで 見るのは 画面の 切れ
+      await expect(page.locator('#toast')).not.toHaveClass(/show/, { timeout: 8000 });
       const r = await kazoeru(page);
       if (seikyu) {
         const ari = await page.evaluate(() => !!document.querySelector('#breakdown .seikyu-saki'));
