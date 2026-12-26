@@ -1974,6 +1974,11 @@ td.taishoku-ran {
     color: var(--ink);
   }
 
+  /* 名前の 欄だけは 見出しとして 太く（前の まま） */
+  body.jimusho .emp-pane td:first-child > .txt {
+    font-weight: 700;
+  }
+
   body.jimusho .wrap #hokaBody .txt {
     min-width: 11em;
   }

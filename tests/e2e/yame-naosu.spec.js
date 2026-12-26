@@ -279,8 +279,9 @@ test('⑤ スマホの 幅：名前の 見出しの 太字が 役割・記録の
   // eslint-disable-next-line no-console
   console.log('★⑤★ ' + JSON.stringify({ yameRole, yameRk, imaRole, imaRk, na }));
   // 幅も 値で 決める（9em＝144px・PC と 同じ）＝全部が 幅いっぱいに 揃っても 緑に しない（対立役 2回目 穴A）
-  const futsuu = { w: '400', s: '16px', haba: 144 };
-  expect(imaRole.w, '★今いる 人の 役割が 太字★').toBe('400');
+  //   12-27 案1＝欄の 字は 全部 600（名前だけ 700）
+  const futsuu = { w: '600', s: '16px', haba: 144 };
+  expect(imaRole.w, '★今いる 人の 役割が 太字★').toBe('600');
   expect(yameRole, '★辞めた 人の 役割の 欄が 今いる 人と 違う★').toEqual(futsuu);
   expect(yameRk, '★退職者の 記録の 値の 欄が 今いる 人の 役割と 違う★').toEqual(futsuu);
   expect(imaRk, '★今いる 人の 記録の 値の 欄が 役割と 違う★').toEqual(futsuu);
