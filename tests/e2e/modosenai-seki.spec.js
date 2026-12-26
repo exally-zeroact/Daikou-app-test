@@ -131,6 +131,7 @@ for (const [w, h] of OOKISA) {
         ['driving', 'driveFare'],
       ]) {
         await page.evaluate((g) => showScreen(g), gamen);
+        await ochitsuku(page); // 料金の 字は 0.3秒 かけて 縮む＝落ち着いてから 測る
         expect(await hakaru(page, ryokin), gamen).toEqual({
           kasanari: [],
           naka: true,
@@ -219,7 +220,10 @@ for (const [w, h] of OOKISA) {
           'click',
           (e) => {
             const b = e.target.closest('button,[onclick],input');
-            window.__oshita.push(b ? b.id || b.tagName + b.textContent.trim().slice(0, 12) : '-');
+            // <body> は どこを 押しても 拾う（画面を 点けておく onclick）＝釦に 数えない
+            window.__oshita.push(
+              b && b !== document.body ? b.id || b.tagName + b.textContent.trim().slice(0, 12) : '-'
+            );
           },
           true
         );
