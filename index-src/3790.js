@@ -25,27 +25,25 @@
               return r.height > 0;
             });
         };
-        // 送れる所の下の余白。元の値は画面の大きさごとに1回だけ読む（毎回消すと送った位置が飛ぶ）
-        const yohaku = function (ima, takasa) {
+        // 代行中・精算の箱を、一番上の帯の手前で終わらせる（中の釦が帯の下に潜らない）。
+        // 今の余白を足し戻して元の下端を出す＝何度測っても同じ値になる
+        const yohaku = function (ima, ue) {
           OKURU.forEach(function (o) {
             const f = document.getElementById(o[1]);
             if (!f) return;
-            if (o[0] !== ima || !(takasa > 0)) {
-              kaku(f, 'paddingBottom', '');
+            if (o[0] !== ima || ue === null) {
+              kaku(f, 'marginBottom', '');
               return;
             }
-            const kagi = window.innerWidth + 'x' + window.innerHeight;
-            if (f._obiKagi !== kagi) {
-              const mae = f.scrollTop;
-              f.style.paddingBottom = '';
-              f._obiMoto = parseFloat(window.getComputedStyle(f).paddingBottom) || 0;
-              f._obiKagi = kagi;
-              f.style.paddingBottom = f._obiMoto + takasa + 'px';
-              f.scrollTop = mae;
-              return;
-            }
-            kaku(f, 'paddingBottom', f._obiMoto + takasa + 'px');
+            const moto = f.getBoundingClientRect().bottom + (parseFloat(f.style.marginBottom) || 0);
+            const aki = Math.ceil(moto - ue);
+            kaku(f, 'marginBottom', aki > 0 ? aki + 'px' : '');
           });
+        };
+        // 横で帯が2行ぶんを超えて積もった時の印（CSS の obi-semai が料金と距離を上へ詰める）
+        const semai = function (hai) {
+          const f = document.getElementById('screenDriving');
+          if (f && f.classList.contains('obi-semai') !== hai) f.classList.toggle('obi-semai', hai);
         };
         window._obiOku = function () {
           try {
@@ -66,7 +64,8 @@
             const tst = document.getElementById('toast');
             const kieru = tst && tst.classList.contains('show') ? tst : null;
             if (!obi.length && !kieru) {
-              yohaku(ima, 0);
+              yohaku(ima, null);
+              semai(false);
               return;
             }
             const W = window.innerWidth;
@@ -196,17 +195,8 @@
                   : ab.bottom;
               kaku(kieru, 'top', Math.round(tT) + 'px');
             }
-            // 帯の高さぶん、代行中・精算の中身を下まで送れるようにする
-            let takasa = 0;
-            const oku = OKURU.find(function (o) {
-              return o[0] === ima;
-            });
-            const f = oku && document.getElementById(oku[1]);
-            if (f && shita !== shitaMoto) {
-              const ura = Math.max(0, shitaMoto - f.getBoundingClientRect().bottom);
-              takasa = Math.ceil(shitaMoto - shita + (yoko ? 4 : 0) - ura + 4);
-            }
-            yohaku(ima, takasa);
+            yohaku(ima, okuru && shita !== shitaMoto ? shita : null);
+            semai(yoko && ima === 'driving' && shitaMoto - shita > 60);
           } catch (_e) {
             /* 置き場所だけ・帯は出たまま。距離と料金には触らない */
           }

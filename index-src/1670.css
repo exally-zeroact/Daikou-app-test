@@ -26,3 +26,35 @@
           padding-right: 0;
         }
       }
+      /* 横向きで帯が何本も積もった時だけ、料金と走行距離を上へ詰めて帯の上に両方残す（P5e） */
+      @media (orientation: landscape) and (max-height: 480px) {
+        #screenDriving.obi-semai .dateTimeLine {
+          margin-top: 0;
+          margin-bottom: 0;
+          padding-top: 0;
+          padding-bottom: 0;
+        }
+        #screenDriving.obi-semai .driving-grid {
+          grid-template-rows: min-content 1fr;
+          row-gap: 0;
+        }
+        #screenDriving.obi-semai .driving-grid > .meter-card {
+          justify-content: flex-start;
+          padding-top: 2px;
+          padding-bottom: 0;
+        }
+        #screenDriving.obi-semai .driving-grid > .meter-card .meter-label {
+          margin-bottom: 0;
+          line-height: 18px;
+        }
+      }
+      /* 背の低い横で「戻せませんでした」の知らせまで出た時は、日時と見出しを畳んで ¥ と km の数字を残す */
+      @media (orientation: landscape) and (max-height: 400px) {
+        body.modosenai-deru #screenDriving.obi-semai .dateTimeLine,
+        body.modosenai-deru #screenDriving.obi-semai .driving-grid > .meter-card .meter-label {
+          display: none;
+        }
+        body.modosenai-deru #screenDriving.obi-semai .driving-grid > .meter-card {
+          padding-bottom: 8px;
+        }
+      }

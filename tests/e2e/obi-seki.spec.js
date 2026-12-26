@@ -189,16 +189,68 @@ test('余白で、下まで送った位置が飛ばない・帯が消えたら�
     f.scrollTop = 9999;
     const mae = f.scrollTop;
     await new Promise((k) => setTimeout(k, 1300));
-    return { mae, ato: f.scrollTop, pad: f.style.paddingBottom };
+    return { mae, ato: f.scrollTop, pad: f.style.marginBottom };
   });
   expect(r.pad, '余白が付いていない').not.toBe('');
   expect(r.mae, '送れていない＝何も測れていない').toBeGreaterThan(0);
   expect(r.ato).toBe(r.mae);
   await dasu(page, { obd: false, aka: false, sensor: false });
-  expect(await page.evaluate(() => document.getElementById('screenFare').style.paddingBottom)).toBe(
+  expect(await page.evaluate(() => document.getElementById('screenFare').style.marginBottom)).toBe(
     ''
   );
 });
+
+// P5e：代行中に帯が何本も出ても、釦に被らず、料金と走行距離が両方見えたまま
+for (const [w, h] of [
+  [280, 568],
+  [360, 640],
+  [390, 844],
+  [568, 320],
+  [667, 375],
+  [844, 390],
+]) {
+  test(`代行中に帯が4本・5本でも釦に被らず料金と距離が見える ${w}x${h}`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await hiraku(page);
+    await page.evaluate(() => {
+      sessionStorage.setItem('sensorGranted', '1');
+      showScreen('driving');
+      document.getElementById('tripLimitWarningBanner').style.display = 'block';
+    });
+    await dasu(page, { obd: true, aka: true, sensor: true });
+    for (const modo of [false, true]) {
+      await page.evaluate((m) => {
+        document.getElementById('modosenaiShirase').classList.toggle('show', m);
+        document.body.classList.toggle('modosenai-deru', m);
+        window._obiOku();
+      }, modo);
+      const r = await page.evaluate(() => {
+        const obi = [
+          'obdReconnectBar',
+          'calibBanner',
+          'sensorRestoreBanner',
+          'tripLimitWarningBanner',
+        ].map((i) => document.getElementById(i).getBoundingClientRect());
+        const hako = document.getElementById('screenDriving').getBoundingClientRect();
+        const mieru = (id) => {
+          const e = document.getElementById(id);
+          const q = e.getBoundingClientRect();
+          const t = document.elementFromPoint((q.left + q.right) / 2, (q.top + q.bottom) / 2);
+          return !!t && (t === e || e.contains(t) || t.contains(e));
+        };
+        return {
+          deta: obi.filter((q) => q.height > 0 && q.top >= 0 && q.bottom <= innerHeight).length,
+          // 送れる箱の下端が一番上の帯より上＝中の釦（キャンセル・経由地）は帯の下に潜れない
+          aki: Math.min(...obi.map((q) => q.top)) - hako.bottom,
+          kieta: ['driveFare', 'driveDist', 'btnDrivingConfirm'].filter((i) => !mieru(i)),
+        };
+      });
+      expect(r.deta, '帯が欠けた').toBe(4);
+      expect(r.aki, '箱が帯の下に潜っている').toBeGreaterThanOrEqual(0);
+      expect(r.kieta).toEqual([]);
+    }
+  });
+}
 
 test('センサーの帯は1つの釦で、押すと元と同じ手が動く', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

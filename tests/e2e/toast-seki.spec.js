@@ -91,7 +91,7 @@ const hakaru = ({ bun, nagai, ryokin }) => {
       })
       .concat(
         ['screenDriving', 'screenFare'].map(
-          (i) => getComputedStyle(document.getElementById(i)).paddingBottom
+          (i) => getComputedStyle(document.getElementById(i)).marginBottom
         )
       )
       .join('|');
