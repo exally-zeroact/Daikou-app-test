@@ -24,7 +24,7 @@
 //     ・★今の 画面は 色を 変える★（どこに 居るか 分かる）
 //     ・★紙には 出さない★（noprint）
 //     ・★本人モード（?t=）では 出さない★＝従業員に 事務所の 画面は 見せない
-//     ・見た目は ★飲み屋（Castally）の bottom-nav と 同じ 作り★
+//     ・置き方は ★飲み屋（Castally）の bottom-nav と 同じ★／見た目は 司さんが 選んだ ★案1★（2026-12-26・線の 印）
 // ============================================================
 
 (function () {
@@ -38,20 +38,37 @@
   // ★★並びは 司さんの 決め★★ 2026-09-05「月と給料 入れ替えて」
   //   前 … 給料／売上表／月次集計／料金表／会社設定
   //   後 … ★月次集計★／売上表／★給料★／料金表／会社設定
+  // ★印（ic）は 線の SVG の 中身★ 2026-12-26（司さんが 選んだ 案1）＝絵文字は 端末で 形も 色も 変わる
   const SAKI = [
-    { f: 'shukei.html', ic: '🧾', na: '月次集計' },
-    { f: 'uriage.html', ic: '📊', na: '売上表' },
+    {
+      f: 'shukei.html',
+      ic: '<path d="M5 3h11l3 3v15H5z"/><path d="M8.5 9h7M8.5 13h7M8.5 17h4"/>',
+      na: '月次集計',
+    },
+    { f: 'uriage.html', ic: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>', na: '売上表' },
     // ★★入力（フッターに 1枚）★★ 2026-09-07
     //   ★司さん★「フッターに作れってこやろがぼけ」
     //   ⇒ 毎日 打つ 物（電子決済・高速代・橋代…）は ★ここ 1か所★。
-    //   ★飲み屋（Castally）の ✍️入力 と 同じ 場所・同じ 印★
-    { f: 'nyuryoku.html', ic: '✍️', na: '入力' },
-    { f: 'kyuryo.html', ic: '💰', na: '給料' },
+    //   ★飲み屋（Castally）の 入力 と 同じ 場所★
+    {
+      f: 'nyuryoku.html',
+      ic: '<path d="M4 20l1-4L16.5 4.5l3 3L8 19z"/><path d="M14 7l3 3"/>',
+      na: '入力',
+    },
+    {
+      f: 'kyuryo.html',
+      ic: '<circle cx="12" cy="12" r="9"/><path d="M8 7l4 5 4-5M12 12v5.5M8.8 12.8h6.4M8.8 15.4h6.4"/>',
+      na: '給料',
+    },
     // ★★料金表の 札は 消しました★★ 2026-09-08
     //   ★司さん★「そもそも料金表タブは消してここに窓作って見せるべきでは？」
     //   ⇒ ★会社設定 →「料金」の 中に 窓で 出す★（1画面 減る）
     //   画面（ryokinhyou.html）は 残します＝紙で 出す 時に 使う。
-    { f: 'dashboard.html', ic: '⚙️', na: '会社設定' },
+    {
+      f: 'dashboard.html',
+      ic: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+      na: '会社設定',
+    },
   ];
 
   // ★★帯を 出す 画面★★ 2026-09-08
@@ -397,9 +414,9 @@
         x.f +
         '"' +
         (koko ? ' aria-current="page"' : '') +
-        '><span class="dk-foot-ic">' +
+        '><svg class="dk-foot-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
         x.ic +
-        '</span><span class="dk-foot-lb">' +
+        '</svg><span class="dk-foot-lb">' +
         x.na +
         '</span></button>'
       );
@@ -421,20 +438,25 @@
     const css = document.createElement('style');
     css.textContent =
       '.dk-foot{position:fixed;bottom:0;left:0;right:0;z-index:60;background:#fff;' +
-      'border-top:1px solid #d7e3f5;display:flex;justify-content:space-around;' +
-      'box-shadow:0 -2px 8px rgba(30,80,140,.06);padding-bottom:env(safe-area-inset-bottom)}' +
+      'border-top:1px solid #e1e6ed;display:flex;justify-content:space-around;' +
+      'padding-bottom:env(safe-area-inset-bottom)}' +
       '.dk-foot-i{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;' +
-      'padding:8px 2px 7px;background:none;border:none;cursor:pointer;color:#5b6b80;' +
+      // 左右の 余白 0＝280px で「保存を 待っています…」に 替わっても 帯が 横に はみ出さない
+      'margin:0;padding:5px 0;background:none;border:none;cursor:pointer;color:#4f5866;' +
       "font-family:'Noto Sans JP',sans-serif}" +
-      '.dk-foot-i.on{color:#1e6bff}' +
-      '.dk-foot-ic{font-size:18px;line-height:1}' +
-      '.dk-foot-lb{font-size:10px;font-weight:700;white-space:nowrap}' +
+      '.dk-foot-i.on{color:#0a5fd0}' +
+      '.dk-foot-ic{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;' +
+      'stroke-linecap:round;stroke-linejoin:round}' +
+      // 行の 高さ 14px＝帯の 高さを 前と 同じに 保つ（下の body の 空け 62px・入力の 赤い 箱の 位置が ずれない）
+      '.dk-foot-lb{font-size:11.5px;line-height:14px;font-weight:700;white-space:nowrap}' +
       // ★会社設定の チップ（3画面 同じ 形）★
-      '.dk-chips{display:flex;gap:10px 8px;flex-wrap:wrap;margin:10px 0 12px}' +
-      //   形は 前の 会社設定の チップと 同じ（3画面とも 同じ 変数 --line/--muted/--blue）
-      '.dk-chip{background:#fff;border:1px solid var(--line,#dbe7f7);border-radius:999px;padding:7px 14px;' +
-      'font-size:13px;font-weight:700;color:var(--muted,#5a6b82);cursor:pointer;font-family:inherit}' +
-      '.dk-chip.on{background:var(--blue,#007aff);border-color:var(--blue,#007aff);color:#fff}' +
+      //   案1＝薄い 地の 上で 選んだ 所だけ 白い 札。5つ 同じ 幅で、字が 入りきらない 時だけ 次の 段へ 折る（字は 切らない）
+      //   段の 間 8px＝押す所 44px（見えない ::after）が 上下の 段で 重ならない
+      '.dk-chips{display:flex;flex-wrap:wrap;gap:8px 0;margin:10px 0 12px;padding:3px;' +
+      'background:#edf1f6;border-radius:9px}' +
+      '.dk-chip{flex:1 1 0;margin:0;background:none;border:none;border-radius:7px;padding:7px 4px;' +
+      'font-size:14px;font-weight:700;color:#4f5866;white-space:nowrap;cursor:pointer;font-family:inherit}' +
+      '.dk-chip.on{background:#fff;color:#0a5fd0;box-shadow:0 1px 2px #1428502e}' +
       '.dk-chip:disabled,.dk-foot-i:disabled{opacity:.6;cursor:default}' +
       '.dk-utsuru-msg{color:#c62828;font-weight:700;margin:0 0 10px;font-size:14px;line-height:1.6}' +
       '.dk-suteru{margin-top:6px;background:#fff;border:1px solid #c62828;color:#c62828;border-radius:999px;' +

@@ -121,7 +121,7 @@ for (const g of GAMEN) {
       const cs = getComputedStyle(n);
       const items = [...n.querySelectorAll('[data-dkgo]')].map((x) => ({
         go: x.getAttribute('data-dkgo'),
-        // ★字は 名前だけで 比べる★（絵文字は 端末で 出方が 変わる）
+        // ★字は 名前だけで 比べる★（印は 線の SVG＝字を 持たない）
         ji: (x.querySelector('.dk-foot-lb') || {}).textContent || '',
         on: x.classList.contains('on'),
         w: Math.round(x.getBoundingClientRect().width),
@@ -161,6 +161,70 @@ for (const g of GAMEN) {
     });
   });
 }
+
+// ★★見た目は 司さんが 選んだ 案1★★ 2026-12-26
+//   帯＝線の 印（絵文字に 戻さない）・字 11.5px・選んだ 所 #0a5fd0／チップ＝薄い 地の 上で 選んだ 所だけ 白い 札
+//   どの 幅でも 字を 切らない・横に 出さない・押す所 44。紙には 出さない。
+//   ★直す 前の js では 赤に なる事を 見た★（印が 絵文字・チップの 最小幅 43）
+test('★帯と チップは 案1の 見た目・280〜440 と 横向きで 切れない★', async ({ page }) => {
+  await hairu(page);
+  await page.goto('/dashboard.html?p=kaisha', { waitUntil: 'domcontentloaded' });
+  await page.locator('#dkChipRow').waitFor({ state: 'visible', timeout: 15000 });
+  for (const [w, h] of [
+    [280, 653],
+    [320, 568],
+    [375, 667],
+    [390, 844],
+    [440, 956],
+    [667, 375],
+  ]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForTimeout(150);
+    const r = await page.evaluate(() => {
+      const dame = [];
+      const W = document.documentElement.clientWidth;
+      const miru = (b, ji) => {
+        const g = document.createRange();
+        g.selectNodeContents(ji);
+        const t = g.getBoundingClientRect();
+        const q = b.getBoundingClientRect();
+        const na = b.textContent.trim();
+        const osu = Math.max(q.height, parseFloat(getComputedStyle(b, '::after').height) || 0);
+        if (t.left < q.left - 0.5 || t.right > q.right + 0.5) dame.push(na + ' 字が 切れる');
+        if (q.left < -0.5 || q.right > W + 0.5) dame.push(na + ' 横に 出る');
+        if (q.width < 44 || osu < 44) dame.push(na + ' 押す所 ' + q.width + 'x' + osu);
+      };
+      const obi = [...document.querySelectorAll('#dkFooter button')];
+      const chip = [...document.querySelectorAll('#dkChipRow button')];
+      obi.forEach((b) => miru(b, b.querySelector('.dk-foot-lb')));
+      chip.forEach((b) => miru(b, b));
+      const iro = (s) => getComputedStyle(document.querySelector(s));
+      return {
+        dame,
+        n: [obi.length, chip.length],
+        sen: obi.filter((b) => b.querySelector('svg[aria-hidden="true"] path')).length,
+        emoji: obi.filter((b) => /\p{Extended_Pictographic}/u.test(b.textContent)).length,
+        ji: iro('.dk-foot-lb').fontSize,
+        obiOn: iro('.dk-foot-i.on').color,
+        chipOn: [iro('.dk-chip.on').color, iro('.dk-chip.on').backgroundColor],
+        ji2: iro('#dkChipRow').backgroundColor,
+      };
+    });
+    expect(r, '★' + w + 'x' + h + '★').toEqual({
+      dame: [],
+      n: [5, 5],
+      sen: 5,
+      emoji: 0,
+      ji: '11.5px',
+      obiOn: 'rgb(10, 95, 208)',
+      chipOn: ['rgb(10, 95, 208)', 'rgb(255, 255, 255)'],
+      ji2: 'rgb(237, 241, 246)',
+    });
+  }
+  await page.emulateMedia({ media: 'print' });
+  expect(await page.locator('#dkFooter').isVisible(), '★紙に 帯が 出る★').toBe(false);
+  expect(await page.locator('#dkChipRow').isVisible(), '★紙に チップが 出る★').toBe(false);
+});
 
 test('★押すと その 画面へ 行く★', async ({ page }) => {
   await hairu(page);
