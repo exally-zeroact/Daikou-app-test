@@ -69,6 +69,23 @@ describe('★殻（kyuryo.html）の 形★', () => {
   });
 });
 
+// ★売上表も 紙の 部品 2つを 指紋で 読む★ 2026-12-27 J8a
+//   画面の 表の 字は js/kami-hyou.js が 返す（gamen）＝新しい 画面と 古い 控えの js が 組に なると 数字が 出せない
+describe('★売上表（uriage.html）の 指紋★', () => {
+  it('kami-hyou.js・kami-pdf.js の ?v= ＝ 今の 中身の 指紋', () => {
+    expect(SH.WARI['uriage.html']).toEqual(['js/kami-hyou.js', 'js/kami-pdf.js']);
+    const h = fs.readFileSync(path.join(ROOT, 'uriage.html'), 'utf8');
+    SH.WARI['uriage.html'].forEach((f) => {
+      const s = f.replace(/[.]/g, '\\.');
+      expect(
+        h.match(new RegExp(`<script src="${s}\\?v=[0-9a-f]{10}"></script>`, 'g')) || []
+      ).toHaveLength(1);
+    });
+    const { zure } = SH.kakikae(h, ROOT, 'uriage.html');
+    expect(zure, '★指紋が 中身と ずれている＝node scripts/kyuryo-shimon.mjs を 回す★').toEqual([]);
+  });
+});
+
 // ★⑤ 字で 読む 試験の 縛り★
 //   kyuryo.html を 名前（字）で 持って fs.readFileSync する 試験は、yomuGamen を 使う か RAW に 載る。
 //   RAW＝★殻 そのもの（link/script の 並び・?v=・refs）を 見る★ 物だけ。

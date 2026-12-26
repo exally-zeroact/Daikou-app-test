@@ -12,6 +12,7 @@
 //     shukei の kyoriMoto の「走った」判定から excluded を 外す ⇒ ★赤★（距離 9.0km が 出ない）
 // ============================================================
 const { test, expect } = require('@playwright/test');
+const { deta } = require('./_uriage-gamen.js');
 const fs = require('fs');
 const path = require('path');
 
@@ -85,10 +86,9 @@ test('★売上表（uriage）：印の 業務と 同じ日・同じ車の 手�
   const err = [];
   page.on('pageerror', (e) => err.push(e.message));
   await hiraku(page, '/uriage.html');
-  const kami = page.locator('#kamiMado .kami-mise-waku');
-  await expect(kami.first(), '★紙が 出ない★').toBeVisible({ timeout: 15000 });
+  await deta(expect, page);
   await page.waitForTimeout(500);
-  const ji = ((await kami.first().textContent()) || '').replace(/\s+/g, ' ');
+  const ji = ((await page.locator('#kamiMado').textContent()) || '').replace(/\s+/g, ' ');
   expect(ji, '★手入力の 7,000 が 印の 業務に 隠された★').toContain('7,000');
   expect(err).toEqual([]);
 });

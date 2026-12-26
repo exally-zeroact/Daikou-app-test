@@ -8,6 +8,7 @@
 //   ★赤が 画面と 紙の 食い違い（前からの 差）なら 守りを 足さず 司さんへ（紙 R10d）★
 // ============================================================
 const { test, expect } = require('@playwright/test');
+const { deta, tomatta } = require('./_uriage-gamen.js');
 const { hiraku } = require('./_kane-kura.js');
 
 const CO = '11111111-2222-3333-4444-555555555555';
@@ -100,7 +101,7 @@ function kura(mashi) {
 async function kamiMade(page) {
   await page.waitForFunction(
     () =>
-      document.querySelector('#kamiMado .kami-mise-waku tr.sum') &&
+      document.querySelector('#kamiMado .g-hi tr.g-kei') &&
       window.__uriageKane &&
       !window.__uriageKane.dame,
     null,
@@ -114,8 +115,8 @@ function yen(s) {
 }
 async function kamiYomu(page) {
   return page.evaluate(() => {
-    const w = document.querySelector('#kamiMado .kami-mise-waku');
-    const v = Array.from(w.querySelectorAll('.big .v')).map((x) => x.textContent);
+    const w = document.querySelector('#kamiMado');
+    const v = Array.from(w.querySelectorAll('.g-ookii')).map((x) => x.textContent);
     const rows = Array.from(w.querySelectorAll('tbody tr')).map((tr) =>
       Array.from(tr.querySelectorAll('td')).map((td) => td.textContent)
     );
@@ -223,6 +224,11 @@ test('★R8 保存の 後も 請求書・電子決済が 消えない（行 在�
   expect(err).toEqual([]);
 });
 
+// ★先に 読める 倉庫で 表が 出る 事を 見る★（止まった 印だけ 数えると いつも 緑に なる）
+async function yoiTsuki(page) {
+  await hiraku(page, '/uriage.html', { T: kura(), co: co });
+  await deta(expect, page);
+}
 async function tomeMade(page) {
   await page.waitForFunction(
     () =>
@@ -234,7 +240,6 @@ async function tomeMade(page) {
   );
   return page.evaluate(() => ({
     msg: document.getElementById('kamiMsg').textContent,
-    waku: document.querySelectorAll('#kamiMado .kami-mise-waku').length,
     hyou: !!document.querySelector('.totalrow'),
   }));
 }
@@ -242,6 +247,7 @@ async function tomeMade(page) {
 test('★R7 メーターの 電子決済が 壊れた 日＝その 日の 字・紙は 出さない・表は 出す★', async ({
   page,
 }) => {
+  await yoiTsuki(page);
   await hiraku(page, '/uriage.html', {
     T: kura((T) => T.dk_shifts.push(shift('s9', 'd1', '2026-12-23', 1000, 2000))),
     co: co,
@@ -249,17 +255,18 @@ test('★R7 メーターの 電子決済が 壊れた 日＝その 日の 字・
   const r = await tomeMade(page);
   expect(r.msg).toBe('メーターの 電子決済が 読めません（12月23日の 業務）。紙は 出せません');
   expect(r.msg).not.toContain('もう一度読む');
-  expect(r.waku).toBe(0);
+  await tomatta(expect, page);
   expect(r.hyou, '★画面の 表まで 止めた★').toBe(true);
 });
 
 test('★R7 お金の 記録が 読めない＝「もう一度読む」の 字・紙は 出さない★', async ({ page }) => {
+  await yoiTsuki(page);
   await hiraku(page, '/uriage.html', { T: kura(), co: co, bad: ['dk_day_extras'] });
   const r = await tomeMade(page);
   expect(r.msg).toBe(
     '請求書・電子決済の 記録が 読めないので 紙は 出せません（上の「もう一度読む」を 押してください）'
   );
-  expect(r.waku).toBe(0);
+  await tomatta(expect, page);
   expect(r.hyou).toBe(true);
 });
 
@@ -275,9 +282,9 @@ for (const size of [
     await hiraku(page, '/uriage.html', { T: kura(), co: co, size: size });
     await kamiMade(page);
     const r = await page.evaluate(() => {
-      const w = document.querySelector('#kamiMado .kami-mise-waku');
+      const w = document.querySelector('#kamiMado');
       const wr = w.getBoundingClientRect();
-      const s = w.querySelector('tr.sum').getBoundingClientRect();
+      const s = w.querySelector('tr.g-kei').getBoundingClientRect();
       return {
         sw: document.documentElement.scrollWidth,
         iw: window.innerWidth,

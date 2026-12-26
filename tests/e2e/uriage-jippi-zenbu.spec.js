@@ -18,6 +18,7 @@
 //     直した 後 ⇒ 緑 4 / 4
 // ============================================================
 const { test, expect } = require('@playwright/test');
+const { deta } = require('./_uriage-gamen.js');
 const fs = require('fs');
 const path = require('path');
 const { openKyuryo } = require('./kyuryo-harness');
@@ -110,9 +111,8 @@ async function hiraku(page, o) {
   await page.goto('/uriage.html', { waitUntil: 'domcontentloaded' });
 }
 const kamiJi = async (page) => {
-  const kami = page.locator('#kamiMado .kami-mise-waku');
-  await expect(kami.first(), '★紙が 出ない★').toBeVisible({ timeout: 15000 });
-  return ((await kami.first().textContent()) || '').replace(/\s+/g, ' ');
+  await deta(expect, page);
+  return ((await page.locator('#kamiMado').textContent()) || '').replace(/\s+/g, ' ');
 };
 const yen = (v) => v.toLocaleString('ja-JP');
 const okutta = (page) => page.evaluate(() => window.__okutta);

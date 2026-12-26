@@ -7,6 +7,7 @@
 //   ★わざと壊して 赤を 見た（2026-10-24）★ 直す 前の uriage.html・js（origin/main）⇒ ① ③ 赤／② 緑（末日は 前と 同じ）
 // ============================================================
 const { test, expect } = require('@playwright/test');
+const { deta, tomatta, kamiNoJi } = require('./_uriage-gamen.js');
 const fs = require('fs');
 const path = require('path');
 
@@ -92,7 +93,7 @@ async function hiraku(page, sales) {
 async function yomiOwari(page) {
   await page.waitForFunction(
     () =>
-      document.querySelector('#kamiMado .kami-mise-waku') ||
+      document.querySelector('#kamiMado table.g-hi') ||
       /出せません/.test((document.getElementById('kamiMsg') || {}).textContent || ''),
     null,
     { timeout: 15000 }
@@ -132,7 +133,9 @@ test('★① 20日締め：10/24 に 開くと 11月・10月＝9/21〜10/20★',
   console.log('★10月★ ' + JSON.stringify(b).slice(0, 400));
   expect(b.dai).toBe('2026年10月（9/21 〜 10/20）');
   expect(b.kami, '10月の 売上＝9,500＋20,000').toContain('29,500');
-  expect(b.kami).toContain('2026年 10月（9/21 〜 10/20）');
+  // 期間の 字は 画面では 月の 所（上の dai）・紙では 題に 出る
+  await deta(expect, page);
+  expect((await kamiNoJi(page)).ji).toContain('2026年 10月（9/21 〜 10/20）');
   expect(b.kami).toContain('9/21');
   expect(b.kami, '9/15 は 9月').not.toContain('5,000');
   expect(b.kami, '10/25 は 11月').not.toContain('40,000');
@@ -162,4 +165,5 @@ test('★③ 締め日の 列が 読めない ⇒ 止める★', async ({ page }
   expect(a.err).toContain('締め日');
   expect(a.msg).toContain('締め日');
   expect(a.kami).toBe('');
+  await tomatta(expect, page);
 });

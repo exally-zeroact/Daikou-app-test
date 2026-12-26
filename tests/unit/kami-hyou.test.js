@@ -536,4 +536,55 @@ describe('★売上表（日ごと・A4縦）＝uriageTate★', () => {
     const m2 = H.uriageTate(KAISHA, { hi: { 31: { uriage: 99999, genkin: 99999 } } });
     expect(m2[0].el.textContent).not.toContain('99,999');
   });
+  // 2026-12-27 J8a 売上表の 画面は この 字を そのまま 出す
+  it('★画面に 渡す 字（gamen）＝紙の マス・印は 入らない★', () => {
+    const g = mai[0].gamen;
+    expect(g.hi.map((x) => [x.hi + x.yb].concat(x.v))).toEqual(tr.slice(1, 31).map(td));
+    expect(['合計'].concat(g.kei)).toEqual(td(tr[31]));
+    expect(g.big).toBe('20,000');
+    expect(g.bou.length).toBe(30);
+    expect([g.bou[0], g.bou[1], g.bou[5]]).toEqual([12000, 0, 8000]);
+    expect(g.hi.filter((x) => x.nichi).map((x) => x.hi)).toEqual(['9/6', '9/13', '9/20', '9/27']);
+    expect(JSON.stringify(g)).not.toContain('<');
+  });
+});
+
+describe('★回数・距離の 画面に 渡す 字（gamen）★ 2026-12-27 J8a', () => {
+  const d = (nen) => ({
+    nen: nen,
+    cars: [
+      { name: '<b>4987</b>', kaisuu: 12, jissha: 80.04, sou: 1500 },
+      { name: '1466', kaisuu: 0, jissha: 0, sou: null },
+    ],
+    hi: { 1: { kaisuu: 12, jissha: 80.04, sou: 1500 } },
+    kaisuu: 12,
+    jissha: 80.04,
+    sou: 1500,
+  });
+  it('手で 書いた 字・車の 名前は 打った まま（画面は textContent で 出す）', () => {
+    const g = H.soukouTsuki(
+      KAISHA,
+      d({ year: 2026, made: 9, kaisuu: 100, jissha: 1234.56, sou: 0 })
+    )[0].gamen;
+    expect(g.nen).toEqual({ year: 2026, made: 9, kaisuu: '100', jissha: '1,234.6', sou: '0.0' });
+    expect(g.tsuki).toEqual({ kaisuu: '12', jissha: '80.0', sou: '1,500.0' });
+    expect(g.hi.length).toBe(30);
+    expect(g.hi[0]).toEqual({
+      hi: '9/1',
+      yb: '（火）',
+      nichi: false,
+      v: ['12', '80.0', '1,500.0'],
+    });
+    expect(g.hi[29].v).toEqual(['—', '—', '—']); // 後半も 入る
+    expect(g.kei).toEqual(['12', '80.0', '1,500.0']);
+    expect(g.kuruma).toEqual([
+      { na: '<b>4987</b>', v: ['12', '80.0', '1,500.0'] },
+      { na: '1466', v: ['—', '0.0', '—'] },
+    ]);
+  });
+  it('年が 読めない＝dame の 印だけ（数を 渡さない）', () => {
+    const g = H.soukouTsuki(KAISHA, d({ year: 2026, made: 9, dame: true }))[0].gamen;
+    expect(g.nen).toEqual({ year: 2026, made: 9, dame: true });
+    expect(g.tsuki.kaisuu).toBe('12');
+  });
 });

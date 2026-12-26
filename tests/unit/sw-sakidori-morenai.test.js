@@ -30,6 +30,7 @@
 //     ①fare-calc.js を 名簿から 抜く … ★赤★
 // ============================================================
 const { yomuGamen } = require('../helpers/gamen-src.js');
+const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..', '..');
@@ -97,9 +98,14 @@ describe('★紙を 出す 頁の PDF を 送る 道具は 先取りに 在る�
       page +
         ' は js/pdf-okuru.js を（kami-pdf.js を 読む なら その 前に）読み、それが 先取りに 在る',
       () => {
-        const h = yomuGamen(path.join(ROOT, page));
+        // ★殻の 字の まま 読む★ 2026-12-27 J8a（yomuGamen は ?v= の 付いた script を 中身に 戻す＝行が 消えて 見つからない）
+        const p = path.join(ROOT, page);
+        const h = page === 'kyuryo.html' ? yomuGamen(p) : fs.readFileSync(p, 'utf8');
         const a = h.indexOf('<script src="js/pdf-okuru.js"></script>');
-        const b = h.indexOf('<script src="js/kami-pdf.js"></script>');
+        const b = h.search(/<script src="js\/kami-pdf\.js(\?v=[0-9a-f]{10})?"><\/script>/);
+        // 紙を 組む 2つの 画面は 必ず 読む（見つからない＝下の 順番を 見ていない）
+        if (page !== 'kyuryo.html')
+          expect(b, page + ' が js/kami-pdf.js を 読んでいません').toBeGreaterThanOrEqual(0);
         expect(a, page + ' が js/pdf-okuru.js を 読んでいません').toBeGreaterThanOrEqual(0);
         // kyuryo.html は 2026-11-06 に 給料表を 消して kami-pdf.js を 読まなく なった（読む 頁は 前に 読む 事）
         if (b >= 0) expect(a, page + ' は kami-pdf.js より 前に 読む').toBeLessThan(b);

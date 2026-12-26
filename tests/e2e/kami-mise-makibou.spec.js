@@ -131,7 +131,8 @@ async function hakaru(page) {
   return m;
 }
 
-for (const na of ['uriage', 'shukei']) {
+// 売上表は 2026-12-27 から 縮めた 紙を 画面に 出さない＝巻き棒が 在る 時の はみ出しは tests/e2e/uriage-an1.spec.js
+for (const na of ['shukei']) {
   test(`★${na}：PC 800×700 で 紙を 入れて 巻き棒が 出ても 右が 切れない★`, async ({ page }) => {
     await hiraku(page, na, 800, 700);
     const m = await hakaru(page);

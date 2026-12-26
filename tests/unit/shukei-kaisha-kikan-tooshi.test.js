@@ -60,7 +60,7 @@ describe('★shukei.html は 暦の 月で 切らない★', () => {
     const meibo = yomu('office-host/vercel.json');
     const nai = [];
     ['shukei.html', 'uriage.html', 'dashboard.html'].forEach((g) => {
-      (yomu(g).match(/src="(js\/[^"]+)"/g) || []).forEach((m) => {
+      (yomu(g).match(/src="(js\/[^"?]+)/g) || []).forEach((m) => {
         const u = m.replace(/^src="|"$/g, '');
         if (meibo.indexOf('"/' + u + '"') < 0) nai.push(g + ' → ' + u);
       });

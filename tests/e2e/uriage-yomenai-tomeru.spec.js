@@ -10,6 +10,7 @@
 //     欄だけ 止めた 版（7d6c420）……………… 読めない 形 1本 赤（紙と 合計が 出た）
 // ============================================================
 const { test, expect } = require('@playwright/test');
+const { HYOU, hako, deta, tomatta } = require('./_uriage-gamen.js');
 const fs = require('fs');
 const path = require('path');
 
@@ -119,7 +120,15 @@ function tsukuru(yomenai) {
   );
 }
 
+// ★先に 読める 月で 表が 出る 事を 見てから、読めない 形で 開き直す★ 2026-12-27（印の 名が 変わると 0 が いつも 緑に なる）
 async function akeru(page, yomenai) {
+  if (yomenai.length) {
+    await akeruNaka(page, []);
+    await deta(expect, page, '★読めた 時の 表が 出ない＝この 形を 測っていない★');
+  }
+  await akeruNaka(page, yomenai);
+}
+async function akeruNaka(page, yomenai) {
   await page.clock.setFixedTime(new Date('2026-01-20T12:00:00+09:00'));
   await page.route('**/js/dk-session.js*', (r) =>
     r.fulfill({
@@ -134,7 +143,7 @@ async function akeru(page, yomenai) {
   // 読み終えた 印＝紙が 出た か「紙は 出せません」の 訳が 出た（描く 前に 数えて 偽の 緑に しない）
   await page.waitForFunction(
     () =>
-      document.querySelector('#kamiMado .kami-mise-waku') ||
+      document.querySelector('#kamiMado table.g-hi') ||
       /出せません/.test((document.getElementById('kamiMsg') || {}).textContent || ''),
     null,
     { timeout: 15000 }
@@ -151,7 +160,7 @@ async function hiraku(page, yomenai) {
   );
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/uriage.html', { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('#kamiMado .kami-mise-waku').first()).toBeVisible({ timeout: 15000 });
+  await deta(expect, page);
   await page.locator('summary', { hasText: '一覧で 見る' }).click();
   await page.locator('button.rmore', { hasText: '実費を 入れる' }).first().click();
   await expect(page.locator('.dedit input.yen').first()).toBeVisible();
@@ -179,10 +188,7 @@ test('★実費の 記録が 読めない 時は 表の 数字・紙・実費の
   page,
 }) => {
   await akeru(page, ['dk_shift_edits']);
-  expect(
-    await page.locator('#kamiMado .kami-mise-waku').count(),
-    '★読めないのに 紙（引く 前の 額）が 出た★'
-  ).toBe(0);
+  await tomatta(expect, page, '★読めないのに 数字（引く 前の 額）が 出た★');
   expect(await oseru(page), '★読めないのに 押せる 実費の 欄が 在る★').toBe(0);
   expect(
     await page.locator('#list .row').count(),
@@ -213,7 +219,12 @@ test('★読めた 時は 今まで 通り 打てて、高速代・電子決済�
 });
 
 // ★★読みが 重なっても・手で 入れた 日が 読めなくても 引く 前の 額を 出さない★★ 2026-10-21（対立役 2回目 S-1・D-2・D-4・D-5）
-const kami = (page) => page.locator('#kamiMado .kami-mise-waku').count();
+// 箱に 残って いる 物（数字・棒・表）の 数＝止まって いれば 0
+const kami = async (page) => {
+  const h = await hako(page);
+  if (h.hyou) expect(await page.locator(HYOU).count()).toBe(1);
+  return h.suuji + h.bou + h.hyou;
+};
 const gyou = (page) => page.locator('#list .row').count();
 
 // S-1：読みごとの 箱が 外の 変数で、前の 読みの 返事が 後の 読みの 箱を 読んだ
@@ -232,7 +243,7 @@ test('★読みが 2本 重なっても 実費が 読めない 間は 紙・表�
   expect(await oseru(page), '★読み終える 前に 押せる 実費の 欄が 在る★').toBe(0);
   expect(await okutta(page), '★読み終える 前に 送った★').toEqual([]);
   // 後の 読みが 着けば 戻る
-  await expect(page.locator('#kamiMado .kami-mise-waku').first()).toBeVisible({ timeout: 8000 });
+  await deta(expect, page);
   await expect(page.locator('#monthLabel')).toContainText('1月');
 });
 
@@ -253,7 +264,7 @@ test('★もう一度 読んで 読めたら 紙・表が 戻り 黄色い 帯�
     window.__yomenai = [];
   });
   await page.locator('#dkUnknownBarBtn').click();
-  await expect(page.locator('#kamiMado .kami-mise-waku').first()).toBeVisible({ timeout: 8000 });
+  await deta(expect, page);
   expect(await gyou(page)).toBeGreaterThan(0);
   await expect(page.locator('#dkUnknownBar'), '★読めたのに 帯が 残った★').toBeHidden();
   await expect(page.locator('#err')).toBeHidden();

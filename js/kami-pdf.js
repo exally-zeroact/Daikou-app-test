@@ -118,7 +118,18 @@
     //   道具の 読み込みは ここで・作る 所は dasu の machi で（給料の 画面の 明細と 同じ 道＝e2e kami-pdf-okuru ⑤ が 両方を 見る）
     return _matsu(yomu(), MACHI_MS, 'PDF').then(function (E) {
       return _matsuDekita(function (dekita) {
-        return E.dasu(itas, namae, A4, Object.assign({}, opt, { dekita: dekita }));
+        // 呼ぶ 側の opt.dekita も 呼ぶ（売上表の PDF の 釦を 戻す・2026-12-27 J8a）＝渡さない 画面は 前と 同じ
+        const ato = function () {
+          dekita();
+          if (opt && typeof opt.dekita === 'function') {
+            try {
+              opt.dekita();
+            } catch (_) {
+              /* 釦を 戻せなくても PDF は 渡す */
+            }
+          }
+        };
+        return E.dasu(itas, namae, A4, Object.assign({}, opt, { dekita: ato }));
       }, MACHI_MS);
     });
   }

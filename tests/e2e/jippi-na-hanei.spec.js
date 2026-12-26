@@ -32,6 +32,7 @@
 //              shiftLine を 前の 固定に 戻す ⇒ ⑦ 赤／消した 物は 額が 在っても 隠す ⇒ ⑧ 赤
 // ============================================================
 const { test, expect } = require('@playwright/test');
+const { deta } = require('./_uriage-gamen.js');
 const fs = require('fs');
 const path = require('path');
 
@@ -140,8 +141,7 @@ async function uriage(page, o) {
   );
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/uriage.html', { waitUntil: 'domcontentloaded' });
-  const kami = page.locator('#kamiMado .kami-mise-waku');
-  await expect(kami.first(), '★紙が 出ない★').toBeVisible({ timeout: 15000 });
+  await deta(expect, page);
   return page.evaluate(() => {
     const mieru = (el) => !!el && el.offsetParent !== null;
     const row = document.getElementById('dHiku');
@@ -149,10 +149,7 @@ async function uriage(page, o) {
       na: row ? (mieru(row) ? row.textContent.split('・').map((t) => t.trim()) : []) : null,
       // 引く／引かないを 選ぶ 欄は 無い（2026-10-24 件J）
       oseru: document.querySelectorAll('.setrow input').length,
-      kami: (document.querySelector('#kamiMado .kami-mise-waku').textContent || '').replace(
-        /\s+/g,
-        ' '
-      ),
+      kami: (document.querySelector('#kamiMado').textContent || '').replace(/\s+/g, ' '),
     };
   });
 }

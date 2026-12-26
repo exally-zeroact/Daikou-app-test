@@ -126,6 +126,7 @@ export const WEBKIT_KUMI = [
   'kami-maki-zurenai.spec.js',
   // 売上表の 紙（日ごと・A4縦）の 見切れ 2026-12-20 U2b2
   'uriage-kami-tate.spec.js',
+  'uriage-an1.spec.js',
   // 下の 帯の 巻き直しが 欄から 欄への 巻きを 止めない（2026-10-23）
   'shita-obi-makinaoshi.spec.js',
   // 月次集計の 紙の 種類の 札が iPhone の 幅で 1行・内わけの 字の 濃さ（2026-10-23）

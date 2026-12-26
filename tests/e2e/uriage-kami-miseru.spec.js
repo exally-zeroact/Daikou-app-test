@@ -13,6 +13,7 @@
 //     紙の 部品（js/kami-*.js）を 本体の 後ろで 読む（前の 置き場）⇒ ★赤★（読み込みに 失敗 と 出て 紙 0枚）
 // ============================================================
 const { test, expect } = require('@playwright/test');
+const { HYOU, deta, hako, tomatta, kamiNoJi } = require('./_uriage-gamen.js');
 const fs = require('fs');
 const path = require('path');
 
@@ -108,34 +109,36 @@ test('★売上表＝紙を そのまま 見せる・はみ出さない・押す
   );
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/uriage.html', { waitUntil: 'domcontentloaded' });
-  const kami = page.locator('#kamiMado .kami-mise-waku');
-  await expect(kami.first(), '★開いても 紙が 出ない★').toBeVisible({ timeout: 15000 });
+  await deta(expect, page);
   await expect(page.locator('#motoHyou'), '★細かい 表が 畳まれていない★').not.toHaveAttribute(
     'open',
     ''
   );
 
   // ★紙の 中身が 材料どおり★（足した 実費も 引いた 売上）
-  const ji1 = (await kami.first().textContent()) || '';
+  const ji1 = (await hako(page)).ji;
+  const kami1 = await kamiNoJi(page); // ［PDF］で 渡る 紙
   // eslint-disable-next-line no-console
   console.log('★売上の 紙★ ' + ji1.replace(/\s+/g, ' ').slice(0, 160));
-  expect(ji1, '★売上の 紙では ない★').toContain('売上表（日ごと）');
+  expect(kami1.ji, '★売上の 紙では ない★').toContain('売上表（日ごと）');
+  expect(kami1.ji).toContain(KOTAE.uriage.toLocaleString('ja-JP'));
   expect(ji1, '★売上（足した 実費も 引いた 後）が 出ていない★').toContain(
     KOTAE.uriage.toLocaleString('ja-JP')
   );
   // 引いた 実費は 画面の 合計の 下の 行（紙の 札は 2026-12-20 司さんの 決めで 消した）
-  expect(ji1, '★紙に 引いた 実費の 札が 残っている★').not.toContain('引いた 実費');
+  expect(ji1 + kami1.ji, '★紙に 引いた 実費の 札が 残っている★').not.toContain('引いた 実費');
   const sub = await page.evaluate(
     () => (document.querySelector('.totalrow .rsub') || {}).textContent || ''
   );
   expect(sub, '★実費が 出ていない★').toContain(KOTAE.jippi.toLocaleString('ja-JP'));
-  expect(ji1, '★1月の 紙では ない★').toContain('2026年 1月');
+  expect(kami1.ji, '★1月の 紙では ない★').toContain('2026年 1月');
 
   // 紙の 種類を 変えると 回数・距離の 紙
   await page.locator('#kamiSoukou').click();
   await page.waitForTimeout(300);
-  const ji2 = (await kami.first().textContent()) || '';
-  expect(ji2, '★回数・距離を 選んでも 紙が 変わらない★').toContain('回数・距離（月ごと）');
+  const ji2 = (await hako(page)).ji;
+  expect(ji2, '★回数・距離を 選んでも 表が 変わらない★').toContain('総走行 km');
+  expect((await kamiNoJi(page)).ji).toContain('回数・距離（月ごと）');
   expect(ji2, '★回数（12+8）が 出ていない★').toContain('20');
   await page.locator('#kamiUri').click();
   await page.waitForTimeout(300);
@@ -143,20 +146,18 @@ test('★売上表＝紙を そのまま 見せる・はみ出さない・押す
   // はみ出さない（右も 下も）
   const hami = await page.evaluate(() => {
     const d = document.documentElement;
-    const w = document.querySelector('#kamiMado .kami-mise-waku');
-    const r = w.firstElementChild.getBoundingClientRect();
-    const b = Math.max(
-      ...Array.from(w.querySelectorAll('td,th,div')).map((x) => x.getBoundingClientRect().bottom)
-    );
+    const w = document.querySelector('#kamiMado');
+    const hashi = (k) =>
+      Math.max(...Array.from(w.querySelectorAll('*')).map((x) => x.getBoundingClientRect()[k]));
     return {
       page: d.scrollWidth - d.clientWidth,
-      waku: Math.round(r.right - w.getBoundingClientRect().right),
-      shita: Math.round(b - w.getBoundingClientRect().bottom),
+      waku: Math.round(hashi('right') - w.getBoundingClientRect().right),
+      shita: Math.round(hashi('bottom') - w.getBoundingClientRect().bottom),
     };
   });
   expect(hami.page, '★ページが 横に はみ出している★').toBeLessThanOrEqual(0);
-  expect(hami.waku, '★紙の 右が 枠で 切れている★').toBeLessThanOrEqual(1);
-  expect(hami.shita, '★紙の 下が 枠で 切れている★').toBeLessThanOrEqual(1);
+  expect(hami.waku, '★表の 右が 箱から 出ている★').toBeLessThanOrEqual(1);
+  expect(hami.shita, '★表の 下が 箱から 出ている★').toBeLessThanOrEqual(1);
 
   // 押すと PDF（紙は 作り直して 渡す）
   await page.evaluate(() => {
@@ -172,9 +173,9 @@ test('★売上表＝紙を そのまま 見せる・はみ出さない・押す
       return Promise.resolve({ mai: 1, size: 1 });
     };
   });
-  await kami.first().click();
+  await page.locator('#kamiPdf').click();
   await page.waitForTimeout(400);
-  expect(await page.evaluate(() => window.__dasu), '★紙を 押しても PDF に ならない★').toBe(1);
+  expect(await page.evaluate(() => window.__dasu), '★［PDF］を 押しても PDF に ならない★').toBe(1);
   expect(
     await page.evaluate(() => window.__ikiteru),
     '★画面で 縮めた 紙を そのまま PDF に 渡している★'
@@ -189,12 +190,12 @@ test('★売上表＝紙を そのまま 見せる・はみ出さない・押す
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(600);
   const hami2 = await page.evaluate(() => {
-    const w = document.querySelector('#kamiMado .kami-mise-waku');
+    const w = document.querySelector('#kamiMado');
     return Math.round(
-      w.firstElementChild.getBoundingClientRect().right - w.getBoundingClientRect().right
+      w.querySelector('table').getBoundingClientRect().right - w.getBoundingClientRect().right
     );
   });
-  expect(hami2, '★幅を 変えたら 紙の 右が 切れた★').toBeLessThanOrEqual(1);
+  expect(hami2, '★幅を 変えたら 表の 右が 出た★').toBeLessThanOrEqual(1);
 
   // ★畳んだ 所を 開くと 実費を 直す 欄が 使える★（入力の 画面が ここへ 案内している）
   await page.locator('#motoHyou > summary').click();
@@ -204,15 +205,22 @@ test('★売上表＝紙を そのまま 見せる・はみ出さない・押す
   expect(ran, '★畳んだ 所を 開いても 実費の 欄が 無い★').toBeGreaterThan(0);
 
   // ★月を 変えた 直後に 前の 月の 紙を 残さない★
+  //   （印の 有る 無し で なく 箱の 中身＝数字 0・棒 0・釦が 押せない）
+  expect(await page.locator(HYOU).count()).toBe(1);
   const sugu = await page.evaluate(() => {
     document.getElementById('prevM').click();
-    const w = document.querySelector('#kamiMado .kami-mise-waku');
-    return w ? w.textContent : '';
+    const m = document.getElementById('kamiMado');
+    return {
+      suuji: (m.textContent.match(/\d/g) || []).length,
+      bou: m.querySelectorAll('.g-bou i').length,
+      osenai: document.getElementById('kamiPdf').disabled,
+    };
   });
-  expect(
-    sugu === '' || sugu.indexOf('2025年 12月') >= 0,
-    '★月を 変えた 直後に 前の 月の 紙が 残っている★'
-  ).toBe(true);
+  expect(sugu, '★月を 変えた 直後に 前の 月の 数字が 残っている★').toEqual({
+    suuji: 0,
+    bou: 0,
+    osenai: true,
+  });
   expect(err, '★画面が 落ちた★').toEqual([]);
 });
 
@@ -220,17 +228,21 @@ test('★売上表＝紙を そのまま 見せる・はみ出さない・押す
 //   ★わざと壊して 赤に なるのを 見た★：止める 前の uriage.html で 赤（抜けた 額の 紙が 出た）
 test('売上の 直しが 読めない 業務が 在れば 売上表の 紙を 出さない', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-01-20T12:00:00+09:00'));
+  await page.setViewportSize({ width: 390, height: 844 });
+  let ed = null; // 1回目＝読める 直し（表が 出る 事を 先に 見る）
   await page.route('**/js/dk-session.js*', (r) =>
     r.fulfill({
       status: 200,
       contentType: 'application/javascript; charset=utf-8',
-      body: tsukuru(__dirname, [{ shift_id: 's1', uriage_yen: -5 }]),
+      body: tsukuru(__dirname, ed),
     })
   );
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/uriage.html', { waitUntil: 'domcontentloaded' });
+  await deta(expect, page);
+  ed = [{ shift_id: 's1', uriage_yen: -5 }];
   await page.goto('/uriage.html', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#kamiMsg')).toContainText('売上の 直しが 読めない', {
     timeout: 15000,
   });
-  await expect(page.locator('#kamiMado .kami-mise-waku')).toHaveCount(0);
+  await tomatta(expect, page);
 });

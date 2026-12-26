@@ -13,6 +13,7 @@
 //     uriage.html の 1000行 ずつ 読む 所を 外して 1回だけ 読む ⇒ ★赤★（100,000 が 出る）
 // ============================================================
 const { test, expect } = require('@playwright/test');
+const { deta } = require('./_uriage-gamen.js');
 const fs = require('fs');
 const path = require('path');
 
@@ -70,9 +71,8 @@ test('★1か月 1,500本 走っても 売上表は 全部 数える（1000本�
   );
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/uriage.html', { waitUntil: 'domcontentloaded' });
-  const kami = page.locator('#kamiMado .kami-mise-waku');
-  await expect(kami.first(), '★紙が 出ない★').toBeVisible({ timeout: 15000 });
-  const ji = ((await kami.first().textContent()) || '').replace(/\s+/g, ' ');
+  await deta(expect, page);
+  const ji = ((await page.locator('#kamiMado').textContent()) || '').replace(/\s+/g, ' ');
   const yonda = await page.evaluate(() => window.__yonda);
   // eslint-disable-next-line no-console
   console.log('★読んだ 回数★ ' + yonda);

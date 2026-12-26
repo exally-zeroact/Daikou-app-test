@@ -86,7 +86,8 @@ async function sokoDeResize(page, waku) {
   );
 }
 
-for (const pg of ['shukei', 'uriage']) {
+// 売上表は 2026-12-27 から 縮めた 紙を 画面に 出さない（幅で 作り直す 物が 無い）＝tests/e2e/uriage-an1.spec.js
+for (const pg of ['shukei']) {
   test(`★${pg}：幅の 変わらない resize で 紙を 作り直さず、巻いた 位置が 飛ばない★`, async ({
     page,
   }) => {
