@@ -12,11 +12,10 @@
 const fs = require('fs');
 const path = require('path');
 
-let html, trace;
+let html;
 beforeAll(() => {
   const root = path.join(__dirname, '..', '..');
   html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  trace = fs.readFileSync(path.join(root, 'js', 'debug-trace.js'), 'utf8');
 });
 
 describe('距離内訳計装: OBD∫v駆動 vs GPS駆動 (GPS漏れ測定)', () => {
@@ -28,10 +27,5 @@ describe('距離内訳計装: OBD∫v駆動 vs GPS駆動 (GPS漏れ測定)', () 
     expect(html).toMatch(
       /window\._cumGpsM\s*=\s*\(window\._cumGpsM\s*\|\|\s*0\)\s*\+\s*m\.pipelineDeltaM/
     );
-  });
-
-  it('★ trace の各サンプルに om(OBD累積)/gm(GPS累積) を焼く', () => {
-    expect(trace).toMatch(/om:\s*[\s\S]*?window\._cumObdM/);
-    expect(trace).toMatch(/gm:\s*[\s\S]*?window\._cumGpsM/);
   });
 });

@@ -146,11 +146,5 @@ observability:
       - fare_yen
       - calcFare
       - mmIncrementM
-  firebase_remote_config:
-    enabled: true
-    parameters:
-      - viterbi_n_ios
-      - fare_display_mode
-      - warmup_retry_count
   openreplay:
     enabled: true  # 司さん self-host インフラ準備後に有効化

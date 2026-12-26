@@ -102,49 +102,16 @@
     return { variant: picked.name, value: picked.value };
   }
 
-  // Firebase Remote Config の値を優先・fallback で hash assign
-  async function fetchRemoteValues(rcInstance) {
-    if (!rcInstance) return {};
-    try {
-      await rcInstance.fetchAndActivate();
-      const out = {};
-      for (const key of Object.keys(EXPERIMENT_DEFAULTS)) {
-        const v = rcInstance.getValue(key);
-        if (v && typeof v.asString === 'function') {
-          const str = v.asString();
-          if (str !== '') {
-            // 数値なら parse
-            const num = Number(str);
-            out[key] = Number.isFinite(num) && !Number.isNaN(num) ? num : str;
-          }
-        }
-      }
-      return out;
-    } catch (e) {
-      console.warn('[ab-config] Remote Config fetch failed: ' + e.message);
-      return {};
-    }
-  }
-
   async function initABConfig(opts) {
     const userId = opts?.userId || getOrCreateUserId();
-    const remoteRC = opts?.firebaseRC || null;
 
-    // 1. Firebase Remote Config 値を試行 (= サーバー override)
-    const remote = await fetchRemoteValues(remoteRC);
-
-    // 2. 各実験パラメータの解決 (= remote > hash assign > default)
+    // 1. 各実験パラメータの解決 (= hash assign > default)
     const resolved = {};
     for (const key of Object.keys(EXPERIMENT_DEFAULTS)) {
-      if (remote[key] !== undefined && remote[key] !== null) {
-        resolved[key] = { variant: 'remote', value: remote[key], source: 'firebase' };
-      } else {
-        const assigned = assignVariant(userId, key);
-        resolved[key] = Object.assign(assigned, { source: 'hash' });
-      }
+      resolved[key] = Object.assign(assignVariant(userId, key), { source: 'hash' });
     }
 
-    // 3. Sentry tag 設定 (= 実験 group ごとのエラー集計用)
+    // 2. Sentry tag 設定 (= 実験 group ごとのエラー集計用)
     if (global.Sentry && typeof global.Sentry.setTags === 'function') {
       // 端末の 番号は 送らない（人を たどれる・SENTRY-HERASU-1 2026-12-25）
       const tags = {};

@@ -25,27 +25,6 @@
 
 const { http, HttpResponse } = require('msw');
 
-// ─── Firebase Remote Config mock ──────────────────────────────
-
-// /v1/projects/{project}/namespaces/firebase:fetch (= Firebase RC fetch endpoint)
-// MSW v2 の path-to-regexp は ":" を parameter として解釈するため URL 内 ":fetch" で
-// parse error。RegExp 直接指定で回避。
-function firebaseRemoteConfigHandler(values) {
-  return http.post(
-    /^https:\/\/firebaseremoteconfig\.googleapis\.com\/v1\/projects\/[^/]+\/namespaces\/firebase:fetch/,
-    () => {
-      const entries = {};
-      for (const k of Object.keys(values || {})) {
-        entries[k] = String(values[k]);
-      }
-      return HttpResponse.json({
-        entries,
-        state: 'UPDATE',
-      });
-    }
-  );
-}
-
 // ─── Anthropic Claude API mock ────────────────────────────────
 
 function anthropicMessagesHandler(verdict, reasoning) {
@@ -167,13 +146,6 @@ function billingValidationHandler(endpoint) {
 function defaultHandlers(options) {
   options = options || {};
   return [
-    firebaseRemoteConfigHandler(
-      options.firebaseRC || {
-        viterbi_n_ios: 10,
-        fare_display_mode: 'classic',
-        warmup_retry_count: 3,
-      }
-    ),
     anthropicMessagesHandler(options.anthropicVerdict, options.anthropicReasoning),
     geminiGenerateContentHandler(options.geminiVerdict, options.geminiReasoning),
     sentryIngestHandler(),
@@ -196,7 +168,6 @@ function makeWorker(handlers) {
 
 module.exports = {
   // handler factories
-  firebaseRemoteConfigHandler,
   anthropicMessagesHandler,
   geminiGenerateContentHandler,
   sentryIngestHandler,

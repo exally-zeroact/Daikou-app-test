@@ -22,11 +22,6 @@ describe('MSW 配線 verification (⑥)', () => {
   beforeAll(() => {
     server = makeServer(
       defaultHandlers({
-        firebaseRC: {
-          viterbi_n_ios: 10,
-          fare_display_mode: 'classic',
-          warmup_retry_count: 3,
-        },
         anthropicVerdict: 'OK',
         anthropicReasoning: 'msw-integration test verdict',
         geminiVerdict: 'OK',
@@ -82,23 +77,6 @@ describe('MSW 配線 verification (⑥)', () => {
     const text = data.candidates[0].content.parts[0].text;
     const parsed = JSON.parse(text);
     expect(parsed.verdict).toBe('OK');
-  });
-
-  it('Firebase Remote Config mock が viterbi_n_ios=10 を返す', async () => {
-    const res = await fetch(
-      'https://firebaseremoteconfig.googleapis.com/v1/projects/test-project/namespaces/firebase:fetch',
-      {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({}),
-      }
-    );
-    expect(res.ok).toBe(true);
-    const data = await res.json();
-    expect(data.state).toBe('UPDATE');
-    expect(data.entries.viterbi_n_ios).toBe('10');
-    expect(data.entries.fare_display_mode).toBe('classic');
-    expect(data.entries.warmup_retry_count).toBe('3');
   });
 
   it('Sentry envelope ingest mock が 200 noop を返す', async () => {

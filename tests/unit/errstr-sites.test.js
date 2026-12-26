@@ -1,6 +1,6 @@
 // ★ERRSTR 2026-12-04★ 客の 画面に 英語の 誤り文（e.message・倉庫の j.message・j.reason の 符号）を そのまま 出さない
 //   定め＝memory daikome_errstr_sadame_2026-12-04.md v4
-//   ①名簿：直した 25 か所（運転手6・管理2・給料12・事務所5）が 各々 dkErrJi を 通る
+//   ①名簿：直した 24 か所（運転手5・管理2・給料12・事務所5）が 各々 dkErrJi を 通る
 //   ②網：7つの 形（e.message 直・`: m`/`return m`・{error: e.message}・[j.message…]・String(e)・(e && e.message)・j/r.reason）を
 //     js/・index-src/・事務所の html で 数え、dkErrJi の 近く でも 外す一覧 でも ない 物が 0
 //   ③門：js/dk-config.js に window.dkErrJi の 塊（本番 repo でも 同じ 試験が 本番の dk-config.js を 縛る）
@@ -16,7 +16,6 @@ const yomu = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 // ── ① 名簿（ファイル・目印・数）。目印の 前400字〜後250字に dkErrJi が 在る 物を 数える ──
 const MEIBO = [
-  ['index-src/3920.js', /\(Firebase err: /g, 1],
   ['index-src/3920.js', /'削除エラー: '/g, 1],
   ['index-src/4680.js', /'保存失敗: '/g, 1],
   ['index-src/4680.js', /'削除失敗: '/g, 1],
@@ -52,8 +51,8 @@ function tooruKazu(src, re) {
 }
 
 describe('ERRSTR ① 名簿：25 か所が dkErrJi を 通る', () => {
-  it('名簿の 数は 25（運転手6・管理2・給料12・事務所5）', () => {
-    expect(MEIBO.reduce((a, x) => a + x[2], 0)).toBe(25);
+  it('名簿の 数は 24（運転手5・管理2・給料12・事務所5）', () => {
+    expect(MEIBO.reduce((a, x) => a + x[2], 0)).toBe(24);
   });
   for (const [f, re, n] of MEIBO) {
     it(f + ' ' + re.source, () => {

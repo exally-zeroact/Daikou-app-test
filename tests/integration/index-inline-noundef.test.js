@@ -49,7 +49,6 @@ const EXTERNAL_GLOBALS = [
   'PageLifecycle',
   'RoadGraphTileLoader',
   'TrainingCollector',
-  'TrainingUploader',
   'dlog',
   'DEBUG',
   '_autoLoadNearbyRoads',
@@ -59,7 +58,6 @@ const EXTERNAL_GLOBALS = [
   'DaikomeOpenReplayConfig',
   'DaikomeSentryConfig',
   // サードパーティ (CDN / 別 load)
-  'firebase',
   'eruda',
   'Sentry',
   'NoSleep',

@@ -157,8 +157,6 @@ const CORE_CODE_FILES = [
   '/js/page-lifecycle.js',
   '/js/keiyu-kiroku.js', // 経由の前後の記録 (2026-11-13)
   '/js/debug-config.js',
-  '/js/firebase-config.js',
-  '/js/firebase.js',
   '/js/dk-config.js',
   '/js/license.js',
   '/js/tweetnacl.min.js',
@@ -168,7 +166,6 @@ const CORE_CODE_FILES = [
   // ★取消の 席の 決め（Edge と 同じ 1本・index.html の module が 読む）2026-12-18 TORIKESHI 件3
   '/supabase/functions/dk-sync-jobs/meisai-row.js',
   '/js/customer-master.js',
-  '/js/trace-outbox.js',
   // ★2026-08-05 入れ忘れていた3本を追加★
   //   ダイコメは★完全オフライン前提★。ここに無いと、圏外で入れ直した端末で
   //   「距離を覚える」「前の日の業務に気づく」「履歴から直す」が丸ごと動かない。

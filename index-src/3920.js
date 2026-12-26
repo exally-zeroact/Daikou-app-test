@@ -147,52 +147,42 @@
           if (_trainingIsEnabled()) tg.classList.add('on');
           else tg.classList.remove('on');
         }
-        function _trainingGetDeviceId() {
-          try {
-            return localStorage.getItem('daikome_anonymous_id') || null;
-          } catch (_) {
-            return null;
-          }
-        }
+        // 0 を 返すのは 箱が 無い 時だけ。開けない・消せないは 失敗として 返す（消えていないのに「削除しました」と 出さない）
         function _trainingClearIndexedDB() {
-          return new Promise(function (resolve) {
+          return new Promise(function (resolve, reject) {
             if (typeof indexedDB === 'undefined') return resolve(0);
-            try {
-              const req = indexedDB.open('daikome-training', 1);
-              req.onsuccess = function (e) {
-                const db = e.target.result;
-                try {
-                  if (!db.objectStoreNames.contains('samples')) {
-                    db.close();
-                    return resolve(0);
-                  }
-                  const tx = db.transaction(['samples'], 'readwrite');
-                  const store = tx.objectStore('samples');
-                  const cnt = store.count();
-                  let n = 0;
-                  cnt.onsuccess = function () {
-                    n = cnt.result;
-                  };
-                  store.clear();
-                  tx.oncomplete = function () {
-                    db.close();
-                    resolve(n);
-                  };
-                  tx.onerror = function () {
-                    db.close();
-                    resolve(0);
-                  };
-                } catch (_) {
+            const req = indexedDB.open('daikome-training', 1);
+            req.onsuccess = function (e) {
+              const db = e.target.result;
+              try {
+                if (!db.objectStoreNames.contains('samples')) {
                   db.close();
-                  resolve(0);
+                  return resolve(0);
                 }
-              };
-              req.onerror = function () {
-                resolve(0);
-              };
-            } catch (_) {
-              resolve(0);
-            }
+                const tx = db.transaction(['samples'], 'readwrite');
+                const store = tx.objectStore('samples');
+                const cnt = store.count();
+                let n = 0;
+                cnt.onsuccess = function () {
+                  n = cnt.result;
+                };
+                store.clear();
+                tx.oncomplete = function () {
+                  db.close();
+                  resolve(n);
+                };
+                tx.onerror = tx.onabort = function () {
+                  db.close();
+                  reject(tx.error || new Error('training clear failed'));
+                };
+              } catch (err) {
+                db.close();
+                reject(err);
+              }
+            };
+            req.onerror = function () {
+              reject(req.error || new Error('training open failed'));
+            };
           });
         }
 
@@ -470,37 +460,14 @@
         };
 
         window._st_deleteTrainingData = function () {
-          if (
-            !confirm(
-              '過去に蓄積された学習データを全て削除します。\nIndexedDB と Firebase の両方から削除されます。\nよろしいですか?'
-            )
-          )
-            return;
+          if (!confirm('この端末の学習データを全て削除します。\nよろしいですか?')) return;
           const btn = document.getElementById('_st_trainingDeleteBtn');
           const status = document.getElementById('_st_trainingDeleteStatus');
           if (btn) btn.disabled = true;
           if (status) status.textContent = '削除中...';
-          const deviceId = _trainingGetDeviceId();
-          const idbP = _trainingClearIndexedDB();
-          const fbP =
-            typeof FB !== 'undefined' && FB.deleteAllTrainingData && deviceId
-              ? FB.deleteAllTrainingData(deviceId).catch(function (e) {
-                  return { error: window.dkErrJi ? e : e.message };
-                })
-              : Promise.resolve({ deleted: 0, skipped: 'no_fb_or_device_id' });
-          Promise.all([idbP, fbP])
-            .then(function (results) {
-              const idbN = results[0];
-              const fbR = results[1] || {};
-              let msg = 'IndexedDB ' + idbN + ' 件削除';
-              if (fbR.deleted != null) msg += '・Firebase ' + fbR.deleted + ' 件削除';
-              if (fbR.error)
-                msg += window.dkErrJi
-                  ? '（クラウドの分は消せませんでした：' +
-                    window.dkErrJi(fbR.error, 'もう一度押してください') +
-                    '）'
-                  : ' (Firebase err: ' + fbR.error + ')';
-              if (status) status.textContent = msg;
+          _trainingClearIndexedDB()
+            .then(function (n) {
+              if (status) status.textContent = '学習データ ' + n + ' 件を削除しました';
               if (btn) btn.disabled = false;
               _showToast('学習データを削除しました');
               try {

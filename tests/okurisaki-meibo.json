@@ -78,14 +78,8 @@
       "tests/integration/dashboard-office-tabs.test.js",
       "tests/unit/cert-gate-shape.test.js",
       "tests/unit/debug-config-toggle.test.js",
-      "tests/unit/env-badge.test.js",
-      "tests/unit/firebase-config-constants.test.js",
-      "tests/unit/firebase-tsukawanai.test.js"
+      "tests/unit/env-badge.test.js"
     ]
-  },
-  ".appspot.com": {
-    "riyuu": "もう 使わない 旧クラウドの 住所（どの 画面も 読まない・次の 件で ファイルごと 消す）",
-    "file": ["tests/unit/firebase-config-constants.test.js"]
   },
   ".co": {
     "riyuu": "CSS の 名前（.co）か、倉庫の 住所を 見分ける 式の 欠片（住所そのものではない）",
@@ -167,19 +161,9 @@
       "tests/e2e/uriage-kakusu.spec.js",
       "tests/unit/cdn-version-pin.test.js",
       "tests/unit/db-token-sources.test.js",
-      "tests/unit/firebase-config-constants.test.js",
-      "tests/unit/firebase-tsukawanai.test.js",
       "tests/unit/kyuryo-slip-options.test.js",
       "vendor/fontkit.umd.min.js"
     ]
-  },
-  ".firebaseapp.com": {
-    "riyuu": "もう 使わない 旧クラウドの 住所（どの 画面も 読まない・次の 件で ファイルごと 消す）",
-    "file": ["tests/unit/firebase-config-constants.test.js"]
-  },
-  ".firebasestorage.app": {
-    "riyuu": "もう 使わない 旧クラウドの 住所（どの 画面も 読まない・次の 件で ファイルごと 消す）",
-    "file": ["tests/unit/firebase-config-constants.test.js"]
   },
   ".io": {
     "riyuu": "住所を 組み立てる・見分ける 式の 欠片（行き先は 同じ 行の 変数か 試験の 中）",
@@ -461,23 +445,6 @@
     "riyuu": "住所を 組み立てる・見分ける 式の 欠片（行き先は 同じ 行の 変数か 試験の 中）",
     "file": ["tests/integration/dashboard-office-tabs.test.js"]
   },
-  "daikou-app-c821a-default-rtdb.asia-southeast1.firebasedatabase.app": {
-    "riyuu": "もう 使わない 旧クラウドの 住所（どの 画面も 読まない・次の 件で ファイルごと 消す）",
-    "file": [
-      "js/debug-log-uploader.js",
-      "js/debug-trace.js",
-      "js/firebase-config.js",
-      "js/trace-outbox.js"
-    ]
-  },
-  "daikou-app-c821a.firebaseapp.com": {
-    "riyuu": "もう 使わない 旧クラウドの 住所（どの 画面も 読まない・次の 件で ファイルごと 消す）",
-    "file": ["js/firebase-config.js"]
-  },
-  "daikou-app-c821a.firebasestorage.app": {
-    "riyuu": "もう 使わない 旧クラウドの 住所（どの 画面も 読まない・次の 件で ファイルごと 消す）",
-    "file": ["js/firebase-config.js"]
-  },
   "daikou-app-git-obd-exallysupoort-8848s-projects.vercel.app": {
     "riyuu": "試験の 中の 枝の 配信先の 見本（つながない）",
     "file": ["tests/e2e/ban-honban-to-kakanai.spec.js"]
@@ -617,14 +584,6 @@
   "fgd.gsi.go.jp": {
     "riyuu": "地図の 材料の 取り元・出典の リンク（道具と 出典の 紙）",
     "file": ["scripts/fetch-gsi-2500-roads.js"]
-  },
-  "firebaseremoteconfig": {
-    "riyuu": "もう 使わない 旧クラウドの 住所（どの 画面も 読まない・次の 件で ファイルごと 消す）",
-    "file": ["scripts/zeroact-test-commons/msw-handlers.js"]
-  },
-  "firebaseremoteconfig.googleapis.com": {
-    "riyuu": "もう 使わない 旧クラウドの 住所（どの 画面も 読まない・次の 件で ファイルごと 消す）",
-    "file": ["tests/property/msw-integration.test.js"]
   },
   "fonts.googleapis.com": {
     "riyuu": "画面の 字の 書体（Google Fonts）",

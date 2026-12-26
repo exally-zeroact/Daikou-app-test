@@ -33,14 +33,6 @@
               TrainingCollector.refreshEnabledFromStorage();
             } catch (_) {}
           }
-          if (
-            typeof TrainingUploader !== 'undefined' &&
-            TrainingUploader.refreshEnabledFromStorage
-          ) {
-            try {
-              TrainingUploader.refreshEnabledFromStorage();
-            } catch (_) {}
-          }
         }
         window.agreeTrainingBanner = function () {
           _saveConsent('agreed');

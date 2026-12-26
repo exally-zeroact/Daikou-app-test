@@ -5879,14 +5879,6 @@
               TrainingCollector.refreshEnabledFromStorage();
             } catch (_) {}
           }
-          if (
-            typeof TrainingUploader !== 'undefined' &&
-            TrainingUploader.refreshEnabledFromStorage
-          ) {
-            try {
-              TrainingUploader.refreshEnabledFromStorage();
-            } catch (_) {}
-          }
         }
         window.agreeTrainingBanner = function () {
           _saveConsent('agreed');
@@ -7329,30 +7321,8 @@
     <script>
       if (typeof DaikomeABConfig !== 'undefined') {
         try {
-          // ★設計変更宣言 (2026-05-18・㉒ 配線完成): Firebase RC instance を取得して
-          // initABConfig({ firebaseRC }) に渡す。これで Remote Config console の値が
-          // hash assign より優先される (= サーバー override 有効化)。
-          var __rcInstance = null;
-          if (typeof firebase !== 'undefined' && typeof firebase.remoteConfig === 'function') {
-            try {
-              __rcInstance = firebase.remoteConfig();
-              // 開発中は短い fetch interval・本番は 1 時間 (= Firebase 推奨)
-              __rcInstance.settings = {
-                minimumFetchIntervalMillis: location.hostname === 'localhost' ? 0 : 3600000,
-                fetchTimeoutMillis: 60000,
-              };
-              // default 値も注入 (= fetch 前にも hash assign 経由で動作可能)
-              __rcInstance.defaultConfig = {
-                viterbi_n_ios: 10,
-                fare_display_mode: 'classic',
-                warmup_retry_count: 3,
-              };
-            } catch (e) {
-              console.warn('[ABConfig] Firebase RC instance 取得失敗:', e.message);
-              __rcInstance = null;
-            }
-          }
-          var __abPromise = DaikomeABConfig.initABConfig({ firebaseRC: __rcInstance });
+          // 遠くの 設定の 口は 無い（割り当ては 端末の 中の hash だけ）
+          var __abPromise = DaikomeABConfig.initABConfig({});
           if (__abPromise && typeof __abPromise.catch === 'function') {
             __abPromise.catch(function (e) {
               console.warn('[ABConfig] init failed:', e.message);
@@ -15216,7 +15186,7 @@
       //     1. 5 秒ごとに localStorage に Date.now() を書込
       //     2. 起動時に前回の値と現在時刻を比較
       //     3. gap が 30 秒 〜 24 時間の範囲 = 想定外終了 (OOM 疑い) と判定
-      //     4. Firebase の 'crash_reports/{sessionId}' に statistics を記録
+      //     4. 端末の 中の 記録（dlog）に 残す
       //   UI 影響: なし (サイレント動作)
       //   業務状態に関わらず常時稼働 (idle/driving/fare 全て)
       (function _initLifecycleHeartbeat() {
@@ -15235,7 +15205,7 @@
         // 初回も即座に 1 回書込 (起動直後 → 5 秒以内終了でも痕跡を残す)
         _writeHeartbeat();
 
-        // 起動時クラッシュ検知 (DOMContentLoaded 後・FB 初期化を少し待ってから記録)
+        // 起動時クラッシュ検知 (DOMContentLoaded 後・少し待ってから記録)
         function _checkCrashAndReport() {
           let lastAlive = 0;
           try {
@@ -15249,31 +15219,11 @@
           if (typeof dlog === 'function') {
             dlog('[Lifecycle] 想定外の終了検知: gap=' + gapSec + 's');
           }
-
-          // Firebase 'crash_reports/{sessionId}' に記録 (失敗しても無視)
-          try {
-            const sid =
-              typeof FB !== 'undefined' && typeof FB.getSessionId === 'function'
-                ? FB.getSessionId() || 'crash_' + Date.now()
-                : 'crash_' + Date.now();
-            if (typeof firebase !== 'undefined' && firebase.database) {
-              firebase
-                .database()
-                .ref('crash_reports/' + sid)
-                .set({
-                  timestamp: Date.now(),
-                  gap_sec: gapSec,
-                  user_agent: navigator.userAgent,
-                  device_memory: navigator.deviceMemory || 0,
-                })
-                .catch(function () {});
-            }
-          } catch (_) {}
         }
 
         if (document.readyState === 'loading') {
           document.addEventListener('DOMContentLoaded', function () {
-            setTimeout(_checkCrashAndReport, 2000); // FB init 安定化を 2 秒待つ
+            setTimeout(_checkCrashAndReport, 2000); // 起動が 落ち着くのを 2 秒待つ
           });
         } else {
           setTimeout(_checkCrashAndReport, 2000);
@@ -15866,52 +15816,42 @@
           if (_trainingIsEnabled()) tg.classList.add('on');
           else tg.classList.remove('on');
         }
-        function _trainingGetDeviceId() {
-          try {
-            return localStorage.getItem('daikome_anonymous_id') || null;
-          } catch (_) {
-            return null;
-          }
-        }
+        // 0 を 返すのは 箱が 無い 時だけ。開けない・消せないは 失敗として 返す（消えていないのに「削除しました」と 出さない）
         function _trainingClearIndexedDB() {
-          return new Promise(function (resolve) {
+          return new Promise(function (resolve, reject) {
             if (typeof indexedDB === 'undefined') return resolve(0);
-            try {
-              const req = indexedDB.open('daikome-training', 1);
-              req.onsuccess = function (e) {
-                const db = e.target.result;
-                try {
-                  if (!db.objectStoreNames.contains('samples')) {
-                    db.close();
-                    return resolve(0);
-                  }
-                  const tx = db.transaction(['samples'], 'readwrite');
-                  const store = tx.objectStore('samples');
-                  const cnt = store.count();
-                  let n = 0;
-                  cnt.onsuccess = function () {
-                    n = cnt.result;
-                  };
-                  store.clear();
-                  tx.oncomplete = function () {
-                    db.close();
-                    resolve(n);
-                  };
-                  tx.onerror = function () {
-                    db.close();
-                    resolve(0);
-                  };
-                } catch (_) {
+            const req = indexedDB.open('daikome-training', 1);
+            req.onsuccess = function (e) {
+              const db = e.target.result;
+              try {
+                if (!db.objectStoreNames.contains('samples')) {
                   db.close();
-                  resolve(0);
+                  return resolve(0);
                 }
-              };
-              req.onerror = function () {
-                resolve(0);
-              };
-            } catch (_) {
-              resolve(0);
-            }
+                const tx = db.transaction(['samples'], 'readwrite');
+                const store = tx.objectStore('samples');
+                const cnt = store.count();
+                let n = 0;
+                cnt.onsuccess = function () {
+                  n = cnt.result;
+                };
+                store.clear();
+                tx.oncomplete = function () {
+                  db.close();
+                  resolve(n);
+                };
+                tx.onerror = tx.onabort = function () {
+                  db.close();
+                  reject(tx.error || new Error('training clear failed'));
+                };
+              } catch (err) {
+                db.close();
+                reject(err);
+              }
+            };
+            req.onerror = function () {
+              reject(req.error || new Error('training open failed'));
+            };
           });
         }
 
@@ -16189,37 +16129,14 @@
         };
 
         window._st_deleteTrainingData = function () {
-          if (
-            !confirm(
-              '過去に蓄積された学習データを全て削除します。\nIndexedDB と Firebase の両方から削除されます。\nよろしいですか?'
-            )
-          )
-            return;
+          if (!confirm('この端末の学習データを全て削除します。\nよろしいですか?')) return;
           const btn = document.getElementById('_st_trainingDeleteBtn');
           const status = document.getElementById('_st_trainingDeleteStatus');
           if (btn) btn.disabled = true;
           if (status) status.textContent = '削除中...';
-          const deviceId = _trainingGetDeviceId();
-          const idbP = _trainingClearIndexedDB();
-          const fbP =
-            typeof FB !== 'undefined' && FB.deleteAllTrainingData && deviceId
-              ? FB.deleteAllTrainingData(deviceId).catch(function (e) {
-                  return { error: window.dkErrJi ? e : e.message };
-                })
-              : Promise.resolve({ deleted: 0, skipped: 'no_fb_or_device_id' });
-          Promise.all([idbP, fbP])
-            .then(function (results) {
-              const idbN = results[0];
-              const fbR = results[1] || {};
-              let msg = 'IndexedDB ' + idbN + ' 件削除';
-              if (fbR.deleted != null) msg += '・Firebase ' + fbR.deleted + ' 件削除';
-              if (fbR.error)
-                msg += window.dkErrJi
-                  ? '（クラウドの分は消せませんでした：' +
-                    window.dkErrJi(fbR.error, 'もう一度押してください') +
-                    '）'
-                  : ' (Firebase err: ' + fbR.error + ')';
-              if (status) status.textContent = msg;
+          _trainingClearIndexedDB()
+            .then(function (n) {
+              if (status) status.textContent = '学習データ ' + n + ' 件を削除しました';
               if (btn) btn.disabled = false;
               _showToast('学習データを削除しました');
               try {
@@ -18874,68 +18791,6 @@
         >
           古い機種や低価格端末ではGPS精度が<br />低下する場合があります
         </p>
-
-        <!-- ★設計変更宣言 (2026-05-21・noise calibration 用 GPS trace 送信 UI):
-             js/debug-trace.js が・feature flag (= ?trace=on) で activate された時のみ表示。
-             業務後に手動 tap で・Firebase RTDB の debug_traces に upload (= 較正用 raw GPS 送信)
-             prod 動作には一切影響なし (= flag OFF default で・本 section は display:none・
-             他 user / 通常端末ではサイレント) -->
-        <div class="section" id="debugTraceSection" style="display: none">
-          <div class="section-title">較正用 GPS trace</div>
-          <div class="row" style="justify-content: space-between">
-            <div class="row-label" style="color: #4f5866">端末 ID</div>
-            <div
-              id="traceDeviceId"
-              style="font-family: inherit; font-size: 11px; color: #4f5866"
-            ></div>
-          </div>
-          <div class="row" style="align-items: center">
-            <div class="row-label">端末名 (任意)</div>
-            <input
-              id="traceDeviceLabel"
-              type="text"
-              placeholder="親機 / スタッフ A / 等"
-              style="
-                flex: 1;
-                margin-left: 12px;
-                padding: 6px 8px;
-                border: 1px solid #d1d1d6;
-                border-radius: 6px;
-                font-size: 16px;
-              "
-            />
-          </div>
-          <div class="row" style="justify-content: space-between">
-            <div class="row-label" style="color: #4f5866">蓄積 sample 数</div>
-            <div id="traceSampleCount" style="font-weight: 600">0</div>
-          </div>
-          <div class="row" style="justify-content: center; padding-top: 12px">
-            <button
-              id="btnUploadTrace"
-              style="
-                padding: 10px 20px;
-                background: #0040dd;
-                color: #fff;
-                border: none;
-                border-radius: 8px;
-                font-size: 15px;
-                cursor: pointer;
-              "
-            >
-              📡 GPS trace 送信
-            </button>
-          </div>
-          <div
-            id="traceStatus"
-            style="
-              text-align: center;
-              font-size: 13px;
-              color: #0a5fd0;
-              margin-top: 8px;
-              min-height: 18px;
-            "
-          ></div>
-        </div>
 
         <!-- ★OBD 車速計 (2026-06-05・obd ブランチ・実験機能):
              BLE(Android Chrome のみ)で ELM327 OBD-II アダプターに接続し、車輪由来の車速を取得。

@@ -54,9 +54,16 @@ describe('★料金表の 引っ越し（Firebase → Supabase）★', () => {
     //   ⇒★注記を 外してから 見ます（コードだけを 数える）★
     const zen = fs.readFileSync(P, 'utf8');
     const src = zen.replace(/^\s*\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
-    ['firebase.', 'getDb(', 'db.ref(', 'firebaseio', 'firebasedatabase'].forEach((w) => {
-      expect(src.includes(w), '★Firebase を 呼ぶ書き方が 入っています: ' + w + '★').toBe(false);
+    ['getDb(', 'db.ref('].forEach((w) => {
+      expect(src.includes(w), '★昔の 倉庫を 呼ぶ書き方が 入っています: ' + w + '★').toBe(false);
     });
+    // ★外への 口は 今の 数だけ★（知らない 住所は okurisaki-yurushi が 見る）
+    const kazu = (re) => (src.match(re) || []).length;
+    expect({
+      fetch: kazu(/\bfetch\(/g),
+      hoka: kazu(/sendBeacon|XMLHttpRequest|WebSocket/g),
+      host: kazu(/https?:\/\/[a-z0-9]/gi),
+    }).toEqual({ fetch: 3, hoka: 0, host: 0 });
     // ★注記を 外す作りが 効いている事も 見る（外し過ぎ／外し漏れの 見張り）★
     expect(src.includes('fetch('), '★注記を 外し過ぎて コードまで 消えています★').toBe(true);
   });

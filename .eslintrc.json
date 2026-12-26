@@ -19,7 +19,6 @@
     "FB": "readonly",
     "RegionLoader": "readonly",
     "TrainingCollector": "readonly",
-    "firebase": "readonly",
     "eruda": "readonly",
     "Buffer": "readonly"
   },

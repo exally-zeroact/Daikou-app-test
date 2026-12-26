@@ -4,7 +4,7 @@
       //     1. 5 秒ごとに localStorage に Date.now() を書込
       //     2. 起動時に前回の値と現在時刻を比較
       //     3. gap が 30 秒 〜 24 時間の範囲 = 想定外終了 (OOM 疑い) と判定
-      //     4. Firebase の 'crash_reports/{sessionId}' に statistics を記録
+      //     4. 端末の 中の 記録（dlog）に 残す
       //   UI 影響: なし (サイレント動作)
       //   業務状態に関わらず常時稼働 (idle/driving/fare 全て)
       (function _initLifecycleHeartbeat() {
@@ -23,7 +23,7 @@
         // 初回も即座に 1 回書込 (起動直後 → 5 秒以内終了でも痕跡を残す)
         _writeHeartbeat();
 
-        // 起動時クラッシュ検知 (DOMContentLoaded 後・FB 初期化を少し待ってから記録)
+        // 起動時クラッシュ検知 (DOMContentLoaded 後・少し待ってから記録)
         function _checkCrashAndReport() {
           let lastAlive = 0;
           try {
@@ -37,31 +37,11 @@
           if (typeof dlog === 'function') {
             dlog('[Lifecycle] 想定外の終了検知: gap=' + gapSec + 's');
           }
-
-          // Firebase 'crash_reports/{sessionId}' に記録 (失敗しても無視)
-          try {
-            const sid =
-              typeof FB !== 'undefined' && typeof FB.getSessionId === 'function'
-                ? FB.getSessionId() || 'crash_' + Date.now()
-                : 'crash_' + Date.now();
-            if (typeof firebase !== 'undefined' && firebase.database) {
-              firebase
-                .database()
-                .ref('crash_reports/' + sid)
-                .set({
-                  timestamp: Date.now(),
-                  gap_sec: gapSec,
-                  user_agent: navigator.userAgent,
-                  device_memory: navigator.deviceMemory || 0,
-                })
-                .catch(function () {});
-            }
-          } catch (_) {}
         }
 
         if (document.readyState === 'loading') {
           document.addEventListener('DOMContentLoaded', function () {
-            setTimeout(_checkCrashAndReport, 2000); // FB init 安定化を 2 秒待つ
+            setTimeout(_checkCrashAndReport, 2000); // 起動が 落ち着くのを 2 秒待つ
           });
         } else {
           setTimeout(_checkCrashAndReport, 2000);

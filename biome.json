@@ -45,7 +45,6 @@
       "FB",
       "RegionLoader",
       "TrainingCollector",
-      "firebase",
       "eruda",
       "Buffer",
       "fc",

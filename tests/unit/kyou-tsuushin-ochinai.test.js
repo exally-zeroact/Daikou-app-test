@@ -29,7 +29,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const MIRU = ['index.html', 'js/meter.js', 'js/training-uploader.js'];
+const MIRU = ['index.html', 'js/meter.js'];
 
 // ★守られている 印★（どれか 1つ 有れば よい）
 const MAMORI = /typeof FB !== 'undefined'|typeof FB === 'undefined'|FB && |&& FB\.|try \{/;

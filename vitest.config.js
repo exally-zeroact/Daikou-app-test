@@ -27,7 +27,7 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'html'],
       include: ['js/**/*.js'],
-      exclude: ['js/firebase.js', 'data/**'],
+      exclude: ['data/**'],
     },
   },
 });

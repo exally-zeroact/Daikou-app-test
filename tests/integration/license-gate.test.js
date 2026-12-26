@@ -230,17 +230,6 @@ describe('5. source 静的 verify (= 既存 device_id 流用・1 byte 不変)', 
     expect(codeLines).not.toMatch(/Meter\.[a-z]/);
     expect(codeLines).not.toMatch(/map-matcher/);
   });
-
-  it('debug-trace.js の・device_id 生成ロジック・1 byte 不変 verify', () => {
-    const traceSrc = fs.readFileSync(
-      path.join(__dirname, '..', '..', 'js', 'debug-trace.js'),
-      'utf8'
-    );
-    // 既存の DEVICE_ID_KEY 定義行を期待
-    expect(traceSrc).toMatch(/const DEVICE_ID_KEY\s*=\s*['"]DAIKOME_DEVICE_ID['"]/);
-    // 既存の 初回生成ロジック (= crypto.randomUUID fallback) を期待
-    expect(traceSrc).toMatch(/crypto\.randomUUID/);
-  });
 });
 
 describe('6. index.html 配線 verify (= script load + onBusinessStart gate + overlay)', () => {

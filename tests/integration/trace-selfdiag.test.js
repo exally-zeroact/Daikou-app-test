@@ -16,25 +16,13 @@
 const fs = require('fs');
 const path = require('path');
 
-let trace, html;
+let html;
 beforeAll(() => {
   const root = path.join(__dirname, '..', '..');
-  trace = fs.readFileSync(path.join(root, 'js', 'debug-trace.js'), 'utf8');
   html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 });
 
 describe('自己診断trace: K適用状態を毎traceに記録 (足す①)', () => {
-  it('★ debug-trace.js に _diagSnapshot があり DK_AUTO_CALIB_K/_lastCalibStatus/DK_SW_CACHE を読む', () => {
-    expect(trace).toMatch(/_diagSnapshot/);
-    expect(trace).toMatch(/DK_AUTO_CALIB_K/);
-    expect(trace).toMatch(/_lastCalibStatus/);
-    expect(trace).toMatch(/DK_SW_CACHE/);
-  });
-
-  it('★ _postBatch の meta に diag を焼く', () => {
-    expect(trace).toMatch(/diag:\s*_diagSnapshot\(\)/);
-  });
-
   it('★ index.html の mmResult が calibStatus を window._lastCalibStatus に保存', () => {
     expect(html).toMatch(/window\._lastCalibStatus\s*=\s*m\.calibStatus/);
   });

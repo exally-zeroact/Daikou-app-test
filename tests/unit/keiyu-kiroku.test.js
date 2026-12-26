@@ -250,10 +250,11 @@ describe('keiyu-kiroku：距離と料金のファイルを触らない', () => {
       .trim();
     expect(out).toBe('');
   });
-  it('記録の js は網に出さない（fetch / sendBeacon / XMLHttpRequest / firebase の字が無い）', () => {
-    const src = fs
-      .readFileSync(path.join(__dirname, '..', '..', 'js', 'keiyu-kiroku.js'), 'utf8')
-      .replace(/\/\/.*$/gm, '');
-    expect(src).not.toMatch(/fetch\(|sendBeacon|XMLHttpRequest|firebase|localStorage/i);
+  it('記録の js は網に出さない（送り先の住所 0・fetch / sendBeacon / XMLHttpRequest / WebSocket の字が無い）', () => {
+    const moto = fs.readFileSync(path.join(__dirname, '..', '..', 'js', 'keiyu-kiroku.js'), 'utf8');
+    // 住所は 注記を 外す前に 見る（下の 外し方は https:// の 後ろも 消すので 外した後では 見えない）
+    expect(moto.match(/(?:https?|wss?):\/\/[^\s'"`)]+/gi) || []).toEqual([]);
+    const src = moto.replace(/\/\/.*$/gm, '');
+    expect(src).not.toMatch(/fetch\(|sendBeacon|XMLHttpRequest|WebSocket|localStorage/i);
   });
 });
