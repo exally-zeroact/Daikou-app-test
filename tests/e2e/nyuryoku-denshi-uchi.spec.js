@@ -82,9 +82,8 @@ test('⑥ 空＝メーターの 額が 見本・欄は 1つ・案内の 字', as
       '空＝メーターで［PayPayで精算］を 押した 額（2,000円）。違う 時は 打ち直せます（0＝なし）。打つ 時は メーターの 分も 含めた 合計を。'
     )
   );
-  expect(kiri(await page.locator('#denshiNote').textContent())).toBe(
-    kiri('電子決済は メーターの 分も 含めた その 車の その 日の 合計を 打つ（空＝メーターの 額）。')
-  );
+  // 2026-12-26 案1：下の 説明文（#denshiNote を 含む）は 外した＝「メーターの 分も 含めた 合計」は 上の 欄の 下の 字が 言う
+  await expect(page.locator('#denshiNote')).toHaveCount(0);
   expect(err).toEqual([]);
 });
 

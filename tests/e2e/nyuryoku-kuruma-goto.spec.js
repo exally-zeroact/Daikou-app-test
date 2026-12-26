@@ -237,19 +237,31 @@ test('★★④ 打った 値が 車の 鍵で 送られる★★', async ({ pag
   expect(b.sales_yen, '★打った 売上が 入っていません★').toBe(3000);
 });
 
-test('★★⑤ どこで 名前を 変えるか 書いてある★★', async ({ page }) => {
+// 2026-12-26 案1（司さんが 選んだ）＝下の 長い 説明文は 外した。
+//   ★代わりに 欄が 自分で 言う 事を 見る★：会社設定で 決めた 実費の 名前が 出る・メーターの 記録が 無い 訳・距離の 欄が 打てる
+test('★★⑤ 説明文は 無い・要る 事は 欄の 所に 出ている★★', async ({ page }) => {
   await hiraku(page);
-  const ji = await page.evaluate(() => {
-    const n = document.querySelector('.note');
-    return n ? (n.innerText || '').replace(/\s+/g, ' ') : '';
+  const r = await page.evaluate(() => {
+    const d = [...document.querySelectorAll('.sha')].find((x) => x.textContent.includes('1173'));
+    return {
+      note: document.querySelectorAll('.note, #denshiNote').length,
+      ji: d.innerText.replace(/\s+/g, ' '),
+      ran: [...d.querySelectorAll('.flabel')].map((x) => x.textContent.trim()),
+      kyori: [...d.querySelectorAll('input[data-f$="_km"]')].map((x) => x.disabled),
+    };
   });
   // eslint-disable-next-line no-console
-  console.log('★説明★ ' + JSON.stringify(ji));
-  expect(ji, '★会社設定で 変えられる 事を 書いていません★').toContain('会社設定');
-  expect(ji, '★実費 と 書いていません★').toContain('実費');
-  expect(ji, '★読み取れていない 車の 事を 書いていません★').toContain('0');
-  expect(ji, '★距離を 打てる 事を 書いていません★').toContain('実車距離');
-  expect(ji, '★距離は 変わらないと 書いたまま（もう 打てる）★').not.toContain(
+  console.log('★説明の 代わり★ ' + JSON.stringify(r));
+  expect(r.note, '★外した 説明文が 残っています★').toBe(0);
+  expect(r.ran, '★会社設定の 実費の 名前が 出ていません★').toContain('高速代');
+  expect(r.ran, '★距離の 欄が ありません★').toEqual(
+    expect.arrayContaining(['回数', '実車距離', '総走行距離'])
+  );
+  expect(r.kyori, '★距離を 打てません★').toEqual([false, false]);
+  expect(r.ji, '★読み取れていない 車の 事を 書いていません★').toContain(
+    'メーターの 記録が ありません'
+  );
+  expect(r.ji, '★距離は 変わらないと 書いたまま（もう 打てる）★').not.toContain(
     '距離の 数字は 変わりません'
   );
 });

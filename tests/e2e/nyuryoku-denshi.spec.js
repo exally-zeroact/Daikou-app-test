@@ -154,7 +154,7 @@ test('★★② 横に はみ出さない（司さんの「ぐちゃぐちゃ」
   const r = await page.evaluate(() => {
     const w = document.documentElement.clientWidth;
     const deta = [];
-    document.querySelectorAll('input, .sha, .card, .hibar, .frow').forEach((el) => {
+    document.querySelectorAll('input, .hd, .sec, .sha, .hibar, .frow').forEach((el) => {
       const b = el.getBoundingClientRect();
       if (b.width === 0) return;
       if (b.right > w + 1 || b.left < -1) {

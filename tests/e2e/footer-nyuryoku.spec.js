@@ -95,7 +95,7 @@ test('★★② 帯の「入力」を 押すと 入力の 画面へ 行く★★
   console.log('★行き先★ ' + url);
   expect(url, '★入力の 画面へ 行きません★').toContain('nyuryoku.html');
   const r = await page.evaluate(() => ({
-    fuda: (document.querySelector('.tag') || {}).textContent || '',
+    fuda: (document.querySelector('.hd h1') || {}).textContent || '',
     // ★★2026-09-08★★ 表を やめました（司さん「はみ出てたりぐちゃぐちゃ」）
     //   ⇒ 見るのは ★日を 選ぶ 所★と ★打つ 欄★（打つ 画面の 印）
     // ★★2026-09-11 電子決済は 車ごとに なりました★★（司さん「車毎に 出す」）

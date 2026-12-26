@@ -261,9 +261,12 @@ describe('③ 入力の 画面', () => {
     const f = kansuu('jouhaRirekiHtml', mae({ jouha: { s1: sanbon() } }));
     const h = f({ ids: ['s1'] }, 'd1');
     expect(h).toContain('乗車の 履歴（3件）');
-    const i1 = h.indexOf('19:10 駅前→山手・現金');
-    const i2 = h.indexOf('20:30 駅前→山手・請求書 3,000円');
-    const i3 = h.indexOf('21:05 駅前→山手・電子決済');
+    // 2026-12-26 案1：左＝時刻と 支払・その 下に 場所／請求書は 額を 右に 出す（欄なし）
+    const i1 = h.indexOf('19:10 現金<small>駅前→山手</small>');
+    const i2 = h.indexOf(
+      '20:30 請求書<small>駅前→山手</small></span><span class="mise-gaku">3,000円</span>'
+    );
+    const i3 = h.indexOf('21:05 電子決済<small>駅前→山手</small>');
     expect(i1 > 0 && i1 < i2 && i2 < i3).toBe(true);
     expect((h.match(/data-jouha-sid=/g) || []).length).toBe(2);
     expect(h).toContain('請求書の 行で 直します');
@@ -315,7 +318,9 @@ describe('③ 入力の 画面', () => {
     expect(h).toContain('この勤務は合計が無いので直せません');
     expect((h.match(/data-jouha-sid=/g) || []).length).toBe(1);
     expect(h.indexOf('18:00')).toBeLessThan(h.indexOf('19:00'));
-    expect(h.indexOf('19:00')).toBeLessThan(h.indexOf('— 駅前→山手'));
+    expect(h.indexOf('19:00')).toBeLessThan(
+      h.indexOf('— 現金<small>駅前→山手</small></span><span class="mise-gaku">1,800円</span>')
+    );
   });
   it('読めない＝赤の 訳・欄なし／窓が 無い 線＝履歴ごと 出さない／乗車 0＝出さない', () => {
     let h = kansuu('jouhaRirekiHtml', mae({ jouha: {}, joutai: 'yomenai' }))({ ids: ['s1'] }, 'd1');
