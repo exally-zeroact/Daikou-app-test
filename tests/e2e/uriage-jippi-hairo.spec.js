@@ -47,22 +47,20 @@ test('★★① 札の 名前に「高速代・橋代を 入れる」と 書い�
 // ★★10-06★★ 昔の 罫線の 表（kamiTbl）は 消した
 //   司さん 写真「これが新しくPDFの紙に変わって綺麗になるならええけど」（¥119,880 が マスから はみ出していた）
 //   中身は 上の 紙に 在る ⇒ ★昔の 表が 戻っていない★／★実費の 道順と 欄は 残っている★ を 見る
-test('★★② 昔の 表は 無く 実費の 道順は 在る★★', async () => {
-  const t = SRC.indexOf('<table class="kami"');
-  const n = SRC.indexOf('id="jippiNote"');
-  // eslint-disable-next-line no-console
-  console.log('★置き場所★ 昔の表=' + t + ' / 道順=' + n);
-  expect(t, '★昔の 罫線の 表が 戻っています（はみ出す）★').toBe(-1);
-  expect(n, '★実費の 道順が ありません★').toBeGreaterThan(0);
-  const ji = SRC.slice(n, n + 400).replace(/\s+/g, '');
-  // ★2026-10-20★ 名前は 会社設定の 一覧から 入れる（id="jippiNa"・司さん「経費に設定しとんのに」）
-  expect(ji, '★実費と 書いていません★').toContain('実費');
-  expect(ji, '★会社設定の 名前を 入れる 所が ありません★').toContain('id="jippiNa"');
-  // ★★道順は「入力タブ」を 指す★★ 2026-09-06（司さん「入力するなら入力タブつくれよ」）
-  //   ★前★「下の 札を 開け」と 書いていた ⇒ ★開かないと 打てない のは 同じ★だった
-  // ★★札の 名前が 変わった★★ 2026-09-06（司さん「入力タブは」）
-  //   実費だけ ではなく 電子決済 も 打てるように なった ので「実費入力」→「入力」。
-  expect(ji, '★入力タブを 指していません★').toContain('「入力」');
+// ★2026-12-27 J8b（案1・12-26 司さんが 選んだ）★ 道順と「メーターが 確定した 数字」の 説明の 字は 出さない。
+//   入れる 所は ①の 釦の 字（実費を 入れる）と 下の 帯の「入力」で 分かる
+test('★★② 昔の 表も 説明の 字も 無く、一覧の 箱は 在る★★', async () => {
+  expect(SRC.indexOf('<table class="kami"'), '★昔の 罫線の 表が 戻っています（はみ出す）★').toBe(
+    -1
+  );
+  const n = SRC.indexOf('<details id="motoHyou"');
+  expect(n, '★一覧の 箱が ありません★').toBeGreaterThan(0);
+  const hako = SRC.slice(n, SRC.indexOf('</details>', n)).replace(/<!--[\s\S]*?-->/g, '');
+  expect(hako).toContain('id="list"');
+  expect(hako).toContain('実費を 直す');
+  expect(hako, '★説明の 字が 戻っています★').not.toMatch(
+    /class="note"|jippiNote|jippiNa|denshiNote|メーターが確定した数字/
+  );
 });
 
 test('★★③ 入れる 欄そのものは 前から 在る（消していない）★★', async () => {

@@ -20,7 +20,7 @@
 //     ③ 売上表：一覧が 読めない（空）⇒ 今までの 3つ
 //     ④ 売上表：紙の 数字は 一覧が 有っても 無くても 同じ（お金を 変えない）
 //     ⑥ 月次集計の 紙：引いた 実費の 名前が「経費」・数字は 一覧が 無い 時と 同じ
-//     ⑦ 売上表「日ごと ▾（実費を 入れる）」の 欄も「経費」だけ・打つと bridge_yen に 入る
+//     ⑦ 売上表「日ごと・実費を 入れる ▼」の 欄も「経費」だけ・打つと bridge_yen に 入る
 //     ⑧ 消した 物でも その 月に 額が 在れば 隠さない（隠れたまま 引かれる 事を 作らない）
 //     ⑨ 月次集計の 画面の 内わけ：「経費（高速・橋など）」で なく 会社の 名前
 //     ⑩ 月次集計の 紙：全部 消した 会社は 古い 3つの 名前を 刷らない
@@ -28,7 +28,7 @@
 //     ⑫ 全部 消した 会社に 額が 在る ⇒ 月次の 紙は その 名前を 刷る（引いた 額と 名前を 揃える）
 //     ⑬ 消した 物の 欄に 0 を 打っても その 場では 欄が 消えない（打ち直せる）
 //     ⑭「使う」を 外した 物（消していない）は 日ごとの 欄に 出さない（入力の 画面と 同じ）
-//   わざと壊す：hikiNaNuru を 呼ばない ⇒ ①② 赤／shukei の 紙に null を 渡す ⇒ ⑥ 赤／
+//   わざと壊す：shukei の 紙に null を 渡す ⇒ ⑥ 赤／
 //              shiftLine を 前の 固定に 戻す ⇒ ⑦ 赤／消した 物は 額が 在っても 隠す ⇒ ⑧ 赤
 // ============================================================
 const { test, expect } = require('@playwright/test');
@@ -319,18 +319,21 @@ async function hiraku2(page) {
   await expect(page.locator('.dedit input.yen').first()).toBeVisible();
   return page.evaluate(() => ({
     f: [...document.querySelectorAll('.dedit input.yen')].map((i) => i.getAttribute('data-f')),
-    note: (document.getElementById('jippiNa') || {}).textContent || '',
+    // 欄の 名前（説明の 字 #jippiNa は 2026-12-27 J8b で 外した）
+    na: [...document.querySelector('.dedit').querySelectorAll('label')].map((l) =>
+      l.textContent.trim()
+    ),
   }));
 }
 
-test('⑪ 一覧に 古い 3つの 行が 無く 額が 在る ⇒ 名前・欄・道順が 揃って 出る', async ({ page }) => {
+test('⑪ 一覧に 古い 3つの 行が 無く 額が 在る ⇒ 名前と 欄が 揃って 出る', async ({ page }) => {
   const r = await uriage(page, { kinds: SOTO_DAKE, edits: GAKU_ARI });
   const d = await hiraku2(page);
   // eslint-disable-next-line no-console
   console.log('★⑪★ ' + JSON.stringify({ na: r.na, d }));
-  // 並びは 欄・道順と 同じ 1か所（JippiHozon.mieruKinds）2026-10-24 件J
+  // 並びは 欄と 同じ 1か所（JippiHozon.mieruKinds）2026-10-24 件J
   expect(d.f, '★額が 在るのに 直す 欄が 無い★').toEqual(['kabc', 'toll', 'bridge']);
-  expect(d.note).toBe('駐車場代・高速代・橋代');
+  expect(d.na).toEqual(['駐車場代', '高速代', '橋代']);
 });
 
 test('⑫ 全部 消した 会社に 額が 在る ⇒ 月次の 紙は その 名前を 刷る', async ({ page }) => {

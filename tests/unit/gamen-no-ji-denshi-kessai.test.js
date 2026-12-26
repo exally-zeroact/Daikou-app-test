@@ -92,7 +92,11 @@ describe('★どこにも PayPay を 残さない★', () => {
   });
 
   it('★② 「電子決済」の 字が 画面 3枚に 在る★', () => {
-    GAMEN.forEach((f) => {
+    // 売上表は 説明の 字を 外した（2026-12-27 J8b）＝字は 数字の 表の 見出し（描く 所）に 在る
+    expect(yomu('uriage.html'), '★売上表の 表の 見出しに 電子決済 が ありません★').toContain(
+      "['現金', '請求書', '電子決済']"
+    );
+    GAMEN.filter((f) => f !== 'uriage.html').forEach((f) => {
       expect(
         honbun(f).indexOf('電子決済'),
         '★' + f + ' に 電子決済 の 字が ありません★'

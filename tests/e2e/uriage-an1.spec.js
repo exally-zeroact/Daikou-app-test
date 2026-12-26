@@ -766,11 +766,12 @@ for (const kiri of [false, true]) {
 }
 
 // ---------- ④ 幅 ----------
-const HAKARU = () => {
+const UE = '.top, .sub, .monthbar, #kamiSeg, .ue-kami';
+const HAKARU = (basho) => {
   const W = document.documentElement.clientWidth;
   const o = { yoko: document.documentElement.scrollWidth - W, soto: [], kasanari: [], hikui: [] };
   const L = [];
-  document.querySelectorAll('.top, .sub, .monthbar, #kamiSeg, .ue-kami').forEach((oya) => {
+  document.querySelectorAll(basho).forEach((oya) => {
     const w = document.createTreeWalker(oya, NodeFilter.SHOW_TEXT);
     let n;
     while ((n = w.nextNode())) {
@@ -814,7 +815,7 @@ const HAKARU = () => {
   }).length;
   return o;
 };
-for (const [w, h] of [
+const HABA = [
   [280, 653],
   [320, 568],
   [360, 740],
@@ -824,7 +825,8 @@ for (const [w, h] of [
   [768, 1024],
   [1280, 900],
   [740, 360],
-]) {
+];
+for (const [w, h] of HABA) {
   test(`★④ ${w}×${h}：8台・22字の 車・−1,234,567・31日で はみ出し・重なり 0★`, async ({ page }) => {
     await yoi(page, { T: ookii(), size: { width: w, height: h } });
     const ok = { yoko: 0, soto: [], kasanari: [], hikui: [], ore: 0 };
@@ -834,16 +836,116 @@ for (const [w, h] of [
       '1,234,567',
       '',
     ]);
-    expect(await page.evaluate(HAKARU), '売上').toEqual(ok);
+    expect(await page.evaluate(HAKARU, UE), '売上').toEqual(ok);
     await page.click('#kamiSoukou');
     expect((await hyou(page))[1].length).toBe(10);
     expect((await hyou(page))[1][2][0]).toBe(NAGAI);
-    expect(await page.evaluate(HAKARU), '回数・距離').toEqual(ok);
+    expect(await page.evaluate(HAKARU, UE), '回数・距離').toEqual(ok);
     // 止めた 時の 長い 訳
     await page.evaluate(() => (window.__shippai = 'dk_shift_edits'));
     await page.click('#prevM');
     await expect(page.locator('#kamiMsg')).toContainText('実費の 記録が 読めない');
-    expect(await page.evaluate(HAKARU), '止めた 時').toEqual(ok);
+    expect(await page.evaluate(HAKARU, UE), '止めた 時').toEqual(ok);
+  });
+}
+
+// ---------- ⑤ 下の 一覧（J8b） ----------
+const kesu = (t) => t.replace(/\s+/g, ' ').trim();
+// 倉庫 kura() から 手で 書いた 数（名前・売上・回数と 距離・釦）
+const ONE = '1件 実車 1.0 km 総走行 2.0 km';
+const TWO = '2件 実車 2.0 km 総走行 4.0 km';
+const ZERO = '0件 実車 0.0 km 総走行 0.0 km';
+const KEI = ['合計', '36,200 円', '4件 実車 4.0 km 総走行 8.0 km引いた分 −800 円', ''];
+const KURUMA = [
+  ['1号車', '17,000 円', TWO, '日ごと・実費を 入れる ▼'],
+  ['2号車', '13,500 円', TWO + '引いた分 −500 円', '日ごと・実費を 入れる ▼'],
+  ['3号車', '5,700 円', ZERO + '引いた分 −300 円', '日ごと・実費を 入れる ▼'],
+  KEI,
+];
+const HIGOTO = [
+  ['12/21（月）', '10,000 円', ONE, '車ごと ▼'],
+  ['12/25（金）', '7,500 円', ONE + '引いた分 −500 円', '車ごと ▼'],
+  ['1/5（火）', '7,000 円', ONE, '車ごと ▼'],
+  ['1/8（金）', '5,700 円', ZERO + '引いた分 −300 円', '車ごと ▼'],
+  ['1/10（日）', '6,000 円', ONE, '車ごと ▼'],
+  KEI,
+];
+const ichiran = (page) =>
+  page.evaluate(() =>
+    Array.from(document.querySelectorAll('#list > .row')).map((r) => {
+      const c = r.querySelector('.carname');
+      const t = (x) => (r.querySelector(x) || { textContent: '' }).textContent;
+      return [c ? c.value : t('.rname'), t('.ramt'), t('.rsub'), t('.rmore')];
+    })
+  );
+test('★⑤ 一覧：初めは 畳む・車ごと／日ごとの 数＝手で 書いた 数・説明の 字は 無い★', async ({
+  page,
+}) => {
+  await yoi(page);
+  await expect(page.locator('#list')).toBeHidden();
+  await page.click('#motoHyou > summary');
+  await expect(page.locator('#list')).toBeVisible();
+  const l = (await ichiran(page)).map((r) => r.map(kesu));
+  expect(l).toEqual(KURUMA);
+  await page.click('#segDay');
+  const h = (await ichiran(page)).map((r) => r.map(kesu));
+  expect(h).toEqual(HIGOTO);
+  await expect(page.locator('#motoHyou .note')).toHaveCount(0);
+  expect(page.err).toEqual([]);
+});
+test('★⑤ 実費を 入れる＝送る 中身は 決めた 列だけ・1回・読めない 字は 送らない★', async ({
+  page,
+}) => {
+  await yoi(page);
+  await page.click('#motoHyou > summary');
+  await page.click('.rmore[data-key="d2"]');
+  const i = page.locator('.yen[data-sid="s2"][data-f="toll"]');
+  await i.fill('1,200');
+  await i.press('Tab');
+  await expect.poll(() => page.evaluate(() => window.__okutta.length)).toBe(1);
+  const o = await page.evaluate(() => window.__okutta[0]);
+  expect(o.p).toContain('dk_shift_edits');
+  expect(JSON.parse(o.body)).toMatchObject({ shift_id: 's2', toll_yen: 1200 });
+  await i.fill('1-2');
+  await i.press('Tab');
+  await expect(page.locator('#err')).toContainText('保存していません');
+  expect(await page.evaluate(() => window.__okutta.length)).toBe(1);
+});
+for (const [w, h] of HABA) {
+  test(`★⑤ ${w}×${h}：一覧（車ごと・開いた 欄・日ごと）で はみ出し・重なり 0★`, async ({
+    page,
+  }) => {
+    await yoi(page, { T: ookii(), size: { width: w, height: h } });
+    await page.click('#motoHyou > summary');
+    const ok = { yoko: 0, soto: [], kasanari: [], hikui: [], ore: 0 };
+    expect(await page.evaluate(HAKARU, '#motoHyou'), '車ごと').toEqual(ok);
+    await page.click('.rmore[data-key="d1"]');
+    await expect(page.locator('.yen').first()).toBeVisible();
+    expect(await page.evaluate(HAKARU, '#motoHyou'), '開いた 時').toEqual(ok);
+    const ran = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('#motoHyou :is(.yen, .carname)')).map((i) => {
+        const r = i.getBoundingClientRect();
+        const o = i.closest('.row').getBoundingClientRect();
+        return {
+          takasa: Math.round(r.height),
+          ji: getComputedStyle(i).fontSize,
+          soto: r.right > o.right + 0.5 || r.left < o.left - 0.5,
+          // 22字の 名前は 16px で 352px＝390 より 狭い 画面では 欄の 中で 送って 読む
+          kire:
+            i.scrollWidth > i.clientWidth + 1 && (i.value.length < 15 || window.innerWidth >= 390),
+        };
+      })
+    );
+    expect(ran.length).toBeGreaterThan(90);
+    expect(
+      ran.filter((x) => x.takasa !== 44 || x.ji !== '16px' || x.soto || x.kire),
+      '★欄の 高さ・字・はみ出し・切れ★'
+    ).toEqual([]);
+    await page.click('#segDay');
+    await page.click('.rmore[data-key="2026-12-24"]');
+    await page.click('.rmore[data-key="2026-12-21"]');
+    await expect(page.locator('.rdetail').first()).toContainText(NAGAI);
+    expect(await page.evaluate(HAKARU, '#motoHyou'), '日ごと').toEqual(ok);
   });
 }
 

@@ -109,16 +109,6 @@
         padding-top: 8px;
       }
 
-      .card {
-        background: #fff;
-        border: 1px solid var(--line);
-        border-radius: 12px;
-
-        /* ★詰めた★ 2026-09-05（司さん「デカすぎる」）16px→12px / 14px→10px */
-        padding: 12px;
-        margin-bottom: 10px;
-      }
-
       /* ★★日付を 左右の ボタンで 挟む★★ 2026-09-05（司さん「挟む 形に したら スッキリ」）
          ★前は flex-wrap: wrap★ だったので、日付の 字が 長い（実測 328px）と
          ★折り返して 日付が 上・ボタンが 下★の 2段に なっていました。
@@ -211,163 +201,6 @@
         color: #fff;
       }
 
-      .row {
-        border-bottom: 1px solid var(--line);
-        padding: 12px 2px 11px;
-      }
-
-      .row:last-child {
-        border-bottom: none;
-      }
-
-      .rhead {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: 10px;
-      }
-
-      .rname {
-        font-size: 16px;
-        font-weight: 800;
-        color: var(--ink);
-        min-width: 0;
-      }
-
-      .ramt {
-        font-size: 19px;
-        font-weight: 800;
-        color: var(--blue-d);
-        white-space: nowrap;
-      }
-
-      .rbar {
-        height: 7px;
-        background: #e8f0fe;
-        border-radius: 4px;
-        margin: 7px 0 6px;
-        overflow: hidden;
-      }
-
-      .rbar span {
-        display: block;
-        height: 100%;
-        background: var(--blue);
-        border-radius: 4px;
-      }
-
-      .rsub {
-        font-size: 12.5px;
-        color: var(--muted);
-        line-height: 1.7;
-      }
-
-      .rmore {
-        margin-top: 6px;
-        background: none;
-        border: none;
-        padding: 4px 0;
-        font-size: 13px;
-        font-weight: 700;
-        font-family: inherit;
-        color: var(--blue);
-        cursor: pointer;
-      }
-
-      .rdetail {
-        margin-top: 8px;
-        border-left: 3px solid var(--line);
-        padding-left: 10px;
-      }
-
-      .dline {
-        padding: 8px 0;
-        border-bottom: 1px dashed var(--line);
-      }
-
-      .dline:last-child {
-        border-bottom: none;
-      }
-
-      .dtop {
-        display: flex;
-        justify-content: space-between;
-        gap: 8px;
-        font-size: 14px;
-        font-weight: 700;
-      }
-
-      .dsub {
-        font-size: 12px;
-        color: var(--muted);
-        margin-top: 2px;
-      }
-
-      .dedit {
-        margin-top: 6px;
-        font-size: 12px;
-        color: var(--muted);
-      }
-
-      .totalrow {
-        margin-top: 4px;
-        border-top: 2px solid var(--line);
-        padding-top: 12px;
-      }
-
-      .totalrow .rname,
-      .totalrow .ramt {
-        font-size: 20px;
-      }
-
-      .carname {
-        font-weight: 700;
-        color: var(--blue-d);
-        background: none;
-        border: none;
-        border-bottom: 1px dashed var(--line);
-        font-size: 16px;
-        font-family: inherit;
-        width: 8em;
-        padding: 2px 0;
-      }
-
-      .carname:focus {
-        outline: none;
-        border-bottom-color: var(--blue);
-      }
-
-      .scroller {
-        overflow-x: auto;
-      }
-
-      .expander {
-        cursor: pointer;
-        color: var(--blue);
-        font-size: 12px;
-        font-weight: 700;
-        background: none;
-        border: none;
-        padding: 2px 6px;
-      }
-
-      .yen {
-        width: 6.5em;
-        text-align: right;
-        border: 1px solid var(--line);
-        border-radius: 8px;
-        padding: 4px 6px;
-        font-size: 16px;
-        font-family: inherit;
-      }
-
-      .yen:focus {
-        outline: none;
-        border-color: var(--blue);
-      }
-
-      /* ★★入力タブの ますの 中では 幅いっぱい★★ 2026-09-06（司さん）
-         ★実測★ 6.5em 固定だと 390px の 表から はみ出て 数字が 見えなかった */
       .msg {
         text-align: center;
         color: var(--muted);
@@ -379,12 +212,6 @@
         color: var(--danger);
         font-size: 13px;
         margin-top: 8px;
-      }
-
-      .note {
-        font-size: 12px;
-        color: var(--muted);
-        margin-top: 10px;
       }
 
       /* ★★頭・月・切り替え・数字の 表＝案1★★ 2026-12-27 J8a（12-26 司さんが 選んだ・会社設定と 同じ 数）
@@ -410,7 +237,7 @@
         line-height: 0;
       }
 
-      .wrap #kamiSeg {
+      .wrap :is(#kamiSeg, .moto-seg) {
         gap: 0;
         margin-top: 10px;
         padding: 3px;
@@ -418,13 +245,13 @@
         background: #edf1f6;
       }
 
-      .wrap #kamiSeg .segb {
+      .wrap :is(#kamiSeg, .moto-seg) .segb {
         padding: 0 4px;
         border-radius: 7px;
         color: #4f5866;
       }
 
-      .wrap #kamiSeg .segb.on {
+      .wrap :is(#kamiSeg, .moto-seg) .segb.on {
         background: #fff;
         color: #0a5fd0;
         box-shadow: 0 1px 2px #1428502e;
@@ -635,11 +462,217 @@
         }
       }
 
-      .moto-hyou > summary {
-        cursor: pointer;
-        color: var(--blue);
+      /* ★★下の 一覧・実費を 直す 所＝案1★★ 2026-12-27 J8b（上の 表と 同じ 数・画面の 箱から 書き始める） */
+      #motoHyou {
+        color: #2b2f36;
+        font-size: 15px;
+        font-weight: 500;
+        line-height: 1.45;
+        font-variant-numeric: tabular-nums;
+      }
+
+      #motoHyou > summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
         font-weight: 700;
-        padding: 10px 4px;
+        list-style: none;
+        cursor: pointer;
+      }
+
+      #motoHyou > summary::-webkit-details-marker {
+        display: none;
+      }
+
+      #motoHyou .ya {
+        width: 24px;
+        color: #0a5fd0;
+        font-size: 14px;
+        text-align: center;
+      }
+
+      #motoHyou[open] .ya {
+        transform: rotate(180deg);
+      }
+
+      #motoHyou .row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px 10px;
+        padding: 10px 0;
+        border-top: 1px solid #e1e6ed;
+      }
+
+      #motoHyou .row:first-child {
+        border-top: 0;
+      }
+
+      #motoHyou :is(.rhead, .rbar, .rsub, .rdetail) {
+        flex: 1 0 100%;
+        min-width: 0;
+      }
+
+      #motoHyou .rhead {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0 10px;
+      }
+
+      #motoHyou .rname {
+        min-width: 0;
+        font-weight: 700;
+      }
+
+      #motoHyou .ramt {
+        margin-left: auto;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      #motoHyou .rbar {
+        height: 6px;
+        overflow: hidden;
+        border-radius: 3px;
+        background: #e3e8ef;
+      }
+
+      #motoHyou .rbou {
+        display: block;
+        height: 100%;
+        border-radius: 3px;
+        background: #9ccaff;
+      }
+
+      /* 引いた分と 釦を 1段に 並べる＝入りきらない 時だけ 釦が 次の 段へ 降りる */
+      #motoHyou .rsub {
+        display: contents;
+      }
+
+      #motoHyou :is(.rkazu, .rhiku, .dsub) {
+        color: #4f5866;
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      #motoHyou .rkazu {
+        display: flex;
+        flex: 1 0 100%;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 0 10px;
+      }
+
+      #motoHyou .ore {
+        white-space: nowrap;
+      }
+
+      #motoHyou .rmore {
+        margin-left: auto;
+        padding: 0 14px;
+        border: 1px solid #c9d6e6;
+        border-radius: 8px;
+        background: #fff;
+        color: #0a5fd0;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      #motoHyou .dline {
+        padding: 10px 0;
+        border-top: 1px solid #e1e6ed;
+      }
+
+      #motoHyou .dline:last-child {
+        padding-bottom: 0;
+      }
+
+      #motoHyou .dtop {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 0 10px;
+        font-size: 14px;
+        font-weight: 700;
+      }
+
+      #motoHyou .dna {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+
+      #motoHyou .dgaku {
+        margin-left: auto;
+        text-align: right;
+      }
+
+      #motoHyou .dedit {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+        align-items: end;
+        gap: 8px 10px;
+        margin-top: 6px;
+        color: #4f5866;
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      #motoHyou .dedit label {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+
+      #motoHyou .dedit .te {
+        grid-column: 1 / -1;
+      }
+
+      #motoHyou .yen {
+        display: block;
+        width: 100%;
+        margin-top: 3px;
+        padding: 0 11px;
+        border: 1px solid #cbd5e1;
+        border-radius: 9px;
+        background: #fff;
+        color: #2b2f36;
+        font-family: inherit;
+        font-size: 16px;
+        font-weight: 600;
+        text-align: right;
+      }
+
+      #motoHyou .carname {
+        display: block;
+        max-width: 100%;
+        padding: 0;
+        border: 0;
+        border-bottom: 1px solid transparent;
+        border-radius: 0;
+        background: none;
+        color: #0a5fd0;
+        font-family: inherit;
+        font-size: 16px;
+        font-weight: 700;
+
+        /* 押すと 名前を 直せる 印 */
+        text-decoration: underline;
+        text-decoration-color: #9fb6d3;
+        text-decoration-style: dashed;
+        text-underline-offset: 3px;
+      }
+
+      #motoHyou :is(.yen, .carname):focus {
+        outline: none;
+        border-color: #007aff;
+      }
+
+      #motoHyou .totalrow .ramt {
+        font-size: 18px;
       }
 
       /* ★★ボタン・入力枠の 見える 高さ＝字×2.75（13・14px→36・15px→40・16px→44／主ボタン data-takasa="shu" は 字×3＝16px→48）★★ 2026-12-13
@@ -750,10 +783,12 @@
 
       <!-- ★★細かい 表と 実費を 直す 所は 畳む★★ 2026-10-05（消さない：入力の 画面が「売上表で 1回ずつ 直して」と 案内している） -->
       <details id="motoHyou" class="moto-hyou">
-        <summary>一覧で 見る・実費を 直す</summary>
-        <div class="card">
+        <summary>
+          <span>一覧で 見る・実費を 直す</span><span class="ya" aria-hidden="true">▼</span>
+        </summary>
+        <div>
           <!-- ★車ごと／日ごと の切り替え (2026-08-09 司さん「1日おきと車おきで見れないかん」)★ -->
-          <div class="seg" style="margin-top: 10px">
+          <div class="seg moto-seg">
             <button class="segb on" id="segCar" type="button">車ごと</button>
             <button class="segb" id="segDay" type="button">日ごと</button>
             <!-- ★★入力は フッターの「入力」へ 出しました★★ 2026-09-07
@@ -764,23 +799,8 @@
           <!-- ★★昔の 罫線の 表（kamiTbl）は 消した★★ 2026-10-06（司さん 写真「これが新しくPDFの紙に変わって綺麗になるならええけど」）
                ¥119,880 と ¥2,220 が くっついて マスから はみ出していた。中身（車ごとの 売上・実費・回数・距離）は
                上の 紙（売上／回数・距離）に 全部 出る＝ここは 実費を 1回ずつ 直す 一覧だけ 残す。 -->
-          <!-- ★★どこで 入れるかを 書く★★ 2026-09-06（司さん「橋代や高速代など入力するタブは？」）
-             ★入れる 所は 前から 在りました★。ただ 下の 札を 開かないと 出て こない。
-             ⇒ ★表の すぐ下に 道順を 書く★＝探さなくて よい。 -->
-          <div class="note" id="jippiNote">
-            <b>実費（<span id="jippiNa">会社設定の 名前</span>）</b>と
-            <b>電子決済で 受け取った 分</b>は、下の 帯の <b>「入力」</b>で 日ごとに 入れられます
-            <span id="denshiNote"
-              >（メーターで 電子決済を 押した 分は 自動で 入るので 入れない）</span
-            >。
-          </div>
+          <!-- 説明の 字（実費の 道順・メーターの 数字）は 出さない 2026-12-27 J8b（案1） -->
           <div id="list"></div>
-          <div class="note">
-            件数・実車距離・総走行距離は<b>メーターが確定した数字</b>です（ここでは変えられません）。<br />
-            <b>売上＝メーターの合計から、上で選んだ実費を引いた分</b>です。<br />
-            実費は<b>手で入力</b>します（名前は 会社設定 →
-            実費）。車名をタップすると名前を付けられます。
-          </div>
         </div>
       </details>
     </div>
@@ -1681,10 +1701,6 @@
                 res[5],
                 edYomi.failed > 0 || mdYomi.failed > 0
               );
-              // 列の 線＝案内の 字（無い 線は 今の 字の まま）
-              if (KANE_IN.sen !== 'nai' && $('denshiNote'))
-                $('denshiNote').textContent =
-                  '（電子決済は メーターの 分も 含めた その 車の その 日の 合計を 打つ・空＝メーターの 額）';
               var conv = PayrollDaily.manualAsShifts(manual);
               RAW.shifts = RAW.shifts.concat(conv.shifts);
               RAW.edits = RAW.edits.concat(conv.edits);
@@ -1703,7 +1719,7 @@
                 if (e && e.shift_id) window.__editsById[e.shift_id] = e;
               });
               recalc();
-              hikiNaNuru();
+              uteruKinds(); // 出す 欄の 控え（MIETA）を 先に 作る
               render();
               afterLoad(load); // ★取れなかった物があれば 画面の上に出す★
             })
@@ -1936,23 +1952,13 @@
           });
           return l;
         }
-        function hikiNaNuru() {
-          if ($('jippiNa'))
-            $('jippiNa').textContent =
-              uteruKinds()
-                .map(function (x) {
-                  return x.label;
-                })
-                .join('・') || '会社設定で 決めた 物';
-        }
-
         // ---------- 描画 ----------
         //   ★司さん「全体的に表が見にくいから他のアプリの用に見せるようにしろ」(2026-08-09)★
         //     7列の表はスマホで横に流れて読めなかった。
         //     1行＝名前(または日付) ＋ 売上を大きく ＋ バー ＋ 小さい字で内訳。
         //   ★司さん「売上を１日おきと車おきで見れないかん」★ → 上の切り替えで出し分ける。
         function money(v) {
-          return '¥' + Number(v || 0).toLocaleString();
+          return Number(v || 0).toLocaleString() + ' 円';
         }
 
         function dayLabel(ymd) {
@@ -1962,15 +1968,25 @@
           return Number(p[1]) + '/' + Number(p[2]) + '（' + w + '）';
         }
 
+        // 回数・実車・総走行（1つずつ 折れない）
+        function kazuJi(r) {
+          return (
+            '<span class="ore">' +
+            r.trip_count +
+            '件</span> <span class="ore">実車 ' +
+            UriageAgg.km(r.actual_total_m) +
+            ' km</span> <span class="ore">総走行 ' +
+            UriageAgg.km(r.total_distance_m) +
+            ' km</span>'
+          );
+        }
+
         function subText(r) {
           return (
-            r.trip_count +
-            '件　実車 ' +
-            UriageAgg.km(r.actual_total_m) +
-            ' km　総走行 ' +
-            UriageAgg.km(r.total_distance_m) +
-            ' km' +
-            (r.deduct_yen ? '　引いた分 −' + money(r.deduct_yen) : '')
+            '<div class="rkazu">' +
+            kazuJi(r) +
+            '</div>' +
+            (r.deduct_yen ? '<div class="rhiku">引いた分 −' + money(r.deduct_yen) + '</div>' : '')
           );
         }
 
@@ -1980,43 +1996,39 @@
           var d = new Date(s.started_at);
           return (
             '<div class="dline">' +
-            '<div class="dtop"><span>' +
+            '<div class="dtop"><span class="dna">' +
             (d.getMonth() + 1) +
             '/' +
             d.getDate() +
-            '</span><span>' +
+            '</span><span class="dgaku"><span class="ore">' +
             (function () {
               // 売上＝事務所が 直した 額 か メーター（UriageAgg.uriageOf の 1か所）2026-10-14
               var u = UriageAgg.uriageOf(s, e);
               if (u === null) return '読めません';
               var naoshi = e.uriage_yen !== null && e.uriage_yen !== undefined;
               return (
-                money(u) + (naoshi ? '（直した・メーター ' + money(s.fare_total_yen) + '）' : '')
+                money(u) +
+                (naoshi
+                  ? '</span><span class="ore">（直した・メーター ' + money(s.fare_total_yen) + '）'
+                  : '')
               );
             })() +
-            '</span></div>' +
+            '</span></span></div>' +
             '<div class="dsub">' +
             (function () {
               // 回数・距離＝事務所が 直した 数 か メーター（UriageAgg.kazuOf の 1か所）2026-10-25
               var kz = UriageAgg.kazuOf(s, e);
-              return (
-                kz.trip_count +
-                '件　実車 ' +
-                UriageAgg.km(kz.actual_total_m) +
-                ' km　総走行 ' +
-                UriageAgg.km(kz.total_distance_m) +
-                ' km' +
-                (kz.naoshi ? '（直した）' : '')
-              );
+              return kazuJi(kz) + (kz.naoshi ? ' <span class="ore">（直した）</span>' : '');
             })() +
             '</div>' +
             '<div class="dedit">' +
             (s.isManual
-              ? '手で入れた分（下の 帯の「入力」で その 日の 車を 開いて 直せます）'
+              ? '<div class="te">手で入れた分（下の 帯の「入力」で その 日の 車を 開いて 直せます）</div>'
               : // ★欄は 会社設定の 実費の 一覧★ 2026-10-20（前は「高速・橋・その他」固定＝司さん「経費に設定しとんのに」）
                 uteruKinds()
                   .map(function (k) {
                     return (
+                      '<label>' +
                       esc(k.label) +
                       ' <input class="yen" data-sid="' +
                       esc(s.shift_id) +
@@ -2024,7 +2036,7 @@
                       esc(k.kind_id) +
                       '" value="' +
                       (JippiHozon.ima(e, k.kind_id) || 0) +
-                      '">'
+                      '"></label>'
                     );
                   })
                   .join(' ')) +
@@ -2037,9 +2049,9 @@
         function carLine(c) {
           return (
             '<div class="dline">' +
-            '<div class="dtop"><span>' +
+            '<div class="dtop"><span class="dna">' +
             esc(c.label) +
-            '</span><span>' +
+            '</span><span class="dgaku ore">' +
             money(c.net_fare_yen) +
             '</span></div>' +
             '<div class="dsub">' +
@@ -2063,7 +2075,7 @@
             '</div><div class="ramt">' +
             money(o.value) +
             '</div></div>' +
-            '<div class="rbar"><span style="width:' +
+            '<div class="rbar"><span class="rbou" style="width:' +
             pct +
             '%"></span></div>' +
             '<div class="rsub">' +
@@ -2072,7 +2084,7 @@
             '<button class="rmore" type="button" data-key="' +
             esc(o.key) +
             '">' +
-            (o.open ? '閉じる ▴' : o.openText) +
+            (o.open ? '閉じる ▲' : o.openText) +
             '</button>' +
             (o.open ? '<div class="rdetail">' + o.detail + '</div>' : '') +
             '</div>'
@@ -2129,7 +2141,7 @@
                 max: max,
                 sub: subText(r),
                 open: !!OPEN[r.date],
-                openText: '車ごと ▾',
+                openText: '車ごと ▼',
                 detail: r.cars.map(carLine).join(''),
               });
             } else {
@@ -2140,15 +2152,17 @@
                   esc(r.device_id) +
                   '" value="' +
                   esc(r.label) +
-                  '" placeholder="車の名前">',
+                  '" placeholder="車の名前" style="width:' +
+                  (Math.max(8, String(r.label || '').length) + 0.5) + // 長い 名前は 1段 使う（額は 次の 段）
+                  'em">',
                 value: r.net_fare_yen,
                 max: max,
                 sub: subText(r),
                 open: !!OPEN[r.device_id],
                 // ★★中に 何が 在るか 名前に 書く★★ 2026-09-06（司さん「橋代や高速代など入力するタブは？」）
-                //   ★入れる 所は 前から 在りました★。ただ ★『日ごと ▾』の 中に 隠れていて 見つからない★。
+                //   ★入れる 所は 前から 在りました★。ただ ★『日ごと ▼』の 中に 隠れていて 見つからない★。
                 //   ⇒ ★名前に 何が 出来るかを 書く★＝開かなくても 分かる。
-                openText: '日ごと ▾（実費を 入れる）',
+                openText: '日ごと・実費を 入れる ▼',
                 detail: r.shifts.map(shiftLine).join(''),
               });
             }
@@ -2273,7 +2287,7 @@
               window.__editsById[shiftId] = naka;
               recalc(); // 売上（差引後）と合計に即反映
               render();
-              hikiNaNuru(); // 額で 出す 物が 変わる（対立役 2回目 指3）
+              uteruKinds(); // 額で 出す 物が 変わる＝欄の 控え（対立役 2回目 指3）
             })
             .catch(function () {
               showErr('保存できませんでした。通信を確認してください。');
