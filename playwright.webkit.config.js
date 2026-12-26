@@ -132,6 +132,8 @@ export const WEBKIT_KUMI = [
   'shukei-hi-midashi.spec.js',
   // 運営画面の 再設定の リンクで 変わるのは 本人の パスワードだけ（リンクは iPhone の メールから 開く・2026-12-26 検算で WebKit 0本と 分かった）
   'admin-pwreset.spec.js',
+  // メーターの 警告の 帯の 席＝日時・料金・釦に 被らない（字の 幅が WebKit で 変わる・2026-12-26 検算で WebKit 0本と 分かった）
+  'obi-seki.spec.js',
 ];
 
 export default defineConfig({
