@@ -4,7 +4,7 @@
 // scripts/zeroact-test-commons/observability/ab-config.js
 // ZEROact 共通テスト基盤 Stage 6 (2026-05-18 新規)
 //
-// 目的: Firebase Remote Config を活用した A/B 実験設定テンプレート。
+// 目的: 旧クラウドの Remote Config を活用した A/B 実験設定テンプレート。
 //
 // 用途:
 //   index.html 側で本ファイルを <script> 読込み initABConfig(userId) を呼ぶ前提。
@@ -24,7 +24,7 @@
 (function (global) {
   const STORAGE_KEY = 'daikome_ab_user_id';
 
-  // 実験パラメータ定義 (= Firebase Remote Config の console と同期する想定)
+  // 実験パラメータ定義 (= 旧クラウドの Remote Config の console と同期する想定)
   const EXPERIMENT_DEFAULTS = {
     viterbi_n_ios: 10,
     fare_display_mode: 'classic',

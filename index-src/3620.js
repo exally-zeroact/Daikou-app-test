@@ -282,8 +282,8 @@
           renderExtras();
           renderDiscounts();
 
-          // Firebase送信（2秒ごと）
-          // ★Firebase が 止まっても 走行の 刻みを 止めない★ 2026-09-01
+          // 旧クラウド送信（2秒ごと）
+          // ★旧クラウド が 止まっても 走行の 刻みを 止めない★ 2026-09-01
           //   ★実測★… FB を 消して この行を 呼ぶと ReferenceError。
           //   ここは ★走行中 2秒ごと★に 通るので、落ちると ★走行の 表示が 止まります★。
           if (s.elapsed_sec % 2 === 0 && typeof FB !== 'undefined' && FB.updateVehicle) {

@@ -13,7 +13,7 @@
 const fs = require('fs');
 const path = require('path');
 
-// ★★Firebase は 使いません（司さん 2026-08-30「読む為にも 使うな」）★★
+// ★★旧クラウド は 使いません（司さん 2026-08-30「読む為にも 使うな」）★★
 //   材料は ★手元の data/traces/*.json★ から 受け取ります。
 const TRACE = require('./lib/trace-zairyou');
 // ★遠くの倉庫では ありません★（下の getJson が 手元の 材料に 振り分けます）

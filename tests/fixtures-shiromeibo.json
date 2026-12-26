@@ -106,7 +106,7 @@
       "kind": "合成"
     },
     "tests/fixtures/meter-MAE-2026-08-31.js": {
-      "sha256": "626170999d0c2ee3812c4332b20f0953433757c60f916dbfd71ebe533da5d439",
+      "sha256": "8c245935802ea66c1b84c63d7d59986896da53e872847eb3c1c45bc1dc8df5c1",
       "kind": "合成"
     },
     "tests/fixtures/mlit-mini-sjis.csv": {

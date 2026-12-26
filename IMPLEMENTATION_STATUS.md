@@ -88,7 +88,7 @@ T4-T7・T9 と合わせて全 12 機能完了。
 | T5 | Adaptive Kalman Q (道路種別連動) | gps-worker.js + gps.js + meter.js | ✅ 実装済 |
 | T6 | maxspeed σ_perp チューニング (8 段階) | map-matcher.js + roads-decoder.js + build-roads.js | ✅ 実装済・47 県 v7 build 済 |
 | T7 | 道路曲率による σ_perp 動的化 | map-matcher.js | ✅ 実装済 |
-| T8 | Cross-user pheromone (Firebase) | map-matcher.js + firebase.js + meter.js | ✅ framework のみ・Firebase 本番運用未開始 |
+| T8 | Cross-user pheromone (旧クラウド) | map-matcher.js + 旧クラウドの js + meter.js | ✅ framework のみ・旧クラウド 本番運用未開始 |
 | T9 | GPS jump 検出 + 確率ベース判定 | map-matcher.js | ✅ 実装済 |
 | T10 | Lane-level matching (dual carriageway) | map-matcher.js | ✅ 実装済 (commit a5eec56a) |
 | T11 | 時間帯条件付き oneway / 通行制限 | map-matcher.js (framework) | ✅ framework のみ・実データ未投入 |
@@ -107,7 +107,7 @@ T4-T7・T9 と合わせて全 12 機能完了。
 | ID | 機能 | 詳細 | 場所 |
 |----|------|------|------|
 | Phase2.A | training-collector | ✅ 実装完了 (commit ce7e4c93)。js/training-collector.js 新規・IndexedDB 'daikome-training'/'samples'・80 sample×3 軸 (20Hz 4 秒)・FIFO 50,000 件・位置情報非保存 | js/training-collector.js + meter.js + index.html |
-| Phase2.B | training-uploader | ✅ 実装完了 (commit 46964bc4)。js/training-uploader.js 新規・WiFi+充電+1日gate+500sample threshold・CompressionStream gzip best-effort・SW Background Sync (Android Chrome) + visibilitychange/online (iOS) | js/training-uploader.js + firebase.js + sw.js + index.html |
+| Phase2.B | training-uploader | ✅ 実装完了 (commit 46964bc4)。js/training-uploader.js 新規・WiFi+充電+1日gate+500sample threshold・CompressionStream gzip best-effort・SW Background Sync (Android Chrome) + visibilitychange/online (iOS) | js/training-uploader.js + 旧クラウドの js + sw.js + index.html |
 | Phase2.C | 蓄積データの仕様 | 1 サンプル ≈ 2KB・1 trip 約 300KB・gzip 50KB・最大 100MB ローカル保持 | spec |
 
 ### Phase 3: 同意 UI + 利用規約 (全完了・2026-05-10)
@@ -127,12 +127,12 @@ calcFare を 7-step pipeline 化 (tiers/fallback → vehicle → manual → auto
 |------|------|------|
 | fare.html 新規 | 8 タブ (基本/段階/割増/自動割増/車種/待機/区間/確認)・portrait/landscape 自動切替・mint カラー・DM Mono/Noto Sans JP | fare.html (785 行) |
 | tiers 段階料金 | 距離区切りで段階的に単価変更可能 | js/meter.js calcFare |
-| vehicle 車種別倍率 | 軽/普通/ワゴン等の係数 | js/meter.js + js/firebase.js |
+| vehicle 車種別倍率 | 軽/普通/ワゴン等の係数 | js/meter.js + 旧クラウドの js |
 | 手動 surcharges[] | 任意数の割増を ID 管理・トグル制御 | js/meter.js |
 | autoSurcharges | 時間帯/曜日条件で自動付与 | js/meter.js calcFare |
 | wait 料金 | 待機時間課金 | js/meter.js calcFare |
 | min/max clamp + rounding | 下限/上限/丸め | js/meter.js calcFare |
-| Firebase v1→v2 自動 migration | loadFareConfig 内で書き戻し (surchargeRate → surcharges[0]='legacy') | js/firebase.js |
+| 旧クラウド v1→v2 自動 migration | loadFareConfig 内で書き戻し (surchargeRate → surcharges[0]='legacy') | 旧クラウドの js |
 | 追加 API | toggleSurcharge / setSurchargeActive / getActiveSurcharges / getSurchargeMultiplier / setVehicleType / getVehicleType | js/meter.js |
 
 絶対ルール準拠: 全実装は calcFare 内で実倍率として消費・参照値や dead code 化なし。
@@ -145,7 +145,7 @@ calcFare を 7-step pipeline 化 (tiers/fallback → vehicle → manual → auto
 | S2 | ~~業務開始忘れ警告~~ | ★ 2026-05-23 a8fb51a0 で・お節介ルール適用・完全削除済 (= businessForgotBanner / _checkBusinessForgot / 全関連 logic) ★ | (削除済) |
 | S3 | 業務終了 confirm + 1 trip 上限警告 | onBusinessEnd 冒頭で confirm dialog・setInterval 30 秒で distance>500km なら赤警告バナー・running=false で自動非表示 | index.html |
 | M1 | DAIKOME_APP_VERSION 設定 | index.html `<head>` 冒頭に `<script>window.DAIKOME_APP_VERSION='1.0.0';</script>`・training-collector が deviceId と一緒に記録 | index.html + js/training-collector.js |
-| M2 | sw.js firebase-sync dead handler 削除 | 旧 'firebase-sync' tag は誰も register していなかった・'training-upload' のみ残す | sw.js |
+| M2 | sw.js 旧クラウド-sync dead handler 削除 | 旧 旧クラウド用の sync tag は誰も register していなかった・'training-upload' のみ残す | sw.js |
 
 ### UI 大改修 (commit 0c705436・2026-05-10)・★ 2026-05-24 ナビ再設計で・以下 変更 ★
 
@@ -173,7 +173,7 @@ calcFare を 7-step pipeline 化 (tiers/fallback → vehicle → manual → auto
 | Phase E (国土地理院 1/2,500) | ARCHIVED コメント追加・不採用確定 (測量法申請リスク)・スクリプト温存 |
 | Overture Maps 不採用確定 | Japan は 100% OSM source・TomTom 寄与ゼロ・size 1.89x の 3 重不採用理由 |
 
-### Firebase 連携
+### 旧クラウド 連携
 
 | 項目 | 状態 |
 |------|------|
@@ -273,7 +273,7 @@ calcFare を 7-step pipeline 化 (tiers/fallback → vehicle → manual → auto
 - [ ] T3 47 県 POI データ収集
 - [ ] T4 turn:restriction 実データ投入
 - [ ] T11 oneway:conditional 実データ投入
-- [ ] T8 Firebase RTDB pheromone path 設計・運用
+- [ ] T8 旧クラウドの RTDB pheromone path 設計・運用
 
 ### 業務品質 (未着手)
 

@@ -51,7 +51,7 @@ daikome_risk:
     - configDebug   (= 実機 dlog ON/OFF 切替未配線・動作影響なし)
     - configOsrm    (= OSRM endpoint 動的切替未実装)
     - loadEmergencyAttrs (= D3 緊急輸送道路未配線)
-    - updateCrossUserPheromone (= Firebase 由来・呼出経路なし)
+    - updateCrossUserPheromone (= 旧クラウド 由来・呼出経路なし)
   past_fixes:
     - configPlatform: 2026-05-18 commit 6b0eab5e で配線完了
 

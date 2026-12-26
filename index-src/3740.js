@@ -46,7 +46,7 @@
           } catch (e) {
             console.error('Business setEndAddress error:', e);
           }
-          // Firebaseにfinished送信（サブ機に料金表示）
+          // 旧クラウドにfinished送信（サブ機に料金表示）
           try {
             FB.endSession({
               distance_m: s.distance_m,

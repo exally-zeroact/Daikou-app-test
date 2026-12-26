@@ -7,7 +7,7 @@
 // tests/tools/obd-196-sweep.js
 // ★196号 実データ パラメータ・スイープ (2026-06-14)★
 //   目的: 過大ゼロを破らない範囲で「過小」を限界まで詰める設定を実データで探す。
-//   ①Firebaseから196号traceを1回だけ取得しローカルcache (再fetch回避)
+//   ①旧クラウドから196号traceを1回だけ取得しローカルcache (再fetch回避)
 //   ②KP線上(perp<60m)の最長連続区間を切り出し→有効な真距離refを得る
 //   ③設定(quantile/quantCorrect/ratioMax/kMax)をグリッドで振り、KP真距離比 % と過大ゼロflag を実測
 //   ④全窓は生OBD∫v比も併記
@@ -20,7 +20,7 @@ const os = require('os');
 const PD = require(path.join(__dirname, '..', '..', 'js', 'pipeline-distance.js'));
 const kp = require(path.join(__dirname, '..', 'fixtures', 'imabari-196-kp-rtk.json')).kp;
 
-// ★★Firebase は 使いません（司さん 2026-08-30「読む為にも 使うな」）★★
+// ★★旧クラウド は 使いません（司さん 2026-08-30「読む為にも 使うな」）★★
 //   材料は ★手元の data/traces/*.json★ から 受け取ります。
 const TRACE = require('../lib/trace-zairyou');
 // ★遠くの倉庫では ありません★（下の jget が 手元の 材料に 振り分けます）

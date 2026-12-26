@@ -214,7 +214,7 @@ describe('5. source 静的 verify (= 既存 device_id 流用・1 byte 不変)', 
     expect(licenseSrc).not.toMatch(/[a-z0-9]{15,}\.supabase\.co/); // 直書き禁止
     expect(licenseSrc).toMatch(/_cfg\(\)/); // dk-config を解決している
     expect(licenseSrc).toMatch(/dk_check_device_license/);
-    // Firebase RTDB は撤去済
+    // 旧クラウドの RTDB は撤去済
     expect(licenseSrc).not.toMatch(/daikou-app-c821a-default-rtdb/);
   });
 

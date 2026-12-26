@@ -7,13 +7,13 @@
 // tests/tools/obd-abs-wheelspeed-analyze.js
 // ★ABS各輪速 ID 特定オフライン解析 (2026-06-15・測定前精度の本命レバー)★
 //   実車で OBDClient.probeWheelSpeed() を ★異なる速度で数回★ 撃つと、各捕捉が
-//   [OBD-WHEELSPEED] {obd010d_kmh, rawSample(ATMA生フレーム)} として Firebase debug_traces に残る。
+//   [OBD-WHEELSPEED] {obd010d_kmh, rawSample(ATMA生フレーム)} として 旧クラウド debug_traces に残る。
 //   本ツールは「どの CAN ID の・どのバイト位置(2byte)の値が 010D 車速に線形比例するか」を回帰で特定し、
 //   その分解能(km/h/LSB)を出す。010D(1km/h floor)の30〜100倍細かい輪速チャネルが見つかれば、
 //   floor量子化(-2%)を発生源から消せる ⇒ 測定前精度 -1.3% → -0.2〜-0.4%(過大ゼロ維持)。
 //
 //   使い方:
-//     node tests/tools/obd-abs-wheelspeed-analyze.js <traceKey>      # Firebaseから取得
+//     node tests/tools/obd-abs-wheelspeed-analyze.js <traceKey>      # 旧クラウドから取得
 //     node tests/tools/obd-abs-wheelspeed-analyze.js --file caps.json # ローカルJSON([{obd010d_kmh,rawSample}])
 //   ★最低2つ・できれば停車/20/40/60km/h の4捕捉★ があると回帰が決まる。
 const fs = require('fs');
@@ -22,7 +22,7 @@ require(path.join(__dirname, '..', '..', 'js', 'obd-client.js'));
 const OBD = global.OBDClient;
 const SEED = require(path.join(__dirname, '..', '..', 'js', 'obd-wheelspeed-map.js'));
 
-// ★★Firebase は 使いません（司さん 2026-08-30「読む為にも 使うな」）★★
+// ★★旧クラウド は 使いません（司さん 2026-08-30「読む為にも 使うな」）★★
 //   材料は ★手元の data/traces/*.json★ から 受け取ります。
 const TRACE = require('../lib/trace-zairyou');
 // ★遠くの倉庫では ありません★（下の jget が 手元の 材料に 振り分けます）

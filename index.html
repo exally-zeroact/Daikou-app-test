@@ -12,7 +12,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="ダイコメ" />
-    <!-- ★設計変更宣言 (2026-05-18・P3 Sentry / Firebase Remote Config 配線):
+    <!-- ★設計変更宣言 (2026-05-18・P3 Sentry / 旧クラウドの Remote Config 配線):
          Sentry DSN は 司さん が本番 deploy 時に Vercel env 経由で注入する想定。
          未設定時は sentry-config.js 内 getDsn() が "" を返し initSentry() が skip する。
          app-version は本番では sentry-release.yml の commit SHA で書き換える想定。 -->
@@ -5854,9 +5854,9 @@
           }
         }
         function _showBanner() {
-          // ★★出しません（司さん 2026-09-01「Firebaseは使うな」）★★
-          //   この帯は ★学習データを Firebase Storage へ 上げてよいか★を 聞く 物でした。
-          //   Firebase を 外したので ★どこにも 上がりません★。
+          // ★★出しません（司さん 2026-09-01「旧クラウドは使うな」）★★
+          //   この帯は ★学習データを 旧クラウドの Storage へ 上げてよいか★を 聞く 物でした。
+          //   旧クラウド を 外したので ★どこにも 上がりません★。
           //   ⇒ ★上げないのに「送ります」と 聞くのは 嘘★なので 出しません。
           //   （中の 仕掛けは 消していません＝別の 上げ先に 付け替える時に そのまま 使えます）
           return;
@@ -7245,7 +7245,7 @@
     </script>
 
     <!-- ★設計変更宣言 (2026-05-18・P3 Sentry SDK 配線):
-         Firebase init より前に Sentry を init して error capture 範囲を広げる。
+         旧クラウド init より前に Sentry を init して error capture 範囲を広げる。
          CDN version 8.55.0 (= 2026-01 時点 stable・要に応じて司さん が更新可)。
          crossorigin で sourcemap upload 後の stack trace symbol 解決を有効化。
          DSN 未設定なら sentry-config.js 内で skip (= 安全 fallback)。 -->
@@ -7264,22 +7264,22 @@
       }
     </script>
 
-    <!-- Phase 2.B (2026-05-10): Firebase Storage SDK・訓練データ upload に必要 -->
+    <!-- Phase 2.B (2026-05-10): 旧クラウドの Storage SDK・訓練データ upload に必要 -->
 
-    <!-- ★設計変更宣言 (2026-05-18・㉒ Firebase Remote Config 配線完成):
+    <!-- ★設計変更宣言 (2026-05-18・㉒ 旧クラウドの Remote Config 配線完成):
          A/B 実験パラメータ (viterbi_n_ios / fare_display_mode / warmup_retry_count) を
-         Firebase RC console から fetch するため SDK 追加。
+         旧クラウドの RC console から fetch するため SDK 追加。
          未追加だと ab-config.js は hash assign fallback のみで Remote Config 値が反映されない。 -->
 
-    <!-- ★★Firebase は 使いません（司さん 2026-09-01「Firebaseは使うなっていよろがぼけ」）★★
+    <!-- ★★旧クラウド は 使いません（司さん 2026-09-01「旧クラウドは使うなっていよろがぼけ」）★★
          ここに 在った 読み込みを ★全部 外しました★:
-           gstatic の Firebase SDK 4本（app / database / storage / remote-config）
-           js/firebase-config.js ／ js/firebase.js
+           gstatic の 旧クラウド SDK 4本（app / database / storage / remote-config）
+           旧クラウドの設定の js ／ 旧クラウドの js
            js/trace-outbox.js ／ js/debug-trace.js ／ js/debug-log-uploader.js
-             （この3本は ★Firebase RTDB へ 書く為だけ★の 物）
+             （この3本は ★旧クラウドの RTDB へ 書く為だけ★の 物）
          ★FB を 呼ぶ 15か所は 全部 守りが 在るので 何も しなくなります★（2026-09-01 実測）
          ★料金・距離には 効きません★（FB を 消しても calcFare(5000m)=2,300円）
-         ★ファイル自体は 消していません★（戻せる）。見張り: tests/unit/firebase-tsukawanai.test.js -->
+         ★ファイルも 2026-12-27 に 消しました★。見張り: tests/unit/okurisaki-yurushi.test.js -->
     <script src="js/debug-config.js"></script>
     <!-- 経由の前後の記録 (2026-11-13): 経由を押した前後30秒を端末の IndexedDB に残す（網に出さない・位置は入れない）。
          取り出し＝shindan.html。距離・料金は触らない。 -->
@@ -7314,7 +7314,7 @@
     </script>
 
     <!-- ★設計変更宣言 (2026-05-18・P3 A/B 実験 config 配線):
-         firebase-config.js load 後に ab-config.js を読込む (= Firebase RC instance 利用前提)。
+         旧クラウドの設定の js load 後に ab-config.js を読込む (= 旧クラウドの RC instance 利用前提)。
          initABConfig() は Remote Config fetch (未配線時 silent skip) + 決定論的 group 割当を実行。
          Sentry tag (= daikome.exp.*) 設定で実験 group ごとのエラー集計可能。 -->
     <script src="scripts/zeroact-test-commons/observability/ab-config.js"></script>
@@ -7471,9 +7471,9 @@
     <script src="js/fare-calc.js"></script>
     <script src="js/meter.js"></script>
 
-    <!-- Phase 2.B (2026-05-10): 訓練データ Firebase Storage 送信 framework・firebase.js の後に load -->
-    <!-- ★学習データの「上げ役」は 読みません（司さん 2026-09-01「Firebaseは使うな」）★
-         30分ごとに Firebase Storage へ 上げに 行く 物で、★必ず 失敗します★。
+    <!-- Phase 2.B (2026-05-10): 訓練データ 旧クラウドの Storage 送信 framework・旧クラウドの js の後に load -->
+    <!-- ★学習データの「上げ役」は 読みません（司さん 2026-09-01「旧クラウドは使うな」）★
+         30分ごとに 旧クラウドの Storage へ 上げに 行く 物で、★必ず 失敗します★。
          ★集める役（js/training-collector.js）は そのまま★＝上げ先を 変える時に すぐ 使えます。 -->
 
     <!-- test-mode.js は H-3 対応で削除済 -->
@@ -7509,15 +7509,15 @@
 
     <!-- ★trace-outbox.js: trace/log のオフライン永続送信キュー(IndexedDB)。両uploaderより前にload。
          オフライン走行→閉じても消えず・オンライン/次回起動で自動送信(取りこぼしゼロ)。距離コア非関与 (2026-06-16) -->
-    <!-- ★debug-log-uploader.js: Eruda console を Firebase RTDB 自動 push (2026-05-29 追加・解析側 Claude 並行参照用)
+    <!-- ★debug-log-uploader.js: Eruda console を 旧クラウドの RTDB 自動 push (2026-05-29 追加・解析側 Claude 並行参照用)
          feature flag・既定 ON (テストビルド) / OFF (本番)・?debuglog=on/off で切替・debug-trace.js と device_id 共有 -->
     <!-- ★dk-config.js = Supabase接続先の単一真実源 (2026-07-31・独立/移設のため)。
          接続先を使う全モジュール(license.js / license-activate.js / 端末管理配線)より必ず先に load。 -->
     <script src="js/dk-config.js"></script>
     <!-- ★テスト環境の帯★ 名札(DKConfig.ENV)だけで 決まる。本番では 何も出ない。 -->
     <script src="js/dk-env-badge.js"></script>
-    <!-- ★★料金表の 置き場（2026-08-30・Firebase → Supabase の 引っ越し）★★
-         司さん「全部Supabaseに引越ししたろが」「★Firebaseは2度と使うな★」「引っ越しもしろよ」
+    <!-- ★★料金表の 置き場（2026-08-30・旧クラウド → Supabase の 引っ越し）★★
+         司さん「全部Supabaseに引越ししたろが」「★旧クラウドは2度と使うな★」「引っ越しもしろよ」
          ★圏外でも 料金が 出る★ … 取れた料金表を localStorage に 焼いて、それを 使う。
          dk-config.js（つなぎ先）より 後に load する。 -->
     <script src="js/fare-config-store.js"></script>
@@ -7569,7 +7569,7 @@
       //     ・_WATCH_OPTIONS / accelBuffer / gyroBuffer / getState 予測補間
       //     ・巻き戻り修正 (dde124ad business.js current_trip)
       //
-      //   Firebase 書き込み先: 既存 /debug_traces.json 配下 (= 既存 rules 内・
+      //   旧クラウド 書き込み先: 既存 /debug_traces.json 配下 (= 既存 rules 内・
       //     debug-trace.js 同 path・追加 rules 設定 不要・writeKey 共通)
       //   schema: 既存 debug-trace.js samples 構造互換 + meta.kind='startup_metrics'
       //
@@ -7665,21 +7665,21 @@
             } catch (_) {
               /* ignore */
             }
-            // ★★ここから 下（起動の 数字を Firebase へ 送る 所）を 外しました★★ 2026-09-02
-            //   ★司さんの 決まり★「Firebaseは 2度と 使うな＝★読む為にも★使わない」
+            // ★★ここから 下（起動の 数字を 旧クラウド へ 送る 所）を 外しました★★ 2026-09-02
+            //   ★司さんの 決まり★「旧クラウドは 2度と 使うな＝★読む為にも★使わない」
             //
             //   ★外し漏れでした（2026-09-02 に 見つかった）★
-            //     2026-09-01 に Firebase の ★読み込み(script src)★は 全部 外しましたが、
+            //     2026-09-01 に 旧クラウド の ★読み込み(script src)★は 全部 外しましたが、
             //     ★この 画面の 中に 直接 書いてあった 送り先★が 残っていました:
-            //       https://daikou-app-c821a-…firebasedatabase.app/debug_traces.json
+            //       旧クラウドの 住所/debug_traces.json
             //       navigator.sendBeacon → 失敗したら fetch(POST, keepalive)
             //   ★誰に 起きていたか★
             //     ・新しい 端末 … 飛ばない（DAIKOME_DEVICE_ID が 作られないので）
             //     ・★前に 一度でも trace を 入れた 端末★ … ID が 残っているので
-            //       ★起動の たびに Firebase へ 送り続けていました★
+            //       ★起動の たびに 旧クラウド へ 送り続けていました★
             //   ⇒ 私の 見張りは ★読み込む ファイルしか 見ていませんでした★（穴）。
             //     ⇒ ★画面の 中に 直接 書いた 住所も 数える★ように 直しました
-            //       （tests/unit/firebase-tsukawanai.test.js）
+            //       （tests/unit/okurisaki-yurushi.test.js）
             //
             //   ★数える所（performance.mark）は 残しています★＝送り先だけ 外しました。
             //   送り先を Supabase に 作る時は ここに 書きます。
@@ -7820,7 +7820,7 @@
       // ★設計変更宣言 (2026-05-24・案 B・rAF 描画ループ・60Hz 高頻度描画):
       //   司さん指示「バッテリーは気にしなくてよい・出来る最高峰で滑らかに」 採用。
       //   既存 setInterval (= L6296・100ms) と並行追加・driveDist/driveFare/totalDist のみ rAF 60Hz 更新。
-      //   重い処理 (= localStorage save / Firebase 送信 / waypointCard) は・既存 setInterval 維持 (= 分離)。
+      //   重い処理 (= localStorage save / 旧クラウド 送信 / waypointCard) は・既存 setInterval 維持 (= 分離)。
       //   getState 内・予測補間ロジック (= velocity/predicted_target/display 追従) は・1 byte 不変。
       //   rAF 仕様: visibilitychange 自動 stop/resume (= 追加 logic 不要)。
       //   前回値 textContent 比較で・無駄 DOM 書込 防止。
@@ -8298,7 +8298,7 @@
           _mmHealthPongAt = Date.now();
           // MM-7: MCM/pheromone/grid 統計（debug 用 probe で取得）
           // ★設計変更宣言 (2026-05-17・Worker B decode 確認手段の追加):
-          //   loaded=N県/M本 を末尾に追記。pheromone_prefs (Firebase cross-user 由来) と
+          //   loaded=N県/M本 を末尾に追記。pheromone_prefs (旧クラウド cross-user 由来) と
           //   loaded_prefs_count (実 decode 済 県数) を区別して表示可能にする。
           dlog(
             '[MM-7] N=' +
@@ -8606,7 +8606,7 @@
         //   開発用 HUD 3 種 (右下ステータスバッジ / mmEventLog / Worker B RAM パネル) は
         //   既定で完全非表示にする。テスト機でも司さんには見えない。
         //   自分(開発)が必要な時だけ ?hud=1 で表示 (localStorage に永続・?hud=0 で解除)。
-        //   ★Firebase debug-trace のアップロードは本 gate と無関係に継続 = 実機 trace は従来通り取得可。
+        //   ★旧クラウド debug-trace のアップロードは本 gate と無関係に継続 = 実機 trace は従来通り取得可。
         const _hudEnabled = (function () {
           try {
             if (location.search.includes('hud=1')) {
@@ -9064,7 +9064,7 @@
         if (typeof Meter !== 'undefined' && typeof Meter.setDaikouDistanceFactor === 'function') {
           Meter.setDaikouDistanceFactor(1.0085);
         }
-        // ★★料金表（2026-08-30・Firebase → Supabase）★★
+        // ★★料金表（2026-08-30・旧クラウド → Supabase）★★
         //   ①★まず 手元の 写しを 当てる（通信 0回）★＝★圏外でも 料金が 出る★
         //   ②その後で 倉庫から 取り直す。取れなければ ①のまま（★写しは 消さない★）
         try {
@@ -9102,7 +9102,7 @@
             surchargeEnabled = obj.surchargeEnabled || false;
             surchargeRate = obj.surchargeRate || 1.2;
             vehicleId = obj.vehicleId || 'v1';
-            // localStorageから料金設定も読み込む（Firebase未接続時の保険）
+            // localStorageから料金設定も読み込む（旧クラウド未接続時の保険）
             if (obj.baseFare) {
               Meter.setFareConfig({
                 base_fare: obj.baseFare || 1300,
@@ -9142,7 +9142,7 @@
             lastGoodTotalM = obj.total || 0; // ★総走行距離の命綱も戻す★
           }
         }
-        // ★Firebase が 止まっても ここで 落ちない★ 2026-09-01
+        // ★旧クラウド が 止まっても ここで 落ちない★ 2026-09-01
         //   ★実測★… FB を 消して この行を 呼ぶと ReferenceError で 落ち、
         //   ★この下の「今日の 距離」の 表示まで 止まりました★。
         //   他の 12か所は 元から 守られていたので ★同じ形★に 揃えます。
@@ -9866,8 +9866,8 @@
           renderExtras();
           renderDiscounts();
 
-          // Firebase送信（2秒ごと）
-          // ★Firebase が 止まっても 走行の 刻みを 止めない★ 2026-09-01
+          // 旧クラウド送信（2秒ごと）
+          // ★旧クラウド が 止まっても 走行の 刻みを 止めない★ 2026-09-01
           //   ★実測★… FB を 消して この行を 呼ぶと ReferenceError。
           //   ここは ★走行中 2秒ごと★に 通るので、落ちると ★走行の 表示が 止まります★。
           if (s.elapsed_sec % 2 === 0 && typeof FB !== 'undefined' && FB.updateVehicle) {
@@ -10199,7 +10199,7 @@
             dimTimer = null;
           }
           document.documentElement.style.filter = '';
-          // GPS・計算・Firebase
+          // GPS・計算・旧クラウド
           startGPS();
           try {
             Meter.start();
@@ -11743,7 +11743,7 @@
           } catch (e) {
             console.error('Business setEndAddress error:', e);
           }
-          // Firebaseにfinished送信（サブ機に料金表示）
+          // 旧クラウドにfinished送信（サブ機に料金表示）
           try {
             FB.endSession({
               distance_m: s.distance_m,
@@ -15292,7 +15292,7 @@
             }
           }
           // ★設計変更宣言 (2026-05-15・MA Phase D): fare overlay は表示の都度 fresh fareConfig を再描画。
-          //   Firebase / localStorage の fareConfig が他経路で更新されている可能性があるため
+          //   旧クラウド / localStorage の fareConfig が他経路で更新されている可能性があるため
           //   showOverlay 時に毎回 _fare_load() で再ロード + 全タブ render。
           if (name === 'fare' && typeof window._fare_load === 'function') {
             try {
@@ -18215,7 +18215,7 @@
           updateAutoStatus();
         }
         function load() {
-          // ★★料金表（2026-08-30・Firebase → Supabase）★★
+          // ★★料金表（2026-08-30・旧クラウド → Supabase）★★
           //   ★写しで すぐ 描く★（圏外でも 設定画面が 空にならない）→ 取れたら 描き直す
           function ateru(cfg) {
             Object.assign(fc, cfg);
@@ -18420,7 +18420,7 @@
          license.js の・checkBeforeBusinessStart が・allowed=false 時に表示。
          お節介バナーではなく機能ゲート (= 業務開始 block・device_id 表示 + 司さん登録案内)。
          spa-overlay 機構を流用 (= 既存 history/help/settings と同 z-index 80・全面 overlay)。
-         閉じる button あり (= 司さんが・device_id をメモして・閉じて・Firebase Console 登録後・再起動) -->
+         閉じる button あり (= 司さんが・device_id をメモして・閉じて・旧クラウドの Console 登録後・再起動) -->
     <div id="overlayLicenseGate" class="spa-overlay" aria-hidden="true" style="z-index: 200">
       <div
         style="
@@ -18683,9 +18683,9 @@
         <!-- ★設計変更宣言 (2026-05-14): 業務リセット時刻 UI 撤去 (時刻ベース廃止・代行開始トリガーに統一)
          旧 #_st_resetTime input + 説明文 は削除。リセット仕様は onBusinessStart 内の DOM 4 つ 0 化に統一。 -->
 
-        <!-- ★★学習データ提供は 出しません（司さん 2026-09-01「Firebaseは使うな」）★★
-             ★理由★ … この機能は ★Firebase Storage へ 上げる為だけ★の 物でした。
-             Firebase を 外したので ★ON にしても どこにも 上がりません★。
+        <!-- ★★学習データ提供は 出しません（司さん 2026-09-01「旧クラウドは使うな」）★★
+             ★理由★ … この機能は ★旧クラウドの Storage へ 上げる為だけ★の 物でした。
+             旧クラウド を 外したので ★ON にしても どこにも 上がりません★。
              「削除」を 押しても ★何も 起きません★（FB.deleteAllTrainingData は 守りで no-op）。
              ⇒ ★出来ていない物の ボタンを 見せない★ので 画面から 外します。
              ★中の 仕掛け（TrainingCollector／IndexedDB）は 消していません★＝
@@ -21053,7 +21053,7 @@
           });
           // ★OBD距離能力プローブ結果 (2026-06-09・随伴車Tier判定)★:
           //   接続時に1回、この車が高分解能オドメーター(01A6)を出すか等を判定し現地表示。
-          //   生応答は console.log('[OBD-PROBE]...') で debug-log-uploader が Firebase へ上げる。
+          //   生応答は console.log('[OBD-PROBE]...') で debug-log-uploader が 旧クラウド へ上げる。
           O.on('probe', function (res) {
             try {
               var d = (res && res.decoded) || {};

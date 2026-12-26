@@ -12,14 +12,14 @@
 //   ・Browser テスト (= Playwright e2e): setupWorker(...handlers).start()
 //
 // 対象 fetch endpoint:
-//   ・Firebase Remote Config (= viterbi_n_ios 等の A/B 値返却)
+//   ・旧クラウドの Remote Config (= viterbi_n_ios 等の A/B 値返却)
 //   ・Anthropic Claude API   (= ai-review / bug-hunter test 用)
 //   ・Gemini Flash API       (= ai-review / llm-as-judge test 用)
 //   ・Sentry ingest endpoint (= sentry-config が送る event を吸収・noop response)
 //
 // 注意:
 //   ・ダイコメは navigator.geolocation + Worker postMessage 中心で
-//     直接 fetch は限定的・主に Firebase / LLM / Sentry のみ
+//     直接 fetch は限定的・主に 旧クラウド / LLM / Sentry のみ
 //   ・MSW v2 は http.get/post を使う (= v1 の rest.* は廃止)
 // ============================================================
 

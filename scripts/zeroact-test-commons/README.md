@@ -202,7 +202,7 @@ scripts/zeroact-test-commons/
 | MSW | API mock | msw-handlers.js |
 | @vitest/web-worker | Worker mock | tests/worker/ |
 | Sentry (config) | error tracking | observability/sentry-config.js |
-| Firebase Remote Config | A/B 実験 | observability/ab-config.js |
+| 旧クラウドの Remote Config | A/B 実験 | observability/ab-config.js |
 | OpenReplay (config) | session replay | observability/openreplay-config.js |
 | CodeRabbit | AI レビュー | .coderabbit.yml |
 | ~~PR-Agent~~ | ★2026-08-18 削除★ 83回起動して全部 skipped・成功0回 | ― |

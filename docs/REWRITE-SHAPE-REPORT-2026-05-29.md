@@ -58,7 +58,7 @@ I have enough to write the final report. I won't read further (the audits alread
 監査の consumers_need を裏取りした結果、白紙後も**バイト単位で互換維持必須**な外部契約:
 
 ### 2-A. Meter 公開 API（消費者が実際に呼ぶ・死コード除外後の実 contract）
-- `Meter.getState()` が返す field（business.js / index.html / firebase が読む）:
+- `Meter.getState()` が返す field（business.js / index.html / 旧クラウド が読む）:
   `distance_m`（課金根拠・trip単位・不可侵）, `fare_yen`, `business_distance_m`（業務累積）, `business_display_distance_m`（表示平滑）, `business_tier2_pending_m`, `display_distance_m`, `tier2_pending_m`, `last_gps`, `running`, `elapsed_sec`
 - `Meter.calcFare(distance_m)` — 料金計算（★不可侵）
 - `Meter.update(g)` / `updateGpsOnly(g)` — GPS 更新・距離加算入口
@@ -75,7 +75,7 @@ I have enough to write the final report. I won't read further (the audits alread
 - `GPS.calcDistance(...)` = Vincenty/haversine の single source（meter から検証不可・隔離維持）
 - roads-decoder `calcRoadDistance` / decoders Map / `_snapAcrossPrefs` / mm-data-pipeline の 47県ロード
 - business.js `Business.onGps`（毎フレーム getState().business_distance_m を mirror sync）/ `Business.getReport`（business_distance_m 直結）
-- firebase logging（distance_m / mmStats）
+- 旧クラウド logging（distance_m / mmStats）
 
 ### 2-D. 当初想定とのズレ（明記）
 1. 「MM が動いていない」想定 → **誤**。MM は配線済（§0）。
@@ -168,7 +168,7 @@ I have enough to write the final report. I won't read further (the audits alread
 
 1. **prod backup**: Daikou-app（本番）現 HEAD を tag で固定。今回の作業は Daikou-app-test のみ。
 2. **STEP 1 テストツール先行**（実装前・必須）:
-   - real-trace 9,276m の GPS trace を Firebase debug_traces から取得（curl REST・running=true 区間のみ有効）。
+   - real-trace 9,276m の GPS trace を 旧クラウド debug_traces から取得（curl REST・running=true 区間のみ有効）。
    - e2e real-pipeline gate: 取得 trace を gps.js→worker→pipeline に注入し distance_m を算出するハーネス。物差し = **9,436m(自前 snap 上限) に収束、8,540m から +736m 回復**を PASS 条件に。
    - invariant: distance_m = business_distance_m（subset 同一）, calcFare 出力不変, 停車中 increment=0。
 3. **STEP 2 一気実装**（1 commit）: pipeline.js 新規 → meter.js shell 化 → gps.js/gps-worker.js 白紙 → map-matcher 局所改修 → pipeline ready gate → 死コード削除 → 配線図5項目を全結線。

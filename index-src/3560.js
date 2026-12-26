@@ -8,7 +8,7 @@
         //   開発用 HUD 3 種 (右下ステータスバッジ / mmEventLog / Worker B RAM パネル) は
         //   既定で完全非表示にする。テスト機でも司さんには見えない。
         //   自分(開発)が必要な時だけ ?hud=1 で表示 (localStorage に永続・?hud=0 で解除)。
-        //   ★Firebase debug-trace のアップロードは本 gate と無関係に継続 = 実機 trace は従来通り取得可。
+        //   ★旧クラウド debug-trace のアップロードは本 gate と無関係に継続 = 実機 trace は従来通り取得可。
         const _hudEnabled = (function () {
           try {
             if (location.search.includes('hud=1')) {

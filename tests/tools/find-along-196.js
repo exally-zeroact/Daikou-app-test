@@ -4,7 +4,7 @@
 // 幅が数km出る端末/窓だけが真距離採点に使える。
 const path = require('path');
 const kp = require(path.join(__dirname, '..', 'fixtures', 'imabari-196-kp-rtk.json')).kp;
-// ★★Firebase は 使いません（司さん 2026-08-30「読む為にも 使うな」）★★
+// ★★旧クラウド は 使いません（司さん 2026-08-30「読む為にも 使うな」）★★
 //   材料は ★手元の data/traces/*.json★ から 受け取ります。
 const TRACE = require('../lib/trace-zairyou');
 // ★遠くの倉庫では ありません★（下の jget が 手元の 材料に 振り分けます）

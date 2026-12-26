@@ -6,7 +6,7 @@
 //     うちは ★内側の約束★として 過大ゼロを 守っています（2026-08-23 の誤読を 二度と させない為 明記）。
 // tests/tools/obd-newtrace-analyze.js
 // ★新実走trace 即採点ツール (2026-06-13)★
-//   実機テスト(196号+山越えトンネル)のtraceをFirebaseから取得し、新ロジック(過大ゼロ天井+精度ラチェット)を
+//   実機テスト(196号+山越えトンネル)のtraceを旧クラウドから取得し、新ロジック(過大ゼロ天井+精度ラチェット)を
 //   ★実Doppler(coords.speed=trace.spd)★で採点する。合成でなく本物のDopplerで:
 //     ・過大ゼロ (distance ≤ 真距離)
 //     ・ラチェット効果 (OFF=天井のみ vs ON)
@@ -19,7 +19,7 @@ const path = require('path');
 const PD = require(path.join(__dirname, '..', '..', 'js', 'pipeline-distance.js'));
 const kp = require(path.join(__dirname, '..', 'fixtures', 'imabari-196-kp-rtk.json')).kp;
 
-// ★★Firebase は 使いません（司さん 2026-08-30「読む為にも 使うな」）★★
+// ★★旧クラウド は 使いません（司さん 2026-08-30「読む為にも 使うな」）★★
 //   材料は ★手元の data/traces/*.json★ から 受け取ります。
 const TRACE = require('../lib/trace-zairyou');
 // ★遠くの倉庫では ありません★（下の jget が 手元の 材料に 振り分けます）

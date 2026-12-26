@@ -173,7 +173,7 @@
           });
           // ★OBD距離能力プローブ結果 (2026-06-09・随伴車Tier判定)★:
           //   接続時に1回、この車が高分解能オドメーター(01A6)を出すか等を判定し現地表示。
-          //   生応答は console.log('[OBD-PROBE]...') で debug-log-uploader が Firebase へ上げる。
+          //   生応答は console.log('[OBD-PROBE]...') で debug-log-uploader が 旧クラウド へ上げる。
           O.on('probe', function (res) {
             try {
               var d = (res && res.decoded) || {};

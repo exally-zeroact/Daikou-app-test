@@ -1217,7 +1217,7 @@
   // ─── ★OBD距離能力プローブ (2026-06-09・随伴車のTier判定)★ ───
   //   接続時に1回だけ、距離に関わる標準PIDとVINを問い合わせ「この車が何を出すか」を記録する。
   //   ★read-only・車に影響ゼロ★。結果は console.log('[OBD-PROBE] ...') で debug-log-uploader が
-  //   Firebase へ上げる + window.OBD_PROBE_RESULT に保持 + 'probe' イベント発火。
+  //   旧クラウド へ上げる + window.OBD_PROBE_RESULT に保持 + 'probe' イベント発火。
   //   目的: Tier判定 — Tier1=高分解能オドメーター(01A6=0.1km) / Tier2=高分解能車輪速 /
   //         Tier3=010D(1km/h)のみ。出るものに応じて距離源を決める。生応答を記録しオフライン解析。
   const PROBE_QUERIES = [

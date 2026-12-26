@@ -910,7 +910,7 @@ function _isUnderConditionalRestriction(pref, roadIndex, ts) {
   return null;
 }
 
-// T8 (2026-05-09): Cross-user pheromone (Firebase 連携)
+// T8 (2026-05-09): Cross-user pheromone (旧クラウド 連携)
 //   pref → roadIndex → 他ドライバ走行カウント (ローカル _pheromoneByPref と独立)
 //   main から 'updateCrossUserPheromone' message でロード
 //   オフライン / 未接続時は空のまま (ブーストなし = 既存挙動)
@@ -954,7 +954,7 @@ let lastCommittedSnap = null;
 //   ★commit 候補 (bestEmit/mmIncrementM) 選定には一切不干渉★。
 let _displayTentativeM = 0;
 // ★設計変更宣言 (2026-05-29・real-trace 解析・creep 真因解消):
-//   司さん iPhone13 trace (Firebase RTDB 取得・990 sample・5.35km・16.5min・停車中 298 sample)
+//   司さん iPhone13 trace (旧クラウドの RTDB 取得・990 sample・5.35km・16.5min・停車中 298 sample)
 //   で観測した停車中 creep の真因 = isStationary=true でも tentativeDistanceM (= snapshot 弧長)
 //   が更新され続け・main の business_tier2_pending_m SET (= meter.js L646) 経由で display +44.8m。
 //   freeze: isStationary=true 期間中は・前回 isStationary=false 時の値で固定して出力する。
@@ -2741,7 +2741,7 @@ self.onmessage = function (e) {
     return;
   }
 
-  // T8 (2026-05-09): Firebase 経由の cross-user pheromone 更新
+  // T8 (2026-05-09): 旧クラウド 経由の cross-user pheromone 更新
   //   msg.list: [{ roadIndex, count }, ...]
   if (msg.type === 'updateCrossUserPheromone') {
     if (msg.pref && Array.isArray(msg.list)) {

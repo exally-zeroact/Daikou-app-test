@@ -401,7 +401,7 @@ const Meter = (() => {
         }
       }
     }
-    // commit が起きた road を Firebase cross-user pheromone に集約
+    // commit が起きた road を 旧クラウド cross-user pheromone に集約
     if (m.committed && m.snap && m.snap.prefecture && m.snap.roadIndex != null) {
       if (typeof FB !== 'undefined' && typeof FB.markVisited === 'function') {
         try {

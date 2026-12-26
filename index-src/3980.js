@@ -1063,7 +1063,7 @@
           updateAutoStatus();
         }
         function load() {
-          // ★★料金表（2026-08-30・Firebase → Supabase）★★
+          // ★★料金表（2026-08-30・旧クラウド → Supabase）★★
           //   ★写しで すぐ 描く★（圏外でも 設定画面が 空にならない）→ 取れたら 描き直す
           function ateru(cfg) {
             Object.assign(fc, cfg);

@@ -21,8 +21,8 @@
 const fs = require('fs');
 const path = require('path');
 
-// ★★Firebase は 使いません（司さん 2026-08-30「読む為にも 使うな」）★★
-//   前は ここに Firebase RTDB の 住所が 書いてあり、
+// ★★旧クラウド は 使いません（司さん 2026-08-30「読む為にも 使うな」）★★
+//   前は ここに 旧クラウドの RTDB の 住所が 書いてあり、
 //   ★毎日 2つの repo（本番・テスト）が 読んでいました★。
 //   材料（実機の GPS trace）は ★手元の ファイル★から 受け取ります。
 //     REAL_TRACE_FILE=<path>  … その ファイルを 読む
@@ -134,7 +134,7 @@ function pickMainTrip(samples) {
 }
 
 // ── ダイコメ報告 business 距離 (km) の最大値を ★同じ 材料の 中から★ 拾う ──
-//   ★前は ここでも 別に Firebase を 読んでいました★（もう 繋ぎません）
+//   ★前は ここでも 別に 旧クラウド を 読んでいました★（もう 繋ぎません）
 function extractDaikomeBusinessKm(samples) {
   if (!Array.isArray(samples)) return null;
   let maxKm = 0;

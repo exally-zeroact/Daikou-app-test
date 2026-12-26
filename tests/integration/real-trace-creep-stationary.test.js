@@ -1,7 +1,7 @@
 // tests/integration/real-trace-creep-stationary.test.js
 //
 // ★設計変更宣言 (2026-05-29・real-trace creep 真因解析・freeze 修正検証):
-//   司さん iPhone13 親機の実機 trace (= Firebase RTDB 取得・990 sample・5.35km・16.5min・
+//   司さん iPhone13 親機の実機 trace (= 旧クラウドの RTDB 取得・990 sample・5.35km・16.5min・
 //   停車中 298 sample) を fixture 化し・実 Worker B (= map-matcher.js) を replay して
 //   isStationary=true 期間中の tentativeDistanceM が freeze されることを検証。
 //

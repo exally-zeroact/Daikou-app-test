@@ -62,7 +62,7 @@ reviews:
         secret 未設定時の skip / fallback 必須 (= 害なし運用)。
     - path: "scripts/zeroact-test-commons/observability/**"
       instructions: |
-        Sentry / Firebase RC / OpenReplay の config テンプレート。
+        Sentry / 旧クラウドの RC / OpenReplay の config テンプレート。
         DSN / API key 未設定時 silent skip 必須。
         課金関連 (distance_m / fare_yen) は sampling bypass で force send。
     - path: "scripts/zeroact-test-commons/glossary.yml"

@@ -83,7 +83,7 @@ external_io_boundaries:
   #
   # 例 ダイコメ:
   #   - navigator.geolocation (= GPS chain 入口)
-  #   - Firebase Realtime Database (= pheromone データ)
+  #   - 旧クラウドの Realtime Database (= pheromone データ)
   # 例 Exally:
   #   - fetch('/api/claude') (= Vercel Function 呼出)
   #   - localStorage (= 数式 / シート保存)

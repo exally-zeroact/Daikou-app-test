@@ -1,12 +1,12 @@
-    <!-- ★★Firebase は 使いません（司さん 2026-09-01「Firebaseは使うなっていよろがぼけ」）★★
+    <!-- ★★旧クラウド は 使いません（司さん 2026-09-01「旧クラウドは使うなっていよろがぼけ」）★★
          ここに 在った 読み込みを ★全部 外しました★:
-           gstatic の Firebase SDK 4本（app / database / storage / remote-config）
-           js/firebase-config.js ／ js/firebase.js
+           gstatic の 旧クラウド SDK 4本（app / database / storage / remote-config）
+           旧クラウドの設定の js ／ 旧クラウドの js
            js/trace-outbox.js ／ js/debug-trace.js ／ js/debug-log-uploader.js
-             （この3本は ★Firebase RTDB へ 書く為だけ★の 物）
+             （この3本は ★旧クラウドの RTDB へ 書く為だけ★の 物）
          ★FB を 呼ぶ 15か所は 全部 守りが 在るので 何も しなくなります★（2026-09-01 実測）
          ★料金・距離には 効きません★（FB を 消しても calcFare(5000m)=2,300円）
-         ★ファイル自体は 消していません★（戻せる）。見張り: tests/unit/firebase-tsukawanai.test.js -->
+         ★ファイルも 2026-12-27 に 消しました★。見張り: tests/unit/okurisaki-yurushi.test.js -->
     <script src="js/debug-config.js"></script>
     <!-- 経由の前後の記録 (2026-11-13): 経由を押した前後30秒を端末の IndexedDB に残す（網に出さない・位置は入れない）。
          取り出し＝shindan.html。距離・料金は触らない。 -->

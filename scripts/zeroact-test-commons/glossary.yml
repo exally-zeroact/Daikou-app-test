@@ -202,13 +202,13 @@ concepts:
       - GPS 精度低下 (accuracy > 30m)
 
   pheromone:
-    description: Firebase 由来の道路重み (= cross-user 走行頻度ベース)
-    storage: Firebase Realtime Database
+    description: 旧クラウド 由来の道路重み (= cross-user 走行頻度ベース)
+    storage: 旧クラウドの Realtime Database
     update_path: Worker B updateCrossUserPheromone handler (現状 dead handler)
     purpose: Viterbi の emission 確率を経験的に補正
     note: |
       ⚠️ よくある誤解: [MM-7] roads (X prefs) ステータスの X は
-      _pheromoneByPref.size (= Firebase pheromone) であり
+      _pheromoneByPref.size (= 旧クラウド pheromone) であり
       実際の loaded_roads_total 件数ではない。
       memory に loaded_prefs_count / loaded_roads_total が追加された経緯あり (bff139f8)。
 
@@ -328,6 +328,6 @@ industry:
     description: 圏外・通信断時でも業務継続できる設計
     constraints:
       - 全 47 県の roads データを事前 cache (= sw.js PRECACHE)
-      - Firebase 等の online API は navigator.onLine===false で何もしない (= silent)
+      - 旧クラウド 等の online API は navigator.onLine===false で何もしない (= silent)
       - 距離計算 / 課金計算 は完全オフライン動作
     rationale: 代行運転は山間部・地下駐車場等で通信断が頻発するため

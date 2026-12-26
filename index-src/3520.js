@@ -6,7 +6,7 @@
       // ★設計変更宣言 (2026-05-24・案 B・rAF 描画ループ・60Hz 高頻度描画):
       //   司さん指示「バッテリーは気にしなくてよい・出来る最高峰で滑らかに」 採用。
       //   既存 setInterval (= L6296・100ms) と並行追加・driveDist/driveFare/totalDist のみ rAF 60Hz 更新。
-      //   重い処理 (= localStorage save / Firebase 送信 / waypointCard) は・既存 setInterval 維持 (= 分離)。
+      //   重い処理 (= localStorage save / 旧クラウド 送信 / waypointCard) は・既存 setInterval 維持 (= 分離)。
       //   getState 内・予測補間ロジック (= velocity/predicted_target/display 追従) は・1 byte 不変。
       //   rAF 仕様: visibilitychange 自動 stop/resume (= 追加 logic 不要)。
       //   前回値 textContent 比較で・無駄 DOM 書込 防止。
@@ -484,7 +484,7 @@
           _mmHealthPongAt = Date.now();
           // MM-7: MCM/pheromone/grid 統計（debug 用 probe で取得）
           // ★設計変更宣言 (2026-05-17・Worker B decode 確認手段の追加):
-          //   loaded=N県/M本 を末尾に追記。pheromone_prefs (Firebase cross-user 由来) と
+          //   loaded=N県/M本 を末尾に追記。pheromone_prefs (旧クラウド cross-user 由来) と
           //   loaded_prefs_count (実 decode 済 県数) を区別して表示可能にする。
           dlog(
             '[MM-7] N=' +

@@ -110,7 +110,7 @@
             }
           }
           // ★設計変更宣言 (2026-05-15・MA Phase D): fare overlay は表示の都度 fresh fareConfig を再描画。
-          //   Firebase / localStorage の fareConfig が他経路で更新されている可能性があるため
+          //   旧クラウド / localStorage の fareConfig が他経路で更新されている可能性があるため
           //   showOverlay 時に毎回 _fare_load() で再ロード + 全タブ render。
           if (name === 'fare' && typeof window._fare_load === 'function') {
             try {

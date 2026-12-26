@@ -12,7 +12,7 @@
 //     gps-worker.js / business.js / fare-calc.js は読みもしない・呼ばれた値を写すだけ）。
 //   ・throw しない（呼び出し側も try/catch で包む）。
 //   ・★位置（lat/lng）・住所・snap は入れない★（客の行き先を端末の記録に残さない）。
-//   ・網に出さない（送りは0）。Firebase は使わない。
+//   ・網に出さない（送りは0）。旧クラウド は使わない。
 //   ・置き場は IndexedDB 'daikome-keiyu'（localStorage は業務の保存・送っていない勤務と取り合う）。
 //     最大10件・14日より古い物は消す・書けない時は黙って捨てる。
 //

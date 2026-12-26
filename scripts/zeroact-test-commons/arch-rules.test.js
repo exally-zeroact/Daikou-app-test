@@ -137,7 +137,7 @@ describe('ArchUnitTS (tsarch) 純 JS 対応 — ファイルレベル依存方�
       const hasModuleExports = /\bmodule\.exports\b/m.test(source);
       if (!hasIife && !hasUseStrict && !hasExport && !hasModuleExports) {
         // ダイコメは IIFE で globals を expose する設計が主流 (= meter.js / gps.js 等)
-        // 一部 module (= firebase-config.js) は IIFE なし許容のため warn 止め
+        // 一部 module (= 旧クラウドの設定の js) は IIFE なし許容のため warn 止め
         // ここでは informational として記録するのみ (= fail はしない)
       }
     }

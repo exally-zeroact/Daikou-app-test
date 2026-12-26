@@ -10,7 +10,7 @@
 
 ## (0) エグゼクティブ要約
 
-課金の **never-over 床は鉄壁**(full-pipeline N=120 で過大 0/120・max 0.00000m、単調違反 0、latch 不一致 0)。表示が距離を超える/先取り課金は**構造的に発生していない**。しかし **認定インフラ(封印パラメータ・改ざん不能 audit trail・significant fault 自動停止・タイヤ外径補正・1年無調整維持)は1つも実装が存在せず**、緑 ≠ 認定可。最大の認定致命傷は2つ — ①GPS 穴(トンネル/ビル街)で **coast over-fill が距離精度 over 側 +58.47%(median +2.16%)に達し、認定 −4〜0% 帯を破る過大課金**、②停車後にメーターが追従しきれず **stop-residual max 578m(full-pipeline 実測)/ 停車中前進 20% パターン**。加えて Firebase RTDB が **全 PII path で無認証 world-readable**、距離認定核では「Viterbi 確定経路へ一本化」という MEMORY 前提が実装と乖離(実課金は毎点 emission argmax 駆動)、OSRM teacher の network 依存が課金距離を非決定化。認定到達には距離供給側の de-bias と認定インフラ新設が必須で、いずれも distance_m 設計核に隣接するため司さん裁定が要る。
+課金の **never-over 床は鉄壁**(full-pipeline N=120 で過大 0/120・max 0.00000m、単調違反 0、latch 不一致 0)。表示が距離を超える/先取り課金は**構造的に発生していない**。しかし **認定インフラ(封印パラメータ・改ざん不能 audit trail・significant fault 自動停止・タイヤ外径補正・1年無調整維持)は1つも実装が存在せず**、緑 ≠ 認定可。最大の認定致命傷は2つ — ①GPS 穴(トンネル/ビル街)で **coast over-fill が距離精度 over 側 +58.47%(median +2.16%)に達し、認定 −4〜0% 帯を破る過大課金**、②停車後にメーターが追従しきれず **stop-residual max 578m(full-pipeline 実測)/ 停車中前進 20% パターン**。加えて 旧クラウドの RTDB が **全 PII path で無認証 world-readable**、距離認定核では「Viterbi 確定経路へ一本化」という MEMORY 前提が実装と乖離(実課金は毎点 emission argmax 駆動)、OSRM teacher の network 依存が課金距離を非決定化。認定到達には距離供給側の de-bias と認定インフラ新設が必須で、いずれも distance_m 設計核に隣接するため司さん裁定が要る。
 
 ---
 
@@ -67,12 +67,12 @@
 
 | 項目 | 影響 | severity | 証拠 |
 |---|---|---|---|
-| 改ざん不能 audit trail が完全不在(fare_config を単一ノードへ in-place 上書き・履歴ゼロ) | 計量法核要件「封印パラメータの変更履歴」を満たさず検定不可 | **P0** | firebase.js:346-356 .set() のみ / index.html:11489-11507 |
+| 改ざん不能 audit trail が完全不在(fare_config を単一ノードへ in-place 上書き・履歴ゼロ) | 計量法核要件「封印パラメータの変更履歴」を満たさず検定不可 | **P0** | 旧クラウドの js:346-356 .set() のみ / index.html:11489-11507 |
 | 封印パラメータ機構が存在しない(fare_config/default が無認証公開書込) | 封印された計量パラメータを誰でも上書き可能 = 検定の封印要件と正反対 | **P0** | tmp/rtdb-rules-merged.json:15-19 .write に auth なし |
 | significant fault 自動表示/計測停止インターロックが不在 | GPS 喪失時も coast で課金継続・警告/停止なし。「GPS 信号弱」は受動ラベルのみ | **P0** | index.html:6724-6735 textContent 差替のみ / pipeline-distance.js:972-990 |
 | タイヤ外径補正が完全不在 | 検定が前提とする車輪基準補正の概念自体がコードに無い | **P0** | pipeline-distance.js:108-109 コメントのみ |
 | −4〜0% 片公差を構造的に保証する機構が不在(per-segment 弦 clamp のみ) | gap で over +58.47% = 検定 fatal | **P0** | sim N=120 over max +58.47% / pipeline-distance.js:980 |
-| 1年無調整維持を担保する仕組みが弱い/不在(fareConfig が非業務中リモート随時上書き可) | 検定後封印期間中も値が変わりうる。frozen は単一セッション内のみ | P1 | meter.js:131/193-199 / firebase.js:324-344 |
+| 1年無調整維持を担保する仕組みが弱い/不在(fareConfig が非業務中リモート随時上書き可) | 検定後封印期間中も値が変わりうる。frozen は単一セッション内のみ | P1 | meter.js:131/193-199 / 旧クラウドの js:324-344 |
 | 計測値(距離/料金確定値)の完全性検証(署名/HMAC)が不在 | 確定運賃の改ざん不能性が担保されない | P1 | signature/hmac/checksum grep ゼロ / rules sessions_log 署名検証なし |
 | 検定対応 UI/手順(封印状態・パラメータ版・公差確認)が docs/コードに不在 | 検定実務に対応不能 | P1 | docs に認定/検定/封印 設計書なし |
 | 改ざん不能ログのオフライン保証が弱い(RTDB 前提だが完全オフライン前提と矛盾) | オフライン中の改ざん不能ローカル保存が未確認 | P2 | 未確認(crypto/hmac ヒットゼロ) |
@@ -81,8 +81,8 @@
 
 | 項目 | 影響 | severity | 証拠 |
 |---|---|---|---|
-| firebase-config.js が typeof guard なしで initializeApp() 実行(完全オフライン違反の単一点) | cold-offline 初回で firebase undefined → ReferenceError throw・FB 永久未初期化 | P1 | firebase-config.js:12 / 対照 index.html:4790 は guard あり |
-| 外部 CDN 依存4本(firebase gstatic)が critical path に同期 script・SW キャッシュ不能 | cold-offline で telemetry/crash/training が全滅 | P1 | index.html:4799-4810 / sw.js:271 cross-origin skip |
+| 旧クラウドの設定の js が typeof guard なしで initializeApp() 実行(完全オフライン違反の単一点) | cold-offline 初回で 旧クラウド undefined → ReferenceError throw・FB 永久未初期化 | P1 | 旧クラウドの設定の js:12 / 対照 index.html:4790 は guard あり |
+| 外部 CDN 依存4本(旧クラウド gstatic)が critical path に同期 script・SW キャッシュ不能 | cold-offline で telemetry/crash/training が全滅 | P1 | index.html:4799-4810 / sw.js:271 cross-origin skip |
 | コアアプリ JS(meter/business/gps-worker/map-matcher/pipeline-distance)が PRECACHE 未登録 | install 直後オフライン化で課金エンジン未キャッシュ = 白画面の窓 | P1 | sw.js:40-82 に /js/ なし / index.html:5435 new Worker |
 | page-lifecycle の pagehide/freeze 保存が elapsed_sec を欠落させ最終書込で上書き消去 | 復元で経過時間が常に巻き戻る(課金/距離は非依存) | P2 | page-lifecycle.js:62-77 vs index.html:7015 |
 | LINE 通知併用が deploy 済コードに不在(MEMORY「LINE 通知併用必須」) | cold-offline 安全網が crash_reports(online 必須)に偏る | P2 | line.me/LIFF grep absent ※外部機能で scope 外の可能性=未確認 |
@@ -224,7 +224,7 @@
 8. ジャイロを heading 維持/旋回検出に接続(現状完全死蔵を「接続して活かす」)。
 9. 料金端数の floor 統一(Math.round 過大・tiers off-by-one・プレビュー不一致の解消)。夜間割増の区間別適用。
 10. 実機3台「画面値=真値」の自動再現・汚い GPS ジッタ property テスト追加(creep 真因の回帰網)。
-11. cold-offline 堅牢性: firebase-config.js を typeof guard 化・コアアプリ JS を PRECACHE 登録・外部 CDN を critical path から外す。
+11. cold-offline 堅牢性: 旧クラウドの設定の js を typeof guard 化・コアアプリ JS を PRECACHE 登録・外部 CDN を critical path から外す。
 12. arch-rules.test を本質 invariant(距離/表示/課金分離・単一経路・never-over)の機械検査へ。1年無調整維持・完全性署名の検証テスト新設。
 
 ### P2(整理/UX — 認定後でも可)

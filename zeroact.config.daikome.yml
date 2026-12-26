@@ -64,7 +64,7 @@ critical_paths:
 
 external_io_boundaries:
   - navigator.geolocation        # GPS chain 入口 (= Playwright で setGeolocation 経由 mock)
-  - Firebase Realtime Database   # cross-user pheromone (= MSW で fetch mock)
+  - 旧クラウドの Realtime Database   # cross-user pheromone (= MSW で fetch mock)
   - Sentry ingest endpoint       # error送信 (= sentry-config.js 経由・MSW で noop mock 可)
   - Vercel deployment            # 本番 deploy 経路
 

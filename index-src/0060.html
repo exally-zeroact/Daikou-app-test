@@ -1,4 +1,4 @@
-    <!-- ★設計変更宣言 (2026-05-18・P3 Sentry / Firebase Remote Config 配線):
+    <!-- ★設計変更宣言 (2026-05-18・P3 Sentry / 旧クラウドの Remote Config 配線):
          Sentry DSN は 司さん が本番 deploy 時に Vercel env 経由で注入する想定。
          未設定時は sentry-config.js 内 getDsn() が "" を返し initSentry() が skip する。
          app-version は本番では sentry-release.yml の commit SHA で書き換える想定。 -->

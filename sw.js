@@ -3,7 +3,7 @@
 // 2026/04/30 更新：SWR（Stale-While-Revalidate）戦略に変更
 //
 // 戦略：
-//   外部API（Firebase等）：ネットワークのみ
+//   外部API（旧クラウド等）：ネットワークのみ
 //   静的アセット（icon・manifest）：キャッシュ優先
 //   道路データ・HTML・JS・CSS：SWR（キャッシュ即返し＋裏で更新）
 //
@@ -32,7 +32,7 @@
 //   ★端末が どの版かは shindan.html の 一番上で 見る★（見立ての 1行）
 // ===========================================
 
-const CACHE_NAME = 'daikome-d9fefb8';
+const CACHE_NAME = 'daikome-4f7c2b0';
 // J4b2 v4 要件1：住所の 置き場の 箱（js/jusho-tsunagu.js の CACHE と 同じ 字）。activate で 消さない
 const JUSHO_CACHE = 'jusho-f';
 // ★設計変更宣言 (2026-05-13): 47県データを固定名 cache に分離
@@ -465,7 +465,7 @@ self.addEventListener('fetch', function (e) {
   //   → cache.put が "scheme not supported" 例外で reject → respondWith が undefined になる
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
 
-  // [修正3] クロスオリジン（firebase / googleapis / gstatic / fonts.g 含む）は SW 介入しない
+  // [修正3] クロスオリジン（旧クラウド / googleapis / gstatic / fonts.g 含む）は SW 介入しない
   //   → ブラウザが直接処理。SW を経由しないことで opaque キャッシュ汚染も回避
   if (url.origin !== self.location.origin) return;
 
@@ -622,7 +622,7 @@ self.addEventListener('fetch', function (e) {
 });
 
 // Background Sync（Phase 2.B 訓練データ upload trigger）
-//   M2 (2026-05-10): 旧 'firebase-sync' tag handler は dead code のため削除
+//   M2 (2026-05-10): 旧 旧クラウド用の sync tag handler は dead code のため削除
 //   現在使用中の tag は 'training-upload' のみ
 self.addEventListener('sync', function (e) {
   if (e.tag === 'training-upload') {

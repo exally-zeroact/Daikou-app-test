@@ -149,7 +149,7 @@ describe('6. 既存 setInterval (= 100ms) 1 byte 不変・並行維持', () => {
     expect(html).toMatch(/localStorage\.setItem\(\s*'daikou_driving_state'/);
   });
 
-  it('既存 setInterval 内・Firebase 送信維持 (= FB.updateVehicle)', () => {
+  it('既存 setInterval 内・旧クラウド 送信維持 (= FB.updateVehicle)', () => {
     expect(html).toMatch(/FB\.updateVehicle\(/);
   });
 });

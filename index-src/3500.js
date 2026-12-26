@@ -9,7 +9,7 @@
       //     ・_WATCH_OPTIONS / accelBuffer / gyroBuffer / getState 予測補間
       //     ・巻き戻り修正 (dde124ad business.js current_trip)
       //
-      //   Firebase 書き込み先: 既存 /debug_traces.json 配下 (= 既存 rules 内・
+      //   旧クラウド 書き込み先: 既存 /debug_traces.json 配下 (= 既存 rules 内・
       //     debug-trace.js 同 path・追加 rules 設定 不要・writeKey 共通)
       //   schema: 既存 debug-trace.js samples 構造互換 + meta.kind='startup_metrics'
       //
@@ -105,21 +105,21 @@
             } catch (_) {
               /* ignore */
             }
-            // ★★ここから 下（起動の 数字を Firebase へ 送る 所）を 外しました★★ 2026-09-02
-            //   ★司さんの 決まり★「Firebaseは 2度と 使うな＝★読む為にも★使わない」
+            // ★★ここから 下（起動の 数字を 旧クラウド へ 送る 所）を 外しました★★ 2026-09-02
+            //   ★司さんの 決まり★「旧クラウドは 2度と 使うな＝★読む為にも★使わない」
             //
             //   ★外し漏れでした（2026-09-02 に 見つかった）★
-            //     2026-09-01 に Firebase の ★読み込み(script src)★は 全部 外しましたが、
+            //     2026-09-01 に 旧クラウド の ★読み込み(script src)★は 全部 外しましたが、
             //     ★この 画面の 中に 直接 書いてあった 送り先★が 残っていました:
-            //       https://daikou-app-c821a-…firebasedatabase.app/debug_traces.json
+            //       旧クラウドの 住所/debug_traces.json
             //       navigator.sendBeacon → 失敗したら fetch(POST, keepalive)
             //   ★誰に 起きていたか★
             //     ・新しい 端末 … 飛ばない（DAIKOME_DEVICE_ID が 作られないので）
             //     ・★前に 一度でも trace を 入れた 端末★ … ID が 残っているので
-            //       ★起動の たびに Firebase へ 送り続けていました★
+            //       ★起動の たびに 旧クラウド へ 送り続けていました★
             //   ⇒ 私の 見張りは ★読み込む ファイルしか 見ていませんでした★（穴）。
             //     ⇒ ★画面の 中に 直接 書いた 住所も 数える★ように 直しました
-            //       （tests/unit/firebase-tsukawanai.test.js）
+            //       （tests/unit/okurisaki-yurushi.test.js）
             //
             //   ★数える所（performance.mark）は 残しています★＝送り先だけ 外しました。
             //   送り先を Supabase に 作る時は ここに 書きます。

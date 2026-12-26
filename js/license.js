@@ -1,19 +1,19 @@
 // ============================================================
 // js/license.js
-// 端末ライセンス台数ロック (= 暫定MVP・2026-06-28 Supabase移行・旧Firebase RTDB案から更新)
+// 端末ライセンス台数ロック (= 暫定MVP・2026-06-28 Supabase移行・旧旧クラウドの RTDB案から更新)
 //
 // ★2026-07 現状の注記(重要)★:
-//   ・backend は ★Supabase RPC★(dk_check_device_license 等・L30-35)。旧「Firebase RTDB」記述は無効。
+//   ・backend は ★Supabase RPC★(dk_check_device_license 等・L30-35)。旧「旧クラウドの RTDB」記述は無効。
 //   ・★業務開始ゲートは index.html で if(false) 固定=恒久無効(自社運用のため意図的に殺してある)★。
 //     よって本 file の _evaluateState/grace/expired 一式は現状ゲートとして機能していない。
 //   ・★最終方式は URL/QR + Ed25519署名 (js/license-v2.js・STEP1待ちの先行実装)★。本 file(RPC/コード活性化)
 //     はそれまでの暫定。最終方式が配線されたら本 file の去就を決める。
 //
-// ★設計変更宣言(旧・Firebase時代の記述=Supabase移行済ゆえ参考):
+// ★設計変更宣言(旧・旧クラウド時代の記述=Supabase移行済ゆえ参考):
 //   ダイコメ ¥1,980/月/台 サブスクの・台数ロックを・端末側で実装。
 //   ・device_id は・既存 DAIKOME_DEVICE_ID (= debug-trace.js L44/L99-105) を・流用
 //     (= 新規生成しない・既存値が・あれば・即利用)
-//   ・(旧)Firebase RTDB /licensed_devices/{device_id} を・問い合わせ → 現Supabase RPC
+//   ・(旧)旧クラウドの RTDB /licensed_devices/{device_id} を・問い合わせ → 現Supabase RPC
 //     hit + expires_at > now → 有効
 //   ・localStorage cache: { licensed, expires_at, last_check }
 //   ・★ オフライン稼働: cache 期限内なら・オンライン確認なしで業務開始可 ★
@@ -23,7 +23,7 @@
 // 絶対前提:
 //   ・distance_m / running gate / Worker B / isStationary / 課金距離ロジック: 完全無関係
 //   ・debug-trace.js の・device_id 生成ロジック・1 byte 不変 (= localStorage 同 key 流用のみ)
-//   ・Firebase 既存基盤 (= firebase-config.js URL) 再利用・新規 backend なし
+//   ・旧クラウド 既存基盤 (= 旧クラウドの設定の js URL) 再利用・新規 backend なし
 //   ・お節介バナーなし (= 未登録ゲートは・機能制御・簡潔)
 // ============================================================
 /* eslint-disable no-console -- 本 file は license gate・console.error は最終手段の log のみ */
@@ -34,7 +34,7 @@
   // ─── 定数 ────────────────────────────────────────────────
   const DEVICE_ID_KEY = 'DAIKOME_DEVICE_ID'; // = debug-trace.js と同 key・流用
   const CACHE_KEY = 'DAIKOME_LICENSE_CACHE';
-  // ★2026-06-28: Firebase RTDB → Supabase(Exally倉庫・ダイコメ専用 dk_棚)へ移行(司さん決定)。
+  // ★2026-06-28: 旧クラウドの RTDB → Supabase(Exally倉庫・ダイコメ専用 dk_棚)へ移行(司さん決定)。
   //   連携先の代行請求アプリが同じExally倉庫に居るため同倉庫・別棚(dk_)。anonキーは公開用
   //   (RLS + SECURITY DEFINER RPC dk_check_device_license でデータ保護=列挙/改ざん不可)。
   //   ★接続先は js/dk-config.js(単一の真実源)から取る。ここには書かない(移設漏れ防止・2026-07-31)。★

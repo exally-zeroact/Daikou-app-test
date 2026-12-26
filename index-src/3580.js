@@ -204,7 +204,7 @@
         if (typeof Meter !== 'undefined' && typeof Meter.setDaikouDistanceFactor === 'function') {
           Meter.setDaikouDistanceFactor(1.0085);
         }
-        // ★★料金表（2026-08-30・Firebase → Supabase）★★
+        // ★★料金表（2026-08-30・旧クラウド → Supabase）★★
         //   ①★まず 手元の 写しを 当てる（通信 0回）★＝★圏外でも 料金が 出る★
         //   ②その後で 倉庫から 取り直す。取れなければ ①のまま（★写しは 消さない★）
         try {
@@ -242,7 +242,7 @@
             surchargeEnabled = obj.surchargeEnabled || false;
             surchargeRate = obj.surchargeRate || 1.2;
             vehicleId = obj.vehicleId || 'v1';
-            // localStorageから料金設定も読み込む（Firebase未接続時の保険）
+            // localStorageから料金設定も読み込む（旧クラウド未接続時の保険）
             if (obj.baseFare) {
               Meter.setFareConfig({
                 base_fare: obj.baseFare || 1300,
@@ -282,7 +282,7 @@
             lastGoodTotalM = obj.total || 0; // ★総走行距離の命綱も戻す★
           }
         }
-        // ★Firebase が 止まっても ここで 落ちない★ 2026-09-01
+        // ★旧クラウド が 止まっても ここで 落ちない★ 2026-09-01
         //   ★実測★… FB を 消して この行を 呼ぶと ReferenceError で 落ち、
         //   ★この下の「今日の 距離」の 表示まで 止まりました★。
         //   他の 12か所は 元から 守られていたので ★同じ形★に 揃えます。

@@ -282,7 +282,7 @@
             dimTimer = null;
           }
           document.documentElement.style.filter = '';
-          // GPS・計算・Firebase
+          // GPS・計算・旧クラウド
           startGPS();
           try {
             Meter.start();

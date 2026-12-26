@@ -49,10 +49,10 @@ ESLint と二重 lint で確実に検出。
 | `DEBUG` | js/debug-config.js global |
 | `Meter` | js/meter.js IIFE expose |
 | `GPS` | js/gps.js IIFE expose |
-| `FB` | js/firebase-config.js IIFE expose |
+| `FB` | 旧クラウドの設定の js IIFE expose |
 | `RegionLoader` | 廃止済 (2d3eae9a) ・互換のため残置 |
 | `TrainingCollector` | js/training-collector.js IIFE expose |
-| `firebase` | Firebase SDK CDN global |
+| `旧クラウド` | 旧クラウド SDK CDN global |
 | `eruda` | Mobile console (DEBUG only) |
 | `Buffer` | Node CommonJS environment 用 |
 | `fc`, `describe`, `it`, `expect`, `beforeEach`, `afterEach`, `beforeAll`, `afterAll` | vitest / fast-check |
