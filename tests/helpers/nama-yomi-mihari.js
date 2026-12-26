@@ -19,6 +19,8 @@ const TESTS = path.join(ROOT, 'tests').toLowerCase() + path.sep;
 const TOOSU = [
   path.join(ROOT, 'tests', 'helpers', 'gamen-src.js'),
   path.join(ROOT, 'tests', 'helpers', 'nama-yomi-mihari.js'),
+  // ★住所拾い★ 2026-12-27：git の 1本ずつを そのまま 見る（割った js は その js の 番で 見る）
+  path.join(ROOT, 'tests', 'helpers', 'okurisaki-hirou.js'),
   // ★RAW＝殻 そのもの（link/script の 並び・?v=・refs）を 見る★
   path.join(ROOT, 'tests', 'unit', 'kyuryo-wari.test.js'),
   path.join(ROOT, 'tests', 'unit', 'office-allow-list.test.js'),

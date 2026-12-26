@@ -46,6 +46,8 @@ const ALLOWED = {
   'js/dk-config.js':
     '★倉庫の 向き先★。本番 ENV=prod（tnfwipbg…）／テスト線 ENV=test（khawdrnv…）。' +
     '揃えると ★テスト線が 本番の お客の 数字を 書き換える★（2026-09-12 に 逆を 踏んでいる）',
+  'tests/okurisaki-meibo.json':
+    '送り先の 名簿。★線ごと★（js/dk-config.js 等の 向き先が 違うので 同じには ならない）。',
   'vercel.json': '事務所への 行き先。本番 daikome-jimusho／テスト線 daikome-jimusho-test。',
   'office-host/vercel.json':
     '事務所の 中継の 名簿。★行き先が 違う★（daikou-app ／ daikou-app-test）。' +

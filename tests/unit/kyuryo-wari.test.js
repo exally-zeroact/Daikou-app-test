@@ -97,7 +97,8 @@ describe('⑥ 生読みの 見張りが 効いている', () => {
     expect(String(fs.readFileSync), '★fs.readFileSync が 包まれていない★').toContain('hanbetsu');
     const M = require('../helpers/nama-yomi-mihari.js');
     // TOOSU＝手伝い 2本＋RAW 2本（増やす時は 殻 そのものを 見る 訳を 書く）
-    expect(M.TOOSU.length).toBe(4);
+    //   ＋住所拾い 1本（okurisaki-hirou・2026-12-27）＝git の 全部の js も 1本ずつ 見るので、割った 中身は その js の 番で 見る
+    expect(M.TOOSU.length).toBe(5);
   });
 });
 

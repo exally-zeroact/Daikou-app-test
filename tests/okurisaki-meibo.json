@@ -1,0 +1,1042 @@
+{
+  "(": {
+    "riyuu": "住所を 組み立てる・見分ける 式の 欠片（行き先は 同じ 行の 変数か 試験の 中）",
+    "file": ["tests/unit/cdn-version-pin.test.js"]
+  },
+  "([a-z0-9]+": {
+    "riyuu": "住所を 組み立てる・見分ける 式の 欠片（行き先は 同じ 行の 変数か 試験の 中）",
+    "file": [
+      "scripts/apply-dkmeteryen-backfill.mjs",
+      "scripts/apply-meisai-sql.mjs",
+      "scripts/check-deployed-functions.mjs",
+      "scripts/check-function-body.mjs",
+      "scripts/deploy-edge-function.mjs",
+      "scripts/torimodoshi-kazoeru.mjs"
+    ]
+  },
+  "([a-z0-9]{20}": {
+    "riyuu": "住所を 組み立てる・見分ける 式の 欠片（行き先は 同じ 行の 変数か 試験の 中）",
+    "file": [
+      "scripts/apply-denshi-uchi.mjs",
+      "scripts/apply-dk-meisai-hazushi.mjs",
+      "scripts/apply-home-city-kansuu.mjs",
+      "scripts/apply-jouha-naoshi.mjs",
+      "scripts/apply-jusho-kage.mjs",
+      "scripts/apply-kyuryo-fuda.mjs",
+      "scripts/apply-kyuryo-get.mjs",
+      "scripts/apply-kyuryo-pw-4keta.mjs",
+      "scripts/apply-kyuryo-pw-ana.mjs",
+      "scripts/apply-kyuryo-saihakkou.mjs",
+      "scripts/apply-meisai-naosu.mjs",
+      "scripts/apply-naoshi-rireki.mjs",
+      "scripts/apply-supabase-sql.mjs",
+      "scripts/apply-te-gyou.mjs",
+      "scripts/apply-yaku-namae.mjs",
+      "scripts/db-snapshot.mjs",
+      "tests/db-tameshi/kyuryo-fuda-kurabe.mjs",
+      "tests/db-tameshi/kyuryo-s1-kurabe.mjs",
+      "tests/db-tameshi/tameshi-rollback.mjs"
+    ]
+  },
+  "(fonts": {
+    "riyuu": "住所を 組み立てる・見分ける 式の 欠片（行き先は 同じ 行の 変数か 試験の 中）",
+    "file": [
+      "tests/e2e/botan-takasa-jimusho.spec.js",
+      "tests/e2e/fare-mikire-nai.spec.js",
+      "tests/e2e/haguruma-sheet-kakusu.spec.js",
+      "tests/e2e/jusho-tsunagu-j4c.spec.js",
+      "tests/e2e/nyuryoku-hidate-mikire.spec.js",
+      "tests/e2e/rireki-naoseru-sono-hi.spec.js",
+      "tests/e2e/rireki-naoshi-seikyusaki-hyouji.spec.js",
+      "tests/e2e/rireki-seikyusaki-kaku.spec.js",
+      "tests/e2e/rireki-seikyusaki-narabi.spec.js",
+      "tests/e2e/seikyu-tsugi.spec.js",
+      "tests/e2e/sentry-herasu.spec.js",
+      "tests/e2e/uriage-chokusetsu-furui-ban.spec.js"
+    ]
+  },
+  "(kara)": {
+    "riyuu": "住所を 組み立てる・見分ける 式の 欠片（行き先は 同じ 行の 変数か 試験の 中）",
+    "file": [
+      "scripts/auth-redirect-allow.mjs",
+      "scripts/check-hosts.mjs",
+      "scripts/zeroact-test-commons/observability/sentry-config.js",
+      "tests/db-tameshi/jusho-kage-kigen.mjs",
+      "tests/db-tameshi/jusho-kage-ourai.mjs",
+      "tests/e2e/jusho-tsunagu-j4c.spec.js",
+      "tests/unit/deployed-function-fingerprint.test.js",
+      "tests/unit/dk-config-app-base-host.test.js",
+      "tests/unit/dk-config-single-source.test.js",
+      "tests/unit/honban-tome-kodomo.test.js",
+      "vendor/pdf.min.js",
+      "vendor/pdf.worker.min.js"
+    ]
+  },
+  ".app": {
+    "riyuu": "住所を 組み立てる・見分ける 式の 欠片（行き先は 同じ 行の 変数か 試験の 中）",
+    "file": [
+      "tests/integration/dashboard-office-tabs.test.js",
+      "tests/unit/cert-gate-shape.test.js",
+      "tests/unit/debug-config-toggle.test.js",
+      "tests/unit/env-badge.test.js",
+      "tests/unit/firebase-config-constants.test.js",
+      "tests/unit/firebase-tsukawanai.test.js"
+    ]
+  },
+  ".appspot.com": {
+    "riyuu": "もう 使わない 旧クラウドの 住所（どの 画面も 読まない・次の 件で ファイルごと 消す）",
+    "file": ["tests/unit/firebase-config-constants.test.js"]
+  },
+  ".co": {
+    "riyuu": "CSS の 名前（.co）か、倉庫の 住所を 見分ける 式の 欠片（住所そのものではない）",
+    "file": [
+      "js/daikome-admin.js",
+      "js/kami-kumu.js",
+      "scripts/apply-denshi-uchi.mjs",
+      "scripts/apply-dk-meisai-hazushi.mjs",
+      "scripts/apply-dkmeteryen-backfill.mjs",
+      "scripts/apply-home-city-kansuu.mjs",
+      "scripts/apply-jouha-naoshi.mjs",
+      "scripts/apply-jusho-kage.mjs",
+      "scripts/apply-kyuryo-fuda.mjs",
+      "scripts/apply-kyuryo-get.mjs",
+      "scripts/apply-kyuryo-pw-4keta.mjs",
+      "scripts/apply-kyuryo-pw-ana.mjs",
+      "scripts/apply-kyuryo-saihakkou.mjs",
+      "scripts/apply-meisai-naosu.mjs",
+      "scripts/apply-meisai-sql.mjs",
+      "scripts/apply-naoshi-rireki.mjs",
+      "scripts/apply-supabase-sql.mjs",
+      "scripts/apply-te-gyou.mjs",
+      "scripts/apply-yaku-namae.mjs",
+      "scripts/check-deployed-functions.mjs",
+      "scripts/check-function-body.mjs",
+      "scripts/db-snapshot.mjs",
+      "scripts/deploy-edge-function.mjs",
+      "scripts/tooshi-kakunin.mjs",
+      "scripts/torimodoshi-kazoeru.mjs",
+      "scripts/zeroact-test-commons/observability/sentry-config.js",
+      "tests/db-tameshi/kyuryo-fuda-kurabe.mjs",
+      "tests/db-tameshi/kyuryo-s1-kurabe.mjs",
+      "tests/db-tameshi/tameshi-rollback.mjs",
+      "tests/e2e/driving-mikire-nai.spec.js",
+      "tests/e2e/driving-wp-oreme.spec.js",
+      "tests/e2e/fare-mikire-nai.spec.js",
+      "tests/e2e/gyoumuchu-btn.spec.js",
+      "tests/e2e/home-mikire-nai.spec.js",
+      "tests/e2e/home-suji-futosa.spec.js",
+      "tests/e2e/jusho-tsunagu-j4c.spec.js",
+      "tests/e2e/license-gate-flow.spec.js",
+      "tests/e2e/okuru-sw-keiyu.spec.js",
+      "tests/e2e/sentry-herasu.spec.js",
+      "tests/e2e/souko-ni-ikanai.spec.js",
+      "tests/e2e/sumaho-16px-zengamen.spec.js",
+      "tests/e2e/uriage-kakusu.spec.js",
+      "tests/integration/daikome-admin-wiring.test.js",
+      "tests/integration/job-sync-wiring.test.js",
+      "tests/integration/kyuryo-wiring.test.js",
+      "tests/integration/license-gate.test.js",
+      "tests/integration/shukei-wiring.test.js",
+      "tests/unit/apply-jusho-kage.test.js",
+      "tests/unit/dk-config-app-base-host.test.js",
+      "tests/unit/dk-config-single-source.test.js",
+      "tests/unit/honban-tome-kodomo.test.js",
+      "tools/stop-side-yomi.js"
+    ]
+  },
+  ".com": {
+    "riyuu": "住所を 組み立てる・見分ける 式の 欠片（行き先は 同じ 行の 変数か 試験の 中）",
+    "file": [
+      "scripts/kinshi-commit-msg.mjs",
+      "scripts/kurabe-meisai-naosu.mjs",
+      "scripts/zeroact-test-commons/msw-handlers.js",
+      "tests/e2e/botan-takasa-jimusho.spec.js",
+      "tests/e2e/fare-mikire-nai.spec.js",
+      "tests/e2e/gyoumuchu-btn.spec.js",
+      "tests/e2e/haguruma-sheet-kakusu.spec.js",
+      "tests/e2e/home-suji-futosa.spec.js",
+      "tests/e2e/jusho-tsunagu-j4c.spec.js",
+      "tests/e2e/nyuryoku-hidate-mikire.spec.js",
+      "tests/e2e/rireki-naoseru-sono-hi.spec.js",
+      "tests/e2e/rireki-naoshi-seikyusaki-hyouji.spec.js",
+      "tests/e2e/rireki-seikyusaki-kaku.spec.js",
+      "tests/e2e/rireki-seikyusaki-narabi.spec.js",
+      "tests/e2e/seikyu-tsugi.spec.js",
+      "tests/e2e/sentry-herasu.spec.js",
+      "tests/e2e/uriage-chokusetsu-furui-ban.spec.js",
+      "tests/e2e/uriage-kakusu.spec.js",
+      "tests/unit/cdn-version-pin.test.js",
+      "tests/unit/db-token-sources.test.js",
+      "tests/unit/firebase-config-constants.test.js",
+      "tests/unit/firebase-tsukawanai.test.js",
+      "tests/unit/kyuryo-slip-options.test.js",
+      "vendor/fontkit.umd.min.js"
+    ]
+  },
+  ".firebaseapp.com": {
+    "riyuu": "もう 使わない 旧クラウドの 住所（どの 画面も 読まない・次の 件で ファイルごと 消す）",
+    "file": ["tests/unit/firebase-config-constants.test.js"]
+  },
+  ".firebasestorage.app": {
+    "riyuu": "もう 使わない 旧クラウドの 住所（どの 画面も 読まない・次の 件で ファイルごと 消す）",
+    "file": ["tests/unit/firebase-config-constants.test.js"]
+  },
+  ".io": {
+    "riyuu": "住所を 組み立てる・見分ける 式の 欠片（行き先は 同じ 行の 変数か 試験の 中）",
+    "file": [
+      "scripts/zeroact-test-commons/msw-handlers.js",
+      "tests/e2e/jusho-tsunagu-j4c.spec.js",
+      "tests/e2e/sentry-herasu.spec.js"
+    ]
+  },
+  ".jp": {
+    "riyuu": "住所を 組み立てる・見分ける 式の 欠片（行き先は 同じ 行の 変数か 試験の 中）",
+    "file": [
+      "scripts/build-bundle-hazard-cliff-jp.js",
+      "scripts/build-bundle-hiking-trails-jp.js",
+      "scripts/build-bundle-night-clinics-jp.js",
+      "scripts/build-bundle-peaks-jp.js",
+      "scripts/build-bundle-railways-jp.js",
+      "scripts/kinshi-commit-msg.mjs"
+    ]
+  },
+  ".net": {
+    "riyuu": "住所を 組み立てる・見分ける 式の 欠片（行き先は 同じ 行の 変数か 試験の 中）",
+    "file": ["tests/e2e/haguruma-sheet-kakusu.spec.js", "tests/unit/cdn-version-pin.test.js"]
+  },
+  ".page": {
+    "riyuu": "住所ではない（ファイル名・変数・CSS の 名前が 同じ 形に 見える だけ）",
+    "file": ["tests/e2e/obd-obi-jama-shinai.spec.js"]
+  },
+  ".sh": {
+    "riyuu": "住所ではない（ファイル名・変数・CSS の 名前が 同じ 形に 見える だけ）",
+    "file": ["tests/unit/kinshi-tsutsumu-zenbu.test.js", "tests/unit/tsumi-naoshi-mihari.test.js"]
+  },
+  ".supabase.co": {
+    "riyuu": "倉庫の 住所を 組み立てる・見分ける ための 欠片",
+    "file": [
+      "playwright.config.js",
+      "tests/db-tameshi/jusho-kage-kigen.mjs",
+      "tests/db-tameshi/jusho-kage-ourai.mjs",
+      "tests/e2e/jusho-tsunagu-j4c.spec.js",
+      "tests/e2e/kami-mise-makibou.spec.js",
+      "tests/e2e/kyuryo-honnin-makibou.spec.js",
+      "tests/e2e/kyuryo-jimusho-makibou.spec.js",
+      "tests/unit/honban-tome-kodomo.test.js"
+    ]
+  },
+  ".test": {
+    "riyuu": "住所ではない（ファイル名・変数・CSS の 名前が 同じ 形に 見える だけ）",
+    "file": ["dependency-cruiser.config.mjs", "tests/unit/kinshi-tsutsumu-zenbu.test.js"]
+  },
+  ".vercel.app": {
+    "riyuu": "自分の 配信先を 見分ける 欠片",
+    "file": ["js/debug-config.js", "tests/unit/debug-config-toggle.test.js"]
+  },
+  "127.0.0.1": {
+    "riyuu": "手元の 試験の 配り元（この 機械の 中だけ）",
+    "file": ["playwright.webkit.config.js"]
+  },
+  "[": {
+    "riyuu": "住所を 組み立てる・見分ける 式の 欠片（行き先は 同じ 行の 変数か 試験の 中）",
+    "file": ["tests/unit/sentry-herasu-iriguchi.test.js"]
+  },
+  "[^": {
+    "riyuu": "住所を 組み立てる・見分ける 式の 欠片（行き先は 同じ 行の 変数か 試験の 中）",
+    "file": ["tests/e2e/sentry-herasu.spec.js"]
+  },
+  "[^.]+": {
+    "riyuu": "住所を 組み立てる・見分ける 式の 欠片（行き先は 同じ 行の 変数か 試験の 中）",
+    "file": ["scripts/zeroact-test-commons/msw-handlers.js"]
+  },
+  "[a-z0-9]+": {
+    "riyuu": "住所を 組み立てる・見分ける 式の 欠片（行き先は 同じ 行の 変数か 試験の 中）",
+    "file": ["scripts/tooshi-kakunin.mjs", "tools/stop-side-yomi.js"]
+  },
+  "[a-z0-9]{15": {
+    "riyuu": "住所を 組み立てる・見分ける 式の 欠片（行き先は 同じ 行の 変数か 試験の 中）",
+    "file": [
+      "tests/integration/kyuryo-wiring.test.js",
+      "tests/integration/shukei-wiring.test.js",
+      "tests/unit/dk-config-app-base-host.test.js",
+      "tests/unit/dk-config-single-source.test.js"
+    ]
+  },
+  "[a-z0-9]{16": {
+    "riyuu": "住所を 組み立てる・見分ける 式の 欠片（行き先は 同じ 行の 変数か 試験の 中）",
+    "file": ["tests/integration/daikome-admin-wiring.test.js"]
+  },
+  "[a-z0-9]{20}": {
+    "riyuu": "住所を 組み立てる・見分ける 式の 欠片（行き先は 同じ 行の 変数か 試験の 中）",
+    "file": [
+      "tests/e2e/okuru-sw-keiyu.spec.js",
+      "tests/unit/apply-jusho-kage.test.js",
+      "tests/unit/honban-tome-kodomo.test.js"
+    ]
+  },
+  "abc.supabase.co.warui.example": {
+    "riyuu": "試験の 中の 作り物の 倉庫の 住所（つながない）",
+    "file": ["tests/unit/sentry-herasu-iriguchi.test.js"]
+  },
+  "abc123.supabase.co": {
+    "riyuu": "試験の 中の 作り物の 倉庫の 住所（つながない）",
+    "file": ["tests/unit/sentry-herasu-iriguchi.test.js"]
+  },
+  "anthropic.com": {
+    "riyuu": "commit の 文の 決まった 行を 見分ける 門",
+    "file": ["scripts/kinshi-commit-msg.mjs"]
+  },
+  "api": {
+    "riyuu": "住所を 組み立てる・見分ける 式の 欠片（行き先は 同じ 行の 変数か 試験の 中）",
+    "file": ["scripts/kurabe-meisai-naosu.mjs"]
+  },
+  "api.anthropic.com": {
+    "riyuu": "AI の 口（試験の 採点の 道具と その 偽物だけ）",
+    "file": [
+      "scripts/zeroact-test-commons/msw-handlers.js",
+      "tests/property/msw-integration.test.js"
+    ]
+  },
+  "api.github.com": {
+    "riyuu": "GitHub の 口（版・公開の 表を 読む）",
+    "file": ["index.html"]
+  },
+  "api.supabase.com": {
+    "riyuu": "倉庫の 管理の 口（手元と CI の 道具だけが 使う）",
+    "file": [
+      "scripts/apply-denshi-uchi.mjs",
+      "scripts/apply-dk-meisai-hazushi.mjs",
+      "scripts/apply-dkmeteryen-backfill.mjs",
+      "scripts/apply-home-city-kansuu.mjs",
+      "scripts/apply-jouha-naoshi.mjs",
+      "scripts/apply-jusho-kage.mjs",
+      "scripts/apply-kyuryo-fuda.mjs",
+      "scripts/apply-kyuryo-get.mjs",
+      "scripts/apply-kyuryo-pw-4keta.mjs",
+      "scripts/apply-kyuryo-pw-ana.mjs",
+      "scripts/apply-kyuryo-saihakkou.mjs",
+      "scripts/apply-meisai-naosu.mjs",
+      "scripts/apply-meisai-sql.mjs",
+      "scripts/apply-naoshi-rireki.mjs",
+      "scripts/apply-supabase-sql.mjs",
+      "scripts/apply-te-gyou.mjs",
+      "scripts/apply-yaku-namae.mjs",
+      "scripts/auth-mail-otp.mjs",
+      "scripts/auth-redirect-allow.mjs",
+      "scripts/check-deployed-functions.mjs",
+      "scripts/check-function-body.mjs",
+      "scripts/db-snapshot.mjs",
+      "scripts/deploy-edge-function.mjs",
+      "scripts/kurabe-meisai-naosu.mjs",
+      "scripts/tooshi-kakunin.mjs",
+      "scripts/torimodoshi-kazoeru.mjs",
+      "tests/db-tameshi/jusho-kage-kigen.mjs",
+      "tests/db-tameshi/jusho-kage-ourai.mjs",
+      "tests/db-tameshi/kyuryo-fuda-kurabe.mjs",
+      "tests/db-tameshi/kyuryo-s1-kurabe.mjs",
+      "tests/db-tameshi/tameshi-rollback.mjs",
+      "tests/unit/kurabe-meisai-naosu.test.js"
+    ]
+  },
+  "app.example": {
+    "riyuu": "見本・試験の 作り物の 住所（つながない）",
+    "file": ["tests/unit/sentry-herasu-hontai.test.js", "tests/unit/sentry-herasu-iriguchi.test.js"]
+  },
+  "area.jp": {
+    "riyuu": "住所ではない（ファイル名・変数・CSS の 名前が 同じ 形に 見える だけ）",
+    "file": [
+      "scripts/build-bundle-hazard-cliff-jp.js",
+      "scripts/build-bundle-hiking-trails-jp.js",
+      "scripts/build-bundle-night-clinics-jp.js",
+      "scripts/build-bundle-peaks-jp.js",
+      "scripts/build-bundle-railways-jp.js"
+    ]
+  },
+  "branch-preview.vercel.app": {
+    "riyuu": "試験の 中の 枝の 配信先の 見本（つながない）",
+    "file": ["tests/unit/debug-config-toggle.test.js"]
+  },
+  "browser.sentry-cdn.com": {
+    "riyuu": "落ちた 時の 記録（Sentry）",
+    "file": ["index.html", "tests/e2e/jusho-tsunagu-j4c.spec.js", "tests/e2e/sentry-herasu.spec.js"]
+  },
+  "cache-name-oshi.sh": {
+    "riyuu": "住所ではない（ファイル名・変数・CSS の 名前が 同じ 形に 見える だけ）",
+    "file": ["tests/unit/build-1kai.test.js", "tests/unit/cache-name-oshi.test.js"]
+  },
+  "cdn": {
+    "riyuu": "住所を 組み立てる・見分ける 式の 欠片（行き先は 同じ 行の 変数か 試験の 中）",
+    "file": ["tests/unit/kami-meibo.test.js"]
+  },
+  "cdn.example.com": {
+    "riyuu": "見本・試験の 作り物の 住所（つながない）",
+    "file": ["tests/unit/office-allow-list.test.js"]
+  },
+  "cdn.jsdelivr.net": {
+    "riyuu": "部品の 配り元（版を 固定して 読む）",
+    "file": ["daikome-admin.html", "js/debug-config.js", "tests/e2e/admin-pwreset.spec.js"]
+  },
+  "creativecommons.org": {
+    "riyuu": "地図の 材料の 取り元・出典の リンク（道具と 出典の 紙）",
+    "file": ["shutten.html"]
+  },
+  "cyberjapandata.gsi.go.jp": {
+    "riyuu": "地図の 材料の 取り元・出典の リンク（道具と 出典の 紙）",
+    "file": ["scripts/fetch-dem-tiles.js"]
+  },
+  "d.co": {
+    "riyuu": "住所ではない（ファイル名・変数・CSS の 名前が 同じ 形に 見える だけ）",
+    "file": [
+      "tests/e2e/jimusho-shiteki-11ken.spec.js",
+      "tests/e2e/nyuryoku-denshi.spec.js",
+      "tests/e2e/nyuryoku-kuruma-goto.spec.js",
+      "tests/e2e/nyuryoku-meisai-gyou.spec.js",
+      "tests/e2e/nyuryoku-nihon-jikan.spec.js",
+      "tests/e2e/nyuryoku-seikyu-meter.spec.js",
+      "tests/e2e/nyuryoku-suji-ga-kawaru.spec.js"
+    ]
+  },
+  "d.sh": {
+    "riyuu": "住所ではない（ファイル名・変数・CSS の 名前が 同じ 形に 見える だけ）",
+    "file": [
+      "tests/e2e/nyuryoku-denshi.spec.js",
+      "tests/e2e/nyuryoku-kuruma-goto.spec.js",
+      "tests/e2e/nyuryoku-meisai-gyou.spec.js",
+      "tests/e2e/nyuryoku-seikyu-meter.spec.js"
+    ]
+  },
+  "daikome-jimusho-git-shirase-exallysupoort-8848s-projects.vercel.app": {
+    "riyuu": "試験の 中の 枝の 配信先の 見本（つながない）",
+    "file": ["tests/e2e/ban-honban-to-kakanai.spec.js"]
+  },
+  "daikome-jimusho-host-test.vercel.app": {
+    "riyuu": "ダイコメ 自分の 配信先（本番・テスト線）",
+    "file": ["tests/e2e/ban-honban-to-kakanai.spec.js"]
+  },
+  "daikome-jimusho-test.vercel.app": {
+    "riyuu": "ダイコメ 自分の 配信先（本番・テスト線）",
+    "file": [
+      "dashboard.html",
+      "js/dk-config.js",
+      "scripts/dk-hosts.mjs",
+      "tests/e2e/ban-honban-to-kakanai.spec.js",
+      "tests/e2e/jimusho-haishin-todoku.spec.js",
+      "tests/unit/check-hosts-eyes.test.js",
+      "tests/unit/dk-config-app-base-host.test.js",
+      "tests/unit/dk-hosts-pairing.test.js",
+      "tests/unit/office-qr-side-guard.test.js"
+    ]
+  },
+  "daikome-jimusho.vercel.app": {
+    "riyuu": "ダイコメ 自分の 配信先（本番・テスト線）",
+    "file": [
+      "dashboard.html",
+      "js/dk-config.js",
+      "scripts/dk-hosts.mjs",
+      "tests/e2e/ban-honban-to-kakanai.spec.js",
+      "tests/e2e/jimusho-haishin-todoku.spec.js",
+      "tests/unit/check-hosts-eyes.test.js",
+      "tests/unit/dk-config-app-base-host.test.js",
+      "tests/unit/dk-hosts-pairing.test.js",
+      "tests/unit/office-qr-side-guard.test.js"
+    ]
+  },
+  "daikome.app": {
+    "riyuu": "会社と アプリの 名前の 字（連絡先・見分け）",
+    "file": [
+      "scripts/zeroact-test-commons/observability/sentry-config.js",
+      "tests/e2e/sentry-herasu.spec.js",
+      "tests/unit/sentry-herasu-hontai.test.js"
+    ]
+  },
+  "daikome.com": {
+    "riyuu": "会社と アプリの 名前の 字（連絡先・見分け）",
+    "file": ["tests/unit/debug-config-toggle.test.js"]
+  },
+  "daikou-app": {
+    "riyuu": "住所を 組み立てる・見分ける 式の 欠片（行き先は 同じ 行の 変数か 試験の 中）",
+    "file": ["tests/unit/build-1kai.test.js"]
+  },
+  "daikou-app(-test": {
+    "riyuu": "住所を 組み立てる・見分ける 式の 欠片（行き先は 同じ 行の 変数か 試験の 中）",
+    "file": ["tests/integration/dashboard-office-tabs.test.js"]
+  },
+  "daikou-app-c821a-default-rtdb.asia-southeast1.firebasedatabase.app": {
+    "riyuu": "もう 使わない 旧クラウドの 住所（どの 画面も 読まない・次の 件で ファイルごと 消す）",
+    "file": [
+      "js/debug-log-uploader.js",
+      "js/debug-trace.js",
+      "js/firebase-config.js",
+      "js/trace-outbox.js"
+    ]
+  },
+  "daikou-app-c821a.firebaseapp.com": {
+    "riyuu": "もう 使わない 旧クラウドの 住所（どの 画面も 読まない・次の 件で ファイルごと 消す）",
+    "file": ["js/firebase-config.js"]
+  },
+  "daikou-app-c821a.firebasestorage.app": {
+    "riyuu": "もう 使わない 旧クラウドの 住所（どの 画面も 読まない・次の 件で ファイルごと 消す）",
+    "file": ["js/firebase-config.js"]
+  },
+  "daikou-app-git-obd-exallysupoort-8848s-projects.vercel.app": {
+    "riyuu": "試験の 中の 枝の 配信先の 見本（つながない）",
+    "file": ["tests/e2e/ban-honban-to-kakanai.spec.js"]
+  },
+  "daikou-app-test-git-obd-exallysupoort-8848s-projects.vercel.app": {
+    "riyuu": "試験の 中の 枝の 配信先の 見本（つながない）",
+    "file": ["tests/e2e/ban-honban-to-kakanai.spec.js"]
+  },
+  "daikou-app-test.vercel.app": {
+    "riyuu": "ダイコメ 自分の 配信先（本番・テスト線）",
+    "file": [
+      "dashboard.html",
+      "js/dk-config.js",
+      "scripts/dk-hosts.mjs",
+      "supabase/functions/dk-register-company/index.ts",
+      "tests/e2e/ban-honban-to-kakanai.spec.js",
+      "tests/unit/check-hosts-eyes.test.js",
+      "tests/unit/dk-config-app-base-host.test.js",
+      "tests/unit/dk-hosts-pairing.test.js",
+      "tests/unit/office-qr-side-guard.test.js"
+    ]
+  },
+  "daikou-app.vercel.app": {
+    "riyuu": "ダイコメ 自分の 配信先（本番・テスト線）",
+    "file": [
+      "dashboard.html",
+      "index.html",
+      "js/debug-config.js",
+      "scripts/dk-hosts.mjs",
+      "tests/e2e/ban-honban-to-kakanai.spec.js",
+      "tests/unit/check-hosts-eyes.test.js",
+      "tests/unit/debug-config-toggle.test.js",
+      "tests/unit/dk-config-app-base-host.test.js",
+      "tests/unit/dk-hosts-pairing.test.js",
+      "tests/unit/office-qr-side-guard.test.js",
+      "tests/unit/test-band.test.js"
+    ]
+  },
+  "daikou-seikyu-test.vercel.app": {
+    "riyuu": "ダイコメ 自分の 配信先（本番・テスト線）",
+    "file": [
+      "js/dk-config.js",
+      "scripts/check-parity.mjs",
+      "tests/unit/seikyu-link-pointer.test.js"
+    ]
+  },
+  "daikou-seikyu.vercel.app": {
+    "riyuu": "ダイコメ 自分の 配信先（本番・テスト線）",
+    "file": ["scripts/check-parity.mjs", "tests/unit/seikyu-link-pointer.test.js"]
+  },
+  "data.address-br.digital.go.jp": {
+    "riyuu": "地図の 材料の 取り元・出典の リンク（道具と 出典の 紙）",
+    "file": ["scripts/fetch-address-data.js"]
+  },
+  "dataset.address-br.digital.go.jp": {
+    "riyuu": "地図の 材料の 取り元・出典の リンク（道具と 出典の 紙）",
+    "file": ["scripts/fetch-address-data.js"]
+  },
+  "disaportal.gsi.go.jp": {
+    "riyuu": "地図の 材料の 取り元・出典の リンク（道具と 出典の 紙）",
+    "file": ["scripts/fetch-liquefaction.js", "scripts/fetch-road-tile-hazard.js", "shutten.html"]
+  },
+  "download.geofabrik.de": {
+    "riyuu": "地図の 材料の 取り元・出典の リンク（道具と 出典の 紙）",
+    "file": ["scripts/fetch-poi-pbf-local.js"]
+  },
+  "esm.sh": {
+    "riyuu": "部品の 配り元（版を 固定して 読む）",
+    "file": [
+      "supabase/functions/dk-customers/index.ts",
+      "supabase/functions/dk-fare-config/index.ts",
+      "supabase/functions/dk-fix-fare/index.ts",
+      "supabase/functions/dk-issue-license/index.ts",
+      "supabase/functions/dk-register-company/index.ts",
+      "supabase/functions/dk-stop-side/index.ts",
+      "supabase/functions/dk-sync-jobs/index.ts"
+    ]
+  },
+  "exally-test.vercel.app": {
+    "riyuu": "試験の 中の 枝の 配信先の 見本（つながない）",
+    "file": ["tests/unit/check-hosts-eyes.test.js", "tests/unit/seikyu-link-pointer.test.js"]
+  },
+  "example.co.jp": {
+    "riyuu": "見本・試験の 作り物の 住所（つながない）",
+    "file": ["scripts/kinshi-commit-msg.mjs"]
+  },
+  "example.com": {
+    "riyuu": "見本・試験の 作り物の 住所（つながない）",
+    "file": [
+      "login.html",
+      "scripts/kinshi-commit-msg.mjs",
+      "scripts/zeroact-test-commons/msw-handlers.js",
+      "tests/e2e/botan-takasa-jimusho.spec.js",
+      "tests/e2e/botan-tooitsu.spec.js",
+      "tests/e2e/env-badge.spec.js",
+      "tests/e2e/jimusho-footer.spec.js",
+      "tests/e2e/jimusho-home-city.spec.js",
+      "tests/e2e/jimusho-kimeru-basho.spec.js",
+      "tests/e2e/nyuryoku-hidate-mikire.spec.js",
+      "tests/e2e/sentry-herasu.spec.js",
+      "tests/e2e/sumaho-16px-zengamen.spec.js",
+      "tests/gate-fare-history.js",
+      "tests/unit/fare-config-itsuno.test.js",
+      "tests/unit/fare-config-store.test.js",
+      "tests/unit/kurabe-meisai-naosu.test.js",
+      "tests/unit/osm-kawatta-dake.test.js"
+    ]
+  },
+  "example.invalid": {
+    "riyuu": "見本・試験の 作り物の 住所（つながない）",
+    "file": [
+      "tests/integration/okuri-chuu-naoshi.test.js",
+      "tests/unit/cache-name-oshi.test.js",
+      "tests/unit/git-kankyo-kesu.test.js",
+      "tests/unit/index-tsunagu.test.js",
+      "tests/unit/kinshi-mise-tsugi.test.js",
+      "tests/unit/kyuryo-tsunagu.test.js",
+      "tests/unit/torikeshi-tanmatsu.test.js"
+    ]
+  },
+  "example.supabase.co": {
+    "riyuu": "試験の 中の 作り物の 倉庫の 住所（つながない）",
+    "file": ["tests/unit/deployed-function-fingerprint.test.js"]
+  },
+  "example.test": {
+    "riyuu": "見本・試験の 作り物の 住所（つながない）",
+    "file": ["tests/unit/poi-kinshi-atari-onaji.test.js"]
+  },
+  "fakeco-lounge.jp": {
+    "riyuu": "見本・試験の 作り物の 住所（つながない）",
+    "file": ["tests/kinshi-ji.test.mjs"]
+  },
+  "feat-test.vercel.app": {
+    "riyuu": "試験の 中の 枝の 配信先の 見本（つながない）",
+    "file": ["tests/unit/debug-config-toggle.test.js"]
+  },
+  "fgd.gsi.go.jp": {
+    "riyuu": "地図の 材料の 取り元・出典の リンク（道具と 出典の 紙）",
+    "file": ["scripts/fetch-gsi-2500-roads.js"]
+  },
+  "firebaseremoteconfig": {
+    "riyuu": "もう 使わない 旧クラウドの 住所（どの 画面も 読まない・次の 件で ファイルごと 消す）",
+    "file": ["scripts/zeroact-test-commons/msw-handlers.js"]
+  },
+  "firebaseremoteconfig.googleapis.com": {
+    "riyuu": "もう 使わない 旧クラウドの 住所（どの 画面も 読まない・次の 件で ファイルごと 消す）",
+    "file": ["tests/property/msw-integration.test.js"]
+  },
+  "fonts.googleapis.com": {
+    "riyuu": "画面の 字の 書体（Google Fonts）",
+    "file": [
+      "commerce.html",
+      "index.html",
+      "mock-dl-status.html",
+      "outputs/data-update-banner-mock.html",
+      "privacy.html",
+      "shutten.html",
+      "sub.html",
+      "terms.html",
+      "test-dashboard.html"
+    ]
+  },
+  "fonts.gstatic.com": {
+    "riyuu": "画面の 字の 書体（Google Fonts）",
+    "file": ["tests/e2e/gyoumuchu-btn.spec.js"]
+  },
+  "for...in": {
+    "riyuu": "住所ではない（ファイル名・変数・CSS の 名前が 同じ 形に 見える だけ）",
+    "file": ["vendor/pdf.worker.min.js"]
+  },
+  "g3.run": {
+    "riyuu": "住所ではない（ファイル名・変数・CSS の 名前が 同じ 形に 見える だけ）",
+    "file": ["scripts/jusho-ban.mjs", "tests/unit/jusho-ban.test.js"]
+  },
+  "gbank.gsj.jp": {
+    "riyuu": "地図の 材料の 取り元・出典の リンク（道具と 出典の 紙）",
+    "file": ["scripts/fetch-real-data.js"]
+  },
+  "generativelanguage": {
+    "riyuu": "AI の 口（試験の 採点の 道具と その 偽物だけ）",
+    "file": ["scripts/zeroact-test-commons/msw-handlers.js"]
+  },
+  "generativelanguage.googleapis.com": {
+    "riyuu": "AI の 口（試験の 採点の 道具と その 偽物だけ）",
+    "file": [
+      "scripts/zeroact-test-commons/ai/llm-as-judge.js",
+      "tests/property/msw-integration.test.js"
+    ]
+  },
+  "geoshape.ex.nii.ac.jp": {
+    "riyuu": "地図の 材料の 取り元・出典の リンク（道具と 出典の 紙）",
+    "file": ["scripts/build-town-polygons.js", "scripts/fetch-nii-geoshape.js", "shutten.html"]
+  },
+  "git-kankyo-kesu.sh": {
+    "riyuu": "住所ではない（ファイル名・変数・CSS の 名前が 同じ 形に 見える だけ）",
+    "file": ["scripts/jusho-mon.mjs", "tests/unit/git-kankyo-kesu.test.js"]
+  },
+  "git-lfs": {
+    "riyuu": "試験の 材料の 中の 大きい ファイルの 札の 字（つながない）",
+    "file": ["tests/kinshi-ji.test.mjs"]
+  },
+  "git-lfs.github.com": {
+    "riyuu": "試験の 材料の 中の 大きい ファイルの 札の 字（つながない）",
+    "file": ["tests/kinshi-ji.test.mjs"]
+  },
+  "github.com": {
+    "riyuu": "地図の 材料を 取る 道具の 名乗りの 連絡先、または 出典の リンク",
+    "file": [
+      "scripts/bundle-utils.js",
+      "scripts/fetch-address-data.js",
+      "scripts/fetch-dem-tiles.js",
+      "scripts/fetch-hazard-data.js",
+      "scripts/fetch-liquefaction.js",
+      "scripts/fetch-real-data.js",
+      "scripts/fetch-road-attrs.js",
+      "scripts/fetch-road-tile-hazard.js",
+      "scripts/kinshi-commit-msg.mjs",
+      "vendor/fontkit.umd.min.js",
+      "vendor/pdf-lib.min.js"
+    ]
+  },
+  "h": {
+    "riyuu": "住所を 組み立てる・見分ける 式の 欠片（行き先は 同じ 行の 変数か 試験の 中）",
+    "file": ["tests/unit/jusho-mon.test.js"]
+  },
+  "hoka.example": {
+    "riyuu": "見本・試験の 作り物の 住所（つながない）",
+    "file": ["tests/unit/jusho-tsunagu-j4c.test.js"]
+  },
+  "jusho": {
+    "riyuu": "住所を 組み立てる・見分ける 式の 欠片（行き先は 同じ 行の 変数か 試験の 中）",
+    "file": ["js/jusho-tsunagu.js"]
+  },
+  "jusho.cache": {
+    "riyuu": "住所ではない（ファイル名・変数・CSS の 名前が 同じ 形に 見える だけ）",
+    "file": [
+      ".github/s1/route.mjs",
+      "js/jusho-tsunagu.js",
+      "tests/e2e/jusho-f-sw-nokoru.spec.js",
+      "tests/unit/jusho-tsunagu-j4b2.test.js"
+    ]
+  },
+  "jusho.dev": {
+    "riyuu": "見本・試験の 作り物の 住所（つながない）",
+    "file": ["tests/unit/jusho-tsunagu-j4c.test.js"]
+  },
+  "khawdrnvssdenumbiwfg.supabase.co": {
+    "riyuu": "テスト線の 倉庫（Supabase）",
+    "file": [
+      ".github/s1/meta.mjs",
+      ".github/s1/route.mjs",
+      "js/dk-config.js",
+      "scripts/check-hosts.mjs",
+      "scripts/jusho-ban.mjs",
+      "tests/fixtures/jusho-kazu-nise.mjs",
+      "tests/unit/apply-jusho-kage.test.js",
+      "tests/unit/dk-config-app-base-host.test.js",
+      "tests/unit/parity-points.test.js"
+    ]
+  },
+  "kinshi-tsutsumu.sh": {
+    "riyuu": "住所ではない（ファイル名・変数・CSS の 名前が 同じ 形に 見える だけ）",
+    "file": ["tests/unit/kinshi-tsutsumu.test.js"]
+  },
+  "localhost": {
+    "riyuu": "手元の 試験の 配り元（この 機械の 中だけ）",
+    "file": [
+      "lighthouserc.js",
+      "playwright.config.js",
+      "playwright.parity.config.js",
+      "tests/tools/appbar-layout-probe.js"
+    ]
+  },
+  "localhost:": {
+    "riyuu": "手元の 試験の 配り元（この 機械の 中だけ）",
+    "file": [
+      "tests/e2e/ban-jidou-kirikae-toushi.spec.js",
+      "tests/e2e/jusho-f-sw-nokoru.spec.js",
+      "tests/e2e/verup-ban.spec.js"
+    ]
+  },
+  "maps.example": {
+    "riyuu": "見本・試験の 作り物の 住所（つながない）",
+    "file": ["tests/unit/sentry-herasu-iriguchi.test.js"]
+  },
+  "maps.googleapis.com": {
+    "riyuu": "距離の 答え合わせの 道具だけが 使う（客の 画面は 使わない）",
+    "file": ["tests/tier4-google.js"]
+  },
+  "maps.gsi.go.jp": {
+    "riyuu": "地図の 材料の 取り元・出典の リンク（道具と 出典の 紙）",
+    "file": ["shutten.html"]
+  },
+  "navigator.online": {
+    "riyuu": "住所ではない（ファイル名・変数・CSS の 名前が 同じ 形に 見える だけ）",
+    "file": ["tests/sensor-mock.test.js"]
+  },
+  "nise.example": {
+    "riyuu": "見本・試験の 作り物の 住所（つながない）",
+    "file": ["tests/lib/kura-nise.mjs", "tests/unit/auth-dougu-honban-tome.test.js"]
+  },
+  "nlftp.mlit.go.jp": {
+    "riyuu": "地図の 材料の 取り元・出典の リンク（道具と 出典の 紙）",
+    "file": [
+      "scripts/build-bundle-airports-jp.js",
+      "scripts/build-bundle-coarse-jp.js",
+      "scripts/build-bundle-highways-jp.js",
+      "scripts/build-bundle-night-clinics-jp.js",
+      "scripts/build-bundle-ports-jp.js",
+      "scripts/build-bundle-pref-borders-jp.js",
+      "scripts/build-bundle-shelters-jp.js",
+      "scripts/build-bundle-stations-jp.js",
+      "scripts/fetch-address-data.js",
+      "scripts/fetch-hazard-data.js",
+      "scripts/fetch-real-data.js",
+      "scripts/fetch-road-attrs.js",
+      "shutten.html"
+    ]
+  },
+  "ns.adobe.com": {
+    "riyuu": "書式の 名前（住所の 形だが つながない）",
+    "file": ["vendor/pdf.worker.min.js"]
+  },
+  "o1.ingest.example": {
+    "riyuu": "試験の 中の 作り物の 記録先（つながない）",
+    "file": ["tests/unit/jusho-tsunagu-j4c.test.js"]
+  },
+  "o1.ingest.us.sentry.io": {
+    "riyuu": "試験の 中の 作り物の 記録先（つながない）",
+    "file": ["tests/unit/sentry-herasu-hontai.test.js", "tests/unit/sentry-herasu-iriguchi.test.js"]
+  },
+  "o4511406201634816.ingest.us.sentry.io": {
+    "riyuu": "落ちた 時の 記録（Sentry）",
+    "file": ["index.html", "tests/property/msw-integration.test.js"]
+  },
+  "office_paths.test": {
+    "riyuu": "住所ではない（ファイル名・変数・CSS の 名前が 同じ 形に 見える だけ）",
+    "file": ["tests/unit/dk-config-app-base-host.test.js"]
+  },
+  "openstreetmap.fr": {
+    "riyuu": "地図の 材料の 取り元・出典の リンク（道具と 出典の 紙）",
+    "file": ["scripts/build-bundle-coastline-jp.js"]
+  },
+  "oshu.sh": {
+    "riyuu": "住所ではない（ファイル名・変数・CSS の 名前が 同じ 形に 見える だけ）",
+    "file": ["tests/unit/jusho-mon.test.js"]
+  },
+  "overpass-api.de": {
+    "riyuu": "地図の 材料の 取り元・出典の リンク（道具と 出典の 紙）",
+    "file": [
+      "scripts/build-bundle-coastline-jp.js",
+      "scripts/build-bundle-hazard-cliff-jp.js",
+      "scripts/build-bundle-hiking-trails-jp.js",
+      "scripts/build-bundle-night-clinics-jp.js",
+      "scripts/build-bundle-peaks-jp.js",
+      "scripts/build-bundle-railways-jp.js",
+      "scripts/build-bundle-waterways-jp.js",
+      "scripts/fetch-ehime-roads-overpass.js",
+      "scripts/fetch-hazard-data.js",
+      "scripts/fetch-pref-poi-overpass.js",
+      "scripts/fetch-pref-roads-overpass.js",
+      "scripts/fetch-real-data.js",
+      "scripts/fetch-road-attrs.js"
+    ]
+  },
+  "overpass.kumi.systems": {
+    "riyuu": "地図の 材料の 取り元・出典の リンク（道具と 出典の 紙）",
+    "file": [
+      "scripts/build-bundle-coastline-jp.js",
+      "scripts/build-bundle-hazard-cliff-jp.js",
+      "scripts/build-bundle-hiking-trails-jp.js",
+      "scripts/build-bundle-night-clinics-jp.js",
+      "scripts/build-bundle-peaks-jp.js",
+      "scripts/build-bundle-railways-jp.js",
+      "scripts/build-bundle-waterways-jp.js",
+      "scripts/fetch-ehime-roads-overpass.js",
+      "scripts/fetch-hazard-data.js",
+      "scripts/fetch-pref-poi-overpass.js",
+      "scripts/fetch-pref-roads-overpass.js"
+    ]
+  },
+  "overpass.private.coffee": {
+    "riyuu": "地図の 材料の 取り元・出典の リンク（道具と 出典の 紙）",
+    "file": [
+      "scripts/build-bundle-coastline-jp.js",
+      "scripts/build-bundle-hazard-cliff-jp.js",
+      "scripts/build-bundle-hiking-trails-jp.js",
+      "scripts/build-bundle-night-clinics-jp.js",
+      "scripts/build-bundle-peaks-jp.js",
+      "scripts/build-bundle-railways-jp.js",
+      "scripts/build-bundle-waterways-jp.js",
+      "scripts/fetch-ehime-roads-overpass.js",
+      "scripts/fetch-hazard-data.js",
+      "scripts/fetch-pref-poi-overpass.js",
+      "scripts/fetch-pref-roads-overpass.js",
+      "scripts/fetch-road-attrs.js"
+    ]
+  },
+  "raw.githubusercontent.com": {
+    "riyuu": "GitHub の 口（版・公開の 表を 読む）",
+    "file": ["js/obd-wheelspeed-map.js", "test-dashboard.html"]
+  },
+  "rei.test": {
+    "riyuu": "見本・試験の 作り物の 住所（つながない）",
+    "file": ["tests/e2e/admin-pwreset.spec.js"]
+  },
+  "routes.googleapis.com": {
+    "riyuu": "距離の 答え合わせの 道具だけが 使う（客の 画面は 使わない）",
+    "file": ["tests/real-trace-compare.js"]
+  },
+  "sb.example.co": {
+    "riyuu": "見本・試験の 作り物の 住所（つながない）",
+    "file": ["tests/unit/check-hosts-eyes.test.js"]
+  },
+  "schema.org": {
+    "riyuu": "書式の 名前（住所の 形だが つながない）",
+    "file": ["index.html"]
+  },
+  "sentry.io": {
+    "riyuu": "落ちた 時の 記録（Sentry）",
+    "file": ["scripts/zeroact-test-commons/observability/error-analyzer.js"]
+  },
+  "services3.arcgis.com": {
+    "riyuu": "地図の 材料の 取り元・出典の リンク（道具と 出典の 紙）",
+    "file": ["scripts/build-bundle-faults-jp.js"]
+  },
+  "services8.arcgis.com": {
+    "riyuu": "地図の 材料の 取り元・出典の リンク（道具と 出典の 紙）",
+    "file": ["scripts/build-bundle-emergency-medical-jp.js"]
+  },
+  "shiken.supabase.co": {
+    "riyuu": "試験の 中の 作り物の 倉庫の 住所（つながない）",
+    "file": ["tests/e2e/sentry-herasu.spec.js"]
+  },
+  "souko.example": {
+    "riyuu": "見本・試験の 作り物の 住所（つながない）",
+    "file": [
+      "tests/unit/fare-config-itsuno.test.js",
+      "tests/unit/fare-config-store.test.js",
+      "tests/unit/jusho-tsunagu-j4c.test.js"
+    ]
+  },
+  "st.example": {
+    "riyuu": "見本・試験の 作り物の 住所（つながない）",
+    "file": [
+      "tests/unit/jusho-tsunagu-j4b2.test.js",
+      "tests/unit/jusho-tsunagu-j4c.test.js",
+      "tests/unit/jusho-tsunagu-p2a.test.js"
+    ]
+  },
+  "static.openreplay.com": {
+    "riyuu": "画面の 記録の 部品の 配り元（鍵が 空なので 記録は 動かない）",
+    "file": ["index.html"]
+  },
+  "tnfwipbgfgjaymlszeid.supabase.co": {
+    "riyuu": "本番の 倉庫（Supabase）",
+    "file": [
+      "scripts/check-hosts.mjs",
+      "scripts/jusho-ban.mjs",
+      "tests/unit/dk-config-app-base-host.test.js"
+    ]
+  },
+  "users.noreply.github.com": {
+    "riyuu": "commit の 書き手の 字を 見分ける 門と その 試験",
+    "file": [
+      ".githooks/pre-push-kinshi.mjs",
+      "scripts/kinshi-commit-msg.mjs",
+      "tests/kinshi-ji.test.mjs",
+      "tests/unit/poi-kinshi-atari.test.js"
+    ]
+  },
+  "users.noreply.github.com.example.com": {
+    "riyuu": "commit の 書き手の 字を 見分ける 門と その 試験",
+    "file": ["scripts/kinshi-commit-msg.mjs"]
+  },
+  "vercel-ignore-build.sh": {
+    "riyuu": "住所ではない（ファイル名・変数・CSS の 名前が 同じ 形に 見える だけ）",
+    "file": ["tests/unit/build-1kai.test.js"]
+  },
+  "w3.org": {
+    "riyuu": "書式の 名前（住所の 形だが つながない）",
+    "file": ["tests/unit/seikyu-link-pointer.test.js"]
+  },
+  "wobble.jp": {
+    "riyuu": "見本・試験の 作り物の 住所（つながない）",
+    "file": ["tests/kinshi-ji.test.mjs"]
+  },
+  "www.digital.go.jp": {
+    "riyuu": "地図の 材料の 取り元・出典の リンク（道具と 出典の 紙）",
+    "file": ["shutten.html"]
+  },
+  "www.e-stat.go.jp": {
+    "riyuu": "地図の 材料の 取り元・出典の リンク（道具と 出典の 紙）",
+    "file": [
+      "scripts/build-town-polygons.js",
+      "shutten.html",
+      "tests/integration/town-polygon-pip.test.js"
+    ]
+  },
+  "www.geospatial.jp": {
+    "riyuu": "地図の 材料の 取り元・出典の リンク（道具と 出典の 紙）",
+    "file": ["scripts/build-bundle-michinoeki-jp.js"]
+  },
+  "www.openstreetmap.org": {
+    "riyuu": "地図の 材料の 取り元・出典の リンク（道具と 出典の 紙）",
+    "file": ["shutten.html", "tests/unit/shutten-zenbu.test.js"]
+  },
+  "www.pref.ehime.jp": {
+    "riyuu": "地図の 材料の 取り元・出典の リンク（道具と 出典の 紙）",
+    "file": ["scripts/fetch-real-data.js"]
+  },
+  "www.w3.org": {
+    "riyuu": "書式の 名前（住所の 形だが つながない）",
+    "file": [
+      "company.html",
+      "daikome-admin.html",
+      "dashboard.html",
+      "js/qrcode.min.js",
+      "kyuryo.html",
+      "login.html",
+      "nyuryoku.html",
+      "ryokinhyou.html",
+      "shukei.html",
+      "uriage.html",
+      "vendor/pdf.min.js",
+      "vendor/pdf.worker.min.js"
+    ]
+  },
+  "www.xfa.org": {
+    "riyuu": "書式の 名前（住所の 形だが つながない）",
+    "file": ["vendor/pdf.worker.min.js"]
+  },
+  "x": {
+    "riyuu": "住所を 組み立てる・見分ける 式の 欠片（行き先は 同じ 行の 変数か 試験の 中）",
+    "file": [
+      "js/mm-data-pipeline.js",
+      "scripts/kurabe-meisai-naosu.mjs",
+      "tests/unit/dk-fix-fare-seikyu.test.js",
+      "tests/unit/dk-sync-jobs-jouha.test.js",
+      "tests/unit/dk-sync-jobs-torikeshi.test.js",
+      "tests/unit/jusho-ban-j4a.test.js",
+      "tests/unit/verup-sw.test.js"
+    ]
+  },
+  "x.supabase.co": {
+    "riyuu": "試験の 中の 作り物の 倉庫の 住所（つながない）",
+    "file": [
+      "tests/e2e/sentry-herasu.spec.js",
+      "tests/unit/jusho-mon.test.js",
+      "tests/unit/kousei-hikae.test.js",
+      "tests/unit/sentry-herasu-hontai.test.js"
+    ]
+  },
+  "zeroact.jp": {
+    "riyuu": "会社と アプリの 名前の 字（連絡先・見分け）",
+    "file": ["commerce.html", "index.html", "privacy.html", "terms.html"]
+  },
+  "|": {
+    "riyuu": "住所を 組み立てる・見分ける 式の 欠片（行き先は 同じ 行の 変数か 試験の 中）",
+    "file": ["scripts/tooshi-kakunin.mjs", "tools/stop-side-yomi.js"]
+  }
+}

@@ -230,6 +230,10 @@
     "tests/parity/points.json": {
       "sha256": "88287f6c3f052888330a3c0d376b40320f01304c49ae92d3503ff0fffaa1b802",
       "kind": "合成"
+    },
+    "tests/okurisaki-meibo.json": {
+      "sha256": "4518767d283c087a8d3e43dddad353ba901c59666d9d37fb39d30a0f86f4f91b",
+      "kind": "合成"
     }
   }
 }
