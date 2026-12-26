@@ -48,7 +48,7 @@
         return a.from_date < b.from_date ? -1 : a.from_date > b.from_date ? 1 : 0;
       });
     var h =
-      '<tr class="rireki-tr"><td colspan="8"><div class="rireki-waku"><b>' +
+      '<tr class="rireki-tr"><td colspan="9"><div class="rireki-waku"><b>' +
       esc(e.name || '') +
       ' の 変えた 記録</b>（その 日から 次の 記録の 日まで 効く。一番 古い 記録より 前は 最初からの 値＝役割 ' +
       esc(e.role || '空') +
@@ -455,6 +455,7 @@
         // ★足したばかりの 人は「最初から」★（今日から に すると 前の 日の 時数が 打った 歩合で 出ない・10-18 対立役 止3）
         if (j[0] && j[0].employee_id) {
           EMP_HI[j[0].employee_id] = '';
+          EMP_AKI[j[0].employee_id] = true; // 足した 人は 開いて 出す
           hiOboeKaku('emp', j[0].employee_id, '');
         }
         recalc();
@@ -491,6 +492,7 @@
         if (el.type === 'checkbox') el.checked = !!d[field];
         else if (field === 'sort_order') el.value = String(d.sort_order || 0);
         else el.value = d[field] === null || d[field] === undefined ? '' : String(d[field]);
+        if (field === 'name') hitoAtamaNa(el);
       }
     );
   }

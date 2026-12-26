@@ -278,18 +278,44 @@ test('⑤ スマホの 幅：名前の 見出しの 太字が 役割・記録の
   const imaRk = await kata('#empBody .rireki-r [data-rk-v]');
   // eslint-disable-next-line no-console
   console.log('★⑤★ ' + JSON.stringify({ yameRole, yameRk, imaRole, imaRk, na }));
-  // 幅も 値で 決める（9em＝144px・PC と 同じ）＝全部が 幅いっぱいに 揃っても 緑に しない（対立役 2回目 穴A）
-  //   12-27 案1＝欄の 字は 全部 600（名前だけ 700）
+  // 幅も 値で 決める＝全部が 幅いっぱいに 揃っても 緑に しない（対立役 2回目 穴A）
+  //   12-27 案1＝欄は 全部 600・役割は 2列の 半分（(358−10)/2＝174）・記録の 値は 9em＝144px
   const futsuu = { w: '600', s: '16px', haba: 144 };
-  expect(imaRole.w, '★今いる 人の 役割が 太字★').toBe('600');
-  expect(yameRole, '★辞めた 人の 役割の 欄が 今いる 人と 違う★').toEqual(futsuu);
+  const hanbun = { w: '600', s: '16px', haba: 174 };
+  expect(imaRole, '★今いる 人の 役割が 太字か 幅いっぱい★').toEqual(hanbun);
+  expect(yameRole, '★辞めた 人の 役割の 欄が 今いる 人と 違う★').toEqual(hanbun);
   expect(yameRk, '★退職者の 記録の 値の 欄が 今いる 人の 役割と 違う★').toEqual(futsuu);
   expect(imaRk, '★今いる 人の 記録の 値の 欄が 役割と 違う★').toEqual(futsuu);
-  // 名前の 見出しは 前の まま（直し過ぎて 名前まで 細くしない）
+  // 名前の 欄は 太字の まま・名前 全部の 字は 頭の 行に 幅いっぱいで 出る（12-27 案1）
   expect({ w: na.w, s: na.s }, '★名前の 見出しが 太字・16px で なくなった★').toEqual({
     w: '700',
     s: '16px',
   });
-  expect(na.haba, '★名前の 見出しが 幅いっぱいで なくなった★').toBeGreaterThan(250);
+  const atama = await kata('#empBody .hito-gyou .hito-na');
+  expect(atama.haba, '★名前の 見出しが 幅いっぱいで なくなった★').toBeGreaterThan(250);
   expect(err).toEqual([]);
+});
+
+// ★⑥ 従業員は 1人ずつ 畳む・決まりの 無い 役割の 注意は 畳んで いても 出す★ 2026-12-27（案1）
+//   わざと壊す：.hito-gyou:not(.aku) の 役割の 升を 出す 決まり（css）を 外す ⇒ 赤（給料が 0円に なる 知らせが 隠れる）
+test('⑥ 畳んだ 人の 欄は 隠れ、押すと 開き、打った 字は 残る・役割の 注意は 畳んでも 見える', async ({
+  page,
+}) => {
+  await openKyuryo(page, (f) => {
+    f.emps[1].role = '丙'; // 決まりに 無い 役割
+    return f;
+  });
+  await page.click('.tab[data-tab="emp"]');
+  const gyou = page.locator('#empBody .hito-gyou');
+  await expect(gyou.nth(0).locator('[data-f="name"]')).toBeVisible();
+  await expect(gyou.nth(1).locator('[data-f="name"]')).toBeHidden();
+  await expect(gyou.nth(1).locator('.rolewarn')).toBeVisible();
+  await gyou.nth(1).locator('.hito-aku').click();
+  const na = gyou.nth(1).locator('[data-f="name"]');
+  await expect(na).toBeVisible();
+  await na.pressSequentially('あ');
+  await expect(gyou.nth(1).locator('.hito-na b')).toHaveText(await na.inputValue());
+  await gyou.nth(1).locator('.hito-aku').click();
+  await expect(na).toBeHidden();
+  await expect(gyou.nth(1).locator('.rolewarn')).toBeVisible();
 });

@@ -157,7 +157,9 @@
           (e.retired_on ? esc(String(e.retired_on).replace(/-/g, '/')) : '日付なし') +
           '</div><div class="yame-na"><span>' +
           esc(e.name) +
-          '</span><button class="btn ghost" type="button" data-fukushoku="' +
+          '</span><i class="yame-yaku">' +
+          esc(e.role || '') +
+          '</i><button class="btn ghost" type="button" data-fukushoku="' +
           esc(e.employee_id) +
           '">復職</button>' +
           // ★配る（QR・送る・作り直す）★ 2026-10-17 司さん「退職者のページからでもURLの配付ができないかん」
@@ -349,13 +351,13 @@
       ) +
       waku(
         '最低保証',
-        '<input class="yen" data-emp="' +
+        '<span class="tani"><input class="yen" data-emp="' +
           esc(e.employee_id) +
           '" data-f="pay_floor" inputmode="numeric" placeholder="' +
           _roleFloorOf(e.role, empHi(e.employee_id)) +
           '" value="' +
           (e.pay_floor === null || e.pay_floor === undefined ? '' : e.pay_floor) +
-          '"> 円'
+          '"><i>円</i></span>'
       ) +
       waku(
         '何日から',
@@ -384,6 +386,52 @@
       '</datalist>'
     );
   }
+  // ★従業員は 1人ずつ 畳む★ 2026-12-27（案1）＝名前と 役割だけの 行を 押すと 欄が 開く
+  //   決めて いない 時は 一番 上の 人だけ 開く。畳むのは 見せ方だけ（欄は 在る まま＝打った 字は 消えない）。
+  //   決まりの 無い 役割の 赤い 注意は 畳んで いても 出す（css の .hito-gyou:not(.aku)）
+  var EMP_AKI = {}; // 人 → 開いて いるか
+  function hitoAtama(e, aki) {
+    return (
+      '<td class="hito-atama"><div class="hito-na"><b>' +
+      esc(e.name || '') +
+      '</b><span>' +
+      esc(e.role || '') +
+      '</span></div><button class="hito-aku" type="button" data-hito-aku="' +
+      esc(e.employee_id) +
+      '" aria-label="' +
+      esc(e.name || '') +
+      'の 欄" aria-expanded="' +
+      aki +
+      '">' +
+      (aki ? '▲' : '▼') +
+      '</button></td>'
+    );
+  }
+  // 頭の 名前を 名前の 欄と 同じ 字に する（打って いる 間・書けなくて 戻した 時）
+  function hitoAtamaNa(ran) {
+    var b = ran && ran.closest ? ran.closest('tr') : null;
+    b = b && b.querySelector('.hito-na b');
+    if (b) b.textContent = ran.value;
+  }
+  function hitoAtamaMusubu() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-hito-aku]'), function (b) {
+      b.onclick = function () {
+        var aki = b.getAttribute('aria-expanded') !== 'true';
+        EMP_AKI[b.getAttribute('data-hito-aku')] = aki;
+        b.setAttribute('aria-expanded', String(aki));
+        b.textContent = aki ? '▲' : '▼';
+        b.closest('tr').classList.toggle('aku', aki);
+      };
+    });
+    Array.prototype.forEach.call(
+      document.querySelectorAll('#empBody .hito-gyou [data-f="name"]'),
+      function (i) {
+        i.oninput = function () {
+          hitoAtamaNa(i);
+        };
+      }
+    );
+  }
   function renderEmp() {
     var tbl = $('empBody') && $('empBody').closest('table');
     if (tbl) tbl.classList.toggle('yame-miru', EMP_MIRU === 'yame');
@@ -393,11 +441,16 @@
     var html = '';
     RAW.employees.forEach(function (e0) {
       if (e0.active === false) return; // 辞めた 人は「退職者」に 出す
+      if (EMP_AKI[e0.employee_id] === undefined) EMP_AKI[e0.employee_id] = !html;
       // ★役割・歩合・最低保証は「何日から」の 日の 値★ 2026-10-18（計算と 同じ PayrollDaily.empOn）
       var e = hiNoHito(e0);
       // data-l は★スマホで1人1枚にした時の見出し★（横スクロールさせないため）
       html +=
-        '<tr><td data-l="名前"><input class="txt" data-emp="' +
+        '<tr class="hito-gyou' +
+        (EMP_AKI[e.employee_id] ? ' aku' : '') +
+        '">' +
+        hitoAtama(e, EMP_AKI[e.employee_id]) +
+        '<td data-l="名前"><input class="txt" data-emp="' +
         esc(e.employee_id) +
         '" data-f="name" value="' +
         esc(e.name) +
@@ -423,11 +476,12 @@
     if (!html) {
       // 全員が 辞めた 時に「まだ誰も」と 出していた（10-17 対立役 K3）
       html = RAW.employees.length
-        ? '<tr><td colspan="8" class="empty">今いる人は 居ません（辞めた 人は「退職者」に 居ます）。</td></tr>'
-        : '<tr><td colspan="8" class="empty">まだ誰も登録されていません。</td></tr>';
+        ? '<tr><td colspan="9" class="empty">今いる人は 居ません（辞めた 人は「退職者」に 居ます）。</td></tr>'
+        : '<tr><td colspan="9" class="empty">まだ誰も登録されていません。</td></tr>';
     }
     html += roleDatalist();
     $('empBody').innerHTML = html;
+    hitoAtamaMusubu();
     // 退職：押すと 辞めた 日（既定は 日本時間の 今日・遡って 直せる）と「退職にする」「やめる」を 出す
     Array.prototype.forEach.call(document.querySelectorAll('[data-taishoku]'), function (b) {
       b.onclick = function () {

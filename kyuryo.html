@@ -9,7 +9,7 @@
       rel="icon"
       href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💴</text></svg>"
     />
-    <link rel="stylesheet" href="css/kyuryo.css?v=0aed6bfe69" />
+    <link rel="stylesheet" href="css/kyuryo.css?v=d05dc3dcdb" />
   </head>
   <body>
     <div class="wrap">
@@ -105,6 +105,7 @@
             <table>
               <thead>
                 <tr>
+                  <th></th>
                   <th>名前</th>
                   <th>役割</th>
                   <!-- ★人ごとに変えられる (2026-08-05・司さん指示)★
@@ -135,18 +136,6 @@
             <button class="btn" id="btnAddEmp">＋ 従業員を足す</button>
             <span class="saved" id="empSaved"></span>
           </div>
-          <div class="note">
-            ふつうは<b>役割ごとの決まり</b>で計算します（「給料の設定」で変えられます）。<br />
-            <b>その人だけ違う</b>ときだけ、歩合・最低保証を打ってください。
-            <b>空欄にすれば役割どおりに戻ります。</b><br />
-            辞めた人は「退職」を押します（「退職者」へ 移ります・戻す時は「復職」）。<b
-              >過去の明細と金額はそのまま残ります。</b
-            ><br />
-            <!-- ★その人だけの車 (2026-08-25・司さん指示)★ -->
-            <b>明細に出す車</b>は、<b>その人の給料明細にだけ</b>きく設定です。
-            付けた車の売上だけが「売上1・売上2…」に出ます。 <b>何も付けなければ</b>「給料の設定 →
-            車の名前と並び」で決めたとおりです。
-          </div>
         </div>
       </div>
 
@@ -169,7 +158,7 @@
                ★押す手間は 増やしていません★（元から 1押しで 出来ていた物は そのまま）。 -->
           <label class="hako" style="margin: 0 0 10px">
             <input type="checkbox" id="showCarSales" style="width: 17px; height: 17px" />
-            <span><b>給料明細に 車ごとの売上を 載せる</b>（会社ぜんぶ）</span>
+            <span>給料明細に 車ごとの売上を 載せる</span>
           </label>
           <div class="note" style="margin: 0 0 10px">
             <b>人ごとに 変えたい</b>ときは
@@ -177,15 +166,6 @@
               従業員 →「明細に出す車」
             </button>
             で 決めます。<br />
-          </div>
-          <div class="note" style="margin: 0 0 10px">
-            ここで付けた名前が<b>給料明細の「売上1・売上2」</b>や売上表に出ます。<br />
-            <b>並び</b>の数字が小さい車から順に「売上1・売上2…」になります。
-            <b>空欄なら今までどおり</b
-            >です。番号を打つか、左の<b>≡を長押し</b>して引っ張ると、全部の車を1・2・3…に振り直します。<br />
-            <!-- ★1台ずつ 出す/出さない (2026-08-25・司さん「個別で見せる見せないも選べたら最高」)★ -->
-            <b>明細に出す</b>のチェックを外した車は、給料明細に<b>その車の売上を出しません</b>。
-            （売上表・月次集計は今までどおりです）
           </div>
           <div class="scroller">
             <table>
@@ -213,9 +193,6 @@
 
         <div class="card">
           <div class="title" style="font-weight: 800; margin-bottom: 4px">役割ごとの決まり</div>
-          <div class="note" style="margin: 0 0 10px">
-            ここが<b>みんなの基本</b>です。<b>その人だけ違うとき</b>は「従業員」で打ってください。
-          </div>
           <div class="scroller role-pane">
             <table>
               <thead>
@@ -236,7 +213,7 @@
           <!-- ★★ほかの 払い方★★ 2026-10-06（司さん「対応できるように対立でやれ」）
                日給・1回いくら・1kmいくら・段階・指定日。★空なら 使わない＝今の 給料の まま★。畳んで 置く -->
           <details id="hokaHarai" class="hoka-harai">
-            <summary>ほかの払い方（日給・1回いくら・1kmいくら・段階・指定日）</summary>
+            <summary>ほかの払い方</summary>
             <div id="hokaBody"></div>
           </details>
         </div>
@@ -261,11 +238,15 @@
               </tr>
               <tr>
                 <td>積立（みんなの売上から）</td>
-                <td><input class="hrs" id="resPool" /> ％</td>
+                <td>
+                  <span class="tani"><input class="hrs" id="resPool" /><i>％</i></span>
+                </td>
               </tr>
               <tr>
                 <td>積立（自分の売上から）</td>
-                <td><input class="hrs" id="resOwner" /> ％</td>
+                <td>
+                  <span class="tani"><input class="hrs" id="resOwner" /><i>％</i></span>
+                </td>
               </tr>
               <tr>
                 <td>積立を引いてから時数で割る</td>
@@ -318,7 +299,11 @@
               </tr>
               <tr id="pShimeHiRow">
                 <td>何日に 締める</td>
-                <td><input class="hrs" id="pShimeHi" inputmode="numeric" /> 日</td>
+                <td>
+                  <span class="tani"
+                    ><input class="hrs" id="pShimeHi" inputmode="numeric" /><i>日</i></span
+                  >
+                </td>
               </tr>
               <tr id="pNarabeRow">
                 <td>締め日</td>
@@ -383,11 +368,6 @@
           <!-- ★★今の 給料の 設定を 読んで 出す★★ 2026-10-24（司さん「今の給料設定は何日締めです。変えたい時は給料設定から
                変更して下さい。みたいに載せろ」）＝中身は renderTpl。札を 押すと 払い方が 給料の 設定の 欄に 入る（10-24 司さん「テンプレから選択して変えれないのはなぜか」・保存は 給料の 設定） -->
           <div class="note" id="tplIma" style="margin: 0 0 8px; font-size: 14px"></div>
-          <div class="note" style="margin: 0 0 10px">
-            払い方の 種類ごとの 明細の 紙です（前の 月と 今の 月の 本当の 記録で、その 払い方に
-            区切って 作っています）。今の 設定と 同じ 種類は 今の 締め日で、他は よく ある 締め日で
-            作っています。
-          </div>
           <div class="tpl-grid" id="tplGrid"></div>
         </div>
       </div>
@@ -408,7 +388,7 @@
          ★repo に 元から 在る 物★（dashboard.html が 会社URLの QR で 使っている 物と 同じ）
          ＝新しく 借りて きていません。 -->
     <script src="js/qrcode.min.js"></script>
-    <script src="js/kyuryo.js?v=a97f48fbb6"></script>
+    <script src="js/kyuryo.js?v=58b1f83229"></script>
     <!-- ★★事務所の 下の 帯（各ページへ 飛ぶ）★★ 2026-09-04（司さん）
          「この事務所だけ 他の アプリと 違う 型式なんを 同じに しろや」
          「フッター 作って 各ページに 飛ぶようにしろ」

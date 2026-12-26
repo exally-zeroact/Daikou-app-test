@@ -140,14 +140,14 @@
         '" data-f="rate" value="' +
         v.rate +
         '"></td>' +
-        '<td data-l="最低保証"><input class="yen" data-role="' +
+        '<td data-l="最低保証"><span class="tani"><input class="yen" data-role="' +
         esc(r) +
         '" data-f="floor" value="' +
         v.floor +
-        '"> 円</td>' +
-        '<td data-l="消す"><button class="xbtn" data-role-del="' +
+        '"><i>円</i></span></td>' +
+        '<td data-l="消す"><button class="btn ghost" type="button" data-role-del="' +
         esc(r) +
-        '">✕</button></td></tr>';
+        '">消す</button></td></tr>';
       if (YAKU_RIREKI_HIRAKU[r]) html += yakuRirekiNoGyou(yakuMotoNo(r), st.roles[r]);
     });
     // ★決まりに 無い 役割の 記録（残った 記録）も 出して 消せる 様に★（対立役 2回目 止1）
@@ -309,8 +309,12 @@
           // ★つまみ★ 2026-12-13 N5：長押しで 行を つかんで 上下へ（押す所 44px）
           '<button class="car-tsumami" type="button" aria-label="長押しで並べ替え" data-tsumami="' +
           esc(d) +
-          '">≡</button>' +
+          '">≡</button><span class="car-na' +
+          // 長い 名前は 欄に 入りきらない＝欄の 下に 全部の 字を 出す（css）
+          (String(names[d] || '').length > 5 ? ' nagai' : '') +
+          '">' +
           esc(names[d] || '車') +
+          '</span>' +
           // ★持ち主の 車の 印★ 12-06 K4 残り：この 行の 印だけ 既定が 外れ（owner_in_slip）＝見分けが 付くように
           (d === ownerDev() ? '<div class="th-sub">持ち主の車</div>' : '') +
           '</td>' +
