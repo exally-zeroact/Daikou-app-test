@@ -263,24 +263,24 @@ test('★★⑧ 会社設定の 料金に 同じ ボタンを 並べない★★
   await page.waitForTimeout(1500);
   const r = await page.evaluate(() => {
     const mieru = (x) => x.offsetHeight > 0;
+    // 12-26 案1で 見出しと 釦の 字の 間の 空きを やめた＝空きを 除いて 比べる（空きの 有る・無しで 見逃さない）
+    const ji = (x) => x.textContent.replace(/\s+/g, '');
     const oseru = [...document.querySelectorAll('a, button')].filter(mieru);
     return {
-      link: oseru.map((x) => x.textContent.trim()),
-      midashi: [...document.querySelectorAll('.ttl')]
-        .filter(mieru)
-        .map((x) => x.textContent.trim()),
+      link: oseru.map(ji),
+      midashi: [...document.querySelectorAll('.ttl')].filter(mieru).map(ji),
       mado: document.querySelectorAll('iframe').length,
     };
   });
   // eslint-disable-next-line no-console
   console.log('★料金の 画面★ ' + JSON.stringify(r));
   expect(r.mado, '★窓が 在ります★').toBe(0);
-  expect(r.link.join(','), '★「料金を 決める」が 残っています★').not.toContain('料金を 決める');
+  expect(r.link.join(','), '★「料金を 決める」が 残っています★').not.toContain('料金を決める');
   expect(r.link.join(','), '★決める 画面に「料金を 変える」が 出ています★').not.toContain(
-    '料金を 変える'
+    '料金を変える'
   );
-  expect(r.link.join(','), '★「紙で 出す」が 残っています★').not.toContain('紙で 出す');
-  const ima = r.midashi.filter((x) => x.indexOf('今の 料金') >= 0);
+  expect(r.link.join(','), '★「紙で 出す」が 残っています★').not.toContain('紙で出す');
+  const ima = r.midashi.filter((x) => x.indexOf('今の料金') >= 0);
   expect(ima.length, '★「今の 料金」の 見出しが 1つでは ありません★').toBe(1);
 });
 

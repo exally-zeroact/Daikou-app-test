@@ -28,14 +28,22 @@
     ============================================================ -->
     <style>
       :root {
-        --blue: #007aff;
+        --blue: #0a5fd0;
         --blue-d: #0a5fd0;
-        --ink: #14243d;
-        --muted: #5a6b82;
-        --bg: #f2f7ff;
-        --line: #dbe7f7;
-        --danger: #e0483d;
+        --ink: #2b2f36;
+        --muted: #4f5866;
+        --bg: #fff;
+        --line: #e1e6ed;
+        --waku: #cbd5e1;
+        --waku-b: #c9d6e6;
+        --danger: #b3261e;
         --ok: #1c7c3f;
+      }
+
+      input::placeholder {
+        color: var(--muted);
+        font-weight: 500;
+        opacity: 1;
       }
 
       * {
@@ -46,65 +54,57 @@
 
       body {
         font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', system-ui, sans-serif;
+        font-size: 15px;
+        line-height: 1.45;
+        font-variant-numeric: tabular-nums;
         color: var(--ink);
         background: var(--bg);
-        line-height: 1.7;
+        text-size-adjust: 100%;
+        text-spacing-trim: space-all;
         -webkit-font-smoothing: antialiased;
       }
 
+      /* ★iPhone の 時計・電池の 下に 潜らせない★（会社設定 dashboard.html と 同じ 逃がし） */
       .wrap {
-        max-width: 1180px;
+        max-width: 720px;
         margin: 0 auto;
-        padding: 22px 18px 60px;
+        padding: 14px 16px 24px;
+        padding-top: max(14px, env(safe-area-inset-top));
+        padding-left: max(16px, env(safe-area-inset-left));
+        padding-right: max(16px, env(safe-area-inset-right));
       }
 
-      .top {
+      /* 見た目は 案1（2026-12-26 司さんが 選んだ・会社設定 dashboard.html と 同じ 数）
+         地は 白・箱は やめて 横線で 区切る */
+      .hd {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        margin-bottom: 6px;
-        flex-wrap: wrap;
-        gap: 4px 12px;
+        gap: 10px;
+        margin-bottom: 10px;
       }
 
-      .logo {
-        font-weight: 800;
-
-        /* ★詰めた★ 2026-09-05（20px→17px・他のアプリと 同じ 並び） */
-        font-size: 17px;
-        color: var(--blue-d);
+      .hd-na {
+        flex: 1 1 auto;
+        min-width: 0;
       }
 
-      .top .tag {
-        font-size: 12px;
+      .hd h1 {
+        font-size: 20px;
         font-weight: 700;
-        color: #fff;
-        background: var(--blue);
-        border-radius: 999px;
-        padding: 2px 10px;
-        margin-left: 8px;
-        white-space: nowrap;
+        line-height: 1.3;
       }
 
       .sub {
+        font-size: 13px;
         color: var(--muted);
-        font-size: 13px;
-
-        /* ★詰めた★ 2026-09-05（16px→8px） */
-        margin-bottom: 8px;
+        overflow-wrap: anywhere;
       }
 
-      .linkbtn {
-        background: none;
-        border: none;
-        color: var(--blue);
-        font-size: 13px;
-        font-weight: 700;
-        cursor: pointer;
-        padding: 4px 2px;
+      .hd-r {
+        flex: 0 0 auto;
       }
 
-      /* 会社設定の 画面の 中に 出している 時は、上の リンク列を 隠す（他の 事務所画面と 同じ） */
+      /* 会社設定の 画面の 中に 出している 時は、頭を 隠す（他の 事務所画面と 同じ） */
       body.embedded .top,
       body.embedded .sub {
         display: none;
@@ -114,330 +114,419 @@
         padding-top: 8px;
       }
 
+      /* ひと区切り（.card＝出し分け dashiwake が 数える 名前・.sec＝1枚目の 中の 区切り） */
       .card {
-        background: #fff;
-        border: 1px solid var(--line);
-        border-radius: 12px;
+        padding: 16px 0;
+        border-top: 1px solid var(--line);
+      }
 
-        /* ★詰めた★ 2026-09-05（司さん「デカすぎる」）16px→12px / 14px→10px */
-        padding: 12px;
-        margin-bottom: 10px;
+      .sec {
+        margin-top: 16px;
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
       }
 
       .ttl {
-        font-weight: 800;
-        margin-bottom: 10px;
-      }
-
-      .ttl2 {
+        margin-bottom: 8px;
+        font-size: 16px;
         font-weight: 700;
-        margin: 14px 0 6px;
       }
 
-      .btn {
-        background: var(--blue);
-        border: none;
-        border-radius: 10px;
+      /* ★★見出しと 右の 物（変える 釦・使う の 印）を 同じ 行に★★ 2026-09-09（司さん） */
+      .ttl-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        min-height: 36px;
+        margin-bottom: 8px;
+      }
 
-        /* ★詰めた★ 2026-09-05（8px 18px→7px 14px） */
-        padding: 7px 14px;
+      .ttl-row .ttl {
+        margin: 0;
+      }
+
+      /* 釦（青＝決める・sub2＝白・keshi＝消す） */
+      .btn,
+      .kumi .keshi {
+        flex: 0 0 auto;
+        padding: 0 14px;
+        border: 1px solid var(--blue-d);
+        border-radius: 8px;
+        background: var(--blue-d);
+        color: #fff;
+        font-family: inherit;
         font-size: 14px;
         font-weight: 700;
-        color: #fff;
+        text-align: center;
+        text-decoration: none;
+        white-space: nowrap;
         cursor: pointer;
-        font-family: inherit;
       }
 
-      .btn[disabled] {
-        background: #b9cfe8;
-        cursor: default;
+      a.btn {
+        display: inline-block;
       }
 
       .btn.sub2 {
+        border-color: var(--waku-b);
         background: #fff;
-        border: 1px solid var(--line);
         color: var(--blue-d);
       }
 
-      .btn.sub2[disabled] {
-        color: #b9cfe8;
-      }
-
-      table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 14px;
-      }
-
-      th,
-      td {
-        padding: 8px 9px;
-        border-bottom: 1px solid var(--line);
-        text-align: right;
-        white-space: nowrap;
-      }
-
-      th {
-        font-size: 12px;
-        color: var(--muted);
-        font-weight: 700;
-        border-bottom: 2px solid var(--line);
-      }
-
-      th:first-child,
-      td:first-child {
-        text-align: left;
-
-        /* ★★この 画面では 先頭の 列を 詰めない★★ 2026-09-25
-           他の 画面（月次集計・売上表・給料）は 先頭が「月」「車」＝短い ので
-           width:1% + nowrap で 詰めた（司さん「月の列の余白を少なくして他に幅を与えろ」）。
-           ★料金表だけ 先頭が「区分」で 中身が 長い★
-             …「基本料金」「深夜割増」「土日割増」など
-           ⇒ 同じ 決まりを 当てたら ★7か所で 字が ますから はみ出した★（CI が 赤で 止めた）
-           ⇒ ★ここは 当てない★＝[[feedback_ateru_basho_wo_hitotsuzutsu_tamesu]]
-              「新しい 数え方は 当てる 場所を 1つずつ 試す」 */
-      }
-
-      .scroller {
-        overflow-x: auto;
-      }
-
-      /* ★★60行に なった 見本を 画面から あふれさせない★★ 2026-09-03（司さん「折りたたみにしとんか？」）
-         ★折りたたみ（もう1押し）には しません★＝前は 押さずに 見えていた 物を
-         2段に 落とさない（司さん 2026-08-31）。
-         ⇒ ★箱の 中で 縦に すべる★＝押す手間は ★増えません★。
-         ★見出しは 上に 貼り付けます★＝すべっても「走った距離／今の料金表…」が 消えない。 */
-      .mihon-box {
-        max-height: 46vh;
-        overflow: auto;
-        border: 1px solid var(--line);
-        border-radius: 10px;
-        -webkit-overflow-scrolling: touch;
-      }
-
-      /* ★並び順の 決まり★ 細かい方（thead th）を 後に 書く
-         （stylelint no-descending-specificity＝ゆるい方が 先） */
-      .mihon-box td,
-      .mihon-box th {
-        padding: 6px 9px;
-      }
-
-      .mihon-box thead th {
-        position: sticky;
-        top: 0;
-        background: #fff;
-        z-index: 1;
-      }
-
-      .kazu {
-        font-size: 12px;
-        color: var(--muted);
-        margin: 6px 0 0;
-        font-weight: 700;
-      }
-
-      .msg {
-        text-align: center;
-        color: var(--muted);
-        padding: 26px 10px;
-        font-size: 14px;
-      }
-
-      .err {
-        color: var(--danger);
-        font-size: 13px;
-        margin-top: 8px;
-      }
-
-      .done {
-        color: var(--ok);
-        font-size: 13px;
-        margin-top: 8px;
-        font-weight: 700;
-      }
-
-      .note {
-        font-size: 12px;
-        color: var(--muted);
-        margin-top: 10px;
-      }
-
-      /* 入れる所 */
-      .rows {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-        gap: 12px;
-      }
-
-      .row label {
-        display: block;
-        font-size: 12px;
-        color: var(--muted);
-        font-weight: 700;
-        margin-bottom: 2px;
-      }
-
-      .row .in {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-      }
-
-      .row input {
-        width: 100%;
-
-        /* ★iOS は 16px 未満だと 画面が 勝手に 寄ります★ */
-        font-size: 16px;
-        font-family: inherit;
-        color: var(--ink);
-        padding: 8px 10px;
-        border: 1px solid var(--line);
-        border-radius: 10px;
-        background: #fff;
-        text-align: right;
-      }
-
-      /* ★★選ぶ 欄も 入れる 欄と 同じ 形・16px・幅は 箱まで★★ 2026-11-04
-         前は select に 決まりが 無く、一番 長い 字の 幅（368px）まで 広がって
-         390px の 電話で 頁ごと 399px に はみ出し、下の 帯の「会社設定」が 外へ 押し出されていた。
-         字も 13px で iOS が 触ると 画面を 勝手に 寄せていた（kyuryo.html の select の 注と 同じ 穴）。
-         ★字は 短く 保つ★＝例の 数は 下の 説明へ（長い 字は 箱の 中で 切れる＝試験 ⑭ が 見る） */
-      .row select,
-      #shashuSel {
-        width: 100%;
-        min-width: 0;
-        font-size: 16px;
-        font-family: inherit;
-        color: var(--ink);
-        padding: 8px 10px;
-        border: 1px solid var(--line);
-        border-radius: 10px;
-        background: #fff;
-      }
-
-      .row .tani {
-        font-size: 13px;
-        color: var(--muted);
-        white-space: nowrap;
-      }
-
-      .itsuno {
-        font-size: 13px;
-        color: var(--muted);
-      }
-
-      .itsuno b {
-        color: var(--ink);
-      }
-
-      .hako {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        font-size: 14px;
-        font-weight: 700;
-        margin-bottom: 10px;
-      }
-
-      .hako input {
-        width: 20px;
-        height: 20px;
-      }
-
-      .btn.chi {
-        padding: 6px 12px;
-        font-size: 13px;
-      }
-
-      .kumi {
-        display: flex;
-        gap: 6px;
-        align-items: center;
-        flex-wrap: wrap;
-        padding: 8px 0;
-        border-bottom: 1px solid var(--line);
-      }
-
-      /* ★段・割増・期間・車種の 欄（JS で 作る）も 16px★ 2026-11-04＝iOS が 押すと 画面を 勝手に 寄せない */
-      .kumi input:not([type='checkbox']),
-      .kumi select {
-        font-size: 16px;
-        font-family: inherit;
-        color: var(--ink);
-        padding: 6px 8px;
-        border: 1px solid var(--line);
-        border-radius: 10px;
-        background: #fff;
-      }
-
-      .kumi input[type='text'] {
-        flex: 1 1 90px;
-        min-width: 0;
-      }
-
-      .kumi input[type='number'] {
-        width: 84px;
-        flex: 0 0 auto;
-      }
-
       .kumi .keshi {
-        background: none;
-        border: none;
+        margin-left: auto;
+        padding: 0 12px;
+        border-color: #e5b9b5;
+        background: #fff;
         color: var(--danger);
-        font-size: 13px;
-        font-weight: 700;
-        cursor: pointer;
-        padding: 4px 6px;
+      }
+
+      .btn.dai {
+        flex: 1 1 0;
+        border-radius: 10px;
+        font-size: 16px;
+      }
+
+      .btn[disabled] {
+        opacity: 0.45;
+        cursor: default;
       }
 
       .oshi {
         display: flex;
         gap: 10px;
-        flex-wrap: wrap;
+      }
+
+      /* 小さい 説明の 字 */
+      .note,
+      .kazu {
+        margin-top: 8px;
+        font-size: 13px;
+        color: var(--muted);
+        line-height: 1.6;
+        overflow-wrap: anywhere;
+      }
+
+      .kazu {
+        margin: 0 0 6px;
+      }
+
+      .ttl-row .note {
+        margin: 0;
+      }
+
+      .note:empty,
+      .kazu:empty {
+        display: none;
+      }
+
+      .msg {
+        padding: 60px 0;
+        text-align: center;
+        color: var(--muted);
+        overflow-wrap: anywhere;
+      }
+
+      /* 知らせ（入れた 数の 間違い・保存できない／保存した） */
+      .err,
+      .done {
+        margin-bottom: 10px;
+        margin-top: 10px;
+        padding: 11px 12px;
+        border: 1px solid #e9b8b4;
+        border-radius: 10px;
+        background: #fdf1f0;
+        color: #8c1d18;
+        font-size: 14px;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+      }
+
+      .done {
+        border-color: var(--line);
+        background: #fff;
+        color: var(--ok);
+      }
+
+      /* 入れる所・選ぶ 欄（★16px＝iOS は 16px 未満だと 画面を 勝手に 寄せる★） */
+      input:not([type='checkbox']),
+      select {
+        width: 100%;
+        min-width: 0;
+        padding: 0 11px;
+        border: 1px solid var(--waku);
+        border-radius: 9px;
+        background: #fff;
+        color: var(--ink);
+        font-family: inherit;
+        font-size: 16px;
+        font-weight: 600;
+      }
+
+      /* ★★選ぶ 欄の 幅は 箱まで★★ 2026-11-04
+         前は select に 決まりが 無く、一番 長い 字の 幅（368px）まで 広がって
+         390px の 電話で 頁ごと はみ出し、下の 帯の「会社設定」が 外へ 押し出されていた。
+         ★字は 短く 保つ★＝例の 数は 下の 説明へ（長い 字は 箱の 中で 切れる＝試験 ⑭ が 見る） */
+      select {
+        appearance: none;
+        padding-right: 32px;
+        background: #fff
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M0 1h10L5 9z' fill='%234f5866'/%3E%3C/svg%3E")
+          no-repeat right 11px center / 10px;
+      }
+
+      input[type='number'] {
+        appearance: textfield;
+      }
+
+      input[type='number']::-webkit-inner-spin-button {
+        appearance: none;
+      }
+
+      /* 印（使う・深夜・冬・土日） */
+      .hako {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        min-width: 44px;
+        min-height: 44px;
+        font-size: 14px;
+        font-weight: 600;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+
+      .ttl-row .hako {
+        margin: -4px 0;
+      }
+
+      .hako input {
+        width: 22px;
+        height: 22px;
+        accent-color: var(--blue);
+      }
+
+      /* 1行＝左に 名前・右に 欄 */
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 52px;
+        padding: 4px 0;
+        border-top: 1px solid var(--line);
+      }
+
+      /* 欄と 中の 単位（単位の 幅ぶん 欄の 右を 空ける＝数字と 重ならない） */
+      .in {
+        position: relative;
+        min-width: 0;
+      }
+
+      .row > label {
+        flex: 1 1 0;
+        min-width: 0;
+      }
+
+      .row > .in {
+        flex: 0 0 138px;
+      }
+
+      .in > input {
+        padding-right: 31px;
+        text-align: right;
+      }
+
+      .in.t2 > input {
+        padding-right: 43px;
+      }
+
+      .in.t3 > input {
+        padding-right: 56px;
+      }
+
+      .tani {
+        font-size: 13px;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+
+      .in > .tani {
+        position: absolute;
+        right: 11px;
+        top: 50%;
+        transform: translateY(-50%);
+        pointer-events: none;
+      }
+
+      /* 名前が 上・選ぶ 欄が 下 */
+      .tate + .tate {
+        margin-top: 12px;
+      }
+
+      .tate > label {
+        display: block;
+        margin-bottom: 3px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--muted);
+      }
+
+      input:not([type='checkbox']):focus,
+      select:focus {
+        outline: none;
+        border-color: var(--blue);
+      }
+
+      /* 自動の 割増＝1つに 3つの 欄 */
+      .g3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
         align-items: center;
       }
 
-      /* ★★紙の 表★★ 2026-09-05（司さん「紙にして スクロールせんでええようにしろ」）
-         ★4列までなら 1列 82pxで 収まる★（画面 390px・箱 328px） */
-      table.kami {
+      .g3 + .hako,
+      .g3 + .g3 {
+        margin-top: 8px;
+      }
+
+      .g3 > .hako {
+        grid-column: 1 / 3;
+      }
+
+      /* ★段・割増・期間・車種（JS で 作る 並び）★
+         ::before＝決まった 所で 次の 段へ 送る（段＝「m ごと」から・期間＝倍率から） */
+      .kumi {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 6px;
+        align-items: center;
+        padding: 4px 0 8px;
+        border-top: 1px solid var(--line);
+      }
+
+      .kumi > * {
+        margin-block: 4px;
+      }
+
+      .kumi input[type='text'] {
+        flex: 1 1 130px;
+        width: auto;
+      }
+
+      .kumi input[type='number'] {
+        flex: 1 1 84px;
+        width: 84px;
+        padding: 0 8px;
+        text-align: right;
+      }
+
+      #surList .kumi input[type='number'] {
+        flex-grow: 0;
+      }
+
+      #surList .kumi input[type='text'],
+      #vehList .kumi input[type='text'],
+      #kikanList .kumi input:first-child {
+        flex-basis: 100%;
+      }
+
+      #kikanList .kumi input[type='text']:not(:first-child) {
+        flex-basis: 106px;
+        padding: 0 8px;
+      }
+
+      #tiersList .kumi::before,
+      #kikanList .kumi::before {
+        content: '';
+        flex: 0 0 100%;
+        order: 1;
+      }
+
+      #tiersList .kumi > :nth-child(n + 6),
+      #kikanList .kumi > :nth-child(n + 5) {
+        order: 2;
+      }
+
+      #kikanList .kumi input[type='number'] {
+        flex: 0 0 96px;
+      }
+
+      /* ★表★ 線は 横だけ・1列目は 左、数字は 右 */
+      table {
         width: 100%;
         border-collapse: collapse;
-        table-layout: fixed;
-        font-size: 11px;
-        font-variant-numeric: tabular-nums;
-        margin-top: 6px;
+        font-size: 13px;
       }
 
-      table.kami > thead > tr > th,
-      table.kami > tbody > tr > td {
-        border: 1px solid #b9c6d8;
-        padding: 3px 4px;
+      th,
+      td {
+        padding: 7px 3px;
+        border-bottom: 1px solid var(--line);
         text-align: right;
-        white-space: nowrap;
-        line-height: 1.3;
+        font-weight: 600;
       }
 
-      table.kami > thead > tr > th {
-        background: #eef3fa;
-        color: var(--ink);
+      th {
+        border-color: var(--waku);
+        color: var(--muted);
+        font-size: 12px;
         font-weight: 700;
-        text-align: center;
-        font-size: 10px;
-        white-space: normal;
+        white-space: nowrap;
       }
 
-      table.kami > thead > tr > th:first-child,
-      table.kami > tbody > tr > td:first-child {
+      th:first-child,
+      td:first-child {
         text-align: left;
+      }
 
-        /* ★★この 画面では 先頭の 列を 詰めない★★ 2026-09-25
-           他の 画面（月次集計・売上表・給料）は 先頭が「月」「車」＝短い ので
-           width:1% + nowrap で 詰めた（司さん「月の列の余白を少なくして他に幅を与えろ」）。
-           ★料金表だけ 先頭が「区分」で 中身が 長い★
-             …「基本料金」「深夜割増」「土日割増」など
-           ⇒ 同じ 決まりを 当てたら ★7か所で 字が ますから はみ出した★（CI が 赤で 止めた）
-           ⇒ ★ここは 当てない★＝[[feedback_ateru_basho_wo_hitotsuzutsu_tamesu]]
-              「新しい 数え方は 当てる 場所を 1つずつ 試す」 */
+      /* ★今の 料金表＝4列を 折り返して 収める★ 2026-09-08（司さん「横に すべらせるな」）
+         ★先頭の 列を 詰めない★ 2026-09-25＝中身が「基本料金」「深夜割増」と 長く、詰めると はみ出した（CI が 赤） */
+      #imaTbl {
+        table-layout: fixed;
+      }
+
+      #imaTbl :is(th, td) {
+        width: 26%;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        word-break: keep-all;
+      }
+
+      #imaTbl :is(th, td):first-child {
+        width: 22%;
+      }
+
+      /* ★★行が 多い 表は 窓の 中で 縦に すべらせる★★（何キロでいくら 2026-09-08・いくらになるか 2026-09-03）
+         ★折りたたみ（もう1押し）には しない★＝前は 押さずに 見えていた 物を 2段に 落とさない（司さん 2026-08-31）
+         見出しは 上に 貼り付ける＝すべっても 何の 列か 消えない */
+      .mado-tate,
+      .mihon-box {
+        max-height: min(320px, 45vh);
+        overflow: hidden auto;
+        border-bottom: 1px solid var(--waku);
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .mihon-box {
+        max-height: 46vh;
+      }
+
+      :is(.mado-tate, .mihon-box) thead th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background: #fff;
+        box-shadow: inset 0 -1px 0 var(--waku);
+      }
+
+      #shashuHako {
+        margin-bottom: 8px;
+      }
+
+      #shashuNote {
+        margin: 0 0 8px;
       }
 
       /* ★★窓の 中（?embed=1）★★ 2026-09-08 */
@@ -451,55 +540,34 @@
         padding-bottom: 0 !important;
       }
 
-      /* ★★窓（中で すべる）★★ 2026-09-08（司さん「赤丸の所は窓で分とけや」） */
-      .mado {
-        border: 1px solid var(--line);
-        border-radius: 10px;
-        background: #fff;
-      }
+      @media (max-width: 359px) {
+        th,
+        td {
+          padding: 7px 2px;
+          font-size: 11.5px;
+        }
 
-      /* ★★上の 表＝4列を 折り返して 収める★★ 2026-09-08
-         ★横に すべらせるのは 間違い★でした（司さん「横に すべらせるな」／見張りも 在る）。
-         ★見切れていた 訳★ 会社設定の 窓の 中は ★328px★＝画面より 狭い。
-         ⇒ ★字を 折り返して★ 狭い 幅でも 4列 全部 出す。 */
-      .mado-ima table.kami > thead > tr > th,
-      .mado-ima table.kami > tbody > tr > td {
-        white-space: normal;
-        overflow-wrap: anywhere;
-        font-size: 10px;
-        padding: 3px 2px;
-      }
+        select {
+          padding-right: 20px;
+          padding-left: 7px;
+          background-position: right 7px center;
+        }
 
-      /* ★下の 表＝何キロでも 出せるように 縦の 窓★ */
-      .mado-tate {
-        max-height: min(320px, 45vh);
-        overflow-y: auto;
-        -webkit-overflow-scrolling: touch;
-      }
+        #tiersList .kumi > :nth-child(6) {
+          flex-basis: calc(100% - 80px);
+        }
 
-      .mado-tate table.kami > thead > tr > th {
-        position: sticky;
-        top: 0;
-        z-index: 1;
-      }
+        .g3 {
+          grid-template-columns: repeat(2, 1fr);
+        }
 
-      /* ★★見出しと ボタンを 同じ 行に★★ 2026-09-09（司さん） */
-      .ttl-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-      }
+        .g3 > .bai {
+          grid-column: 2;
+        }
 
-      .ttl-row .ttl {
-        margin: 0;
-      }
-
-      .btn.kimeru {
-        flex: 0 0 auto;
-        padding: 7px 12px;
-        font-size: 13px;
-        white-space: nowrap;
+        .g3 > .hako {
+          grid-column: 1;
+        }
       }
 
       /* ★★ボタン・入力枠の 見える 高さ＝字×2.75（13・14px→36・15px→40・16px→44／主ボタン data-takasa="shu" は 字×3＝16px→48）★★ 2026-12-13
@@ -584,6 +652,13 @@
         padding-top: 0 !important;
         padding-bottom: 0 !important;
       }
+
+      /* 案1 の 小さい 釦＝見える 高さ 36（字14px の 時 ÷字 2.57）。大きい 釦（字16px）は 上の 決まりで 44 */
+      .wrap :is(.btn:not(.dai), .keshi) {
+        min-height: 36px !important;
+        padding-top: 8px !important;
+        padding-bottom: 8px !important;
+      }
     </style>
   </head>
   <body>
@@ -592,13 +667,16 @@
            ★司さん★「料金表タブは消してここに窓作って見せるべきでは？」
            会社設定の「料金」の 中に この 画面を ★窓で★ 入れます。
            窓の 中で ロゴ・ログアウト・下の 帯は 要らない（二重に なる）。 -->
-      <div class="top" id="atama">
-        <div><span class="logo">ダイコメ</span><span class="tag">料金表</span></div>
-        <div>
-          <button class="linkbtn" id="btnLogout">ログアウト</button>
+      <!-- .top＝「移りませんでした」の 知らせが この 下に 入る（js/jimusho-footer.js） -->
+      <header class="hd top" id="atama">
+        <div class="hd-na">
+          <h1>会社設定</h1>
+          <div class="sub" id="sub">&nbsp;</div>
         </div>
-      </div>
-      <div class="sub" id="sub">読み込み中…</div>
+        <div class="hd-r">
+          <button class="btn sub2" id="btnLogout">ログアウト</button>
+        </div>
+      </header>
       <!-- ★★会社設定の チップの 列（?henshu=1 の 時だけ・js/jimusho-footer.js が 作る）★★ 2026-11-04（司さん「統一感ないし」）
            前は「← 会社設定へ 戻る」を 置き、頭の「← 戻る」と 2つ 並んでいた。 -->
       <div id="dkChips"></div>
@@ -612,8 +690,8 @@
                ★前★ 表の ずっと 下（スクロールしないと 見えない）
                ★今★ ★見出しと 同じ 行の 右★＝一目で 分かる -->
           <div class="ttl-row">
-            <div class="ttl">今の 料金表</div>
-            <a class="btn kimeru" id="kimeruBtn" href="ryokinhyou.html?henshu=1">料金を 変える</a>
+            <div class="ttl">今の料金表</div>
+            <a class="btn kimeru" id="kimeruBtn" href="ryokinhyou.html?henshu=1">料金を変える</a>
           </div>
           <!-- ★★「最後に 変えた 人」は 消しました★★ 2026-09-08
                ★司さん★「最後に変えた人とかいらん」
@@ -643,8 +721,8 @@
                ★司さん★「なぜ車ごとやのに選ぶとこすらない？そもそも見せとけよ」
                ★料金の 仕組みには 車種ごと（倍率・加算）が 前から 在ります★。
                ⇒ ★選べるように する★／★使っていない 時も その事を 出す★ -->
-          <div class="kami-ttl" style="margin-top: 14px">何キロで いくら</div>
-          <div id="shashuHako" style="margin: 6px 0">
+          <div class="sec ttl">何キロでいくら</div>
+          <div id="shashuHako">
             <select class="fselect" id="shashuSel"></select>
           </div>
           <div class="note" id="shashuNote"></div>
@@ -669,46 +747,52 @@
         </div>
 
         <div class="card">
-          <div class="ttl">基本の 料金</div>
-          <div class="rows">
-            <div class="row">
-              <label for="fBase">最初の 料金</label>
-              <div class="in">
-                <input id="fBase" type="number" inputmode="numeric" min="0" step="10" />
-                <span class="tani">円</span>
-              </div>
-            </div>
-            <div class="row">
-              <label for="fBaseM">その 料金で 走れる 距離</label>
-              <div class="in">
-                <input id="fBaseM" type="number" inputmode="numeric" min="0" step="10" />
-                <span class="tani">m</span>
-              </div>
-            </div>
-            <div class="row">
-              <label for="fAdd">その先 上がる 料金</label>
-              <div class="in">
-                <input id="fAdd" type="number" inputmode="numeric" min="0" step="10" />
-                <span class="tani">円</span>
-              </div>
-            </div>
-            <div class="row">
-              <label for="fAddM">上がる ごとの 距離</label>
-              <div class="in">
-                <input id="fAddM" type="number" inputmode="numeric" min="1" step="10" />
-                <span class="tani">m</span>
-              </div>
-            </div>
-            <div class="row">
-              <label for="fRound">端数の 丸め</label>
-              <div class="in">
-                <input id="fRound" type="number" inputmode="numeric" min="1" step="1" />
-                <span class="tani">円ごと</span>
-              </div>
+          <div class="ttl">基本の料金</div>
+          <div class="row">
+            <label for="fBase">最初の料金</label>
+            <div class="in">
+              <input id="fBase" type="number" inputmode="numeric" min="0" step="10" /><span
+                class="tani"
+                >円</span
+              >
             </div>
           </div>
-          <div class="err" id="err" style="display: none"></div>
-          <div class="done" id="done" style="display: none"></div>
+          <div class="row">
+            <label for="fBaseM">走れる距離</label>
+            <div class="in">
+              <input id="fBaseM" type="number" inputmode="numeric" min="0" step="10" /><span
+                class="tani"
+                >m</span
+              >
+            </div>
+          </div>
+          <div class="row">
+            <label for="fAdd">上がる料金</label>
+            <div class="in">
+              <input id="fAdd" type="number" inputmode="numeric" min="0" step="10" /><span
+                class="tani"
+                >円</span
+              >
+            </div>
+          </div>
+          <div class="row">
+            <label for="fAddM">上がるごとの距離</label>
+            <div class="in">
+              <input id="fAddM" type="number" inputmode="numeric" min="1" step="10" /><span
+                class="tani"
+                >m</span
+              >
+            </div>
+          </div>
+          <div class="row">
+            <label for="fRound">端数の丸め</label>
+            <div class="in t3">
+              <input id="fRound" type="number" inputmode="numeric" min="1" step="1" /><span
+                class="tani"
+                >円ごと</span
+              >
+            </div>
+          </div>
           <!-- ★説明を 決め打ちに しない★ 2026-09-03（司さん「説明の1000mまでの解釈が違うやろが」）
                ★入れた数字から 組み立てる★＝js/fare-calc.js の setsumeiBun（★メーターと 同じファイル★）。
                前は 金額も 距離も ★決め打ちの 文★でした（1,300円/1,000m と 直に 書いてあった）。
@@ -719,192 +803,196 @@
         </div>
 
         <div class="card">
-          <div class="ttl">段階の 料金（距離で 上がり方を 変える）</div>
-          <label class="hako"
-            ><input type="checkbox" id="fTiersOn" /> <span>段階を 使う</span></label
-          >
+          <div class="ttl-row">
+            <div class="ttl">段階の料金</div>
+            <label class="hako"><input type="checkbox" id="fTiersOn" /> <span>使う</span></label>
+          </div>
           <div id="tiersList"></div>
-          <button class="btn sub2 chi" id="btnTierAdd" type="button">＋ 段を 足す</button>
+          <button class="btn sub2" id="btnTierAdd" type="button">＋ 段を足す</button>
           <div class="note">
-            使わない時は 上の「基本の 料金」だけで 計算します。<br />
+            使わない時は 上の「基本の料金」だけで 計算します。<br />
             <b>「まで」を 空</b>に すると <b>そこから先 ずっと</b> その段が 続きます。
           </div>
         </div>
 
         <div class="card">
-          <div class="ttl">割増（メーターで 手で 押す 物）</div>
+          <div class="ttl">手で押す割増</div>
           <div id="surList"></div>
-          <button class="btn sub2 chi" id="btnSurAdd" type="button">＋ 割増を 足す</button>
-          <div class="note">運転手が 実車中に 押すと この 倍率が かかります。</div>
+          <button class="btn sub2" id="btnSurAdd" type="button">＋ 割増を足す</button>
         </div>
 
         <div class="card">
-          <div class="ttl">自動の 割増（時間・曜日・季節）</div>
-          <div class="rows">
-            <div class="row">
-              <label class="hako"><input type="checkbox" id="fNightOn" /> <span>深夜</span></label>
-              <div class="in">
-                <input id="fNightFrom" type="number" inputmode="numeric" min="0" max="23" />
-                <span class="tani">時 〜</span>
-                <input id="fNightTo" type="number" inputmode="numeric" min="0" max="23" />
-                <span class="tani">時</span>
-                <input id="fNightRate" type="number" inputmode="decimal" step="0.05" min="1" />
-                <span class="tani">倍</span>
-              </div>
+          <div class="ttl">自動の割増</div>
+          <label class="hako"><input type="checkbox" id="fNightOn" /> <span>深夜</span></label>
+          <div class="g3">
+            <div class="in t3">
+              <input id="fNightFrom" type="number" inputmode="numeric" min="0" max="23" /><span
+                class="tani"
+                >時から</span
+              >
             </div>
-            <div class="row">
-              <label class="hako"><input type="checkbox" id="fWeekOn" /> <span>土日</span></label>
-              <div class="in">
-                <input id="fWeekRate" type="number" inputmode="decimal" step="0.05" min="1" />
-                <span class="tani">倍</span>
-              </div>
+            <div class="in t3">
+              <input id="fNightTo" type="number" inputmode="numeric" min="0" max="23" /><span
+                class="tani"
+                >時まで</span
+              >
             </div>
-            <div class="row">
-              <label class="hako"><input type="checkbox" id="fWinOn" /> <span>冬</span></label>
-              <div class="in">
-                <input id="fWinFrom" type="text" placeholder="12-15" />
-                <span class="tani">〜</span>
-                <input id="fWinTo" type="text" placeholder="03-15" />
-                <input id="fWinRate" type="number" inputmode="decimal" step="0.05" min="1" />
-                <span class="tani">倍</span>
-              </div>
+            <div class="in bai">
+              <input id="fNightRate" type="number" inputmode="decimal" step="0.05" min="1" /><span
+                class="tani"
+                >倍</span
+              >
             </div>
           </div>
-          <div class="ttl2">期間の 割増（GW・お盆・年末年始 など 好きなだけ）</div>
+          <label class="hako"><input type="checkbox" id="fWinOn" /> <span>冬</span></label>
+          <div class="g3">
+            <div class="in t2">
+              <input id="fWinFrom" type="text" placeholder="12-15" /><span class="tani">から</span>
+            </div>
+            <div class="in t2">
+              <input id="fWinTo" type="text" placeholder="03-15" /><span class="tani">まで</span>
+            </div>
+            <div class="in bai">
+              <input id="fWinRate" type="number" inputmode="decimal" step="0.05" min="1" /><span
+                class="tani"
+                >倍</span
+              >
+            </div>
+          </div>
+          <div class="g3">
+            <label class="hako"><input type="checkbox" id="fWeekOn" /> <span>土日</span></label>
+            <div class="in bai">
+              <input id="fWeekRate" type="number" inputmode="decimal" step="0.05" min="1" /><span
+                class="tani"
+                >倍</span
+              >
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="ttl">期間の割増</div>
           <div id="kikanList"></div>
-          <button class="btn sub2 chi" id="btnKikanAdd" type="button">＋ 期間を 足す</button>
+          <button class="btn sub2" id="btnKikanAdd" type="button">＋ 期間を足す</button>
           <div class="note">
-            日付は <b>月-日</b>（例 04-29 〜 05-05＝毎年）か <b>年-月-日</b>（例 2027-04-29 〜
-            2027-05-06＝その年 だけ）。
-            <br />
-            同じ 時に 割増が いくつか 当たる 時の 掛け方は 下の「重なった 時」で 選べます。
+            日付は 毎年なら <b>04-29</b>、その年だけなら <b>2027-04-29</b> の 形で 入れます。
           </div>
-          <div class="row">
-            <label for="fHiKijun">土日・冬・期間を 決める 日</label>
-            <div class="in">
-              <select id="fHiKijun">
-                <option value="hajime">業務を 始めた 日</option>
-                <option value="hashitta">走った 時の 日</option>
-              </select>
-            </div>
+        </div>
+
+        <div class="card">
+          <div class="tate">
+            <label for="fHiKijun">割増を決める日（土日・冬・期間）</label>
+            <select id="fHiKijun">
+              <option value="hajime">業務を 始めた 日</option>
+              <option value="hashitta">走った 時の 日</option>
+            </select>
           </div>
-          <div class="row">
-            <label for="fKasanari">重なった 時（深夜・土日・冬・期間）</label>
-            <div class="in">
-              <select id="fKasanari">
-                <option value="kakeru">掛け合わせる</option>
-                <option value="ookii">大きい 方 だけ</option>
-                <option value="tasu">足し合わせる</option>
-              </select>
-            </div>
+          <div class="tate">
+            <label for="fKasanari">割増が重なった時（深夜・土日・冬・期間）</label>
+            <select id="fKasanari">
+              <option value="kakeru">掛け合わせる</option>
+              <option value="ookii">大きい 方 だけ</option>
+              <option value="tasu">足し合わせる</option>
+            </select>
           </div>
           <div class="note">
             冬は <b>月-日</b>（例 12-15）で 入れます。年を またいでも かまいません。<br />
             「業務を 始めた 日」＝金曜の 夜に 始めて 土曜の 1時に 走っても 金曜（土日の
             割増なし）・日曜の 夜に 始めて 月曜の 1時は 日曜（あり）。深夜は いつも 走った
             時刻（日本時間）で 決めます。<br />
-            重なった 時（例 1.1倍 と 1.5倍）＝掛け合わせる ⇒ 1.65倍・大きい 方 だけ ⇒
+            割増が重なった時（例 1.1倍 と 1.5倍）＝掛け合わせる ⇒ 1.65倍・大きい 方 だけ ⇒
             1.5倍・足し合わせる（1 ＋ 0.1 ＋ 0.5）⇒ 1.6倍。
           </div>
         </div>
 
         <div class="card">
-          <div class="ttl">車種ごと</div>
-          <label class="hako"
-            ><input type="checkbox" id="fVehOn" /> <span>車種で 変える</span></label
-          >
+          <div class="ttl-row">
+            <div class="ttl">車種ごと</div>
+            <label class="hako"><input type="checkbox" id="fVehOn" /> <span>使う</span></label>
+          </div>
           <div id="vehList"></div>
-          <button class="btn sub2 chi" id="btnVehAdd" type="button">＋ 車種を 足す</button>
-          <div class="note">倍率を かけた 後に 追加料金を 足します。</div>
+          <button class="btn sub2" id="btnVehAdd" type="button">＋ 車種を足す</button>
         </div>
 
         <div class="card">
-          <div class="ttl">待ち時間</div>
-          <label class="hako"
-            ><input type="checkbox" id="fWaitOn" /> <span>待ち時間を 取る</span></label
-          >
-          <div class="rows">
-            <div class="row">
-              <label for="fWaitFree">無料の 時間</label>
-              <div class="in">
-                <input id="fWaitFree" type="number" inputmode="numeric" min="0" />
-                <span class="tani">分</span>
-              </div>
+          <div class="ttl-row">
+            <div class="ttl">待ち時間</div>
+            <label class="hako"><input type="checkbox" id="fWaitOn" /> <span>使う</span></label>
+          </div>
+          <div class="row">
+            <label for="fWaitFree">無料の時間</label>
+            <div class="in">
+              <input id="fWaitFree" type="number" inputmode="numeric" min="0" /><span class="tani"
+                >分</span
+              >
             </div>
-            <div class="row">
-              <label for="fWaitRate">その先 1分あたり</label>
-              <div class="in">
-                <input id="fWaitRate" type="number" inputmode="numeric" min="0" />
-                <span class="tani">円</span>
-              </div>
+          </div>
+          <div class="row">
+            <label for="fWaitRate">その先1分あたり</label>
+            <div class="in">
+              <input id="fWaitRate" type="number" inputmode="numeric" min="0" /><span class="tani"
+                >円</span
+              >
             </div>
           </div>
         </div>
 
         <div class="card">
-          <div class="ttl">下限・上限（使う時だけ 入れる）</div>
-          <div class="rows">
-            <div class="row">
-              <label for="fMin">これより 安くしない</label>
-              <div class="in">
-                <input id="fMin" type="number" inputmode="numeric" min="0" placeholder="なし" />
-                <span class="tani">円</span>
-              </div>
-            </div>
-            <div class="row">
-              <label for="fMax">これより 高くしない</label>
-              <div class="in">
-                <input id="fMax" type="number" inputmode="numeric" min="0" placeholder="なし" />
-                <span class="tani">円</span>
-              </div>
+          <div class="ttl">下限・上限</div>
+          <div class="row">
+            <label for="fMin">これより安くしない</label>
+            <div class="in">
+              <input id="fMin" type="number" inputmode="numeric" min="0" placeholder="なし" /><span
+                class="tani"
+                >円</span
+              >
             </div>
           </div>
-          <div class="note">空にすると 使いません。</div>
+          <div class="row">
+            <label for="fMax">これより高くしない</label>
+            <div class="in">
+              <input id="fMax" type="number" inputmode="numeric" min="0" placeholder="なし" /><span
+                class="tani"
+                >円</span
+              >
+            </div>
+          </div>
         </div>
 
         <div class="card">
-          <div class="ttl">この 料金表だと いくらか（上の 数字を 変えると すぐ 変わります）</div>
-          <!-- ★上がる境目を 全部 出すので 行が 多い★ 2026-09-03
-               ⇒ ★箱の 中で すべらせる★（折りたたみ＝もう1押し には しない） -->
+          <div class="ttl-row">
+            <div class="ttl">いくらになるか</div>
+            <span class="note">今の時間の割増込み</span>
+          </div>
+          <!-- ★上がる境目を 全部 出すので 行が 多い★ 2026-09-03 ⇒ ★箱の 中で すべらせる★（折りたたみ＝もう1押し には しない） -->
           <div class="kazu" id="mihonKazu"></div>
-          <div class="scroller mihon-box">
+          <div class="mihon-box">
             <table>
               <thead>
                 <tr>
-                  <th>走った 距離</th>
-                  <th>今の 料金表</th>
-                  <th>直した 後</th>
+                  <th>距離</th>
+                  <th>今</th>
+                  <th>直した後</th>
                   <th>差</th>
                 </tr>
               </thead>
               <tbody id="mihon"></tbody>
             </table>
           </div>
-          <div class="note">
-            この 金額は <b>メーターと 同じ 計算</b>で 出しています（同じ ファイルを
-            呼んでいます）。<br />
-            <b>割増（深夜・休日）が 効く 時間帯なら、その分も 入った 金額</b>です。
-          </div>
         </div>
 
         <div class="card">
+          <!-- 保存・戻すの結果は、押した釦のすぐ上に出す（12-27） -->
+          <div class="err" id="err" style="display: none"></div>
+          <div class="done" id="done" style="display: none"></div>
           <div class="oshi">
-            <button class="btn" id="btnSave" disabled>保存する</button>
-            <button class="btn sub2" id="btnUndo">1つ前に 戻す</button>
-            <span class="note" id="oshiNote" style="margin-top: 0"></span>
+            <button class="btn sub2 dai" id="btnUndo">1つ前に戻す</button
+            ><button class="btn dai" id="btnSave" disabled>保存する</button>
           </div>
+          <div class="note" id="oshiNote"></div>
           <div class="note">
             保存すると <b>次に 通信できた 端末から 新しい 料金表に なります</b>。<br />
             <b>走っている 途中の 端末は 変わりません</b>（走行中は 料金表を 止めています）。
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="ttl">ここで 変えられない 物</div>
-          <div class="note" style="margin-top: 0">
-            <b>追加料金・値引き</b>は <b>料金表では ありません</b>。 メーターの 端末ごとに
-            持っている <b>その場で 押す ボタン</b>です。<br />
-            （実車ごとに 運転手が 押す 物なので メーター側に 残します）
           </div>
         </div>
       </div>
@@ -1433,7 +1521,7 @@
             hako.style.display = 'none';
             note.innerHTML =
               '車種ごとの 料金は <b>使っていません</b>。' +
-              '（車種で 倍率や 加算を 変えたい ときは <b>料金を 変える</b>で 足せます）';
+              '（車種で 倍率や 加算を 変えたい ときは <b>料金を変える</b>で 足せます）';
             return;
           }
           hako.style.display = '';
