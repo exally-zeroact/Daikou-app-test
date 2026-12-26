@@ -38,13 +38,21 @@
     />
     <style>
       :root {
-        --blue: #007aff;
+        --blue: #0a5fd0;
         --blue-d: #0a5fd0;
-        --ink: #14243d;
-        --muted: #5a6b82;
-        --bg: #f2f7ff;
-        --line: #dbe7f7;
-        --danger: #e0483d;
+        --ink: #2b2f36;
+        --muted: #4f5866;
+        --bg: #fff;
+        --line: #e1e6ed;
+        --waku: #cbd5e1;
+        --waku-b: #c9d6e6;
+        --aka: #b3261e;
+      }
+
+      input::placeholder {
+        color: var(--muted);
+        font-weight: 500;
+        opacity: 1;
       }
 
       * {
@@ -55,254 +63,306 @@
 
       body {
         font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', system-ui, sans-serif;
+        font-size: 15px;
+        line-height: 1.45;
+        font-variant-numeric: tabular-nums;
         color: var(--ink);
         background: var(--bg);
-        line-height: 1.7;
+        text-size-adjust: 100%;
+        text-spacing-trim: space-all;
         -webkit-font-smoothing: antialiased;
       }
 
       .wrap {
-        max-width: 560px;
+        max-width: 720px;
         margin: 0 auto;
-        padding: 22px 18px 60px;
+        padding: 14px 16px 24px;
 
         /* ★★iPhone の 時計・電池の 下に 潜るのを 止める★★ 2026-09-18（司さん「見切れとる」）
            ★viewport-fit=cover を 付けると 画面の 端まで 広がる★＝
            逃がし（safe-area）を 書かないと ★上の 字が 時計に 重なる★。
            下の 帯は js/jimusho-footer.js が 既に 逃がしている（padding-bottom）。 */
-        padding-top: max(22px, env(safe-area-inset-top));
-        padding-left: max(18px, env(safe-area-inset-left));
-        padding-right: max(18px, env(safe-area-inset-right));
+        padding-top: max(14px, env(safe-area-inset-top));
+        padding-left: max(16px, env(safe-area-inset-left));
+        padding-right: max(16px, env(safe-area-inset-right));
       }
 
-      .a2hs {
-        background: #fff8e6;
-        border: 1px solid #ffe0a3;
-        border-radius: 12px;
-        padding: 12px 14px;
-        margin: 12px 0 0;
+      /* 見た目は 案1（2026-12-26 司さんが 選んだ・入力の 画面と 同じ 数）
+         地は 白・箱は やめて 横線で 区切る */
+      .hd {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 10px;
       }
 
-      .a2hs-t {
-        font-weight: 800;
-        font-size: 14px;
-        margin-bottom: 4px;
+      .hd-na {
+        flex: 1 1 auto;
+        min-width: 0;
       }
 
-      .a2hs-d {
-        font-size: 12.5px;
-        color: #6b5836;
-        line-height: 1.7;
+      .hd h1 {
+        font-size: 20px;
+        font-weight: 700;
+        line-height: 1.3;
       }
 
-      .a2hs-x {
-        margin-top: 8px;
-        background: #fff;
-        border: 1px solid #ffe0a3;
-        color: #8a6d3b;
-        padding: 5px 14px;
-        font-size: 12.5px;
+      .hd .co {
+        font-size: 13px;
+        color: var(--muted);
+        overflow-wrap: anywhere;
+      }
+
+      .hd-r {
+        flex: 0 0 auto;
+      }
+
+      .sec {
+        padding: 16px 0;
+        border-top: 1px solid var(--line);
+      }
+
+      .sec h2 {
+        font-size: 16px;
+        font-weight: 700;
+        margin-bottom: 8px;
+      }
+
+      /* 会社名と 請求書アプリの 2行 */
+      .sec h2.co-na {
+        display: flex;
+        align-items: center;
+        min-height: 52px;
+        margin: 0;
+        padding: 8px 0;
+        font-size: 18px;
+        overflow-wrap: anywhere;
       }
 
       .otabs {
         display: flex;
-        gap: 8px;
-        flex-wrap: wrap;
-        margin: 14px 0 4px;
-      }
-
-      /* ★★請求書は チップの 仲間に 見せない★★ 2026-11-04（司さん「統一感ないし」）
-         押すと 別の アプリ（別の ログイン）が 新しい 窓で 開く＝チップ（この 画面の 中で 替わる）と 動きが 違う。
-         ⇒ 丸い 形を やめ、横長の 札に「別の アプリ」と 書く */
-      .otab {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 2px;
-        width: 100%;
-        background: #fff;
-        border: 1px solid var(--line);
-        border-radius: 12px;
-        padding: 10px 14px;
-        cursor: pointer;
-        font-family: inherit;
-        text-align: left;
-      }
-
-      .otab-t {
-        font-size: 14px;
-        font-weight: 800;
-        color: var(--blue-d);
-      }
-
-      .otab-d {
-        font-size: 11.5px;
-        color: var(--muted);
-      }
-
-      /* ★上の タブは 請求書 1つだけ★ 2026-09-05
-         （売上表／給料／月次集計／料金表は ★下の 帯★ に 在る。
-           2つ 置くと 上と 下で 光る 場所が 食い違います） */
-
-      .top {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-bottom: 6px;
-      }
-
-      .logo {
-        font-weight: 800;
-
-        /* ★詰めた★ 2026-09-05（20px→17px・他のアプリと 同じ 並び） */
-        font-size: 17px;
-        color: var(--blue-d);
-      }
-
-      .top .tag {
-        font-size: 12px;
-        font-weight: 700;
-        color: #fff;
-        background: var(--blue);
-        border-radius: 999px;
-
-        /* ★他の 画面（給料・料金表）と 同じ 小さい 札★ 2026-11-04（前は 右端の 大きい 青＝押せる ボタンに 見えた） */
-        padding: 2px 10px;
-        margin-left: 8px;
-        vertical-align: middle;
-
-        /* ★狭い画面で「給料」の2文字が 縦に割れていた★（2026-08-25 実測 375px … 110 x 51＝2行）
-           札の字は 折り返さない。 */
-        white-space: nowrap;
-      }
-
-      .who {
-        display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 10px;
-        font-size: 12.5px;
-        color: var(--muted);
-        margin: 2px 0 14px;
+        min-height: 52px;
+        border-top: 1px solid var(--line);
       }
 
-      .who .mail {
-        word-break: break-all;
-      }
-
-      .logout {
-        flex: 0 0 auto;
-        background: #fff;
-        color: var(--blue-d);
-        border: 1.5px solid var(--line);
-        border-radius: 8px;
-        padding: 5px 12px;
-        font-size: 12.5px;
-        font-weight: 700;
-      }
-
-      h1.co {
-        font-size: 22px;
-        margin: 6px 0 20px;
-        word-break: break-all;
-      }
-
-      .card {
-        background: #fff;
-        border: 1px solid var(--line);
-        border-radius: 12px;
-
-        /* ★詰めた★ 2026-09-05（他の 画面と 同じ 数字に 揃える） */
-        padding: 12px;
-        margin-bottom: 10px;
-      }
-
-      .card h2 {
-        font-size: 15px;
-        color: var(--blue-d);
-        margin-bottom: 4px;
-      }
-
-      .card .desc {
+      /* 欄を 説明する 小さい 字・保存の 結果の 字 */
+      .desc,
+      .mada {
         font-size: 13px;
         color: var(--muted);
-        margin-bottom: 14px;
+        line-height: 1.6;
+        overflow-wrap: anywhere;
       }
 
-      .url-box {
-        background: var(--bg);
-        border: 1.5px solid var(--line);
-        border-radius: 10px;
-        padding: 11px 12px;
+      .desc:empty,
+      .mada:empty {
+        display: none;
+      }
+
+      .row + .desc,
+      .row + .mada,
+      .kami + .mada,
+      .mada + .mada {
+        margin-top: 8px;
+      }
+
+      .sub {
         font-size: 13px;
-        word-break: break-all;
-        user-select: all;
+        color: var(--muted);
       }
 
       .row {
         display: flex;
-        gap: 10px;
-        align-items: center;
-        margin-top: 10px;
         flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
       }
 
-      button {
+      .desc + .row {
+        margin-top: 8px;
+      }
+
+      .row > :is(input, select) {
+        flex: 1 1 0;
+      }
+
+      input:not([type='checkbox']),
+      select {
+        width: 100%;
+        min-width: 0;
+        padding: 0 11px;
+        border: 1px solid var(--waku);
+        border-radius: 9px;
+        background: #fff;
+        color: var(--ink);
         font-family: inherit;
-        cursor: pointer;
-        border: none;
-        border-radius: 8px;
-        font-weight: 700;
+        font-size: 16px;
+        font-weight: 600;
       }
 
+      select {
+        appearance: none;
+        padding-right: 32px;
+        background: #fff
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M0 1h10L5 9z' fill='%234f5866'/%3E%3C/svg%3E")
+          no-repeat right 11px center / 10px;
+      }
+
+      /* 釦（青＝決める・ghost＝白・rm＝外す／消す） */
       .btn {
+        flex: 0 0 auto;
+        padding: 0 14px;
+        border: 1px solid var(--blue-d);
+        border-radius: 8px;
         background: var(--blue-d);
         color: #fff;
-
-        /* ★詰めた★ 2026-09-05 */
-        padding: 7px 14px;
-        font-size: 13px;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 700;
+        white-space: nowrap;
+        cursor: pointer;
       }
 
       .btn.ghost {
         background: #fff;
+        border-color: var(--waku-b);
         color: var(--blue-d);
-        border: 1.5px solid var(--blue);
       }
 
-      #qr {
+      .btn.rm {
+        background: #fff;
+        border-color: #e5b9b5;
+        color: var(--aka);
+      }
+
+      /* ▲▼（順番） */
+      .btn.jun {
+        width: 36px;
+        padding: 0;
+      }
+
+      /* 画面の 幅 いっぱいの 大きい 釦（登録する・会社を 選ぶ） */
+      .submit,
+      .erabu {
+        display: block;
+        width: 100%;
+        padding: 0 14px;
+        border: 1px solid var(--blue-d);
+        border-radius: 10px;
+        background: var(--blue-d);
+        color: #fff;
+        font-family: inherit;
+        font-size: 16px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .submit {
+        margin-top: 18px;
+      }
+
+      .erabu {
+        margin-top: 10px;
+        border-color: var(--waku-b);
+        background: #fff;
+        color: var(--blue-d);
+        overflow-wrap: anywhere;
+      }
+
+      .url-box {
+        margin: 8px 0;
+        padding: 9px 10px;
+        border-radius: 8px;
+        background: #f3f6fa;
+        font-size: 13px;
+        overflow-wrap: anywhere;
+        user-select: all;
+      }
+
+      .qr {
+        width: 200px;
+        max-width: 100%;
         margin: 14px auto 0;
-        width: 170px;
       }
 
-      #qr svg,
-      #qr img {
-        width: 170px;
-        height: 170px;
+      .qr svg {
+        display: block;
+        width: 100%;
+        height: auto;
       }
 
-      /* seat bar */
-      .seat-head {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
+      /* 知らせ（利用停止・行き先違い・ホーム画面・登録の 失敗） */
+      .warn {
+        padding: 11px 12px;
+        border: 1px solid #e9b8b4;
+        border-radius: 10px;
+        background: #fdf1f0;
+        color: #8c1d18;
+        font-size: 14px;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+      }
+
+      #statusOff,
+      #a2hs {
         margin-bottom: 10px;
       }
 
-      .seat-num {
-        font-size: 15px;
-        font-weight: 800;
+      #statusOff {
+        margin-top: 10px;
       }
 
-      .seat-num b {
-        font-size: 26px;
-        color: var(--blue);
+      #qrSideWarn {
+        margin-bottom: 8px;
+      }
+
+      #regErr {
+        margin-top: 12px;
+      }
+
+      .a2hs {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .a2hs-ji {
+        flex: 1 1 0;
+        min-width: 0;
+      }
+
+      .a2hs-d {
+        margin-top: 4px;
+        font-size: 13px;
+        font-weight: 500;
+      }
+
+      /* 使用台数 */
+      .seat-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+
+      .sec .seat-head h2 {
+        margin: 0;
+      }
+
+      .seat-num {
+        font-size: 18px;
+        font-weight: 700;
+        white-space: nowrap;
       }
 
       .bar {
-        height: 12px;
-        border-radius: 999px;
-        background: #e3ecfb;
+        height: 14px;
+        border-radius: 7px;
+        background: #dfe7f1;
         overflow: hidden;
       }
 
@@ -310,209 +370,238 @@
         display: block;
         height: 100%;
         background: var(--blue);
-        border-radius: 999px;
         transition: width 0.3s;
       }
 
-      /* device list */
+      /* 端末 1台ぶん */
       .dev {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
         padding: 12px 0;
         border-top: 1px solid var(--line);
       }
 
-      .dev:first-of-type {
-        border-top: none;
-      }
-
-      .dev .id {
-        font-family: monospace;
-        font-size: 13px;
-        word-break: break-all;
+      .dev:first-child {
+        border-top: 0;
       }
 
       .dev .sub {
-        font-size: 12px;
-        color: var(--muted);
+        margin-bottom: 4px;
+        font-weight: 600;
       }
 
-      .dev .rm {
-        background: #fff;
-        color: var(--danger);
-        border: 1.5px solid var(--danger);
-        padding: 7px 14px;
-        font-size: 13px;
+      /* 名前の 欄＋▲▼＋外す（消す）＝名前が 長くて 入りきらない 時だけ 釦が 次の 段へ 降りる
+         （欄の 幅は 字の 数＝size で 決まる・端末と 実費で 同じ） */
+      .dev-gyou,
+      #jippiBody tr {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 7px;
+        align-items: center;
+      }
+
+      .botan {
+        display: flex;
         flex: 0 0 auto;
+        gap: 7px;
+      }
+
+      .dev-gyou > input,
+      #jippiBody input[data-f='label'] {
+        flex: 1 1 auto;
+        width: auto;
+        max-width: 100%;
       }
 
       .empty {
         color: var(--muted);
-        font-size: 14px;
         text-align: center;
         padding: 12px 0;
-      }
-
-      .status-off {
-        background: #fdecea;
-        color: var(--danger);
-        border: 1px solid #f5c6c2;
-        border-radius: 10px;
-        padding: 12px;
-        font-size: 14px;
-        font-weight: 700;
-        margin-bottom: 16px;
-        text-align: center;
-      }
-
-      /* register form (会社がまだ無い時)。初期非表示は inline style で(show()は display='' で戻すため) */
-      #register .lead {
-        font-size: 14px;
-        color: var(--muted);
-        margin-bottom: 4px;
-      }
-
-      #register label {
-        display: block;
-        font-weight: 700;
-        font-size: 14px;
-        margin: 16px 0 6px;
-      }
-
-      #register .hint {
-        font-weight: 400;
-        color: var(--muted);
-        font-size: 12.5px;
-      }
-
-      #register input {
-        width: 100%;
-        padding: 13px 14px;
-        font-size: 16px;
-        border: 1.5px solid #cddcf2;
-        border-radius: 10px;
-        font-family: inherit;
-      }
-
-      #register input:focus {
-        outline: none;
-        border-color: var(--blue);
-      }
-
-      .submit {
-        width: 100%;
-        margin-top: 22px;
-        padding: 15px;
-        background: var(--blue);
-        color: #fff;
-        border: none;
-        border-radius: 12px;
-        font-size: 16px;
-        font-weight: 800;
-        cursor: pointer;
-        font-family: inherit;
-      }
-
-      .submit:disabled {
-        opacity: 0.6;
-      }
-
-      .err {
-        color: var(--danger);
-        font-weight: 700;
-        font-size: 13.5px;
-        margin-top: 12px;
-        display: none;
       }
 
       #loading {
         text-align: center;
         color: var(--muted);
         padding: 60px 0;
-        font-size: 15px;
+      }
+
+      .erabu-midashi {
+        font-weight: 700;
+        color: var(--ink);
       }
 
       .foot {
+        padding-top: 16px;
         text-align: center;
         color: var(--muted);
-        font-size: 12px;
-        margin-top: 20px;
+        font-size: 13px;
+        overflow-wrap: anywhere;
       }
 
       /* ★会社設定の チップの 形は js/jimusho-footer.js（.dk-chip）に 移した 2026-11-04（3画面 同じ 形）★ */
 
-      .mada {
-        color: var(--muted);
-        font-size: 13px;
-        line-height: 1.7;
-      }
-
-      /* ★★実費の 一覧（紙の 表）★★ 2026-09-06（司さん「自由に 足せる ように」）
-         ★他の 画面（月次集計・売上表・料金表）と 同じ 形★に そろえる */
-      table.kami {
-        width: 100%;
-        border-collapse: collapse;
-        table-layout: fixed;
-        font-size: 13px;
-        font-variant-numeric: tabular-nums;
-      }
-
-      table.kami > thead > tr > th,
-      table.kami > tbody > tr > td {
-        border: 1px solid #b9c6d8;
-        padding: 5px 4px;
-        text-align: left;
-        line-height: 1.4;
-      }
-
-      table.kami > thead > tr > th {
-        background: #eef3fa;
-        font-weight: 700;
-        text-align: center;
-        font-size: 12px;
-      }
-
-      table.kami input[type='text'],
-      table.kami input[type='number'] {
-        width: 100%;
-        min-width: 0;
-        box-sizing: border-box;
-        font-family: inherit;
-        font-size: 16px;
-        padding: 3px 5px;
-        border: 1px solid var(--line);
-        border-radius: 6px;
-      }
-
-      /* ★★窓（中でスクロール・ページは 伸びない）★★ 2026-09-08 */
-      .mado {
-        width: 100%;
-        height: 60vh;
-        min-height: 320px;
-        border: 1px solid var(--line);
-        border-radius: 12px;
-        background: #fff;
+      /* 実費の 一覧＝1つを 2段で 出す（名前・▲▼・消す ／ 払い方・使う）。見出しの 行は 読み上げ だけ */
+      table.kami,
+      table.kami > tbody {
         display: block;
       }
 
-      /* ★▲▼（順番）★ 2026-09-08 */
-      .btn.ghost.jun {
-        padding: 4px 8px;
-        margin: 0 2px;
-        font-size: 13px;
+      table.kami > thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
       }
 
-      /* ★払い方の 2つの 釦★ 2026-12-21 GENKIN-KEIHI（選んだ 方＝塗り・選ばない 方＝ghost・高さは 下の 字×2.75 の 決まり） */
+      table.kami td {
+        display: contents;
+      }
 
-      /* 2つの 釦を 箱で 包み、折れた 時の 段の 間を 12px に＝上下の 押す所 44（::after）が 重ならない
-         （12-21 CI e2e(1) 赤 y21：inline の margin 4px では 行の 高さに 呑まれて 効かなかった） */
-      .jippi-how-botan {
-        display: inline-flex;
+      #jippiBody tr,
+      #jippiKeshiBody tr {
+        padding-top: 12px;
+      }
+
+      table.kami tr.jippi-how-gyou {
+        display: flex;
         flex-wrap: wrap;
-        gap: 12px 4px;
-        vertical-align: middle;
+        gap: 8px 10px;
+        align-items: center;
+        padding: 8px 0 12px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      #jippiKeshiBody tr {
+        display: block;
+      }
+
+      /* ★払い方の 2つの 釦★ 2026-12-21 GENKIN-KEIHI（選んだ 方＝白い 札）
+         段の 間 10px＝折れた 時も 上下の 押す所 44（::after）が 重ならない（12-21 CI e2e(1) 赤 y21） */
+      .jippi-how-botan {
+        display: flex;
+        flex: 1 1 0;
+        flex-wrap: wrap;
+        gap: 10px 0;
+        padding: 3px;
+        border-radius: 9px;
+        background: #edf1f6;
+      }
+
+      /* 「払い方を 読めません」＝次の 段 */
+      .jippi-how-gyou .mada {
+        flex: 1 1 100%;
+        order: 1;
+      }
+
+      .btn.jippi-how {
+        flex: 1 1 0;
+        padding: 0 4px;
+        border-color: transparent;
+        border-radius: 7px;
+        background: #fff;
+        color: var(--blue-d);
+        font-size: 13px;
+        box-shadow: 0 1px 2px #1428502e;
+      }
+
+      .btn.jippi-how.ghost {
+        background: none;
+        color: var(--muted);
+        box-shadow: none;
+      }
+
+      .jippi-tsukau {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        min-height: 44px;
+        font-size: 14px;
+        font-weight: 600;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+
+      .jippi-tsukau input {
+        width: 22px;
+        height: 22px;
+        accent-color: var(--blue);
+      }
+
+      /* 消した 種類（畳む） */
+      #jippiKeshi {
+        margin-top: 12px;
+        border-top: 1px solid var(--line);
+      }
+
+      #jippiKeshi summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        list-style: none;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      #jippiKeshi summary::-webkit-details-marker {
+        display: none;
+      }
+
+      .ya {
+        font-size: 14px;
+        color: var(--blue-d);
+      }
+
+      #jippiKeshi[open] .ya {
+        transform: rotate(180deg);
+      }
+
+      input:not([type='checkbox']):focus,
+      select:focus {
+        outline: none;
+        border-color: var(--blue);
+      }
+
+      .btn:disabled,
+      .submit:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+
+      /* 会社の 登録（会社が まだ 無い 時） */
+      .fen {
+        position: relative;
+      }
+
+      #register label {
+        display: block;
+        margin-top: 12px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--muted);
+      }
+
+      #register label > input,
+      #register .fen {
+        display: block;
+        margin-top: 3px;
+      }
+
+      #fSeat {
+        padding-right: 30px;
+        text-align: right;
+        appearance: textfield;
+      }
+
+      #fSeat::-webkit-inner-spin-button {
+        appearance: none;
+      }
+
+      .fen .en {
+        position: absolute;
+        right: 11px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 13px;
+        pointer-events: none;
       }
 
       /* ★★ボタン・入力枠の 見える 高さ＝字×2.75（13・14px→36・15px→40・16px→44／主ボタン data-takasa="shu" は 字×3＝16px→48）★★ 2026-12-13
@@ -585,61 +674,54 @@
         padding-top: 0 !important;
         padding-bottom: 0 !important;
       }
+
+      /* 案1 の 小さい 釦＝見える 高さ 36（字14px の 時 ÷字 2.57）。大きい 釦（字16px）は 上の 決まりで 44 */
+      .wrap .btn {
+        min-height: 36px !important;
+        padding-top: 8px !important;
+        padding-bottom: 8px !important;
+      }
+
+      /* 押せる 所は 横も 44（▲▼＝見える 幅 36） */
+      .wrap .btn.jun::after {
+        left: -4px;
+        right: -4px;
+      }
     </style>
   </head>
   <body>
     <!-- ★テスト環境の帯は js/dk-env-badge.js が 名札(DKConfig.ENV)だけで 決めます★ 2026-08-28
          （前は ここに 直書きし、本番では 手で 消していました＝写し忘れ1回で 事故） -->
     <div class="wrap">
-      <div class="top">
-        <div><span class="logo">🚗 ダイコメ</span><span class="tag">事務所</span></div>
-      </div>
-      <div class="who" id="who" style="display: none">
-        <span class="mail" id="whoMail"></span>
-        <button class="logout" id="logout" type="button">ログアウト</button>
-      </div>
-
-      <!-- ★ホーム画面に追加のすすめ（ログインが消えないように）★ -->
-      <div class="a2hs" id="a2hs" style="display: none">
-        <div class="a2hs-t">📱 ホーム画面に追加してください</div>
-        <div class="a2hs-d">
-          そのままだと
-          <b>iPhoneが7日でログインを消します</b>（毎回ログインし直しになります）。<br />
-          ホーム画面に追加すると<b>消えなくなります</b>。<br />
-          下の <b>［共有］</b> → <b>「ホーム画面に追加」</b> を押してください。
+      <header class="hd">
+        <div class="hd-na">
+          <h1 data-hd="na">会社設定</h1>
+          <div class="co" data-hd="co">&nbsp;</div>
         </div>
-        <button class="a2hs-x" id="a2hsClose" type="button">閉じる</button>
-      </div>
-
-      <!-- ★★事務所の 行き先は 下の 帯 ただ1つ★★ 2026-09-05（司さん「設定タブがおかしい」）
-           前は ここに 6つ タブが 在り、中の 小さい窓（iframe）に はめ込んで いました。
-           ⇒ 下の 帯と ★同じ 物を 2回★ 出していて、上は「月次集計」下は「会社設定」と
-             ★光る 場所が 食い違って いました★。
-           ⇒ 上は 消し、★請求書 だけ 残す★（別のアプリ・別ログインなので 帯に 入らない） -->
-      <div class="otabs" id="otabs" style="display: none" data-takasa-soto="絵と2行の字の大きな札">
-        <button class="otab" data-otab="seikyu" type="button">
-          <span class="otab-t">🧾 請求書アプリを 開く ↗</span
-          ><span class="otab-d">別の アプリ・別の ログインで 開きます</span>
-        </button>
-      </div>
+        <div class="hd-r" id="who" style="display: none">
+          <button class="btn ghost" id="logout" type="button">ログアウト</button>
+        </div>
+      </header>
 
       <div id="loading">読み込み中…</div>
 
       <!-- 会社がまだ無い時: 登録フォーム -->
-      <div id="register" class="card" style="display: none">
-        <h2 style="font-size: 18px; color: var(--ink)">はじめに、会社を登録</h2>
-        <p class="lead">登録すると、ドライバーに配る専用URL／QRがこの画面に出ます。</p>
+      <div id="register" class="sec" style="display: none; border-top: 0">
+        <h2>会社を登録</h2>
         <label>会社名<input id="fName" maxlength="100" placeholder="例）〇〇運転代行" /></label>
         <label
-          >連絡先 <span class="hint">（任意・メール／電話）</span>
-          <input id="fContact" maxlength="200" placeholder="例）090-0000-0000" />
-        </label>
+          >連絡先（任意）<input id="fContact" maxlength="200" placeholder="例）090-0000-0000"
+        /></label>
         <label
-          >使う台数 <span class="hint">（随伴車の台数）</span>
-          <input id="fSeat" type="number" min="1" max="50" value="1" />
+          >使う台数
+          <span class="fen"
+            ><input id="fSeat" type="number" min="1" max="50" value="1" /><span class="en"
+              >台</span
+            ></span
+          >
         </label>
-        <button class="submit" id="regBtn" type="button">この内容で登録する</button>
-        <div class="err" id="regErr"></div>
+        <button class="submit" id="regBtn" type="button">登録する</button>
+        <div class="warn" id="regErr" style="display: none"></div>
       </div>
 
       <!-- 会社がある時: ダッシュボード（「会社の設定」タブの中身） -->
@@ -654,108 +736,97 @@
              移る 前の 保存の 待ちと 知らせも 部品（window.DKUtsuruMae を 下で 置く）。 -->
         <div id="dkChips"></div>
 
+        <!-- ★ホーム画面に追加のすすめ（ログインが消えないように）★ -->
+        <div class="warn a2hs" id="a2hs" style="display: none">
+          <div class="a2hs-ji">
+            ホーム画面に追加しないと、7日でログインが消えます
+            <div class="a2hs-d">
+              下の <b>［共有］</b> → <b>「ホーム画面に追加」</b> を押してください。
+            </div>
+          </div>
+          <button class="btn ghost" id="a2hsClose" type="button">閉じる</button>
+        </div>
+
         <!-- ★会社★（今まで 在った 中身） -->
         <div data-pane="kaisha">
-          <h1 class="co" id="coName">—</h1>
-          <div class="status-off" id="statusOff" style="display: none">
+          <div class="warn" id="statusOff" style="display: none">
             ⚠ 現在ご利用が停止されています。事務所（ダイコメ）にご確認ください。
+          </div>
+          <div class="sec">
+            <h2 class="co-na" id="coName">—</h2>
+            <!-- ★★事務所の 行き先は 下の 帯 ただ1つ★★ 2026-09-05（司さん「設定タブがおかしい」）
+                 前は ここに 6つ タブが 在り、中の 小さい窓（iframe）に はめ込んで いました。
+                 ⇒ 下の 帯と ★同じ 物を 2回★ 出していて、上は「月次集計」下は「会社設定」と
+                   ★光る 場所が 食い違って いました★。
+                 ⇒ 上は 消し、★請求書 だけ 残す★（別のアプリ・別ログインなので 帯に 入らない） -->
+            <div class="otabs" id="otabs" style="display: none">
+              <span>請求書アプリ</span>
+              <button
+                class="btn ghost"
+                data-otab="seikyu"
+                type="button"
+                aria-label="請求書アプリを開く"
+              >
+                開く ↗
+              </button>
+            </div>
           </div>
 
           <!-- 配布用URL/QR -->
-          <div class="card">
-            <h2>ドライバーに配るURL／QR</h2>
-            <div class="desc">
-              随伴車のスマホでこのURL（またはQR）を開くと、その端末が使えるようになります。
-            </div>
+          <div class="sec">
+            <h2>配るURL</h2>
             <div class="url-box" id="coUrl">—</div>
             <!-- ★取り違えた時に出す知らせ（2026-08-21）★
                ここが出ている間は QR もコピーも出さない＝読ませてしまう事を物理的に止める -->
-            <div
-              id="qrSideWarn"
-              style="
-                display: none;
-                margin: 10px 0 0;
-                padding: 10px 12px;
-                border: 2px solid #c62828;
-                border-radius: 8px;
-                background: #fff5f5;
-                color: #333;
-                line-height: 1.7;
-              "
-            ></div>
+            <div class="warn" id="qrSideWarn" style="display: none"></div>
             <div class="row">
               <button class="btn" id="copyUrl" type="button">URLをコピー</button>
-              <button class="btn ghost" id="toggleQr" type="button">QRを表示</button>
+              <button class="btn ghost" id="toggleQr" type="button">QR</button>
             </div>
-            <div id="qr" style="display: none"></div>
+            <div class="qr" id="qr" style="display: none"></div>
           </div>
 
           <!-- 地元の市（請求書の行き先の書き方） -->
-          <div class="card">
-            <h2 style="margin: 0 0 8px">地元の市</h2>
-            <div class="desc" style="margin: 0 0 10px">
+          <div class="sec">
+            <h2>地元の市</h2>
+            <div class="desc">
               請求書の行き先で、この市名は落として町名だけにします。
               市外はそのまま市名を付けます（例: 松山市道後町）。空なら 今治市。
             </div>
             <div class="row">
-              <input
-                id="homeCity"
-                type="text"
-                placeholder="今治市"
-                style="
-                  flex: 1;
-                  padding: 10px;
-                  border: 1px solid #cfe0ff;
-                  border-radius: 10px;
-                  font-size: 16px;
-                "
-              />
+              <input id="homeCity" type="text" placeholder="今治市" aria-label="地元の市" />
               <button class="btn" id="saveHomeCity" type="button">保存</button>
             </div>
-            <div id="homeCityMsg" class="desc" style="margin: 8px 0 0"></div>
+            <div id="homeCityMsg" class="desc"></div>
           </div>
 
           <!-- ★★会社の 締め日★★ 2026-10-24（司さん「会社の締め日も決めれるようにしとかないかんな」
                「締め日は給料やなくて会社の締めのことな。給料は給料のとこで設定できるやろが」）
                置き場＝dk_sales_settings.kaisha_shime_hi（null＝末日・1〜28）・月 → 期間の 決まりは js/payroll-period.js の KaishaKikan -->
-          <div class="card" id="kaishaShimeCard">
-            <h2 style="margin: 0 0 8px">会社の締め日</h2>
-            <div class="desc" style="margin: 0 0 10px">
-              月次集計・売上表の「◯月」を この日で 締めます（20日締め＝10月は 9/21〜10/20）。 給料の
-              締めは 給料の 画面で 決めます。
+          <div class="sec" id="kaishaShimeCard">
+            <h2>会社の締め日</h2>
+            <div class="desc">
+              月次集計・売上表の「◯月」を この日で 締めます（20日締め＝10月は 9/21〜10/20）。
             </div>
             <div class="row">
-              <select
-                id="kaishaShime"
-                aria-label="会社の締め日"
-                style="
-                  flex: 1;
-                  padding: 10px;
-                  border: 1px solid #cfe0ff;
-                  border-radius: 10px;
-                  font-size: 16px;
-                "
-              ></select>
+              <select id="kaishaShime" aria-label="会社の締め日"></select>
               <button class="btn" id="saveKaishaShime" type="button">保存</button>
             </div>
-            <div id="kaishaShimeMsg" class="desc" style="margin: 8px 0 0"></div>
+            <div id="kaishaShimeMsg" class="desc"></div>
           </div>
 
           <!-- 台数 -->
-          <div class="card">
+          <div class="sec">
             <div class="seat-head">
-              <h2 style="margin: 0">使用台数</h2>
+              <h2>使用台数</h2>
               <div class="seat-num"><b id="seatUsed">0</b> / <span id="seatMax">0</span> 台</div>
             </div>
             <div class="bar"><span id="seatBar" style="width: 0%"></span></div>
-            <div class="desc" style="margin: 10px 0 0">
-              契約台数まで有効化できます。どの車でも使えます。空きが無い時は、下で使っていない端末を外してください。
-            </div>
           </div>
 
           <!-- 端末一覧 -->
-          <div class="card">
-            <h2>有効化した端末</h2>
+          <div class="sec">
+            <h2>端末</h2>
             <div class="desc">
               <b>車ごとの URL／QR を 下に 出しています。</b>
               その車の スマホで 開けば、データを 消しても 機種変しても
@@ -771,16 +842,9 @@
 
         <!-- ★★実費の 名前★★ 2026-09-06（司さん「自由に 足せる ように」） -->
         <div data-pane="jippi" style="display: none">
-          <div class="card">
-            <div style="font-weight: 800; margin-bottom: 6px">実費（売上から 引く物）</div>
-            <div class="mada">
-              <b>高速代・橋代</b>など、売上から 引く 物の 名前を ここで 決めます。<br />
-              決めた 物は <b>下の 帯の「入力」</b>に そのまま 出ます。<br />
-              <b>▲▼</b>で 出す 順番を 変えられます。<br />
-              <b>「消す」を 押すと この 一覧から 消えます。</b>
-              <b>前に 入れた 金額は そのまま 残ります</b>（売上の 引き算も 今までどおり）。
-            </div>
-            <table class="kami" id="jippiTbl" style="margin-top: 10px">
+          <div class="sec">
+            <h2>実費</h2>
+            <table class="kami" id="jippiTbl">
               <thead>
                 <tr>
                   <th>名前</th>
@@ -795,40 +859,39 @@
               <tbody id="jippiBody"></tbody>
             </table>
             <!-- ★★払い方の 字★★ 2026-12-21 GENKIN-KEIHI（払い方は 全部の 月に 効く） -->
-            <div class="mada" style="margin-top: 6px">
+            <div class="mada">
               <b>払い方</b>＝運転手が <b>その場で 現金</b>で 払う か、<b>会社が 後払い</b>
               か。<br />
               払い方を 変えると、前の 月の 現金の 数も 変わります。
             </div>
+            <div class="mada">
+              <b>高速代・橋代</b>など、売上から 引く 物の 名前を ここで 決めます。<br />
+              決めた 物は <b>下の 帯の「入力」</b>に そのまま 出ます。<br />
+              <b>▲▼</b>で 出す 順番を 変えられます。<br />
+              <b>「消す」を 押すと この 一覧から 消えます。</b>
+              <b>前に 入れた 金額は そのまま 残ります</b>（売上の 引き算も 今までどおり）。
+            </div>
+          </div>
+          <div class="sec">
+            <div class="row">
+              <input id="jippiNew" placeholder="名前" aria-label="足す 名前" />
+              <button class="btn" id="jippiAdd" type="button">足す</button>
+            </div>
+            <div class="mada" id="jippiMsg"></div>
             <!-- ★★消した 種類（払い方だけ・戻す 道は 無い）★★ 2026-12-21 -->
-            <details id="jippiKeshi" style="display: none; margin-top: 10px">
-              <summary>消した 種類（払い方だけ・戻す 道は 無い）</summary>
-              <table class="kami" style="margin-top: 6px">
+            <details id="jippiKeshi" style="display: none">
+              <summary>消した種類<span class="ya" aria-hidden="true">▼</span></summary>
+              <div class="mada">払い方だけ・戻す 道は 無い</div>
+              <table class="kami">
                 <tbody id="jippiKeshiBody"></tbody>
               </table>
             </details>
-            <div class="row" style="margin-top: 10px">
-              <input
-                id="jippiNew"
-                placeholder="足す 名前（例）駐車場代"
-                style="
-                  flex: 1;
-                  min-width: 0;
-                  padding: 10px;
-                  border: 1px solid #cfe0ff;
-                  border-radius: 10px;
-                  font-size: 16px;
-                "
-              />
-              <button class="btn" id="jippiAdd" type="button">足す</button>
-            </div>
-            <div class="mada" id="jippiMsg" style="margin-top: 8px"></div>
           </div>
         </div>
       </div>
 
       <div class="foot" id="foot" style="display: none">
-        ログインした人だけがこの画面を開けます。
+        <span id="whoMail"></span>
       </div>
     </div>
 
@@ -956,6 +1019,10 @@
             return { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c];
           });
         }
+        // 名前の 欄の 幅（input の size）＝全角は 2つ分。長い 名前ほど 広く 取る
+        function ranNoHaba(v) {
+          return Math.max(6, Math.min(60, String(v == null ? '' : v).length * 2 + 1));
+        }
         function jippiMsg(t) {
           var n = $('jippiMsg');
           if (n) n.textContent = t || '';
@@ -1045,7 +1112,8 @@
           return JIPPI_YOMETA && !JIPPI.length && !JIPPI_KESHI.length;
         }
         // 払い方の 2つの 釦（shu＝'ari' 在る 行／'kari' まだ 行が 無い 物）
-        function jippiHowGyou(k, shu, cols) {
+        // tsukau＝同じ 段の 右端に 出す「使う」（一覧の 在る 行だけ）
+        function jippiHowGyou(k, shu, cols, tsukau) {
           var how = k.pay_how;
           var ok = jippiHowOk(how);
           var tomeru = JIPPI_TSUKURU || !!JIPPI_ISOGI[k.kind_id] || !ok;
@@ -1072,11 +1140,12 @@
           return (
             '<tr class="jippi-how-gyou"><td colspan="' +
             cols +
-            '"><span class="mada">払い方</span> <span class="jippi-how-botan">' +
-            botan('genkin', 'その場で 現金') +
-            botan('atobarai', '会社が 後払い') +
+            '"><span class="jippi-how-botan" role="group" aria-label="払い方">' +
+            botan('genkin', 'その場で現金') +
+            botan('atobarai', '会社が後払い') +
             '</span>' +
             (ok ? '' : ' <span class="mada" data-how-yomenai="1">払い方を 読めません</span>') +
+            (tsukau || '') +
             '</td></tr>'
           );
         }
@@ -1104,7 +1173,9 @@
               esc(k.kind_id) +
               '" data-f="label" value="' +
               esc(k.label) +
-              '"></td><td style="text-align:center;white-space:nowrap">' +
+              '" size="' +
+              ranNoHaba(k.label) +
+              '" aria-label="名前"></td><td colspan="3"><span class="botan">' +
               '<button class="btn ghost jun" type="button" data-ue="' +
               esc(k.kind_id) +
               '"' +
@@ -1115,14 +1186,19 @@
               '"' +
               (i === JIPPI.length - 1 ? ' disabled' : '') +
               '>▼</button>' +
-              '</td><td style="text-align:center"><input type="checkbox" data-k="' +
+              '<button class="btn rm" type="button" data-keshi="' +
               esc(k.kind_id) +
-              '" data-f="active"' +
-              (k.active === false ? '' : ' checked') +
-              '></td><td style="text-align:center"><button class="btn ghost" type="button" data-keshi="' +
-              esc(k.kind_id) +
-              '">消す</button></td></tr>' +
-              jippiHowGyou(k, 'ari', 4);
+              '">消す</button></span></td></tr>' +
+              jippiHowGyou(
+                k,
+                'ari',
+                4,
+                '<label class="jippi-tsukau"><input type="checkbox" data-k="' +
+                  esc(k.kind_id) +
+                  '" data-f="active"' +
+                  (k.active === false ? '' : ' checked') +
+                  '>使う</label>'
+              );
           });
           tb.innerHTML = h;
           // ★消した 種類（払い方だけ・戻す 道は 無い）★＝消した 行＋行が 在る 会社で まだ 行の 無い 高速代・橋代・その他
@@ -1722,9 +1798,7 @@
           var b = document.createElement('button');
           b.type = 'button';
           b.textContent = mark;
-          b.style.cssText =
-            'width:34px;padding:6px 0;border-radius:8px;border:1px solid #cfe0ff;' +
-            'background:#fff;color:#0b57d0;font-weight:700';
+          b.className = 'btn ghost jun';
           var ids = devs.map(function (x) {
             return x.device_id;
           });
@@ -1732,7 +1806,6 @@
           var end = dir === -1 ? i <= 0 : i < 0 || i >= ids.length - 1;
           if (end) {
             b.disabled = true;
-            b.style.opacity = '0.35';
           }
           b.onclick = function () {
             if (!window.CarName) return;
@@ -1774,7 +1847,13 @@
           );
         }
 
+        // 頭の 見出し（会社設定＋会社名／会社が まだ 無い 時は ダイコメ＋事務所）
+        function atama(na, co) {
+          document.querySelector('[data-hd="na"]').textContent = na;
+          document.querySelector('[data-hd="co"]').textContent = co;
+        }
         function renderDashboard() {
+          atama('会社設定', COMPANY.name || '(会社名なし)');
           show('loading', false);
           show('register', false);
           show('main', true);
@@ -1805,7 +1884,7 @@
           var warn = $('qrSideWarn');
           if (QR_BLOCKED) {
             warn.innerHTML =
-              '<b>⚠ 配れません（行き先が違います）</b><br>' +
+              '<b>行き先が違うのでQRを出せません</b><br>' +
               'この事務所（' +
               location.host +
               '）が配ってよいのは<br><b>' +
@@ -1875,11 +1954,7 @@
                 // ★端末IDの先頭8文字を出すのをやめた (2026-08-05)★
                 //   司さん「訳分からんやつ消せ」。名前が付いていなければ「車1・車2」。
                 var carName = (names && names[d.device_id]) || '車';
-                left.innerHTML =
-                  '<div class="id"></div><div class="sub">最終利用 ' +
-                  fmtDate(d.last_seen) +
-                  '</div>';
-                left.querySelector('.id').textContent = carName;
+                left.innerHTML = '<div class="sub">最終利用 ' + fmtDate(d.last_seen) + '</div>';
                 // ★消した 印の 在る 車（QR を 読み直して 席を 取り直した 車）★ 2026-12-04 K3+K5 定め4
                 if (KESU_IDS[d.device_id]) {
                   var kn = document.createElement('div');
@@ -1892,8 +1967,7 @@
                 nameBox.type = 'text';
                 nameBox.value = carName;
                 nameBox.setAttribute('aria-label', '車の名前');
-                nameBox.style.cssText =
-                  'width:120px;padding:6px 8px;border:1px solid #cfe0ff;border-radius:8px;font-size:16px';
+                nameBox.size = ranNoHaba(carName);
                 nameBox.onchange = function () {
                   saveLabel(d.device_id, nameBox.value.trim());
                 };
@@ -1901,7 +1975,7 @@
                 var up = mkMove(devs, d.device_id, -1, '▲');
                 var dn = mkMove(devs, d.device_id, 1, '▼');
                 var btn = document.createElement('button');
-                btn.className = 'rm';
+                btn.className = 'btn rm';
                 btn.textContent = '外す';
                 // ★外す＝車を 消す（倉庫の 関数 dk_kuruma_kesu）★ 2026-12-04 K3+K5
                 //   前は 席の 行を 直に DELETE＝車タブに 残り、そこで 消せなかった（K3）。
@@ -1935,11 +2009,14 @@
                   });
                 };
                 var tools = document.createElement('div');
-                tools.style.cssText = 'display:flex;gap:6px;align-items:center';
+                tools.className = 'dev-gyou';
                 tools.appendChild(nameBox);
-                tools.appendChild(up);
-                tools.appendChild(dn);
-                tools.appendChild(btn);
+                var botan = document.createElement('span');
+                botan.className = 'botan';
+                botan.appendChild(up);
+                botan.appendChild(dn);
+                botan.appendChild(btn);
+                tools.appendChild(botan);
                 wrap.appendChild(left);
                 wrap.appendChild(tools);
 
@@ -1956,22 +2033,21 @@
                 if (!QR_BLOCKED && currentUrl) {
                   var carUrl = currentUrl + '&d=' + encodeURIComponent(d.device_id);
                   var kuruma = document.createElement('div');
-                  kuruma.style.cssText = 'width:100%;margin-top:8px';
                   var box = document.createElement('div');
                   box.className = 'url-box';
-                  box.style.cssText = 'font-size:11.5px;padding:8px 10px';
                   box.textContent = carUrl;
                   var bar = document.createElement('div');
-                  bar.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-top:8px';
+                  bar.className = 'row';
                   var cp = document.createElement('button');
-                  cp.className = 'btn';
+                  cp.className = 'btn ghost';
                   cp.type = 'button';
-                  cp.textContent = 'この車のURLをコピー';
+                  cp.textContent = 'URLをコピー';
+                  cp.title = 'この車のURLをコピー';
                   cp.onclick = function () {
                     function done() {
                       cp.textContent = 'コピーしました';
                       setTimeout(function () {
-                        cp.textContent = 'この車のURLをコピー';
+                        cp.textContent = 'URLをコピー';
                       }, 1600);
                     }
                     if (navigator.clipboard && navigator.clipboard.writeText)
@@ -1981,9 +2057,10 @@
                   var qb = document.createElement('button');
                   qb.className = 'btn ghost';
                   qb.type = 'button';
-                  qb.textContent = 'QRを表示';
+                  qb.textContent = 'QR';
                   var qv = document.createElement('div');
-                  qv.style.cssText = 'display:none;margin-top:10px';
+                  qv.className = 'qr';
+                  qv.style.display = 'none';
                   qb.onclick = function () {
                     if (qv.style.display === 'none') {
                       try {
@@ -1998,7 +2075,7 @@
                       qb.textContent = 'QRを隠す';
                     } else {
                       qv.style.display = 'none';
-                      qb.textContent = 'QRを表示';
+                      qb.textContent = 'QR';
                     }
                   };
                   bar.appendChild(cp);
@@ -2006,7 +2083,6 @@
                   kuruma.appendChild(box);
                   kuruma.appendChild(bar);
                   kuruma.appendChild(qv);
-                  wrap.style.flexWrap = 'wrap';
                   wrap.appendChild(kuruma);
                 }
                 list.appendChild(wrap);
@@ -2016,6 +2092,7 @@
         }
 
         function showRegister() {
+          atama('ダイコメ', '事務所');
           show('loading', false);
           show('main', false);
           show('register', true);
@@ -2036,15 +2113,13 @@
           el.textContent = '';
           var h = document.createElement('div');
           h.textContent = 'どの会社を出しますか';
-          h.style.cssText = 'font-weight:700;margin-bottom:10px';
+          h.className = 'erabu-midashi';
           el.appendChild(h);
           list.forEach(function (c) {
             var b = document.createElement('button');
             b.type = 'button';
             b.textContent = c.name || '(名前なし)';
-            b.style.cssText =
-              'display:block;width:100%;margin:6px 0;padding:12px;border-radius:10px;' +
-              'border:1px solid #cfe0ff;background:#fff;color:#0b57d0;font-size:15px;font-weight:700';
+            b.className = 'erabu';
             b.onclick = function () {
               DKSession.rememberCompany(c.company_id);
               COMPANY = c;
@@ -2304,7 +2379,7 @@
               b.textContent = 'QRを隠す';
             } else {
               el.style.display = 'none';
-              b.textContent = 'QRを表示';
+              b.textContent = 'QR';
             }
           });
 
@@ -2336,7 +2411,7 @@
               })
               .then(function (j) {
                 b.disabled = false;
-                b.textContent = 'この内容で登録する';
+                b.textContent = '登録する';
                 if (j && j.ok) {
                   show('register', false);
                   show('loading', true);
@@ -2351,7 +2426,7 @@
               })
               .catch(function () {
                 b.disabled = false;
-                b.textContent = 'この内容で登録する';
+                b.textContent = '登録する';
                 errEl.textContent = 'ネットに繋がる所で、もう一度お試しください。';
                 errEl.style.display = 'block';
               });

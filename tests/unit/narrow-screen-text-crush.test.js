@@ -28,7 +28,8 @@ const ROOT = path.resolve(__dirname, '..', '..');
 // 月（年）を送る帯が在る画面
 const BAR_PAGES = ['kyuryo.html', 'uriage.html', 'shukei.html'];
 // 上に「ダイコメ ○○」の札が在る画面
-const TAG_PAGES = ['kyuryo.html', 'uriage.html', 'shukei.html', 'dashboard.html'];
+//   会社設定（dashboard.html）は 12-26 の 案1で 札を やめた＝頭は「会社設定＋会社名＋ログアウト」。下の 別の 1本で 見張る
+const TAG_PAGES = ['kyuryo.html', 'uriage.html', 'shukei.html'];
 
 function read(f) {
   return yomuGamen(path.join(ROOT, f));
@@ -84,6 +85,16 @@ describe('★狭い画面で 字が縦に割れない★', () => {
     expect(block, `★${f}：日付を 上の 段へ 落とす 形に 戻っています★`).not.toContain('order: -1');
     const bar = ruleOf(html, '      .monthbar');
     expect(bar, `★${f}：折り返さない 指定が ありません★`).toContain('flex-wrap: nowrap');
+  });
+
+  it('dashboard.html … 頭の ログアウトの 字が 縦に割れない・縮まない（会社名が 長くても）', () => {
+    const html = read('dashboard.html');
+    expect(html, '★頭に ログアウトが 無い★').toMatch(
+      /<header class="hd">[\s\S]*?class="hd-r" id="who"[\s\S]*?class="btn ghost" id="logout"[\s\S]*?<\/header>/
+    );
+    expect(ruleOf(html, '      .btn'), '★釦の字が 縦に割れます★').toContain('white-space: nowrap');
+    expect(ruleOf(html, '      .hd-r'), '★ログアウトが 縮められます★').toContain('flex: 0 0 auto');
+    expect(ruleOf(html, '      .hd-na'), '★会社名の 側が 縮みません★').toContain('min-width: 0');
   });
 
   it.each(TAG_PAGES)('%s … 上の札（給料／売上表…）の字が 縦に割れない', (f) => {
