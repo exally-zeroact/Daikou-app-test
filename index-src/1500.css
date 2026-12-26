@@ -27,12 +27,16 @@
         font-size: 14px;
         font-weight: 700;
         z-index: 100001; /* 警告の帯・窓より手前（2〜5秒で消える） */
+        /* 薄れている間も押しを受ける（下の［✕］へ通さない）。消え切ったら hidden＝押しは通る */
         opacity: 0;
-        transition: opacity 0.2s;
-        pointer-events: none;
+        visibility: hidden;
+        transition:
+          opacity 0.2s,
+          visibility 0.2s;
         white-space: normal;
       }
       .toast.show {
         opacity: 1;
-        pointer-events: auto; /* 下に隠れた［✕］等に押しを通さない（見えない物は押せない） */
+        visibility: visible;
+        transition: opacity 0.2s; /* 出す時は、その瞬間から押しを受ける */
       }

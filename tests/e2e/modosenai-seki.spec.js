@@ -16,7 +16,19 @@ const OOKISA = [
   [844, 390],
 ];
 
+// ★画面の形★ 本番は上の「テスト環境」の帯が無く、箱の高さが違う（12-26 本番だけ赤になった）。
+//   名札（DKConfig.ENV）だけを差し替えて、どちらの repo でも同じ形で見る。倉庫の住所は変えない
+async function katachi(page, env) {
+  await page.route('**/js/dk-config.js*', async (route) => {
+    const moto = await (await route.fetch()).text();
+    const ato = moto.replace(/const ENV = '(test|prod)'/, `const ENV = '${env}'`);
+    expect(ato).toContain(`const ENV = '${env}'`);
+    await route.fulfill({ contentType: 'text/javascript; charset=utf-8', body: ato });
+  });
+}
+
 async function hiraku(page, w, h) {
+  await katachi(page, 'prod');
   await page.setViewportSize({ width: w, height: h });
   await page.addInitScript(() => {
     for (const x of ['pwa_banner_dismissed', 'apk_banner_dismissed', 'tutorial_done'])
@@ -278,5 +290,63 @@ for (const [w, h] of OOKISA) {
     );
     expect(yomeru).toBe(1);
     expect((await hakaru(page, 'driveFare')).ryokin).toBe(true);
+  });
+}
+
+// ★数字の字体が後から届いた時★ 12-26 本番の WebKit だけ、料金の字が 1px 古い大きさで残った。
+//   字体を合図まで止め、代わりの字体（幅が違う）で先に大きさを決めさせてから届ける
+for (const [w, h] of [
+  [568, 320],
+  [667, 375],
+]) {
+  test(`数字の字体が後から届いても、料金の字は初めから在る時と同じ大きさ ${w}x${h}`, async ({
+    page,
+  }) => {
+    const ookisa = () =>
+      page.evaluate(
+        () =>
+          getComputedStyle(document.getElementById('driveFare').closest('.meter-value')).fontSize
+      );
+    const ryokin = () =>
+      page.evaluate(() => {
+        if (!(Business.getState() || {}).active) Business.start();
+        appState = 'driving';
+        showScreen('driving');
+        document.getElementById('driveFare').textContent = '1,234,567';
+      });
+    await hiraku(page, w, h);
+    await ryokin();
+    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+    const seikai = await ookisa();
+
+    const jitai = [];
+    let todokeru;
+    const aizu = new Promise((r) => (todokeru = r));
+    await page.route('**/osoi-*.woff2', async (route) => {
+      await aizu;
+      const n = Number(/osoi-(\d+)/.exec(route.request().url())[1]);
+      await route.fulfill({ contentType: 'font/woff2', body: jitai[n] });
+    });
+    await page.route(
+      (u) => u.pathname === '/',
+      async (route) => {
+        const moto = await (await route.fetch()).text();
+        const body = moto
+          .replace(/url\('data:font\/woff2;base64,([^']+)'\)/g, (_, b64) => {
+            jitai.push(Buffer.from(b64, 'base64'));
+            return `url('/osoi-${jitai.length - 1}.woff2')`;
+          })
+          .replaceAll("'DK Suji',", "'DK Suji', Arial,");
+        await route.fulfill({ contentType: 'text/html; charset=utf-8', body });
+      }
+    );
+    await hiraku(page, w, h);
+    expect(jitai.length).toBe(2);
+    await ryokin();
+    // 届く前は違う大きさ＝この試しが空回りしていない印
+    await expect.poll(ookisa).not.toBe(seikai);
+    todokeru();
+    await expect.poll(ookisa).toBe(seikai);
   });
 }

@@ -3733,14 +3733,18 @@
         font-size: 14px;
         font-weight: 700;
         z-index: 100001; /* 警告の帯・窓より手前（2〜5秒で消える） */
+        /* 薄れている間も押しを受ける（下の［✕］へ通さない）。消え切ったら hidden＝押しは通る */
         opacity: 0;
-        transition: opacity 0.2s;
-        pointer-events: none;
+        visibility: hidden;
+        transition:
+          opacity 0.2s,
+          visibility 0.2s;
         white-space: normal;
       }
       .toast.show {
         opacity: 1;
-        pointer-events: auto; /* 下に隠れた［✕］等に押しを通さない（見えない物は押せない） */
+        visibility: visible;
+        transition: opacity 0.2s; /* 出す時は、その瞬間から押しを受ける */
       }
       /* ★戻せなかった 知らせ（12-18）★ 紙＝reports/daikome_modosenai_shirase_v1.md
          #toast と 分ける（他の 知らせに 上書きされない）・押すまで 消えない・字は 折り返す */
@@ -6943,7 +6947,8 @@
 
     <!-- トースト通知 -->
 
-    <div class="toast" id="toast"></div>
+    <!-- 空の onclick＝端を押した時に、iPhone が近くの［✕］へ押しをずらすのを止める（消すな） -->
+    <div class="toast" id="toast" onclick=""></div>
     <!-- ★CAND3b-B2★ 落ちた 便の 終わりの 時刻を 訊く 窓 -->
     <div
       class="ochi-mado"
@@ -11833,12 +11838,8 @@
         if (window._obiOku) window._obiOku(); // 出した瞬間に決まった席へ
         if (_toastTimer) clearTimeout(_toastTimer); // ★共有タイマー(重なり時の途中消え防止・対立監査P1)★
         _toastTimer = setTimeout(() => {
+          // 字の形はここで戻さない（薄れている間に箱の大きさが変わる）。次の showToast が戻す
           t.classList.remove('show');
-          t.style.whiteSpace = '';
-          t.style.textAlign = '';
-          t.style.fontSize = '';
-          t.style.lineHeight = '';
-          t.style.padding = '';
         }, 5000);
       }
 
@@ -12522,6 +12523,16 @@
             kaku(f, 'marginBottom', aki > 0 ? aki + 'px' : '');
           });
         };
+        // 短い知らせの下に入る分は、箱の絵だけを切る（余白だと送れる長さが変わり、消えた時に中身が動く）
+        const kiru = function (ima, ue) {
+          OKURU.forEach(function (o) {
+            const f = document.getElementById(o[1]);
+            if (!f) return;
+            const n =
+              o[0] === ima && ue !== null ? Math.ceil(f.getBoundingClientRect().bottom - ue) : 0;
+            kaku(f, 'clipPath', n > 0 ? 'inset(0px 0px ' + n + 'px)' : '');
+          });
+        };
         // 横で帯が2行ぶんを超えて積もった時の印（CSS の obi-semai が料金と距離を上へ詰める）
         const semai = function (hai) {
           const f = document.getElementById('screenDriving');
@@ -12542,11 +12553,12 @@
                 return e && e.style.display !== 'none' && e.getClientRects().length;
               });
             const ima = window.__dkScreen || '';
-            // 短い知らせ（P5b-1）：出ている間だけ席を決める
+            // 短い知らせ（P5b-1）：見えている間（薄れて消え切るまで）だけ席を決める
             const tst = document.getElementById('toast');
-            const kieru = tst && tst.classList.contains('show') ? tst : null;
+            const kieru = tst && getComputedStyle(tst).visibility !== 'hidden' ? tst : null;
             if (!obi.length && !kieru) {
               yohaku(ima, null);
+              kiru(ima, null);
               semai(false);
               return;
             }
@@ -12661,6 +12673,7 @@
               kaku(e, 'top', Math.round(t) + 'px');
             });
             // 短い知らせの席（P5b-1）。帯の席は上で決まった後＝帯も余白も動かさない
+            let kirime = null;
             if (kieru) {
               const maeNi = mado || mieru('#ochiMado,.spa-overlay').length > 0; // 窓・設定が開いている
               const hidariRetsu = yoko && !maeNi && ima !== 'businessStart'; // 横は左の列（右は釦の列）
@@ -12676,14 +12689,20 @@
                   ? Math.max(ab.bottom, shitaMoto - takasaT)
                   : ab.bottom;
               kaku(kieru, 'top', Math.round(tT) + 'px');
+              if (!maeNi && shitaMoto !== null) kirime = Math.round(tT);
             }
             yohaku(ima, okuru && shita !== shitaMoto ? shita : null);
+            kiru(ima, kirime);
             semai(yoko && ima === 'driving' && shitaMoto - shita > 60);
           } catch (_e) {
             /* 置き場所だけ・帯は出たまま。距離と料金には触らない */
           }
         };
         window.addEventListener('resize', window._obiOku);
+        // 知らせが薄れて消え切った所で、切った絵を戻す（来なくても 0.5秒ごとの見直しで戻る）
+        document.addEventListener('transitionend', function (ev) {
+          if (ev.target.id === 'toast') window._obiOku();
+        });
         // 窓を開け閉めした押しの中で置き直す（500ms 待つと、帯が追加料金の釦の上に残り、次の押しを取る）
         document.addEventListener('click', window._obiOku);
         document.addEventListener(
@@ -21602,6 +21621,13 @@
           });
           window.addEventListener('resize', all);
           all();
+          // 数字の字体は後から届く事がある＝届く前の幅で決めた大きさが残るので、届いたら数え直す
+          if (document.fonts && document.fonts.load) {
+            Promise.all([
+              document.fonts.load('700 20px "DK Suji"', '0'),
+              document.fonts.load('900 20px "DK Suji"', '0'),
+            ]).then(all, all);
+          }
         }
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
         else start();

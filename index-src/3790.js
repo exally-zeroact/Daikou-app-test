@@ -40,6 +40,16 @@
             kaku(f, 'marginBottom', aki > 0 ? aki + 'px' : '');
           });
         };
+        // 短い知らせの下に入る分は、箱の絵だけを切る（余白だと送れる長さが変わり、消えた時に中身が動く）
+        const kiru = function (ima, ue) {
+          OKURU.forEach(function (o) {
+            const f = document.getElementById(o[1]);
+            if (!f) return;
+            const n =
+              o[0] === ima && ue !== null ? Math.ceil(f.getBoundingClientRect().bottom - ue) : 0;
+            kaku(f, 'clipPath', n > 0 ? 'inset(0px 0px ' + n + 'px)' : '');
+          });
+        };
         // 横で帯が2行ぶんを超えて積もった時の印（CSS の obi-semai が料金と距離を上へ詰める）
         const semai = function (hai) {
           const f = document.getElementById('screenDriving');
@@ -60,11 +70,12 @@
                 return e && e.style.display !== 'none' && e.getClientRects().length;
               });
             const ima = window.__dkScreen || '';
-            // 短い知らせ（P5b-1）：出ている間だけ席を決める
+            // 短い知らせ（P5b-1）：見えている間（薄れて消え切るまで）だけ席を決める
             const tst = document.getElementById('toast');
-            const kieru = tst && tst.classList.contains('show') ? tst : null;
+            const kieru = tst && getComputedStyle(tst).visibility !== 'hidden' ? tst : null;
             if (!obi.length && !kieru) {
               yohaku(ima, null);
+              kiru(ima, null);
               semai(false);
               return;
             }
@@ -179,6 +190,7 @@
               kaku(e, 'top', Math.round(t) + 'px');
             });
             // 短い知らせの席（P5b-1）。帯の席は上で決まった後＝帯も余白も動かさない
+            let kirime = null;
             if (kieru) {
               const maeNi = mado || mieru('#ochiMado,.spa-overlay').length > 0; // 窓・設定が開いている
               const hidariRetsu = yoko && !maeNi && ima !== 'businessStart'; // 横は左の列（右は釦の列）
@@ -194,14 +206,20 @@
                   ? Math.max(ab.bottom, shitaMoto - takasaT)
                   : ab.bottom;
               kaku(kieru, 'top', Math.round(tT) + 'px');
+              if (!maeNi && shitaMoto !== null) kirime = Math.round(tT);
             }
             yohaku(ima, okuru && shita !== shitaMoto ? shita : null);
+            kiru(ima, kirime);
             semai(yoko && ima === 'driving' && shitaMoto - shita > 60);
           } catch (_e) {
             /* 置き場所だけ・帯は出たまま。距離と料金には触らない */
           }
         };
         window.addEventListener('resize', window._obiOku);
+        // 知らせが薄れて消え切った所で、切った絵を戻す（来なくても 0.5秒ごとの見直しで戻る）
+        document.addEventListener('transitionend', function (ev) {
+          if (ev.target.id === 'toast') window._obiOku();
+        });
         // 窓を開け閉めした押しの中で置き直す（500ms 待つと、帯が追加料金の釦の上に残り、次の押しを取る）
         document.addEventListener('click', window._obiOku);
         document.addEventListener(

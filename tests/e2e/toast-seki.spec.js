@@ -26,7 +26,19 @@ const OOKISA = [
   [844, 390],
 ];
 
-async function hiraku(page, w, h) {
+// ★画面の形★ 本番は上の「テスト環境」の帯が無く、箱の高さが違う（12-26 本番だけ赤になった）。
+//   名札（DKConfig.ENV）だけを差し替えて、どちらの repo でも同じ形で見る。倉庫の住所は変えない
+async function katachi(page, env) {
+  await page.route('**/js/dk-config.js*', async (route) => {
+    const moto = await (await route.fetch()).text();
+    const ato = moto.replace(/const ENV = '(test|prod)'/, `const ENV = '${env}'`);
+    expect(ato).toContain(`const ENV = '${env}'`);
+    await route.fulfill({ contentType: 'text/javascript; charset=utf-8', body: ato });
+  });
+}
+
+async function hiraku(page, w, h, env = 'prod') {
+  await katachi(page, env);
   await page.setViewportSize({ width: w, height: h });
   await page.addInitScript(
     (k) => {
@@ -90,8 +102,9 @@ const hakaru = ({ bun, nagai, ryokin }) => {
         return [r.left, r.top, r.width, r.height].map(Math.round).join();
       })
       .concat(
-        ['screenDriving', 'screenFare'].map(
-          (i) => getComputedStyle(document.getElementById(i)).marginBottom
+        // 箱は知らせの手前で切れるが、中の字と釦は動かない
+        ['driveFare', 'fareTotalAmount', 'btnMain'].map((i) =>
+          Math.round(document.getElementById(i).getBoundingClientRect().top)
         )
       )
       .join('|');
@@ -192,55 +205,210 @@ const sotchi = (page) =>
     kyaku: String((Business.getTripCustomer() || {}).customer_id || ''),
     tsuika: extras.length,
   }));
-// ［✕］を送って知らせに重ね、重なった所のまん中を返す（重ならなければ null）
-const kasaneru = (page, q) =>
-  page.evaluate((s) => {
-    const e = document.querySelector(s);
-    const T = document.getElementById('toast').getBoundingClientRect();
-    let oya = e.parentElement;
-    while (oya && oya.scrollHeight <= oya.clientHeight + 1) oya = oya.parentElement;
-    const r0 = e.getBoundingClientRect();
-    if (oya) oya.scrollTop += (r0.top + r0.bottom - T.top - T.bottom) / 2;
-    const r = e.getBoundingClientRect();
-    const [x0, x1] = [Math.max(r.left, T.left), Math.min(r.right, T.right)];
-    const [y0, y1] = [Math.max(r.top, T.top), Math.min(r.bottom, T.bottom)];
-    return x1 - x0 > 2 && y1 - y0 > 2 ? { x: (x0 + x1) / 2, y: (y0 + y1) / 2 } : null;
-  }, q);
 
-// 360x667＝v1 で請求先が、4つの大きさで追加料金が本当に消えた所
+// ［✕］を知らせの端の近くへ送ってから知らせを出す。見えている所（箱に切られた分を除く）の重なりと、動いた量を返す
+const hashiHe = (page, q, d, bun) =>
+  page.evaluate(
+    ([s, zure, b]) => {
+      const t = document.getElementById('toast');
+      // 薄れるのを待たずに、消え切った形にする
+      const kesu = () => {
+        t.style.transition = 'none';
+        t.classList.remove('show');
+        window._obiOku();
+        t.style.transition = '';
+      };
+      kesu();
+      showToastLong(b);
+      const ue = t.getBoundingClientRect().top;
+      kesu();
+      const e = [...document.querySelectorAll(s)].pop();
+      let hako = e.parentElement;
+      const okureru = (n) =>
+        n.scrollHeight > n.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(n).overflowY);
+      while (hako && !okureru(hako)) hako = hako.parentElement;
+      if (hako) hako.scrollTop += e.getBoundingClientRect().bottom - (ue + zure);
+      const basho = () =>
+        [e, document.getElementById('driveFare'), document.getElementById('btnMain')].map(
+          (n) => n.getBoundingClientRect().top
+        );
+      const mae = basho();
+      showToastLong(b);
+      const ugoki = Math.max(...basho().map((y, i) => Math.abs(y - mae[i])));
+      const T = t.getBoundingClientRect();
+      const kasanari = [...document.querySelectorAll('#screenDriving [onclick]')].filter((n) => {
+        const r = n.getBoundingClientRect();
+        let [a, z] = [r.top, r.bottom];
+        for (let p = n.parentElement; p; p = p.parentElement) {
+          const c = getComputedStyle(p);
+          if (c.overflowY === 'visible') continue;
+          const g = p.getBoundingClientRect();
+          const kiri = /^inset\(0px 0px ([\d.]+)px/.exec(c.clipPath); // 知らせの下は絵だけ切ってある
+          a = Math.max(a, g.top);
+          z = Math.min(z, g.bottom - (kiri ? +kiri[1] : 0));
+        }
+        return (
+          Math.min(z, T.bottom) - Math.max(a, T.top) > 0.5 &&
+          Math.min(r.right, T.right) - Math.max(r.left, T.left) > 0.5
+        );
+      }).length;
+      const r = e.getBoundingClientRect();
+      return {
+        x: Math.min(Math.max((r.left + r.right) / 2, T.left + 4), T.right - 4),
+        ue: T.top,
+        shita: T.bottom,
+        // 試しが空回りしていない印：［✕］が知らせの端の近く（iPhone が押しをずらす範囲）に在る
+        chikai: Math.abs(r.bottom - T.top) < 45,
+        kasanari,
+        ugoki,
+      };
+    },
+    [q, d, bun]
+  );
+
+for (const env of ['prod', 'test'])
+  for (const [w, h] of OOKISA) {
+    test(`知らせは［✕］に被らず、端を押しても消えず、退いたら押せる ${env} ${w}x${h}`, async ({
+      page,
+    }) => {
+      await hiraku(page, w, h, env);
+      let chikakatta = 0;
+      for (const [kata, q, kara] of [
+        ['seikyu', '[onclick*="clearInvoiceCustomer"]', { kyaku: '', tsuika: 0 }],
+        ['tsuika', '[onclick*="removeExtra("]', { kyaku: '', tsuika: 1 }],
+      ]) {
+        await bamen(page, kata);
+        const mae = await sotchi(page);
+        expect(mae).toEqual(
+          kata === 'seikyu' ? { kyaku: '902', tsuika: 0 } : { kyaku: '', tsuika: 2 }
+        );
+        for (const bun of [NAGAI, '追加料金を入れました'])
+          for (const d of [-20, 0, 12]) {
+            const m = await hashiHe(page, q, d, bun);
+            const na = `${kata} ${bun.length}字 ${d}`;
+            expect([m.kasanari, m.ugoki < 1], `${na}：被り0・中身は動かない`).toEqual([0, true]);
+            if (m.chikai) chikakatta++;
+            for (const y of [m.ue + 1, m.ue + 6, m.ue + 14, m.shita - 1]) {
+              await page.evaluate((b) => showToastLong(b), bun);
+              await page.touchscreen.tap(m.x, y);
+              expect(await sotchi(page), `${na}：端 y=${y} を押しても残る`).toEqual(mae);
+              expect(await page.evaluate(() => window.__dkScreen)).toBe('driving');
+            }
+          }
+        await page.evaluate(() => {
+          const t = document.getElementById('toast');
+          t.style.transition = 'none';
+          t.classList.remove('show');
+          window._obiOku();
+          t.style.transition = '';
+        });
+        await page.locator(q).first().tap();
+        await expect.poll(() => sotchi(page), `${kata}：退いた後は押せる`).toEqual(kara);
+      }
+      // 1回も近くに来なければ、この試験は何も見ていない
+      expect(chikakatta).toBeGreaterThan(0);
+    });
+  }
+
+// ★知らせが消える所★（12-27）
+//   箱の余白で避けると、消えた時に送れる長さが変わって行がずれ、同じ場所を押すと別の追加料金が消えた。
+//   薄れている 0.2秒の間は 見えているのに 押しが 下へ 通っていた。
+const NAMAE = ['高速代', '駐車場代', '待ち', '橋代', '洗車'];
+const naraberu = (page, n, obi) =>
+  page.evaluate(
+    ([na, o]) => {
+      extras = na.map((name) => ({ name, amount: 800 }));
+      window.renderExtras();
+      document.getElementById('calibBanner').style.display = o ? 'block' : 'none';
+      window._autoCalibKDegraded = o;
+      window._obiOku();
+    },
+    [NAMAE.slice(0, n), obi]
+  );
+const namae = (page) => page.evaluate(() => extras.map((x) => x.name));
+
 for (const [w, h] of OOKISA) {
-  test(`知らせの下の［✕］は押しても効かず、退いたら押せる ${w}x${h}`, async ({ page }) => {
+  test(`最後まで送った所で知らせが消えても、狙った追加料金だけが消える ${w}x${h}`, async ({
+    page,
+  }) => {
     await hiraku(page, w, h);
-    let kabutta = 0;
-    for (const [kata, q, kara] of [
-      ['seikyu', '[onclick*="clearInvoiceCustomer"]', { kyaku: '', tsuika: 0 }],
-      ['tsuika', '[onclick*="removeExtra(0)"]', { kyaku: '', tsuika: 1 }],
-    ]) {
-      await bamen(page, kata);
-      const mae = await sotchi(page);
-      expect(mae).toEqual(
-        kata === 'seikyu' ? { kyaku: '902', tsuika: 0 } : { kyaku: '', tsuika: 2 }
-      );
-      // 字の幅は端末で違い、短いと［✕］に届かない事がある（WebKit 390x844）＝重なるまで文を足す
-      let m = null;
-      for (let n = 1; n <= 4 && !m; n++) {
-        await page.evaluate((b) => showToastLong(b), Array(n).fill(NAGAI).join('\n'));
-        m = await kasaneru(page, q);
-      }
-      if (m) {
-        kabutta++;
-        await page.touchscreen.tap(m.x, m.y);
-        await expect(page.locator('#toast'), '押した時に知らせが出ていた').toHaveClass(/show/);
-        expect(await sotchi(page), `${kata}：隠れた✕を押しても残る`).toEqual(mae);
-      }
-      await expect(page.locator('#toast')).not.toHaveClass(/show/, { timeout: 8000 });
-      await page.locator(q).first().tap();
-      await expect.poll(() => sotchi(page), `${kata}：退いた後は押せる`).toEqual(kara);
-    }
-    // 1回も重ならなければ、この試験は何も見ていない
-    expect(kabutta).toBeGreaterThan(0);
+    await bamen(page, 'tsuika');
+    let mita = 0;
+    for (const obi of [false, true])
+      for (const n of [2, 5])
+        for (const bun of [NAGAI, '追加料金を入れました']) {
+          await naraberu(page, n, obi);
+          const m = await page.evaluate((b) => {
+            const f = document.getElementById('screenDriving');
+            showToastLong(b);
+            f.scrollTop = 99999;
+            const T = document.getElementById('toast').getBoundingClientRect();
+            const ue = f.getBoundingClientRect().top;
+            const q = [...document.querySelectorAll('[onclick*="removeExtra("]')]
+              .map((e, i) => ({ i, r: e.getBoundingClientRect() }))
+              .filter((x) => x.r.top >= ue && x.r.bottom <= T.top)
+              .pop();
+            document.getElementById('toast').classList.remove('show');
+            return {
+              okuri: f.scrollTop,
+              i: q ? q.i : -1,
+              x: q ? (q.r.left + q.r.right) / 2 : 0,
+              y: q ? (q.r.top + q.r.bottom) / 2 : 0,
+            };
+          }, bun);
+          const na = `帯${obi} ${n}件 ${bun.length}字`;
+          await expect
+            .poll(() =>
+              page.evaluate(() => getComputedStyle(document.getElementById('toast')).visibility)
+            )
+            .toBe('hidden');
+          await page.waitForTimeout(600); // 0.5秒ごとの置き直しも通す
+          const ato = await page.evaluate(() => {
+            const f = document.getElementById('screenDriving');
+            return [f.scrollTop, f.style.clipPath];
+          });
+          expect(ato, `${na}：送った所のまま・切った絵は戻る`).toEqual([m.okuri, '']);
+          if (m.i < 0) continue; // 小さい画面の長文：✕が全部 知らせの下
+          mita++;
+          await page.touchscreen.tap(m.x, m.y);
+          await expect
+            .poll(() => namae(page), `${na}：狙った行だけ`)
+            .toEqual(NAMAE.slice(0, n).filter((_, i) => i !== m.i));
+        }
+    expect(mita).toBeGreaterThan(0);
   });
 
+  test(`薄れている間の知らせを押しても、下の［✕］は押されない ${w}x${h}`, async ({ page }) => {
+    await hiraku(page, w, h);
+    await bamen(page, 'tsuika');
+    for (const d of [0, 12]) {
+      const m = await hashiHe(page, '[onclick*="removeExtra("]', d, NAGAI);
+      for (const y of [m.ue + 1, m.ue + 8]) {
+        // 薄れる時間を延ばし、見えている間に必ず押す
+        await page.evaluate((b) => {
+          const t = document.getElementById('toast');
+          t.style.transition = 'none'; // 先に出し切る
+          showToastLong(b);
+          t.getBoundingClientRect();
+          t.style.transition = '';
+          t.style.transitionDuration = '20s';
+          t.classList.remove('show');
+          window._obiOku();
+        }, NAGAI);
+        await page.touchscreen.tap(m.x, y);
+        const r = await page.evaluate(() => {
+          const t = document.getElementById('toast');
+          const mieru = +getComputedStyle(t).opacity > 0.3;
+          t.style.transitionDuration = '';
+          return [mieru, extras.length, window.__dkScreen];
+        });
+        expect(r, `${d} 端 y=${y}`).toEqual([true, 2, 'driving']);
+      }
+    }
+  });
+}
+
+for (const [w, h] of OOKISA) {
   test(`知らせが出たまま［確定］を押すと精算へ進む ${w}x${h}`, async ({ page }) => {
     await hiraku(page, w, h);
     await bamen(page, 'seikyu');

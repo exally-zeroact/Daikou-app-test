@@ -136,12 +136,8 @@
         if (window._obiOku) window._obiOku(); // 出した瞬間に決まった席へ
         if (_toastTimer) clearTimeout(_toastTimer); // ★共有タイマー(重なり時の途中消え防止・対立監査P1)★
         _toastTimer = setTimeout(() => {
+          // 字の形はここで戻さない（薄れている間に箱の大きさが変わる）。次の showToast が戻す
           t.classList.remove('show');
-          t.style.whiteSpace = '';
-          t.style.textAlign = '';
-          t.style.fontSize = '';
-          t.style.lineHeight = '';
-          t.style.padding = '';
         }, 5000);
       }
 

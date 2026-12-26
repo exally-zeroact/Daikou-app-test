@@ -135,6 +135,13 @@
           });
           window.addEventListener('resize', all);
           all();
+          // 数字の字体は後から届く事がある＝届く前の幅で決めた大きさが残るので、届いたら数え直す
+          if (document.fonts && document.fonts.load) {
+            Promise.all([
+              document.fonts.load('700 20px "DK Suji"', '0'),
+              document.fonts.load('900 20px "DK Suji"', '0'),
+            ]).then(all, all);
+          }
         }
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
         else start();
