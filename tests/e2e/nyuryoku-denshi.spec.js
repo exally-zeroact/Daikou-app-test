@@ -124,7 +124,7 @@ test('★★① その日ぶんだけ 出る（電子決済 と 車ごとの 実
     //   ⇒ 見るのは ★欄の 値★＋★曜日★（下の 行は 消しました）
     hi:
       ((document.getElementById('hiSel') || {}).value || '') +
-      ((document.getElementById('hiYoubi') || {}).textContent || ''),
+      ((document.querySelector('.hib[aria-current="date"] small') || {}).textContent || ''),
     // ★電子決済は 車ごとの 欄★（2026-09-11）
     pp: (document.querySelector('#shaList [data-f="denshi_yen"]') || {}).value,
     sha: [...document.querySelectorAll('#shaList .sha-na')].map((x) => x.textContent.trim()),
@@ -234,7 +234,7 @@ test('★★⑤ 前の日／次の日 で 動く★★', async ({ page }) => {
     //   ⇒ 見るのは ★欄の 値★＋★曜日★（下の 行は 消しました）
     hi:
       ((document.getElementById('hiSel') || {}).value || '') +
-      ((document.getElementById('hiYoubi') || {}).textContent || ''),
+      ((document.querySelector('.hib[aria-current="date"] small') || {}).textContent || ''),
     // ★電子決済は 車ごとの 欄★（2026-09-11）
     pp: (document.querySelector('#shaList [data-f="denshi_yen"]') || {}).value,
     msg: (document.getElementById('msg') || {}).textContent || '',
@@ -256,7 +256,7 @@ test('★★⑤ 前の日／次の日 で 動く★★', async ({ page }) => {
     //   ⇒ 見るのは ★欄の 値★＋★曜日★（下の 行は 消しました）
     hi:
       ((document.getElementById('hiSel') || {}).value || '') +
-      ((document.getElementById('hiYoubi') || {}).textContent || ''),
+      ((document.querySelector('.hib[aria-current="date"] small') || {}).textContent || ''),
     // ★電子決済は 車ごとの 欄★（2026-09-11）
     pp: (document.querySelector('#shaList [data-f="denshi_yen"]') || {}).value,
   }));

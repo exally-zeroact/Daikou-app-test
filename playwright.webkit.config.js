@@ -64,6 +64,8 @@ export const WEBKIT_KUMI = [
   'botan-takasa-jimusho.spec.js',
   // 入力の 日付の 欄が 狭い 端末で 切れない（2026-12-14 コンサル 6b の 本物の 絵 280 幅「202(」）
   'nyuryoku-hidate-mikire.spec.js',
+  // 入力の 1週間の 帯（週の 数え・日を 押すと その日を 読む・2026-12-26 J3）
+  'nyuryoku-shuu-obi.spec.js',
   // ホームの 赤い 但し書きが 業務開始の 白い 縁に 塗られない（2026-12-14 司さん Android の 絵「画面みきれとる」）
   'home-mikire-nai.spec.js',
   // 業務中の 釦：塗り＋白字・字は 大きく・箱は 前と 同じ・字の 途中で 折れない（2026-12-15）

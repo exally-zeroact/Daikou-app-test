@@ -9,6 +9,8 @@
 //     ②日の 帯の 中の 物（前の日・日付・曜日・次の日）が 帯の 外へ 出ない
 //     ③横スクロールが 出ない
 //   を 数える。字の 幅は 画面の 書体で 測る（欄の 中の 字は 読めないので canvas で 同じ 字を 測る）。
+//   ★2026-12-26 J3★ 日付は 1週間の 帯に なった（欄は 上の「2026年12月 ▼」に 透かして 重ねる）。
+//     ①〜③は そのまま、④ 見える 字（年月・曜日・日の 数・‹ ›）が 自分の 箱から 出ない・7日が 揃う・高さ 44〜48 を 足した。
 //   ★わざと壊して赤を見た（2026-12-14 手元 WebKit・この 試験 そのもの）★ nyuryoku.html の @media (max-width: 345px) を
 //     (max-width: 1px) に 変えると 赤＝3つ（280x600・300x640・320x568 の ①）・戻すと 13 全部 緑。
 // ============================================================
@@ -96,7 +98,26 @@ test('入力の 日付の 欄が 280〜440・横向きで 切れない', async (
         if (r.width && (r.right > bar.right + 0.5 || r.left < bar.left - 0.5))
           deta.push(e.id || e.className);
       });
+      const kireta = [];
+      document.querySelectorAll('.hibar .hidate, .hibar button').forEach((b) => {
+        const q = b.getBoundingClientRect();
+        const g = document.createRange();
+        g.selectNodeContents(b.querySelector('.hi-tsuki') || b);
+        const r = g.getBoundingClientRect();
+        const naka = b.querySelector('span').scrollWidth - b.querySelector('span').clientWidth;
+        if (
+          r.left < q.left - 0.5 ||
+          r.right > q.right + 0.5 ||
+          naka > 1 ||
+          q.height < 44 ||
+          q.height > 48
+        )
+          kireta.push(b.textContent.trim() + ' ' + r.width.toFixed(1) + '/' + q.width.toFixed(1));
+      });
       return {
+        kireta,
+        hibi: [...document.querySelectorAll('.hib')].map((b) => b.textContent.trim()).join(' '),
+        tsuki: document.getElementById('hiTsuki').textContent,
         ji,
         iru,
         aru: Math.round(aru * 10) / 10,
@@ -114,6 +135,9 @@ test('入力の 日付の 欄が 280〜440・横向きで 切れない', async (
     expect.soft(m.sw, tag + ' ① scrollWidth').toBeLessThanOrEqual(m.cw + 1);
     expect.soft(m.deta, tag + ' ② 帯の 外へ 出た 物').toEqual([]);
     expect.soft(m.yoko, tag + ' ③ 横の はみ出し').toBeLessThanOrEqual(0);
+    expect.soft(m.kireta, tag + ' ④ 見える 字が 箱から 出た').toEqual([]);
+    expect.soft(m.tsuki, tag + ' ④ 年月').toBe('2026年12月 ▼');
+    expect.soft(m.hibi, tag + ' ④ 7日').toBe('日13 月14 火15 水16 木17 金18 土19');
     kekka.push(tag + ' 要' + m.iru + '/有' + m.aru);
   }
   expect(kekka.length).toBe(SIZES.length);

@@ -195,49 +195,141 @@
         align-items: center;
       }
 
-      /* ★日を 選ぶ（1日ぶんだけ 見せる）★ */
-      .hibar {
-        display: flex;
-        gap: 6px;
-        align-items: center;
-      }
-
-      /* ★★日付＋曜日は 1つの かたまり（縮められる）★★ 2026-09-08
-         ★実測★ 曜日を 足したら ★横に 19px すべった★（390px の 端末）
-         ⇒ 前の日／次の日 は 縮めない・★真ん中だけ 縮む★ ようにする。 */
+      /* ★日を 選ぶ（1日ぶんだけ 見せる）＝1週間の 帯★ 2026-12-26（司さんが 選んだ 案1・日付だけ 案3）
+         上＝「2026年12月 ▼」（押すと カレンダー）・下＝‹ 日〜土 ›。‹ › は 今までと 同じ 1日ずつ。
+         見張り＝tests/e2e/nyuryoku-shuu-obi.spec.js・nyuryoku-hidate-mikire.spec.js */
       .hidate {
-        display: flex;
-        align-items: center;
-        gap: 5px;
-        flex: 1 1 auto;
-        min-width: 0;
+        position: relative;
+        width: 176px;
+        height: 44px;
+        margin: 0 auto;
+        border-radius: 9px;
       }
 
+      .hi-tsuki {
+        display: block;
+        font-size: 16px;
+        font-weight: 700;
+        line-height: 44px;
+        text-align: center;
+        white-space: nowrap;
+      }
+
+      /* 本物の 日付の 欄を 字の 上に 透かして 重ねる（押すと 端末の カレンダーが 開く） */
       .hidate .finput {
-        flex: 1 1 auto;
-        min-width: 0;
-        padding: 11px 6px;
-        font-weight: 400;
+        position: absolute;
+        inset: 0;
+        height: 44px;
+        padding: 0 6px;
+        opacity: 0;
+        cursor: pointer;
       }
 
-      /* ★★狭い 端末は 日付を 上の 1行・前の日／次の日を 下に 並べる★★ 2026-12-14（コンサル 12-14 ONE LIST 9）
-         ★測った（WebKit）★ 日付の 字「2026/12/14」は 欄に 95px 要る。横に 3つ 並べると
-           280 幅で 44px・300 で 64px・320 で 84px しか 無く「202(」と 切れていた（340 からは 104px＝足りる）。
-         ⇒ 345px 以下だけ 折る（それより 広い 端末は 今までと 同じ 1行）。見張り＝tests/e2e/nyuryoku-hidate-mikire.spec.js
-         ★12-14 直し★ CI の WebKit（Linux の字）では 欄の 中身が 133px 要り、360 幅（欄 117px）でも 切れた（375 で 欄 約132＝際どい）。
-         ⇒ 384px 以下を 折る（390 からは 欄 約147px＝足りる）。 */
-      @media (max-width: 384px) {
-        .hibar {
-          flex-wrap: wrap;
+      /* PC＝右端の 小さい 印でなく 欄 全部で 開く（開くのは 下の showPicker） */
+      .hidate .finput::-webkit-calendar-picker-indicator {
+        pointer-events: none;
+      }
+
+      .hiweek {
+        display: flex;
+        gap: 4px;
+        align-items: center;
+      }
+
+      .hib,
+      .hi-ya {
+        position: relative;
+        min-width: 0;
+        border: 0;
+        border-radius: 10px;
+        background: none;
+        font-size: 17px;
+        font-weight: 700;
+        font-family: inherit;
+        line-height: 1.25;
+        text-align: center;
+        white-space: nowrap;
+        color: var(--ink);
+        cursor: pointer;
+      }
+
+      .hib {
+        flex: 1 1 0;
+      }
+
+      .hib small {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted);
+      }
+
+      .hib.kyou {
+        color: var(--blue);
+      }
+
+      .hib[aria-current] {
+        background: var(--blue);
+      }
+
+      .hib[aria-current],
+      .hib[aria-current] small {
+        color: #fff;
+      }
+
+      .hi-ya {
+        flex: 0 0 24px;
+        color: var(--blue-d);
+      }
+
+      .hi-ya span {
+        display: block;
+        font-size: 22px;
+        line-height: 1;
+      }
+
+      /* 押す所＝日は 隙間まで・‹ › は 画面の 余白まで 広げる（見た目は 変えない） */
+      .hiweek .hib::after,
+      .hiweek .hi-ya::after {
+        left: -2px;
+        right: -2px;
+      }
+
+      .hiweek #prevD::after {
+        left: -14px;
+      }
+
+      .hiweek #nextD::after {
+        right: -14px;
+      }
+
+      .hib:focus-visible,
+      .hi-ya:focus-visible,
+      .hidate:focus-within {
+        outline: 2px solid var(--blue);
+        outline-offset: 2px;
+      }
+
+      /* 下の 選んだ 日に 被らない ように 内側へ */
+      .hidate:focus-within {
+        outline-offset: -4px;
+      }
+
+      @media (max-width: 344px) {
+        .hiweek {
+          gap: 0;
         }
 
-        .hidate {
-          order: -1;
-          flex: 1 0 100%;
+        .hiweek .hib::after,
+        .hiweek .hi-ya::after {
+          left: 0;
+          right: 0;
         }
+      }
 
-        .hibar .navb {
-          flex: 1 1 0;
+      @media (max-width: 300px) {
+        .hi-ya {
+          flex-basis: 17px;
         }
       }
 
@@ -259,15 +351,6 @@
       #btnNewCar,
       #btnLastRun {
         font-size: 16px;
-      }
-
-      /* ★曜日だけ（日付の 欄には 出ない ので）★ 2026-09-08 */
-      .youbi {
-        font-size: 15px;
-        font-weight: 800;
-        color: var(--blue-d);
-        white-space: nowrap;
-        flex: 0 0 auto;
       }
 
       /* ★単位は 欄の 中（右端）★ 2026-09-08（司さん） */
@@ -838,6 +921,12 @@
         padding-top: 8px !important;
         padding-bottom: 8px !important;
       }
+
+      /* 1週間の 帯の 日・‹ ›＝字17px・2段で 見える 高さ 約47（上の 決まりの 字×2.75 の まま・余白だけ 消す） */
+      .wrap .hiweek :is(.hib, .hi-ya) {
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+      }
     </style>
   </head>
   <body>
@@ -852,16 +941,27 @@
 
       <!-- ★日を 選ぶ★（司さん「カレンダーで日付選んで／その日だけ見せてスッキリ」） -->
       <section class="sec">
-        <!-- ★★日付は 1つだけ★★ 2026-09-08（司さん「赤丸の日付いらんことないか？」）
-             ★前★ 日付の 欄（2026/09/03）と その下に「2026年9月3日（木）」＝★二重★
-             ★今★ 下の 行は 消して、★欄に 出ない 曜日だけ★ 右に 出す -->
+        <!-- ★1週間の 帯★ 2026-12-26（選んだ 日が 入る 週・日曜 始まり）。字は 下の hiWoDasu が 入れる -->
         <div class="hibar">
-          <button class="navb" id="prevD" type="button">‹ 前の日</button>
           <div class="hidate">
-            <input class="finput" type="date" id="hiSel" />
-            <span class="youbi" id="hiYoubi"></span>
+            <span class="hi-tsuki" id="hiTsuki" aria-hidden="true"></span>
+            <input class="finput" type="date" id="hiSel" aria-label="日付" />
           </div>
-          <button class="navb" id="nextD" type="button">次の日 ›</button>
+          <div class="hiweek">
+            <button class="hi-ya" id="prevD" type="button" aria-label="前の日">
+              <span>‹</span>
+            </button>
+            <button class="hib" type="button"><small>日</small><span></span></button>
+            <button class="hib" type="button"><small>月</small><span></span></button>
+            <button class="hib" type="button"><small>火</small><span></span></button>
+            <button class="hib" type="button"><small>水</small><span></span></button>
+            <button class="hib" type="button"><small>木</small><span></span></button>
+            <button class="hib" type="button"><small>金</small><span></span></button>
+            <button class="hib" type="button"><small>土</small><span></span></button>
+            <button class="hi-ya" id="nextD" type="button" aria-label="次の日">
+              <span>›</span>
+            </button>
+          </div>
         </div>
       </section>
 
@@ -1344,7 +1444,7 @@
         function hiKey(d) {
           return new Date(d.getTime() + JST_MS).toISOString().slice(0, 10);
         }
-        // ★曜日だけ★（年月日は 上の 欄が 出す＝二重に しない）＝暦の 日付から（時間帯に 左右されない）
+        // ★曜日★（日の 釦の 読み上げの 字）＝暦の 日付から（時間帯に 左右されない）
         function youbi(ymd) {
           var d = new Date(ymd + 'T00:00:00Z');
           return '（' + '日月火水木金土'.charAt(d.getUTCDay()) + '）';
@@ -1353,6 +1453,13 @@
           var d = new Date(ymd + 'T00:00:00Z');
           d.setUTCDate(d.getUTCDate() + n);
           return d.toISOString().slice(0, 10);
+        }
+        // ★その日が 入る 週の 7日（日曜 始まり）★ 2026-12-26＝暦の 日付から（時間帯に 左右されない）
+        function shuuNoHi(ymd) {
+          var w = new Date(ymd + 'T00:00:00Z').getUTCDay();
+          return [0, 1, 2, 3, 4, 5, 6].map(function (i) {
+            return ugokasu(ymd, i - w);
+          });
         }
         // ★その日の 日本時間 0時から 次の日の 0時まで★
         function hiRange(ymd) {
@@ -1416,13 +1523,43 @@
           hiWoDasu();
           load();
         };
+        // PC は 欄の 字を 押しても カレンダーが 開かない＝押したら 開く（スマホは 端末が 自分で 開く）
+        $('hiSel').onclick = function () {
+          try {
+            if (window.matchMedia('(hover: hover) and (pointer: fine)').matches)
+              $('hiSel').showPicker();
+          } catch (_) {
+            /* 開けない ブラウザは 欄に 直に 打てる */
+          }
+        };
+        // ★週の 日を 押す＝欄で その 日を 選んだのと 同じ 道★（同じ 日なら 欄と 同じく 何も しない）
+        var HIB = Array.prototype.slice.call(document.querySelectorAll('.hib'));
+        HIB.forEach(function (b) {
+          b.onclick = function () {
+            var hi = b.getAttribute('data-hi');
+            if (!hi || hi === HI) return;
+            $('hiSel').value = hi;
+            $('hiSel').onchange();
+          };
+        });
         // ★★日ごとの 電子決済の 欄は 消しました★★ 2026-09-11（司さん「車毎に 出す」）
         //   ★欄が 無いのに 触ると 画面が 落ちます★（読み込みの 途中で 止まる）
 
         function hiWoDasu() {
           $('hiSel').value = HI;
-          // ★日付は 欄が 出す★ ⇒ ここは ★曜日だけ★（司さん「赤丸の日付いらん」）
-          $('hiYoubi').textContent = youbi(HI);
+          if (isNaN(Date.parse(HI + 'T00:00:00Z'))) return; // 欄に 5桁の 年を 打った 時（週が 数えられない）
+          var kyou = hiKey(new Date());
+          $('hiTsuki').textContent = +HI.slice(0, 4) + '年' + +HI.slice(5, 7) + '月 ▼';
+          // 釦は 作り直さない（押した 釦の 印＝focus を 失わない）
+          shuuNoHi(HI).forEach(function (hi, i) {
+            var b = HIB[i];
+            b.setAttribute('data-hi', hi);
+            b.setAttribute('aria-label', +hi.slice(5, 7) + '月' + +hi.slice(8) + '日' + youbi(hi));
+            b.lastElementChild.textContent = +hi.slice(8);
+            b.classList.toggle('kyou', hi === kyou);
+            if (hi === HI) b.setAttribute('aria-current', 'date');
+            else b.removeAttribute('aria-current');
+          });
         }
         hiWoDasu();
 

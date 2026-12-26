@@ -101,7 +101,7 @@ test('★★① 日付は 1つだけ（曜日は 残す）★★', async ({ page
       // ★下の「2026年9月3日（木）」の 行は 消した★
       furui: !!document.getElementById('hiJi'),
       hi: (document.getElementById('hiSel') || {}).value || '',
-      youbi: (document.getElementById('hiYoubi') || {}).textContent || '',
+      youbi: (document.querySelector('.hib[aria-current="date"] small') || {}).textContent || '',
       // ★年月日を 2回 書いていない★
       nendo: (hon.match(/\d{4}年\d{1,2}月\d{1,2}日/g) || []).length,
     };
