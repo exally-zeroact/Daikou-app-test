@@ -302,7 +302,10 @@
                 return e && e.style.display !== 'none' && e.getClientRects().length;
               });
             const ima = window.__dkScreen || '';
-            if (!obi.length) {
+            // 短い知らせ（P5b-1）：出ている間だけ席を決める
+            const tst = document.getElementById('toast');
+            const kieru = tst && tst.classList.contains('show') ? tst : null;
+            if (!obi.length && !kieru) {
               yohaku(ima, 0);
               return;
             }
@@ -311,7 +314,7 @@
             const yoko = W > H;
             const ab = document.getElementById('appbar').getBoundingClientRect();
             const mado = mieru('.modal-overlay').length > 0;
-            const obdDeru = obi[0].id === 'obdReconnectBar';
+            const obdDeru = obi.length > 0 && obi[0].id === 'obdReconnectBar';
             const aka =
               window._autoCalibKDegraded === true || window._autoCalibKNotApplied === true;
             // 下の釦の列（この上に積む）
@@ -401,6 +404,23 @@
               }
               kaku(e, 'top', Math.round(t) + 'px');
             });
+            // 短い知らせの席（P5b-1）。帯の席は上で決まった後＝帯も余白も動かさない
+            if (kieru) {
+              const maeNi = mado || mieru('#ochiMado,.spa-overlay').length > 0; // 窓・設定が開いている
+              const hidariRetsu = yoko && !maeNi && ima !== 'businessStart'; // 横は左の列（右は釦の列）
+              kaku(kieru, 'left', 'max(8px, env(safe-area-inset-left))');
+              kaku(
+                kieru,
+                'right',
+                hidariRetsu ? W * 0.38 + 'px' : 'max(8px, env(safe-area-inset-right))'
+              );
+              const takasaT = kieru.getBoundingClientRect().height;
+              const tT =
+                !maeNi && okuru && shitaMoto !== null
+                  ? Math.max(ab.bottom, shitaMoto - takasaT)
+                  : ab.bottom;
+              kaku(kieru, 'top', Math.round(tT) + 'px');
+            }
             // 帯の高さぶん、代行中・精算の中身を下まで送れるようにする
             let takasa = 0;
             const oku = OKURU.find(function (o) {

@@ -3693,9 +3693,13 @@
          ★行の 終わりは この ファイルの まま（CRLF）★ */
       .toast {
         position: fixed;
-        top: 70px;
-        left: 50%;
-        transform: translateX(-50%);
+        top: 70px; /* 席は _obiOku が決める。幅は中身なり・最大は左右8px・折り返す */
+        left: 8px;
+        right: 8px;
+        width: fit-content;
+        margin: 0 auto;
+        box-sizing: border-box;
+        overflow-wrap: anywhere;
         background: #ffffff;
         color: #1c1c1e;
         border: 1px solid #d6e4f7;
@@ -3707,14 +3711,15 @@
         border-radius: 12px;
         font-size: 14px;
         font-weight: 700;
-        z-index: 200;
+        z-index: 100001; /* 警告の帯・窓より手前（2〜5秒で消える） */
         opacity: 0;
         transition: opacity 0.2s;
         pointer-events: none;
-        white-space: nowrap;
+        white-space: normal;
       }
       .toast.show {
         opacity: 1;
+        pointer-events: auto; /* 下に隠れた［✕］等に押しを通さない（見えない物は押せない） */
       }
       /* ★戻せなかった 知らせ（12-18）★ 紙＝reports/daikome_modosenai_shirase_v1.md
          #toast と 分ける（他の 知らせに 上書きされない）・押すまで 消えない・字は 折り返す */
@@ -11693,8 +11698,10 @@
         t.style.textAlign = '';
         t.style.fontSize = '';
         t.style.lineHeight = '';
+        t.style.padding = '';
         t.textContent = msg;
         t.classList.add('show');
+        if (window._obiOku) window._obiOku(); // 出した瞬間に決まった席へ
         if (_toastTimer) clearTimeout(_toastTimer);
         _toastTimer = setTimeout(() => {
           t.classList.remove('show');
@@ -11707,9 +11714,11 @@
         t.style.whiteSpace = 'pre-line';
         t.style.textAlign = 'left';
         t.style.fontSize = '13px';
-        t.style.lineHeight = '1.8';
+        t.style.lineHeight = '1.4';
+        t.style.padding = '8px 12px';
         t.textContent = msg;
         t.classList.add('show');
+        if (window._obiOku) window._obiOku(); // 出した瞬間に決まった席へ
         if (_toastTimer) clearTimeout(_toastTimer); // ★共有タイマー(重なり時の途中消え防止・対立監査P1)★
         _toastTimer = setTimeout(() => {
           t.classList.remove('show');
@@ -11717,6 +11726,7 @@
           t.style.textAlign = '';
           t.style.fontSize = '';
           t.style.lineHeight = '';
+          t.style.padding = '';
         }, 5000);
       }
 
@@ -12395,7 +12405,10 @@
                 return e && e.style.display !== 'none' && e.getClientRects().length;
               });
             const ima = window.__dkScreen || '';
-            if (!obi.length) {
+            // 短い知らせ（P5b-1）：出ている間だけ席を決める
+            const tst = document.getElementById('toast');
+            const kieru = tst && tst.classList.contains('show') ? tst : null;
+            if (!obi.length && !kieru) {
               yohaku(ima, 0);
               return;
             }
@@ -12404,7 +12417,7 @@
             const yoko = W > H;
             const ab = document.getElementById('appbar').getBoundingClientRect();
             const mado = mieru('.modal-overlay').length > 0;
-            const obdDeru = obi[0].id === 'obdReconnectBar';
+            const obdDeru = obi.length > 0 && obi[0].id === 'obdReconnectBar';
             const aka =
               window._autoCalibKDegraded === true || window._autoCalibKNotApplied === true;
             // 下の釦の列（この上に積む）
@@ -12494,6 +12507,23 @@
               }
               kaku(e, 'top', Math.round(t) + 'px');
             });
+            // 短い知らせの席（P5b-1）。帯の席は上で決まった後＝帯も余白も動かさない
+            if (kieru) {
+              const maeNi = mado || mieru('#ochiMado,.spa-overlay').length > 0; // 窓・設定が開いている
+              const hidariRetsu = yoko && !maeNi && ima !== 'businessStart'; // 横は左の列（右は釦の列）
+              kaku(kieru, 'left', 'max(8px, env(safe-area-inset-left))');
+              kaku(
+                kieru,
+                'right',
+                hidariRetsu ? W * 0.38 + 'px' : 'max(8px, env(safe-area-inset-right))'
+              );
+              const takasaT = kieru.getBoundingClientRect().height;
+              const tT =
+                !maeNi && okuru && shitaMoto !== null
+                  ? Math.max(ab.bottom, shitaMoto - takasaT)
+                  : ab.bottom;
+              kaku(kieru, 'top', Math.round(tT) + 'px');
+            }
             // 帯の高さぶん、代行中・精算の中身を下まで送れるようにする
             let takasa = 0;
             const oku = OKURU.find(function (o) {

@@ -8,9 +8,13 @@
          ★行の 終わりは この ファイルの まま（CRLF）★ */
       .toast {
         position: fixed;
-        top: 70px;
-        left: 50%;
-        transform: translateX(-50%);
+        top: 70px; /* 席は _obiOku が決める。幅は中身なり・最大は左右8px・折り返す */
+        left: 8px;
+        right: 8px;
+        width: fit-content;
+        margin: 0 auto;
+        box-sizing: border-box;
+        overflow-wrap: anywhere;
         background: #ffffff;
         color: #1c1c1e;
         border: 1px solid #d6e4f7;
@@ -22,12 +26,13 @@
         border-radius: 12px;
         font-size: 14px;
         font-weight: 700;
-        z-index: 200;
+        z-index: 100001; /* 警告の帯・窓より手前（2〜5秒で消える） */
         opacity: 0;
         transition: opacity 0.2s;
         pointer-events: none;
-        white-space: nowrap;
+        white-space: normal;
       }
       .toast.show {
         opacity: 1;
+        pointer-events: auto; /* 下に隠れた［✕］等に押しを通さない（見えない物は押せない） */
       }

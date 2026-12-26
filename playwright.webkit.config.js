@@ -134,6 +134,8 @@ export const WEBKIT_KUMI = [
   'admin-pwreset.spec.js',
   // メーターの 警告の 帯の 席＝日時・料金・釦に 被らない（字の 幅が WebKit で 変わる・2026-12-26 検算で WebKit 0本と 分かった）
   'obi-seki.spec.js',
+  // 短い知らせの 席＝料金・釦に 被らない／隠れた［✕］に 本物の 指が 届かない（iPhone の 字の 幅と 押しで 確かめる）
+  'toast-seki.spec.js',
 ];
 
 export default defineConfig({
