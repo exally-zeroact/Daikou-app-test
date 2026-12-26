@@ -787,9 +787,26 @@
         font-family: 'Noto Sans JP', sans-serif;
       }
       @media (orientation: landscape) {
+        /* 横は body が格子（青バー／中身／釦の列）。置き場所を決めないと格子の外＝画面の下に出て押せない。
+           中身のマスの上端に置き、出ている間だけ中身をその高さ（49px）ぶん下げて縮める。 */
         .surcharge-group {
           flex-wrap: nowrap;
           overflow-x: auto;
+          grid-area: content;
+          align-self: start;
+          box-sizing: border-box;
+          height: 49px;
+          min-width: 0;
+          padding-left: max(12px, env(safe-area-inset-left));
+        }
+        .surcharge-group > * {
+          flex-shrink: 0;
+          white-space: nowrap;
+        }
+        .surcharge-group.show ~ .content {
+          margin-top: 49px;
+          height: calc(100vh - 40px - var(--dk-band, 0px) - var(--dk-swband, 0px) - 49px);
+          height: calc(100dvh - 40px - var(--dk-band, 0px) - var(--dk-swband, 0px) - 49px);
         }
         .surcharge-group::-webkit-scrollbar {
           display: none;

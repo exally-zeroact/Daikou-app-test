@@ -136,6 +136,8 @@ export const WEBKIT_KUMI = [
   'obi-seki.spec.js',
   // 短い知らせの 席＝料金・釦に 被らない／隠れた［✕］に 本物の 指が 届かない（iPhone の 字の 幅と 押しで 確かめる）
   'toast-seki.spec.js',
+  // 横の 割増の釦＝格子の 置き場所と 高さの 計算が iPhone でも 同じで、本物の 指で 押せる
+  'yoko-warimashi.spec.js',
 ];
 
 export default defineConfig({
