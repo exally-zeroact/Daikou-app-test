@@ -138,6 +138,8 @@ export const WEBKIT_KUMI = [
   'toast-seki.spec.js',
   // 横の 割増の釦＝格子の 置き場所と 高さの 計算が iPhone でも 同じで、本物の 指で 押せる
   'yoko-warimashi.spec.js',
+  // 「戻せませんでした」の 知らせの 席＝float の 回り込みと 格子の 段の 高さが iPhone でも 同じ
+  'modosenai-seki.spec.js',
 ];
 
 export default defineConfig({

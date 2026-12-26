@@ -156,9 +156,11 @@ for (const [w, h] of OOKISA) {
             'calibBanner',
             'tripLimitWarningBanner',
             'sensorRestoreBanner',
-            'modosenaiShirase',
           ])
             document.getElementById(i).style.display = o ? 'block' : 'none';
+          // 本物の道と同じく .show と body の印を 一緒に 付ける
+          document.getElementById('modosenaiShirase').classList.toggle('show', o);
+          document.body.classList.toggle('modosenai-deru', o);
           window._autoCalibKDegraded = o;
           window._obiOku();
         }, obi);

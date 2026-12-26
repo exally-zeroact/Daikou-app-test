@@ -319,7 +319,7 @@ describe('CAND4b 知らせ（1か所・1回）', () => {
     expect(st).toBeGreaterThan(0);
     expect(H.slice(st, st + 300)).toContain('_modosenaiShiraseWoKesu();');
     expect(H).toContain('id="modosenaiShiraseTojiru"');
-    expect(H).toContain('onclick="_modosenaiShiraseWoKesu()"');
+    expect(H).toContain('onclick="_modosenaiShiraseWoTojiru()"');
   });
   it('起動の 塊の 外で 呼ぶ（Business.load が こけても 通る）・戻しは Meter.start の 直後', () => {
     const blk = H.indexOf("console.error('[Business] init error:', e);");

@@ -67,15 +67,19 @@
       .ochi-mado-botan:disabled {
         opacity: 0.4;
       }
+      .modosenai-shirase-hokan {
+        display: none;
+        color: #2e7d54;
+        overflow-wrap: anywhere;
+      }
       .modosenai-shirase-ji {
-        flex: 1;
-        min-width: 0;
         white-space: pre-line;
         overflow-wrap: anywhere;
       }
       .modosenai-shirase-tojiru {
         position: relative;
-        flex-shrink: 0;
+        float: right; /* 字は釦の下へ回り込む */
+        margin: 0 0 4px 8px;
         height: 36px;
         padding: 0 12px;
         border: 1px solid #c9d6e6;

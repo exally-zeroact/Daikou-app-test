@@ -297,6 +297,7 @@
         localStorage.removeItem('daikou_driving_state');
         if (typeof _ochiKagiWoKesu === 'function') _ochiKagiWoKesu(true); // ★CAND3b-B2★ 便の 終わり・取消で 鍵と 足跡を 消す
         document.getElementById('restoreBanner').classList.remove('show');
+        document.getElementById('modosenaiShiraseHokan').textContent = '';
         // ★CAND3b-A★ 走行中で 後に 回した 持ち越しの 確認を ここで 訊く
         if (typeof _carryOverAtodeKiku === 'function') _carryOverAtodeKiku();
         try {

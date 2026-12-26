@@ -322,6 +322,9 @@
                     addedYen.toLocaleString() +
                     '補完）';
                   banner.classList.add('show');
+                  // 低い画面で「戻せませんでした」の知らせが出ている間は、この帯を畳むので中にも書く
+                  document.getElementById('modosenaiShiraseHokan').textContent =
+                    '復元の補完 +' + addedM + 'm・¥' + addedYen.toLocaleString();
                   window._restoreDistanceM = null;
                   window._restoreFareYen = null;
                 }

@@ -1,24 +1,103 @@
       /* ★戻せなかった 知らせ（12-18）★ 紙＝reports/daikome_modosenai_shirase_v1.md
          #toast と 分ける（他の 知らせに 上書きされない）・押すまで 消えない・字は 折り返す */
       .modosenai-shirase {
-        position: fixed;
-        top: 70px;
-        left: 8px;
-        right: 8px;
-        z-index: 201;
+        flex-shrink: 0; /* 青バーの下に挟む＝中身を下げ、何も隠さない */
+        margin: 6px max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));
         display: none;
-        align-items: flex-start;
-        gap: 8px;
         background: #ffffff;
         color: #2b2f36;
         border: 1px solid #0a5fd0;
         border-left: 5px solid #0a5fd0;
         border-radius: 10px;
-        padding: 10px 10px 10px 14px;
-        font-size: 14px;
+        padding: 6px 8px 6px 12px;
+        font-size: 13px;
         font-weight: 700;
-        line-height: 1.6;
+        line-height: 1.4;
       }
       .modosenai-shirase.show {
-        display: flex;
+        display: flow-root;
+      }
+      /* ［閉じる］の後：文と釦だけ消し、席は次に画面が替わるまで残す＝指の下で何も動かない。
+         低い画面の「復元の補完」は席に残って読める */
+      .modosenai-shirase.tojite {
+        background: transparent;
+        border-color: transparent;
+        box-shadow: none;
+      }
+      .modosenai-shirase.tojite .modosenai-shirase-tojiru,
+      .modosenai-shirase.tojite .modosenai-shirase-ji {
+        visibility: hidden;
+      }
+      /* 横：割増の列の下に1段足して挟む＝割増の釦は動かない（右の釦の列は縮めない）。業務開始は1列。
+         印は body の class（:has() の効かない端末でも同じ形にするため） */
+      @media (orientation: landscape) {
+        body.modosenai-deru {
+          grid-template-rows: 40px auto auto minmax(0, 1fr) !important;
+          grid-template-areas:
+            'appbar appbar'
+            'warimashi btn-area'
+            'shirase btn-area'
+            'content btn-area' !important;
+        }
+        /* :not(#_)＝下の body:has(#screenBusinessStart…) より強くするため */
+        body.modosenai-deru.screen-businessstart:not(#_) {
+          grid-template-areas:
+            'appbar'
+            'warimashi'
+            'shirase'
+            'content' !important;
+        }
+        body.modosenai-deru .surcharge-group {
+          grid-area: warimashi;
+        }
+        body.modosenai-deru .modosenai-shirase {
+          grid-area: shirase;
+        }
+        .modosenai-shirase.show ~ .content {
+          margin-top: 0;
+          height: auto;
+          max-height: none;
+        }
+      }
+      /* 小さい画面：警告の帯が3本出ても料金の数字を隠さないため、欄と同じ距離だけ出さない */
+      .modosenai-shirase-tsunagi {
+        display: none;
+      }
+      @media (orientation: landscape) and (max-height: 400px),
+        (orientation: portrait) and (max-height: 700px) {
+        .modosenai-shirase .modosenai-shirase-ji {
+          white-space: normal;
+        }
+        .modosenai-shirase-zenkai {
+          display: none;
+        }
+        .modosenai-shirase-tsunagi {
+          display: inline;
+        }
+      }
+      /* 低い画面（iPhone SE など）：料金を画面に残すため、知らせが出ている間だけ日時の行を畳む */
+      @media (orientation: landscape) and (max-height: 400px),
+        (orientation: portrait) and (max-height: 600px) {
+        .modosenai-shirase {
+          margin-top: 2px;
+          padding-top: 3px;
+          padding-bottom: 3px;
+          line-height: 1.3;
+        }
+        .modosenai-shirase.show ~ .content {
+          padding-top: 4px;
+        }
+        .modosenai-shirase.show ~ .content .dateTimeLine,
+        .modosenai-shirase.show ~ .content .restore-banner {
+          display: none;
+        }
+        /* 畳んだ「走行データを復元しました」の足した距離と金額は、知らせの文の続きに出す
+           （帯と同じく代行中だけ。行を増やすと精算の料金が画面の外へ出る） */
+        body.screen-driving .modosenai-shirase-ji {
+          display: inline;
+        }
+        body.screen-driving .modosenai-shirase-hokan:not(:empty) {
+          display: inline-block;
+          margin-left: 6px;
+        }
       }

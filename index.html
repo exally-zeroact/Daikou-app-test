@@ -3741,26 +3741,105 @@
       /* ★戻せなかった 知らせ（12-18）★ 紙＝reports/daikome_modosenai_shirase_v1.md
          #toast と 分ける（他の 知らせに 上書きされない）・押すまで 消えない・字は 折り返す */
       .modosenai-shirase {
-        position: fixed;
-        top: 70px;
-        left: 8px;
-        right: 8px;
-        z-index: 201;
+        flex-shrink: 0; /* 青バーの下に挟む＝中身を下げ、何も隠さない */
+        margin: 6px max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));
         display: none;
-        align-items: flex-start;
-        gap: 8px;
         background: #ffffff;
         color: #2b2f36;
         border: 1px solid #0a5fd0;
         border-left: 5px solid #0a5fd0;
         border-radius: 10px;
-        padding: 10px 10px 10px 14px;
-        font-size: 14px;
+        padding: 6px 8px 6px 12px;
+        font-size: 13px;
         font-weight: 700;
-        line-height: 1.6;
+        line-height: 1.4;
       }
       .modosenai-shirase.show {
-        display: flex;
+        display: flow-root;
+      }
+      /* ［閉じる］の後：文と釦だけ消し、席は次に画面が替わるまで残す＝指の下で何も動かない。
+         低い画面の「復元の補完」は席に残って読める */
+      .modosenai-shirase.tojite {
+        background: transparent;
+        border-color: transparent;
+        box-shadow: none;
+      }
+      .modosenai-shirase.tojite .modosenai-shirase-tojiru,
+      .modosenai-shirase.tojite .modosenai-shirase-ji {
+        visibility: hidden;
+      }
+      /* 横：割増の列の下に1段足して挟む＝割増の釦は動かない（右の釦の列は縮めない）。業務開始は1列。
+         印は body の class（:has() の効かない端末でも同じ形にするため） */
+      @media (orientation: landscape) {
+        body.modosenai-deru {
+          grid-template-rows: 40px auto auto minmax(0, 1fr) !important;
+          grid-template-areas:
+            'appbar appbar'
+            'warimashi btn-area'
+            'shirase btn-area'
+            'content btn-area' !important;
+        }
+        /* :not(#_)＝下の body:has(#screenBusinessStart…) より強くするため */
+        body.modosenai-deru.screen-businessstart:not(#_) {
+          grid-template-areas:
+            'appbar'
+            'warimashi'
+            'shirase'
+            'content' !important;
+        }
+        body.modosenai-deru .surcharge-group {
+          grid-area: warimashi;
+        }
+        body.modosenai-deru .modosenai-shirase {
+          grid-area: shirase;
+        }
+        .modosenai-shirase.show ~ .content {
+          margin-top: 0;
+          height: auto;
+          max-height: none;
+        }
+      }
+      /* 小さい画面：警告の帯が3本出ても料金の数字を隠さないため、欄と同じ距離だけ出さない */
+      .modosenai-shirase-tsunagi {
+        display: none;
+      }
+      @media (orientation: landscape) and (max-height: 400px),
+        (orientation: portrait) and (max-height: 700px) {
+        .modosenai-shirase .modosenai-shirase-ji {
+          white-space: normal;
+        }
+        .modosenai-shirase-zenkai {
+          display: none;
+        }
+        .modosenai-shirase-tsunagi {
+          display: inline;
+        }
+      }
+      /* 低い画面（iPhone SE など）：料金を画面に残すため、知らせが出ている間だけ日時の行を畳む */
+      @media (orientation: landscape) and (max-height: 400px),
+        (orientation: portrait) and (max-height: 600px) {
+        .modosenai-shirase {
+          margin-top: 2px;
+          padding-top: 3px;
+          padding-bottom: 3px;
+          line-height: 1.3;
+        }
+        .modosenai-shirase.show ~ .content {
+          padding-top: 4px;
+        }
+        .modosenai-shirase.show ~ .content .dateTimeLine,
+        .modosenai-shirase.show ~ .content .restore-banner {
+          display: none;
+        }
+        /* 畳んだ「走行データを復元しました」の足した距離と金額は、知らせの文の続きに出す
+           （帯と同じく代行中だけ。行を増やすと精算の料金が画面の外へ出る） */
+        body.screen-driving .modosenai-shirase-ji {
+          display: inline;
+        }
+        body.screen-driving .modosenai-shirase-hokan:not(:empty) {
+          display: inline-block;
+          margin-left: 6px;
+        }
       }
       /* ★CAND3b-B2★ 落ちた 便の 終わりの 時刻を 訊く 窓（一番上・閉じる 釦なし） */
       .ochi-mado {
@@ -3831,15 +3910,19 @@
       .ochi-mado-botan:disabled {
         opacity: 0.4;
       }
+      .modosenai-shirase-hokan {
+        display: none;
+        color: #2e7d54;
+        overflow-wrap: anywhere;
+      }
       .modosenai-shirase-ji {
-        flex: 1;
-        min-width: 0;
         white-space: pre-line;
         overflow-wrap: anywhere;
       }
       .modosenai-shirase-tojiru {
         position: relative;
-        flex-shrink: 0;
+        float: right; /* 字は釦の下へ回り込む */
+        margin: 0 0 4px 8px;
         height: 36px;
         padding: 0 12px;
         border: 1px solid #c9d6e6;
@@ -6086,6 +6169,19 @@
       </div>
     </div>
 
+    <div class="modosenai-shirase" id="modosenaiShirase" role="alert">
+      <button
+        type="button"
+        class="modosenai-shirase-tojiru"
+        id="modosenaiShiraseTojiru"
+        onclick="_modosenaiShiraseWoTojiru()"
+      >
+        閉じる
+      </button>
+      <div class="modosenai-shirase-ji" id="modosenaiShiraseJi"></div>
+      <div class="modosenai-shirase-hokan" id="modosenaiShiraseHokan"></div>
+    </div>
+
     <!-- コンテンツ -->
 
     <div class="content" id="content">
@@ -6851,17 +6947,6 @@
           まだ乗せている
         </button>
       </div>
-    </div>
-    <div class="modosenai-shirase" id="modosenaiShirase" role="alert">
-      <div class="modosenai-shirase-ji" id="modosenaiShiraseJi"></div>
-      <button
-        type="button"
-        class="modosenai-shirase-tojiru"
-        id="modosenaiShiraseTojiru"
-        onclick="_modosenaiShiraseWoKesu()"
-      >
-        閉じる
-      </button>
     </div>
 
     <!-- 追加料金モーダル -->
@@ -9460,6 +9545,9 @@
                     addedYen.toLocaleString() +
                     '補完）';
                   banner.classList.add('show');
+                  // 低い画面で「戻せませんでした」の知らせが出ている間は、この帯を畳むので中にも書く
+                  document.getElementById('modosenaiShiraseHokan').textContent =
+                    '復元の補完 +' + addedM + 'm・¥' + addedYen.toLocaleString();
                   window._restoreDistanceM = null;
                   window._restoreFareYen = null;
                 }
@@ -11499,6 +11587,7 @@
         localStorage.removeItem('daikou_driving_state');
         if (typeof _ochiKagiWoKesu === 'function') _ochiKagiWoKesu(true); // ★CAND3b-B2★ 便の 終わり・取消で 鍵と 足跡を 消す
         document.getElementById('restoreBanner').classList.remove('show');
+        document.getElementById('modosenaiShiraseHokan').textContent = '';
         // ★CAND3b-A★ 走行中で 後に 回した 持ち越しの 確認を ここで 訊く
         if (typeof _carryOverAtodeKiku === 'function') _carryOverAtodeKiku();
         try {
@@ -12009,18 +12098,44 @@
           window._nyuuryokuModosenai = false;
           const mae = window._fukugenNotice;
           // ★押すまで 消えない 専用の 箱★（#toast は 5秒で 消え 他の 知らせに 上書きされた）
-          document.getElementById('modosenaiShiraseJi').textContent =
+          const ji = document.getElementById('modosenaiShiraseJi');
+          ji.textContent =
             (mae ? mae + '\n' : '') +
             '追加料金・値引き・割増の一部を戻せませんでした。精算画面で確かめて下さい';
+          document.getElementById('modosenaiShirase').classList.remove('tojite');
           document.getElementById('modosenaiShirase').classList.add('show');
+          document.body.classList.add('modosenai-deru'); // 横の列に1段足す印
+          // （先に出してから分ける＝分け損ねても、元の文のまま知らせは出る）
+          // 1行目「前回の続きから 金額 / 距離」：小さい画面では距離だけ出さない（同じ数が距離の欄に在る）。
+          // 金額は必ず残す＝割増を戻せなかった便では、欄は計算し直した額で、控えの額と違う
+          const gyou = /^(前回の続きから[^\n/]*?)( \/ [^\n]*\n)/.exec(ji.textContent);
+          if (gyou) {
+            const ato = ji.textContent.slice(gyou[0].length);
+            const kazu = document.createElement('span');
+            kazu.className = 'modosenai-shirase-zenkai';
+            kazu.textContent = gyou[2];
+            const tsunagi = document.createElement('span');
+            tsunagi.className = 'modosenai-shirase-tsunagi';
+            tsunagi.textContent = '。';
+            ji.replaceChildren(gyou[1], kazu, tsunagi, ato);
+          }
         } catch (_) {
           /* 出せなくても 業務は 止めない */
         }
       }
-      // ［閉じる］と 次の 代行開始で 消す
+      // ［閉じる］：すぐ見えなくし、席は次に画面が替わるまで残す（同じ画面のまま詰めると、
+      // 次の釦へ出した指の下で［✕］等が動く）
+      function _modosenaiShiraseWoTojiru() {
+        const hako = document.getElementById('modosenaiShirase');
+        hako.dataset.gamen = window.__dkScreen; // 閉じた時の画面
+        hako.classList.add('tojite');
+      }
+      // 次の 代行開始は すぐ 消す
       function _modosenaiShiraseWoKesu() {
         try {
-          document.getElementById('modosenaiShirase').classList.remove('show');
+          document.getElementById('modosenaiShirase').classList.remove('show', 'tojite');
+          document.body.classList.remove('modosenai-deru');
+          if (window._obiOku) window._obiOku(); // 帯の席も一緒に戻す
         } catch (_) {
           /* 消せなくても 業務は 止めない */
         }
@@ -12343,6 +12458,7 @@
         // ★CAND3b-A★ 走行中で 後に 回した 持ち越しの 確認を ここで 訊く
         if (typeof _carryOverAtodeKiku === 'function') _carryOverAtodeKiku();
         if (_rb) _rb.classList.remove('show');
+        document.getElementById('modosenaiShiraseHokan').textContent = '';
         try {
           FB.setIdle();
         } catch (_) {}
@@ -12432,8 +12548,13 @@
             const W = window.innerWidth;
             const H = window.innerHeight;
             const yoko = W > H;
-            const ab = document.getElementById('appbar').getBoundingClientRect();
             const mado = mieru('.modal-overlay').length > 0;
+            // 「戻せませんでした」の知らせ（P5b-2）が挟まっている時は、その下から始める。
+            // 窓・設定の後ろに居る時は使わない（席は青バーの下のまま）
+            const shirase = mieru('#modosenaiShirase.show')[0];
+            const ura = mado || mieru('#ochiMado,.spa-overlay').length > 0;
+            const ab =
+              shirase && !ura ? shirase : document.getElementById('appbar').getBoundingClientRect();
             const obdDeru = obi.length > 0 && obi[0].id === 'obdReconnectBar';
             const aka =
               window._autoCalibKDegraded === true || window._autoCalibKNotApplied === true;
@@ -12453,7 +12574,9 @@
               : null;
             const okuru = ima === 'driving' || ima === 'fare';
             const hi =
-              ima === 'businessReport' ? mieru('#screenBusinessReport .dateTimeLine')[0] : null;
+              ima === 'businessReport' && !(shirase && ura)
+                ? mieru('#screenBusinessReport .dateTimeLine')[0]
+                : null;
             let ue = hi ? Math.max(ab.bottom, hi.bottom + 2) : ab.bottom;
             const shitaMoto = yoko ? H - 4 : kutanUe;
             let shita = shitaMoto;
@@ -12571,6 +12694,9 @@
 
       function showScreen(name) {
         window.__dkScreen = name; // J4c v2 要件2：今の 画面の 名（読む だけ）
+        // 閉じた「戻せませんでした」の空いた席は、画面が替わる時に詰める
+        const tojita = document.querySelector('#modosenaiShirase.tojite');
+        if (tojita && tojita.dataset.gamen !== name) _modosenaiShiraseWoKesu();
         document.getElementById('screenIdle').style.display = name === 'idle' ? 'flex' : 'none';
         document.getElementById('screenDriving').style.display =
           name === 'driving' ? 'block' : 'none';

@@ -152,18 +152,44 @@
           window._nyuuryokuModosenai = false;
           const mae = window._fukugenNotice;
           // ★押すまで 消えない 専用の 箱★（#toast は 5秒で 消え 他の 知らせに 上書きされた）
-          document.getElementById('modosenaiShiraseJi').textContent =
+          const ji = document.getElementById('modosenaiShiraseJi');
+          ji.textContent =
             (mae ? mae + '\n' : '') +
             '追加料金・値引き・割増の一部を戻せませんでした。精算画面で確かめて下さい';
+          document.getElementById('modosenaiShirase').classList.remove('tojite');
           document.getElementById('modosenaiShirase').classList.add('show');
+          document.body.classList.add('modosenai-deru'); // 横の列に1段足す印
+          // （先に出してから分ける＝分け損ねても、元の文のまま知らせは出る）
+          // 1行目「前回の続きから 金額 / 距離」：小さい画面では距離だけ出さない（同じ数が距離の欄に在る）。
+          // 金額は必ず残す＝割増を戻せなかった便では、欄は計算し直した額で、控えの額と違う
+          const gyou = /^(前回の続きから[^\n/]*?)( \/ [^\n]*\n)/.exec(ji.textContent);
+          if (gyou) {
+            const ato = ji.textContent.slice(gyou[0].length);
+            const kazu = document.createElement('span');
+            kazu.className = 'modosenai-shirase-zenkai';
+            kazu.textContent = gyou[2];
+            const tsunagi = document.createElement('span');
+            tsunagi.className = 'modosenai-shirase-tsunagi';
+            tsunagi.textContent = '。';
+            ji.replaceChildren(gyou[1], kazu, tsunagi, ato);
+          }
         } catch (_) {
           /* 出せなくても 業務は 止めない */
         }
       }
-      // ［閉じる］と 次の 代行開始で 消す
+      // ［閉じる］：すぐ見えなくし、席は次に画面が替わるまで残す（同じ画面のまま詰めると、
+      // 次の釦へ出した指の下で［✕］等が動く）
+      function _modosenaiShiraseWoTojiru() {
+        const hako = document.getElementById('modosenaiShirase');
+        hako.dataset.gamen = window.__dkScreen; // 閉じた時の画面
+        hako.classList.add('tojite');
+      }
+      // 次の 代行開始は すぐ 消す
       function _modosenaiShiraseWoKesu() {
         try {
-          document.getElementById('modosenaiShirase').classList.remove('show');
+          document.getElementById('modosenaiShirase').classList.remove('show', 'tojite');
+          document.body.classList.remove('modosenai-deru');
+          if (window._obiOku) window._obiOku(); // 帯の席も一緒に戻す
         } catch (_) {
           /* 消せなくても 業務は 止めない */
         }
@@ -228,36 +254,4 @@
         } catch (_) {
           /* 業務は止めない */
         }
-      }
-      function _renderInvoiceModal() {
-        const list = _invoiceCustomers();
-        const cur =
-          (window.Business && Business.getTripCustomer && Business.getTripCustomer()) || null;
-        const el = document.getElementById('invoiceModalItems');
-        let html = '';
-        if (!list.length) {
-          html =
-            '<div class="modal-item" style="justify-content:center;color:#4f5866">' +
-            '請求書の会社が登録されていません<br>（会社の管理画面から登録してください）' +
-            '</div>';
-        } else {
-          // ★番号で なく 会社の id で 選ぶ★（K7：読み直しで 並びが 動いても 取り違えない）
-          html = list
-            .map(
-              (c) =>
-                `<div class="modal-item" onclick="pickInvoiceCustomer(${JSON.stringify(String(c.customer_id)).replace(/"/g, '&quot;')})">
-      <span class="modal-item-name">${c.name}</span>
-      <span class="modal-item-price modal-item-sentaku">${cur && cur.customer_id === c.customer_id ? '選択中' : ''}</span>
-    </div>`
-            )
-            .join('');
-        }
-        // 現金に戻す(選び間違えたとき)
-        if (cur) {
-          html +=
-            '<div class="modal-item" onclick="clearInvoiceCustomer()">' +
-            '<span class="modal-item-name">現金にもどす</span>' +
-            '<span class="modal-item-price"></span></div>';
-        }
-        el.innerHTML = html;
       }
