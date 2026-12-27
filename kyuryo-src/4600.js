@@ -381,6 +381,7 @@
   function _roleWarn(e) {
     var role = String((e && e.role) || '').trim();
     if (!role) return null; // まだ何も打っていない人には出さない
+    if (yakuKimariYomenai()) return null; // 決まりを 読めて いない＝「決まりが ありません・打ってください」は 嘘（BUHIN）
     var st;
     try {
       st = PayrollDaily.normSettings(SET, RAW.shimeRireki);

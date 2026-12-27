@@ -128,6 +128,8 @@ export const WEBKIT_KUMI = [
   'kyuryo-nokori-kesu.spec.js',
   // 車の「載せる」の 後の 保存が 別の 画面の 決まりを 古い 物で 上書き する 穴（2026-12-27 KURUMA）
   'kyuryo-kuruma-noseru.spec.js',
+  // 計算の 部品が 1つ 届かない 時に 違う 給料を 出す 穴（電波の 切れやすい iPhone・本人の 明細も・2026-12-27 BUHIN）
+  'buhin-tomeru.spec.js',
   // 幅の 変わらない resize（iPhone の 帯の 伸び縮み・板の 開け閉め）で 紙を 作り直さず 巻いた 位置が 飛ばない（2026-10-23）
   'kami-maki-zurenai.spec.js',
   // 売上表の 紙（日ごと・A4縦）の 見切れ 2026-12-20 U2b2

@@ -1410,22 +1410,24 @@
           var r = kamiTsukuru(KAMI_SHU);
           if (!r)
             return kamiMsg(
-              SHIME_JIPPI
-                ? jippiKamiBun()
-                : SHIME_DAME && kaishaKamiBun()
-                  ? kaishaKamiBun()
-                  : SHIME_DAME
-                    ? SHIME_URIAGE
-                      ? SHIME_YAKU
-                        ? '役割の 決まりが 無くて 給料を 計算できない 人が 居るので 紙は 出せません'
-                        : '売上の 直しが 読めない 業務が 在るので 紙は 出せません'
-                      : SHIME_AKI
-                        ? '締めの 変え方で 給料の 無い 月が 在るので 紙は 出せません'
-                        : SHIME_TSUSHIN
-                          ? (SHIME_KIROKU ? '締めの 変えた 記録' : '給料の 設定') +
-                            'を 読めなかったので 紙は 出せません（もう一度 開いてください）'
-                          : '払い方の 設定が 読めないので 紙は 出せません'
-                    : '読み込み中…'
+              SHIME_DAME === KANE_HI_E
+                ? KANE_HI_E
+                : SHIME_JIPPI
+                  ? jippiKamiBun()
+                  : SHIME_DAME && kaishaKamiBun()
+                    ? kaishaKamiBun()
+                    : SHIME_DAME
+                      ? SHIME_URIAGE
+                        ? SHIME_YAKU
+                          ? '役割の 決まりが 無くて 給料を 計算できない 人が 居るので 紙は 出せません'
+                          : '売上の 直しが 読めない 業務が 在るので 紙は 出せません'
+                        : SHIME_AKI
+                          ? '締めの 変え方で 給料の 無い 月が 在るので 紙は 出せません'
+                          : SHIME_TSUSHIN
+                            ? (SHIME_KIROKU ? '締めの 変えた 記録' : '給料の 設定') +
+                              'を 読めなかったので 紙は 出せません（もう一度 開いてください）'
+                            : '払い方の 設定が 読めないので 紙は 出せません'
+                      : '読み込み中…'
             );
           KamiPdf.mise($('kamiMado'), r.mai, function () {
             var r2 = kamiTsukuru(KAMI_SHU);
@@ -2260,6 +2262,7 @@
         }
 
         function renderUri() {
+          if (SHIME_DAME === KANE_HI_E) return hyouKesu(); // 計算の 部品が 読めない＝押しても 表を 出さない（BUHIN）
           madoKirikae('uriTbl', URI_MODE);
           var head = $('uriHead');
           var body = $('uriBody');
@@ -2469,6 +2472,7 @@
         })();
 
         function renderKyori() {
+          if (SHIME_DAME === KANE_HI_E) return hyouKesu(); // 同じ（BUHIN）
           madoKirikae('kyoriTbl', KYORI_MODE);
           var head = $('kyoriHead');
           var body = $('kyoriBody');

@@ -62,6 +62,10 @@
       "sha256": "25ef3443df6ba45bcab7759f4e31a40520712fcafe541bd0a697e8c281dff2cf",
       "kind": "合成"
     },
+    "tests/fixtures/buhin-ctx-1c6f6c7f1.json": {
+      "sha256": "04e4689274bc918cd0e6ee82c7ea06cc6c3a724cb1cab2a4c44de1324547e601",
+      "kind": "合成"
+    },
     "tests/fixtures/chimei-seikai.json": {
       "kind": "合成（中身は道具が更新）"
     },

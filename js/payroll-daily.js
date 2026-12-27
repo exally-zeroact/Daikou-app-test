@@ -469,6 +469,12 @@
     } catch (_) {
       ctx.yakuDame.push({ employee_id: '', name: '', date: '', role: '', wake: 'yomenai' });
     }
+    // ★計算の 部品が 読めて いない ⇒ 他の 訳を 捨てて 止める★ 2026-12-27 BUHIN
+    //   （前は 給料 0円・実費を 引かない 給料が 黙って 出た。部品が 無い 間の 他の 訳は 全部 嘘＝「消して・直して」と 言わない）
+    if (!Uriage || !_need('DaikoPayroll', './daiko-payroll.js')) {
+      ctx.uriageDame = [];
+      ctx.yakuDame = [{ employee_id: '', name: '', date: '', role: '', wake: 'buhin' }];
+    }
     ctx.yakuDameRiyuu = yakuDameBun(ctx.yakuDame);
     return ctx;
   }
@@ -647,6 +653,13 @@
   function yakuDameBun(list) {
     const l = arr(list);
     if (!l.length) return '';
+    // 計算の 部品が 読めて いない＝他の 訳より 先（shukei.html の KANE_HI_E と 同じ 字＝画面は この 字で 見分ける）
+    if (
+      l.some(function (x) {
+        return x && x.wake === 'buhin';
+      })
+    )
+      return '読み込みに失敗しました。通信を確認してください。';
     if (
       l.some(function (x) {
         return x && x.wake === 'rireki';
