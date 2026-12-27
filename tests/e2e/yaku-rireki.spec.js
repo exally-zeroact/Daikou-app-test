@@ -293,7 +293,7 @@ test('⑨ 名前を 直して まだ 保存して いない 間も 止めず、�
   }));
   // eslint-disable-next-line no-console
   console.log('★⑨★ ' + JSON.stringify(r));
-  expect(r.riyuu, '★名前を 直しただけで 止めた★').not.toContain('記録が 残っています');
+  expect(r.riyuu, '★名前を 直しただけで 止めた★').not.toContain('設定に 無い 役割');
   expect(r.floor).toBe('5000');
   expect(r.kazu).toContain('1');
   expect(err).toEqual([]);
