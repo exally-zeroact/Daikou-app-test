@@ -1,0 +1,172 @@
+'use strict';
+// ============================================================
+// ★月次集計が 止まる 時は 本当の 訳を 言う★ 2026-12-27（9aw）
+//   起きていた 事：給料の 設定だけ 読めない（通信）と、会社が 足した 役割の 正しい 記録を「消してください」と 出た。
+//   紙の 字は 2か所（紙の 札を 押した 時・描く 時）で 別々に 書いて いて 食い違った。
+//   shukei.html の 本物の 字（止めの 枝・render の 止め・kamiMiseru）を 切り出し、本物の js（buildCtx・GetsujiAgg）の 上で 走らせる。
+//   場面と 期待値＝tests/helpers/tome-riyuu-bamen.js（手で 書いた）。画面 丸ごとは tests/e2e/tome-riyuu.spec.js
+//   ★わざと壊して 赤を 見た（2026-12-27・この 単体）★ shukei.html の 設定 500 の 枝・その KANE_HI_E の 条件・wake の 5行・
+//     SHIME_TSUSHIN の 行・DENSHI の 枝を 1つずつ 外す（else の 行は 字を 変える）⇒ 9つとも 赤
+// ============================================================
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const { BAMEN, SETTEI, YOMENAI, jibunYaku, tsukuru } = require('../helpers/tome-riyuu-bamen.js');
+
+const ROOT = path.resolve(__dirname, '..', '..');
+const yomu = (na) => fs.readFileSync(path.join(ROOT, na), 'utf8').replace(/\r\n/g, '\n');
+const sk = yomu('shukei.html');
+const JUN = [
+  'car-name',
+  'uriage-agg',
+  'daiko-payroll',
+  'payroll-period',
+  'payroll-daily',
+  'getsuji-agg',
+  'kane-hi',
+];
+const T = '読み込みに失敗しました。通信を確認してください。';
+
+function kiru(kara, made) {
+  const a = sk.indexOf(kara);
+  const b = sk.indexOf(made, a);
+  expect(a, kara).toBeGreaterThan(0);
+  expect(b, made).toBeGreaterThan(a);
+  return sk.slice(a, b + made.length);
+}
+const kansuu = (na) => kiru('        function ' + na + '(', '\n        }\n');
+
+function gamen(kake) {
+  const c = vm.createContext({});
+  JUN.filter((na) => na !== kake).forEach((na) =>
+    vm.runInContext(yomu('js/' + na + '.js'), c, { filename: na + '.js' })
+  );
+  const na = ['kindsYomenai', 'yomenaiNa', 'jippiDameBun', 'jippiKamiBun', 'kaishaKamiBun'];
+  na.push('yakuKamiBun', 'kamiTomeBun');
+  const src =
+    `var KANE_HI_E = '${T}', SHIME_DAME = '', SHIME_JIPPI, SHIME_URIAGE, SHIME_YAKU, SHIME_TSUSHIN, SHIME_KIROKU,
+      SHIME_AKI, SHIME_KAISHA, SHIME_HABA, KINDS_GENKIN_DAME = false, METER = {}, DENSHI = {}, YR, CTX_KYU,
+      YOMI0 = { failed: 0 }, JIPPI_YOMI = YOMI0, TEIRE_YOMI = YOMI0, KINDS_YOMI = YOMI0,
+      RAW = { expenseKinds: [] }, KAMI_SHU = 'getsuji', DETA = {};
+    var document = { querySelectorAll: function () { return []; } };
+    function $() { return null; }
+    function kamiTsukuru() { return null; }
+    function hyouKesu() {}
+    function showErr(t) { DETA.err = t; }
+    function kamiMsg(t) { DETA.kami = t; }\n` +
+    na.map(kansuu).join('') +
+    kansuu('kamiMiseru') +
+    'function tomeru() {\n' +
+    kiru(
+      'if (YR && YR.total && YR.total.dame) {',
+      'YR = null;\n              return;\n            }'
+    ) +
+    '\n}\nfunction egaku() {\n' +
+    kiru('if (SHIME_DAME) {\n            showErr(', '\n            return;\n          }') +
+    '\n}\nfunction osu() { kamiMiseru(); }';
+  vm.runInContext(src, c, { filename: 'shukei.html の 切り出し' });
+  return c;
+}
+// 描いた 時の 字と、その 後 紙の 札を 押した 時の 字
+function mieru(c) {
+  c.egaku();
+  const hiraita = { ...c.DETA };
+  c.DETA.kami = '（まだ）';
+  c.osu();
+  return { err: hiraita.err, kami: hiraita.kami, osu: c.DETA.kami };
+}
+function hashiru(c, b, kae) {
+  const t = tsukuru(b);
+  const y = (na) => ((b.bad || []).includes(na) ? null : t[na] || []);
+  c.RAW = {
+    shifts: t.dk_shifts,
+    edits: t.dk_shift_edits,
+    labels: t.dk_device_labels,
+    employees: t.dk_employees,
+    workHours: t.dk_work_hours,
+    manualDays: t.dk_manual_days,
+    payrollSettings: y('dk_payroll_settings') ? t.dk_payroll_settings[0] : { yomenai: true },
+    expenseKinds: t.dk_expense_kinds,
+    rireki: y('dk_hito_rireki'),
+    yakuRireki: y('dk_yaku_rireki'),
+    shimeRireki: y('dk_shime_rireki'),
+  };
+  if (b.jippi) {
+    const P = c.PayrollDaily;
+    const zen = () => true;
+    c.DENSHI = c.KaneHi.denshiKurumaHi({
+      shifts: t.dk_shifts,
+      edits: t.dk_shift_edits,
+      sen: 'aru',
+      ochi: [],
+      dateOf: P.dateOf,
+      ireru: zen,
+      na: () => '1号車',
+    });
+    c.METER = c.KaneHi.meterHiTsukuru(t.dk_shifts, P.dateOf, zen, () => false);
+    c.SHIME_JIPPI = c.SHIME_URIAGE = true;
+    c.SHIME_DAME = c.jippiDameBun();
+    return mieru(c);
+  }
+  c.CTX_KYU = c.PayrollDaily.buildCtx(c.RAW);
+  if (kae) kae(c.CTX_KYU);
+  c.YR = c.GetsujiAgg.year(2026, c.CTX_KYU, [], { hi: null });
+  expect(c.YR.total.dame).toBe(true); // 今日 止まる 場面は 止まった まま
+  c.tomeru();
+  expect(c.YR).toBe(null);
+  return mieru(c);
+}
+
+describe('止まる 訳＝描いた 時も 紙の 札を 押した 時も 同じ 本当の 字', () => {
+  for (const na of Object.keys(BAMEN)) {
+    it(na, () => {
+      const b = BAMEN[na];
+      expect(hashiru(gamen(), b)).toEqual({ err: b.err, kami: b.kami, osu: b.kami });
+    });
+  }
+  it('役割の 決まりを 確かめられない（yomenai）', () => {
+    const r = hashiru(gamen(), {}, (ctx) => {
+      ctx.yakuDame = [{ employee_id: '', name: '', date: '', role: '', wake: 'yomenai' }];
+      ctx.yakuDameRiyuu = YOMENAI.riyuu;
+    });
+    expect(r).toEqual({ err: YOMENAI.err, kami: YOMENAI.kami, osu: YOMENAI.kami });
+  });
+  it('設定 500 で 計算の 部品も 届かない＝部品の 訳が 先', () => {
+    const r = hashiru(gamen('daiko-payroll'), { ...SETTEI, te: jibunYaku });
+    expect(r).toEqual({ err: T, kami: T, osu: T });
+  });
+});
+
+describe('役割の 訳の 選び', () => {
+  const HOKA = '役割の 決まりが 無くて 給料を 計算できない 人が 居るので 紙は 出せません';
+  const bun = (yakuDame) => {
+    const c = gamen();
+    c.SHIME_DAME = 'x';
+    c.SHIME_URIAGE = c.SHIME_YAKU = true;
+    c.CTX_KYU = yakuDame === 'ctx無し' ? undefined : { yakuDame };
+    c.osu();
+    return c.DETA.kami;
+  };
+  it('空・配列で ない・知らない 訳＝今まで通りの 字', () => {
+    for (const x of ['ctx無し', undefined, null, [], {}, 'rireki', [null], [{ wake: 'hi' }]])
+      expect(bun(x), JSON.stringify(x)).toBe(HOKA);
+  });
+  it('幾つも 在る 時の 順＝#err（yakuDameBun）と 同じ', () => {
+    const w = (...l) => bun(l.map((wake) => ({ wake })));
+    expect(w('yaku', 'yomenai', 'yakuNokori', 'yakuRireki', 'rireki')).toBe(
+      BAMEN['人の 記録を 読めない（rireki）'].kami
+    );
+    expect(w('yaku', 'yomenai', 'yakuNokori', 'yakuRireki')).toBe(
+      BAMEN['役割の 記録を 読めない（yakuRireki）'].kami
+    );
+    expect(w('yaku', 'yomenai', 'yakuNokori')).toBe(
+      BAMEN['決まりに 無い 役割の 記録（yakuNokori）'].kami
+    );
+    expect(w('yaku', 'yomenai')).toBe(YOMENAI.kami);
+  });
+  it('読み込み中（止めの 印が 無い）＝読み込み中…', () => {
+    const c = gamen();
+    c.osu();
+    expect(c.DETA.kami).toBe('読み込み中…');
+  });
+});

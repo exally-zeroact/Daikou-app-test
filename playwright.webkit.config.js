@@ -130,6 +130,8 @@ export const WEBKIT_KUMI = [
   'kyuryo-kuruma-noseru.spec.js',
   // 計算の 部品が 1つ 届かない 時に 違う 給料を 出す 穴（電波の 切れやすい iPhone・本人の 明細も・2026-12-27 BUHIN）
   'buhin-tomeru.spec.js',
+  // 月次集計が 止まる 時の 本当の 訳（通信で 設定が 読めない iPhone・2026-12-27 9aw）
+  'tome-riyuu.spec.js',
   // 幅の 変わらない resize（iPhone の 帯の 伸び縮み・板の 開け閉め）で 紙を 作り直さず 巻いた 位置が 飛ばない（2026-10-23）
   'kami-maki-zurenai.spec.js',
   // 売上表の 紙（日ごと・A4縦）の 見切れ 2026-12-20 U2b2

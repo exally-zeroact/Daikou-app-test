@@ -28,7 +28,17 @@ const USO = /打ってください|消して|(?<!開き)直して/; // 「開き
 
 const kesu = (page, na) => page.route('**/js/' + na + '.js*', (r) => r.abort());
 const ji = (page, id) => page.evaluate((i) => document.getElementById(i).textContent.trim(), id);
-const mieruJi = (page) => page.evaluate(() => document.body.innerText);
+// 本番の 給料の 画面に いつも 在る 説明文（2つ）は 引く＝止めの 訳では ない（テスト線は 案1で 無い）。他は 画面 全体を 見る
+const SETSUMEI = ['歩合・最低保証を打ってください。', '「従業員」で打ってください。'];
+const mieruJi = async (page) =>
+  SETSUMEI.reduce((t, x) => t.replace(x, ''), await page.evaluate(() => document.body.innerText));
+// 明細の 枠：本番は 入れ漏れの 1行が 前に 付く（テスト線は 案1で 無い）。その 1行 だけ 許し、他の 字が 混ざれば 赤
+const slipsJi = (bun) =>
+  new RegExp(
+    '^\\s*(この 期間に 乗った人の 入れ漏れは ありません。)?\\s*' +
+      bun.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') +
+      '\\s*$'
+  );
 // PDF の 道具（KamiEgaku.dasu／tsukuru・KamiPdf.dasu）が 呼ばれた 回数
 const kazoeru = (page) =>
   page.addInitScript(() => {
@@ -134,7 +144,7 @@ test('月次集計：全部 届いた 時は 今まで通り（上が 空振り�
 for (const [kake, na, bun] of KAKE) {
   test('給料：' + kake + ' 欠け・' + na, async ({ page }) => {
     await jimusho(page, '/kyuryo.html', kake, BAMEN[na]);
-    await expect(page.locator('#slips')).toHaveText(bun, { timeout: 15000 });
+    await expect(page.locator('#slips')).toHaveText(slipsJi(bun), { timeout: 15000 });
     expect(await ji(page, 'err')).toBe(bun);
     await expect(page.locator('#haraiCard')).toBeHidden();
     await page.evaluate(() => window.printAll(null));
@@ -158,7 +168,7 @@ for (const kake of [URIAGE, null]) {
     '給料の 設定：役割の 記録の 値の まま（' + (kake || '欠け 無し') + '）',
     async ({ page }) => {
       await jimusho(page, '/kyuryo.html', kake, BAMEN['役割の記録']);
-      if (kake) await expect(page.locator('#slips')).toHaveText(T, { timeout: 15000 });
+      if (kake) await expect(page.locator('#slips')).toHaveText(slipsJi(T), { timeout: 15000 });
       else await expect(page.locator('#haraiGaku')).toContainText('28,643', { timeout: 15000 });
       await page.click('.tab[data-tab="set"]');
       await expect(page.locator('[data-role="2種"][data-f="rate"]')).toHaveValue('0.45');
@@ -171,7 +181,9 @@ for (const kake of [URIAGE, null]) {
 for (const kake of [DAIKO, URIAGE]) {
   test('従業員：「打ってください」と 言わない（' + kake + ' 欠け）', async ({ page }) => {
     await jimusho(page, '/kyuryo.html', kake, { yaku: true });
-    await expect(page.locator('#slips')).toHaveText(kake === DAIKO ? S : T, { timeout: 15000 });
+    await expect(page.locator('#slips')).toHaveText(slipsJi(kake === DAIKO ? S : T), {
+      timeout: 15000,
+    });
     await page.click('.tab[data-tab="emp"]');
     await expect(page.locator('#empBody [data-f="role"]')).toHaveValue('2種');
     expect(await mieruJi(page)).not.toMatch(USO);
@@ -197,7 +209,7 @@ async function honnin(page, kake, o, matanai) {
 for (const [kake, na, bun] of KAKE) {
   test('本人の 明細：' + kake + ' 欠け・' + na, async ({ page }) => {
     await honnin(page, kake, BAMEN[na], true);
-    await expect(page.locator('#slips')).toHaveText(bun, { timeout: 15000 });
+    await expect(page.locator('#slips')).toHaveText(slipsJi(bun), { timeout: 15000 });
     await page.click('#hnPdf');
     await expect(page.locator('#hnPdfErr')).toHaveText(bun);
     await page.waitForTimeout(1000);
