@@ -193,6 +193,13 @@ test('⑥ 空いた 月を 開く ⇒ 明細を 出さずに 訳', async ({ page
     '締めの 変え方で この 月の 給料が 無くなっています'
   );
   expect(await page.locator('#slips').innerHTML()).toBe('');
+  // ★名前を 選んでも 前の 月の 額を 描かない★ 2026-12-27 J100（前：renderSlips が 期の 無い 月を 見て いなかった）
+  await page.evaluate(() => {
+    const h = document.getElementById('hitoSel');
+    h.value = h.options[h.options.length - 1].value;
+    h.onchange();
+  });
+  expect(await page.evaluate(() => document.getElementById('slips').innerHTML)).toBe('');
 });
 
 // わざと壊す：shimeAkiMon の「触って いない＝通す」と「今 空いて いる 月を 引く」を 両方 外す ⇒ 赤（設定も 書かなかった）

@@ -353,7 +353,7 @@
     var b = $('meisaiGaiObi');
     if (!b) return;
     var ji =
-      !HONNIN && TAB === 'slip' && REP
+      !HONNIN && TAB === 'slip' && REP && !yomeTome()
         ? PayrollDaily.meisaiGaiJi((REP.meisaiGai || []).length)
         : '';
     b.textContent = ji;
