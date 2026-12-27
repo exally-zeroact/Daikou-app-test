@@ -48,7 +48,7 @@ function gamen(kake) {
       SHIME_AKI, SHIME_KAISHA, SHIME_HABA, KINDS_GENKIN_DAME = false, METER = {}, DENSHI = {}, YR, CTX_KYU,
       YOMI0 = { failed: 0 }, JIPPI_YOMI = YOMI0, TEIRE_YOMI = YOMI0, KINDS_YOMI = YOMI0,
       RAW = { expenseKinds: [] }, KAMI_SHU = 'getsuji', DETA = {};
-    var document = { querySelectorAll: function () { return []; } };
+    var window = {}, document = { querySelectorAll: function () { return []; } };
     function $() { return null; }
     function kamiTsukuru() { return null; }
     function hyouKesu() { DETA.kesu = (DETA.kesu || 0) + 1; }
@@ -56,7 +56,8 @@ function gamen(kake) {
     function kamiMsg(t) { DETA.kami = t; }\n` +
     na.map(kansuu).join('') +
     kiru('        var KAMI = {', '};\n') +
-    kansuu('kae') +
+    'var BAN = 0, OSHI = null;\n' +
+    ['kae', 'tsukuriChu', 'botan', 'kesuObi'].map(kansuu).join('') +
     kansuu('kamiMiseru') +
     kansuu('hyouWake') +
     kansuu('hyouTome') +

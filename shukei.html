@@ -672,6 +672,27 @@
         display: none;
       }
 
+      /* 紙の 上の PDF の 釦（売上表と 同じ 見た目・2026-12-27 J9a） */
+      .wrap #kamiPdf {
+        display: block;
+        margin: 0 0 8px auto;
+        padding: 0 14px;
+        border: 1px solid #c9d6e6;
+        border-radius: 8px;
+        background: #fff;
+        color: #0a5fd0;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .wrap #kamiPdf:disabled {
+        border-color: #dfe5ec;
+        color: #6b7685;
+        cursor: default;
+      }
+
       .kami-seg .segb {
         flex: 1 0 auto;
         padding: 7px 6px;
@@ -807,6 +828,7 @@
             <button class="segb" id="kamiYear" type="button" data-shu="uriY">売上表（年）</button>
           </div>
         </div>
+        <button id="kamiPdf" type="button" disabled>PDF</button>
         <div id="kamiMado" class="kami-mado"></div>
         <div class="desc" id="kamiMsg">読み込み中…</div>
         <!-- ★請求書の 知らせ★ 2026-10-06（入力と 請求書アプリで 額が 違う 日だけ 出す・無ければ 出さない） -->
@@ -1228,13 +1250,41 @@
         var KAMI = { jou: 'yomi', bun: '読み込み中…' };
         function kae(jou, bun) {
           KAMI = { jou: jou, bun: bun || '' };
-          if (jou === 'junbi') return;
+          if (jou === 'junbi') return botan();
+          if (jou === 'deta') {
+            if (!tsukuriChu()) kamiMsg(bun); // 作って いる 間の 描き直し（横向き等）は「紙を 作っています…」の まま
+            return botan();
+          }
+          kesuObi(); // 読み直し・止めた ＝ 作りかけの 紙は 送らない
           kamiMsg(bun);
-          if (jou === 'deta') return;
           var m = $('kamiMado');
           if (!m) return;
           m.innerHTML = '';
           m.style.minHeight = '';
+        }
+        // ★PDF を 作って いる 間★ 2026-12-27 J9a（売上表と 同じ 作り）
+        //   BAN＝月・紙・年を 替えた／押した 回数・OSHI＝作って いる 分の 番号（無い＝null）
+        var BAN = 0;
+        var OSHI = null;
+        function tsukuriChu() {
+          return OSHI !== null && OSHI === BAN;
+        }
+        function botan() {
+          var b = $('kamiPdf');
+          if (b) b.disabled = KAMI.jou !== 'deta' || tsukuriChu();
+        }
+        // 前の 紙の 帯を 消し その 数を 返す（js/pdf-okuru.js）
+        function kesuObi() {
+          var kai = window.PdfOkuru ? PdfOkuru.kesu() : null;
+          BAN++;
+          botan();
+          return kai;
+        }
+        // 作り終えた・転んだ ⇒ 釦を 戻す（後の 押しの 分は 触らない）
+        function owari(no) {
+          if (OSHI !== no) return;
+          OSHI = null;
+          botan();
         }
         function kamiDasenai(e) {
           var ato = 'もう一度 開いてください';
@@ -1326,31 +1376,63 @@
             total: { kaisuu: t.kaisuu, jissha: t.jissha / 1000, sou: t.sou / 1000 },
           };
         }
-        function kamiDasu(mai, na) {
+        // ★PDF を 出す★ 釦も 紙も ここ 1つ（釦が 押せない 間は 紙を 押しても 何も しない）
+        function kamiOshita() {
+          if ($('kamiPdf').disabled) return;
+          var r;
+          try {
+            r = kamiTsukuru(KAMI_SHU);
+          } catch (e) {
+            console.error(e);
+            return kae('dame', kamiDasenai(e));
+          }
+          if (!r) return kae('dame', kamiTomeBun());
           // ★押した 時に 前の 帯を 消し その 数を 控える★（間に 選び直したら 送らない・js/pdf-okuru.js 2026-11-06）
-          var kai = window.PdfOkuru ? PdfOkuru.kesu() : null;
+          var kai = kesuObi();
+          var no = (OSHI = BAN);
+          botan();
+          function dame(e) {
+            owari(no);
+            console.error(e);
+            if (BAN !== no) return; // 間に 選び直した・止まった ＝ 今の 字を 上書き しない
+            kamiMsg(
+              '出せませんでした：' +
+                (window.dkErrJi
+                  ? window.dkErrJi(e, 'もう一度押してください')
+                  : 'もう一度押してください')
+            );
+          }
           kamiMsg('紙を 作っています…');
-          return KamiPdf.dasu(mai, na, { kai: kai })
-            .then(function (r) {
-              // ★出せない 字が 在れば 知らせる★（見本 代行請求書と 同じ 字・2026-10-31）
-              var miss = window.KamiEgaku ? window.KamiEgaku.missingBun(r.missing) : '';
-              // ★iPhone・iPad は 共有へ 渡した 字★（how ごと・見本 exportInvoicePDF と 同じ 字）
-              var w = window.PdfOkuru ? PdfOkuru.bun(r.how, miss) : null;
-              if (KAMI.jou !== 'deta') return; // 年を 変えた・止めた ⇒ 前の 紙の 字で 上書きしない
-              kamiMsg(w !== null ? w : '出しました（' + r.mai + '枚）' + (miss ? '　' + miss : ''));
+          try {
+            KamiPdf.dasu(r.mai, r.na, {
+              kai: kai,
+              // 作り終えたら 釦を 戻す（共有の 画面を 開いた ままでも）
+              dekita: function () {
+                owari(no);
+              },
             })
-            .catch(function (e) {
-              if (KAMI.jou !== 'deta') return; // 同じ
-              kamiMsg(
-                '出せませんでした：' +
-                  (window.dkErrJi
-                    ? window.dkErrJi(e, 'もう一度押してください')
-                    : e && e.message
-                      ? e.message
-                      : e)
-              );
-            });
+              .then(function (k) {
+                owari(no);
+                if (BAN !== no) {
+                  // 選び直したので 送らなかった（読み込み中・止めた 時と 次の 紙を 作って いる 間は 言わない）
+                  if (k && k.how === 'kawatta' && KAMI.jou === 'deta' && OSHI === null)
+                    kamiMsg(PdfOkuru.bun(k.how));
+                  return;
+                }
+                // ★出せない 字が 在れば 知らせる★（見本 代行請求書と 同じ 字・2026-10-31）
+                var miss = window.KamiEgaku ? window.KamiEgaku.missingBun(k.missing) : '';
+                // ★iPhone・iPad は 共有へ 渡した 字★（how ごと・見本 exportInvoicePDF と 同じ 字）
+                var w = window.PdfOkuru ? PdfOkuru.bun(k.how, miss) : null;
+                kamiMsg(
+                  w !== null ? w : '出しました（' + k.mai + '枚）' + (miss ? '　' + miss : '')
+                );
+              })
+              .catch(dame);
+          } catch (e) {
+            dame(e);
+          }
         }
+        if ($('kamiPdf')) $('kamiPdf').onclick = kamiOshita;
         function kamiTsukiSel() {
           var sel = $('kamiTsuki');
           if (!sel) return;
@@ -1432,10 +1514,7 @@
           if (!YR) return kae('dame', kamiTomeBun());
           try {
             var r = kamiTsukuru(KAMI_SHU);
-            KamiPdf.mise($('kamiMado'), r.mai, function () {
-              var r2 = kamiTsukuru(KAMI_SHU);
-              if (r2) kamiDasu(r2.mai, r2.na);
-            });
+            KamiPdf.mise($('kamiMado'), r.mai, kamiOshita);
             kae('deta', '紙を 押すと PDF で 開きます。');
           } catch (e) {
             console.error(e);
@@ -1445,13 +1524,13 @@
         Array.prototype.forEach.call(document.querySelectorAll('#kamiSeg .segb'), function (b) {
           b.onclick = function () {
             KAMI_SHU = b.getAttribute('data-shu');
-            if (window.PdfOkuru) PdfOkuru.kesu(); // 紙を 選び直した＝前の 紙の 帯を 消す
+            kesuObi(); // 紙を 選び直した＝前の 紙の 帯を 消す
             kamiMiseru();
           };
         });
         if ($('kamiTsuki')) {
           $('kamiTsuki').onchange = function () {
-            if (window.PdfOkuru) PdfOkuru.kesu(); // 月を 選び直した＝前の 紙の 帯を 消す
+            kesuObi(); // 月を 選び直した＝前の 紙の 帯を 消す
             kamiMiseru();
           };
         }
@@ -1781,7 +1860,7 @@
             kaneHiNai(); // ★js/kane-hi.js が 読めない＝お金を 出さない★
             return;
           }
-          if (window.PdfOkuru) PdfOkuru.kesu(); // 年を 読み直す＝前の 紙の 帯を 消す（送らない）
+          kesuObi(); // 年を 読み直す＝前の 紙の 帯を 消す（送らない）
           if (!COMPANY) return;
           var no = ++LOAD_NO;
           var jy = { tried: 0, failed: 0 };
