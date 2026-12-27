@@ -131,10 +131,12 @@ jobs:
     # ★2つに 割る★ 2026-12-19（コンサル）組が 315本・1つの 箱で 14.3分（b610cca 成功の 回）＝段の 上限 16分まで 1.7分。
     #   走る 機械が 遅い 回は 全部の 試験が 一様に 約17% 遅く（122ceb7 の 1回目・185本の 比べ 524秒→612秒）293/315 緑の まま 時間切れで 赤。
     #   e2e と 同じく --shard で ファイル単位に 2つへ 割り、別の 箱で 並べる＝1つ 約7分。retries 0・上限 16分は 前と 同じ。
+    # ★3つに 割る★ 2026-12-27 組が 増え 1つ目の 箱が 749秒→845→943→960秒＝上限で 切れた（1c6f6c7f1・300本中 298本目まで 緑・落ちた 試験 0）。
+    #   試験は 減らさず 上限も 延ばさない。
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     # ★20分では apt の 取り込みが 遅い 日に 足りない★ 2026-10-23（テスト線 91d58ec・285f497・本番 1823b2b の 3回とも
     #   「Install Playwright webkit」の apt 中に job の 20分で cancelled＝試験は 0本 走った）＝job 40分・取り込みの 段に 25分
     timeout-minutes: 40
@@ -163,7 +165,7 @@ jobs:
         #   LINE の 2本（6本・手元 約25秒）を 足すと 半分ほどの 回が 試験は 緑の まま 時間切れで 赤に なる 見立て。
         #   16分＝一番 長い 回 9:52 ＋ 約6分（job の 40分の 中）。固まった 時は 今まで通り 段の 失敗で 出る
         timeout-minutes: 16
-        run: npx playwright test --config=playwright.webkit.config.js --retries=0 --shard=${{ matrix.shard }}/2
+        run: npx playwright test --config=playwright.webkit.config.js --retries=0 --shard=${{ matrix.shard }}/3
         env:
           CI: true
 
