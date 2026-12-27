@@ -172,6 +172,8 @@ test('⑤ 一覧で A → B と 続けて 押す ⇒ 両方 開く・A が 先�
 test('⑤b 同じ 人を 2度 押す ⇒ 開くのは 1つ', async ({ page }) => {
   await hiraku(page, { tsukuru: true });
   await osu(page, 0);
+  // 1つ目が 作り始めてから 2度目を 押す（早いと 1つ目は 作る 前に 止まる＝正しい・2つには ならない）
+  await matsuDasu(page, 1);
   await osu(page, 0);
   await matsuDasu(page, 2);
   await HANASU2(page);
