@@ -177,6 +177,15 @@ function retsuOf(kami, hi) {
   return null;
 }
 
+// 画面の 数字（J9c）＝表の 行ごとの マスの 字から 名指しで 1行
+const gamenGyou = (page, atama) =>
+  page.evaluate((a) => {
+    const g = Array.from(document.querySelectorAll('#kamiMado .gm tr'), (tr) =>
+      Array.from(tr.cells, (c) => c.textContent)
+    );
+    return g.find((r) => r[0].indexOf(a) === 0) || null;
+  }, atama);
+
 async function osu(page, id, tsuki) {
   if (tsuki) await page.selectOption('#kamiTsuki', String(tsuki));
   await page.evaluate(() => {
@@ -237,6 +246,16 @@ test('★4つの ボタンで それぞれの 紙が 出る（中身を 読む�
     ['電子決済', KOTAE.denshi.toLocaleString('ja-JP')],
     ['経費', KOTAE.keihi.toLocaleString('ja-JP')],
   ]);
+  expect(await gamenGyou(page, '1/5（'), '★画面の 1/5★').toEqual([
+    '1/5（月）',
+    '62,000',
+    '55,000',
+    '6,000',
+    '4,000',
+    '3,000',
+  ]);
+  expect(await gamenGyou(page, '4987'), '★画面の 車ごと★').toEqual(['4987', '37,000', '3,000']);
+  expect(await gamenGyou(page, '1466'), '★画面の 車ごと★').toEqual(['1466', '25,000', '0']);
 
   // ★車ごとの 行＝車 / 売上 / 経費★（現金・請求書・電子決済は 車ごとには 無い）
   const c1 = gyouOf(uriM[0], '4987');
@@ -260,6 +279,16 @@ test('★4つの ボタンで それぞれの 紙が 出る（中身を 読む�
   expect(uriY[0].ji, '★1月が ありません★').toContain('1月');
   expect(uriY[0].ji, '★3月の 分が 入っていません★').toContain('3月');
 
+  expect(await gamenGyou(page, '1月')).toEqual([
+    '1月',
+    '62,000',
+    '55,000',
+    '6,000',
+    '4,000',
+    '3,000',
+  ]);
+  expect(await gamenGyou(page, '3月')).toEqual(['3月', '31,000', '31,000', '0', '0', '0']);
+
   // ── ④回数・距離（年ぶん）────────────────────
   const sou = await osu(page, 'kamiSoukouN');
   // eslint-disable-next-line no-console
@@ -277,6 +306,15 @@ test('★4つの ボタンで それぞれの 紙が 出る（中身を 読む�
   expect(m1, '★1月の 行が ありません★').toEqual(['1月', '20', '130.0', '240.0']);
   expect(m3, '★3月の 行が ありません★').toEqual(['3月', '9', '61.0', '110.0']);
   expect(gou, '★合計が 合っていません★').toEqual(['合計', '29', '191.0', '350.0']);
+  expect([
+    await gamenGyou(page, '1月'),
+    await gamenGyou(page, '3月'),
+    await gamenGyou(page, '合計'),
+  ]).toEqual([
+    ['1月', '20', '130.0', '240.0'],
+    ['3月', '9', '61.0', '110.0'],
+    ['合計', '29', '191.0', '350.0'],
+  ]);
   expect(sou[0].ji, '★迎え・戻りが 紙に 残っています★').not.toContain('迎え・戻り');
 
   expect(err, '★画面が 落ちています★').toEqual([]);

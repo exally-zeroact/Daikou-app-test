@@ -719,7 +719,7 @@
       }
 
       /* ★★頭・年・月・札・月次集計の 数字＝案1★★ 2026-12-27 J9b（12-26 司さんが 選んだ・売上表と 同じ 数）
-         ★紙は この 頁の 中で 組む★（PDF も 縮めた 紙も）＝ここの 決まりは 画面だけの id・class と #kamiMado .gm から
+         ★紙は この 頁の 中で 組む★（PDF）＝ここの 決まりは 画面だけの id・class と #kamiMado .gm から
          書き始める。素の th・td・.ttl・.big・.hd・.co・.sum・.z を 足すと 紙が 動く */
       .wrap #btnLogout {
         padding: 0 14px;
@@ -921,7 +921,85 @@
         font-weight: 700;
       }
 
+      .gm .g-okane {
+        container-type: inline-size;
+      }
+
+      /* ★★お金の 6列の 表＝狭い 時は 1日（1月）を 2行に★★ 2026-12-27 J9c（司さん「横にすべらせない」）
+         1行目＝日付・売上・経費／2行目＝現金・請求書・電子決済。JS で 測らない。箱が 500px 以上なら 下の @container で 1行。
+         線は 行（tr）だけ＝1行目と 2行目の 間に 引かない（引くと 1日が 2つの 記録に 見える） */
+      #kamiMado .gm .g-okane :is(table, thead, tbody) {
+        display: block;
+      }
+
+      #kamiMado .gm .g-okane tr {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        border-bottom: 1px solid #e1e6ed;
+      }
+
+      #kamiMado .gm .g-okane thead tr {
+        border-bottom-color: #cbd5e1;
+      }
+
+      #kamiMado .gm .g-okane .g-goukei {
+        margin-top: -1px; /* 上の 行の 1px に 重ねる */
+        border-top: 2px solid #b8c4d3;
+      }
+
+      #kamiMado .gm .g-okane :is(th, td) {
+        padding: 8px 3px 1px;
+        border: 0;
+        white-space: nowrap;
+      }
+
+      #kamiMado .gm .g-okane :is(th, td):nth-child(n + 3):nth-child(-n + 5) {
+        grid-row: 2;
+        padding: 1px 3px 8px;
+      }
+
+      #kamiMado .gm .g-okane :is(th, td):nth-child(6) {
+        grid-area: 1 / 3;
+      }
+
+      #kamiMado .gm .g-okane .g-nichi,
+      #kamiMado .gm .g-okane .g-nichi td:first-child {
+        background: #fdeaea;
+      }
+
+      /* 前半・後半の 計の 名前だけ 折る（期間が 付いて 長い） */
+      #kamiMado .gm .g-okane .g-han td:first-child {
+        white-space: normal;
+      }
+
+      @container (min-width: 500px) {
+        #kamiMado .gm .g-okane table {
+          display: table;
+        }
+
+        #kamiMado .gm .g-okane thead {
+          display: table-header-group;
+        }
+
+        #kamiMado .gm .g-okane tbody {
+          display: table-row-group;
+        }
+
+        #kamiMado .gm .g-okane tr {
+          display: table-row;
+        }
+
+        /* nth-child を 2つ＝上の 2行目の 余白より 強く（弱いと 真ん中の 3列だけ 上へ ずれる） */
+        #kamiMado .gm .g-okane :is(th, td):nth-child(n):nth-child(n) {
+          padding: 7px 3px;
+        }
+      }
+
       @media (max-width: 375px) {
+        #kamiMado .gm .g-okane :is(th, td) {
+          font-size: 11.5px;
+        }
+
         .wrap #kamiSeg .segb {
           padding: 0 3px;
           font-size: 12px;
@@ -941,6 +1019,11 @@
           display: grid;
           grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
           gap: 28px;
+        }
+
+        /* 売上表：日ごとの 箱を 500px 以上に する（1日が 1行）・左は 残り */
+        #kamiMado .gm .g-hibi {
+          grid-template-columns: minmax(0, 1fr) minmax(500px, 1fr);
         }
       }
 
@@ -1050,10 +1133,9 @@
       <!-- ★★A4のPDFで 見る★★ 2026-09-25（司さん「月で選んだら項目別で その場で A4サイズPDFで 見せれるようにしろ」）
            ★window.print は 使わない★＝紙の 下に URL・日付が 出て 消せない（司さん 2026-08-05 決定）。
            js/kami-pdf.js が 自前で A4 を 組む。 -->
-      <!-- ★★紙を そのまま 見せる★★ 2026-10-05（司さん「PDFつくっとんやけんそれを見せろや」
+      <!-- ★★選んだ 紙の 数字を そのまま 見せる★★ 2026-10-05（司さん「PDFつくっとんやけんそれを見せろや」
            「何をくどくど訳わからんこと見せとんど」「見切れてめちゃくちゃ」）
-           ★前★ ボタン 4つ＋説明 2行。押すと PDF が 出るだけで 画面には 何も 出なかった。
-           ★今★ 月と 紙の 種類を 選ぶと ★その 紙が 画面に 出る★（PDF と 同じ 物）。紙を 押すと PDF。 -->
+           ★今★ 2026-12-27 J9b・J9c：4つの 札とも 紙と 同じ 字を 行と 表で 出す（縮めた 紙は 出さない）。紙は 上の PDF の 釦だけ -->
       <div class="card noprint" id="kamiCard">
         <div class="kami-erabu">
           <select id="kamiTsuki" class="kami-tsuki" aria-label="月を選ぶ"></select>
@@ -1280,7 +1362,7 @@
     <script src="js/kane-hi.js"></script>
     <!-- ★紙（A4のPDF）★ 2026-09-25 … 押した時だけ vendor を読む（js/kami-pdf.js の中） -->
     <script src="js/kami-kumu.js"></script>
-    <script src="js/kami-hyou.js?v=492ff11033"></script>
+    <script src="js/kami-hyou.js?v=3366cddbd9"></script>
     <script src="js/kami-shukei.js"></script>
     <script src="js/pdf-okuru.js"></script>
     <script src="js/kami-pdf.js"></script>
@@ -1487,7 +1569,7 @@
         }
         // ★★紙の 箱の 状態は ここ 1か所★★ 2026-12-27 J9a0
         //   yomi＝読み込み中／kaisha＝会社が 読めない・無い・選んでいない／junbi＝返事が 来た（描く 前）／deta＝紙が 出た／dame＝止めた
-        //   紙の 箱と その 下の 字だけ（表・#err・#sub は 触らない）。出た 紙を 消さずに 入れ替える（mise が 高さを 保つ）
+        //   紙の 箱と その 下の 字だけ（表・#err・#sub は 触らない）。出た 数字を 消さずに 入れ替える（kamiMiseru）
         //   ★見張り★ tests/e2e/shukei-joutai.spec.js
         var KAMI = { jou: 'yomi', bun: '読み込み中…' };
         function kae(jou, bun) {
@@ -1500,9 +1582,7 @@
           kesuObi(); // 読み直し・止めた ＝ 作りかけの 紙は 送らない
           kamiMsg(bun);
           var m = $('kamiMado');
-          if (!m) return;
-          m.innerHTML = '';
-          m.style.minHeight = '';
+          if (m) m.innerHTML = '';
         }
         // ★PDF を 作って いる 間★ 2026-12-27 J9a（売上表と 同じ 作り）
         //   BAN＝月・紙・年を 替えた／押した 回数・OSHI＝作って いる 分の 番号（無い＝null）
@@ -1618,7 +1698,7 @@
             total: { kaisuu: t.kaisuu, jissha: t.jissha / 1000, sou: t.sou / 1000 },
           };
         }
-        // ★PDF を 出す★ 釦も 紙も ここ 1つ（釦が 押せない 間は 紙を 押しても 何も しない）
+        // ★PDF を 出す★ 口は 釦（#kamiPdf）1つ
         function kamiOshita() {
           if ($('kamiPdf').disabled) return;
           var r;
@@ -1748,7 +1828,7 @@
               : null,
           };
         }
-        // ★★月次集計の 数字（案1）★★ 2026-12-27 J9b
+        // ★★4つの 札の 数字（案1）★★ 2026-12-27 J9b・J9c
         //   ★画面は 数えない・丸めない★＝字は js/kami-hyou.js の gamen（紙の マスと 同じ 変数）。su は 引く 字を 付けるか だけに 使う
         //   字は 全部 textContent（車の 名前に 記号が 在っても そのまま）
         function gEl(tag, cls, ji) {
@@ -1777,13 +1857,10 @@
           oya.appendChild(s);
           return s;
         }
-        function gKuruma(oya, g) {
-          var s = gSec(oya, '車ごと', 'g-kuruma');
-          if (!g.cars.length && (g.uriage.su !== 0 || g.keihi.su !== 0)) {
-            s.appendChild(gEl('p', '', '車ごとの 数字を 出せませんでした'));
-            return;
-          }
+        // 表。gyou＝[{ v: マスの 字の 並び, cls }]
+        function gHyou(oya, midashi, gyou) {
           var t = gEl('table');
+          var th = gEl('thead');
           var tb = gEl('tbody');
           var tr = function (tag, cls, v) {
             var r = gEl('tr', cls);
@@ -1792,24 +1869,108 @@
             });
             return r;
           };
-          var th = gEl('thead');
-          th.appendChild(tr('th', '', ['', '売上', '経費']));
-          g.cars.forEach(function (c) {
-            tb.appendChild(tr('td', '', [c.na, c.uriage, c.keihi]));
+          th.appendChild(tr('th', '', midashi));
+          gyou.forEach(function (x) {
+            tb.appendChild(tr('td', x.cls, x.v));
           });
-          tb.appendChild(tr('td', 'g-goukei', ['合計', g.uriage.ji, g.keihi.ji]));
           t.appendChild(th);
           t.appendChild(tb);
-          s.appendChild(t);
+          oya.appendChild(t);
         }
-        function gamenTsukuru(g, kikan) {
+        // お金の 6列の 表の 箱（幅で 2行／1行に なる・上の CSS）
+        function gOkane(oya) {
+          var h = gEl('div', 'g-okane');
+          oya.appendChild(h);
+          return h;
+        }
+        var OKANE = ['売上', '現金', '請求書', '電子決済', '経費'];
+        function gKuruma(oya, g, midashi) {
+          var s = gSec(oya, '車ごと', 'g-kuruma');
+          if (!g.cars.length && (g.uriage.su !== 0 || g.keihi.su !== 0)) {
+            s.appendChild(gEl('p', '', '車ごとの 数字を 出せませんでした'));
+            return;
+          }
+          gHyou(
+            s,
+            [midashi, '売上', '経費'],
+            g.cars
+              .map(function (c) {
+                return { v: [c.na, c.uriage, c.keihi] };
+              })
+              .concat({ v: ['合計', g.uriage.ji, g.keihi.ji], cls: 'g-goukei' })
+          );
+        }
+        function gOokii(ue, ji) {
+          ue.appendChild(gEl('div', 'g-na', '売上'));
+          var o = gEl('div', 'g-ookii', ji);
+          o.appendChild(gEl('small', '', ' 円'));
+          ue.appendChild(o);
+        }
+        function gRetsu(gm, cls) {
+          var r = gEl('div', 'g-retsu' + (cls || ''));
+          gm.appendChild(r);
+          return [r.appendChild(gEl('div')), r.appendChild(gEl('div'))];
+        }
+        // 売上表（月）
+        function gamenUriM(g) {
+          var gm = gEl('div', 'gm');
+          var lr = gRetsu(gm, ' g-hibi');
+          var ue = gSec(lr[0], g.dai, 'g-ue');
+          gOokii(ue, g.uriage.ji);
+          gGyou(ue, '現金', gYen(g.genkin));
+          gGyou(ue, '請求書', gYen(g.seikyu));
+          gGyou(ue, '電子決済', gYen(g.denshi));
+          gGyou(ue, '経費', gYen(g.keihi));
+          gKuruma(lr[0], g, '車');
+          var gyou = [];
+          g.hi.forEach(function (x, i) {
+            gyou.push({ v: [x.hi + x.yb].concat(x.v), cls: x.nichi ? 'g-nichi' : '' });
+            g.kei.forEach(function (k) {
+              if (k.made === i + 1) gyou.push({ v: [k.na].concat(k.v), cls: 'g-goukei g-han' });
+            });
+          });
+          gHyou(gOkane(gSec(lr[1], '日ごと')), ['日付'].concat(OKANE), gyou);
+          return gm;
+        }
+        // 年の 札の 月ごと（12行＋合計）
+        function gTsuki(oya, retsu, g) {
+          gHyou(
+            oya,
+            ['月'].concat(retsu),
+            g.tsuki
+              .map(function (x) {
+                return { v: [x.na].concat(x.v) };
+              })
+              .concat({ v: ['合計'].concat(g.kei), cls: 'g-goukei' })
+          );
+        }
+        // 回数・距離（年）
+        function gamenSoukouN(g) {
+          var gm = gEl('div', 'gm');
+          var ue = gSec(gm, g.dai, 'g-ue');
+          var retsu = ['回数', '実車 km', '総走行 km'];
+          retsu.forEach(function (na, i) {
+            gGyou(ue, na, g.kei[i]);
+          });
+          gTsuki(gSec(gm, '月ごと'), retsu, g);
+          return gm;
+        }
+        // 売上表（年）
+        function gamenUriY(g) {
+          var gm = gEl('div', 'gm');
+          var ue = gSec(gm, g.dai, 'g-ue');
+          gOokii(ue, g.kei[0]);
+          gGyou(ue, '現金', g.kei[1] + ' 円');
+          gGyou(ue, '請求書', g.kei[2] + ' 円');
+          gTsuki(gOkane(gSec(gm, '月ごと')), OKANE, g);
+          return gm;
+        }
+        // 月次集計
+        function gamenGetsuji(g, kikan) {
           var gm = gEl('div', 'gm');
           var ue = gSec(gm, g.dai, 'g-ue');
           if (kikan) gGyou(ue, kikan.na, kikan.ji);
-          ue.appendChild(gEl('div', 'g-na', '売上'));
-          var o = gEl('div', 'g-ookii', g.uriage.ji);
-          o.appendChild(gEl('small', '', ' 円'));
-          ue.appendChild(o);
+          gOokii(ue, g.uriage.ji);
           if (g.bou) {
             var obi = gEl('div', 'g-obi');
             g.bou.forEach(function (x, i) {
@@ -1828,12 +1989,9 @@
             r.firstChild.insertBefore(gEl('i', 'g-iro' + i), r.firstChild.firstChild);
           });
 
-          var retsu = gEl('div', 'g-retsu');
-          var hidari = gEl('div');
-          var migi = gEl('div');
-          retsu.appendChild(hidari);
-          retsu.appendChild(migi);
-          gm.appendChild(retsu);
+          var lr = gRetsu(gm);
+          var hidari = lr[0];
+          var migi = lr[1];
 
           var u = gSec(hidari, '売上');
           gGyou(u, 'メーターの合計', gYen(g.meter));
@@ -1856,10 +2014,16 @@
           gHiku(no, '積立金' + g.ritsuJi, g.tsumitate);
           gGyou(no, '会社に残る分', gYen(g.nokori), 'g-kei');
 
-          gKuruma(migi, g);
+          gKuruma(migi, g, '');
           return gm;
         }
-        // ★選んだ 紙を 画面に 出す★（押すと その場で 作り直して PDF）
+        var GAMEN = {
+          getsuji: gamenGetsuji,
+          uriM: gamenUriM,
+          soukouN: gamenSoukouN,
+          uriY: gamenUriY,
+        };
+        // ★選んだ 紙の 数字を 画面に 出す★（幅が 変わっても 作り直さない＝並べ方は CSS だけ）
         function kamiMiseru() {
           Array.prototype.forEach.call(document.querySelectorAll('#kamiSeg .segb'), function (b) {
             b.classList.toggle('on', b.getAttribute('data-shu') === KAMI_SHU);
@@ -1871,19 +2035,14 @@
           if (!YR) return kae('dame', kamiTomeBun());
           try {
             var r = kamiTsukuru(KAMI_SHU);
-            if (KAMI_SHU === 'getsuji') {
-              var g = r.mai[0].gamen;
-              // 古い 控えの js/kami-hyou.js と 組に なった 時（数字を 出せない）
-              if (!g) return kae('dame', '読み込みに失敗しました。通信を確認してください。');
-              var gm = gamenTsukuru(g, r.kikan); // 作り終えてから 1度に 入れ替える（巻いた 位置を 保つ）
-              var mado = $('kamiMado');
-              mado.textContent = '';
-              mado.style.minHeight = '';
-              mado.appendChild(gm);
-              return kae('deta', ''); // 前の 字（読み込み中…・出しました 等）を 残さない
-            }
-            KamiPdf.mise($('kamiMado'), r.mai, kamiOshita);
-            kae('deta', '紙を 押すと PDF で 開きます。');
+            var g = r.mai[0].gamen;
+            // 古い 控えの js/kami-hyou.js と 組に なった 時（数字を 出せない）
+            if (!g) return kae('dame', '読み込みに失敗しました。通信を確認してください。');
+            var gm = GAMEN[KAMI_SHU](g, r.kikan); // 作り終えてから 1度に 入れ替える（巻いた 位置を 保つ）
+            var mado = $('kamiMado');
+            mado.textContent = '';
+            mado.appendChild(gm);
+            kae('deta', ''); // 前の 字（読み込み中…・出しました 等）を 残さない
           } catch (e) {
             console.error(e);
             kae('dame', kamiDasenai(e)); // 次に 押すと もう一度 作る
@@ -1902,16 +2061,6 @@
             kamiMiseru();
           };
         }
-        // ★幅が 変わったら 縮め方を 決め直す★（10-05 対立役：横向き→縦向きで 紙の 右が 切れた）
-        // ★描いた 時の 幅と 比べる★ 2026-10-23（前は「前の 幅＝0」から 数え、iPhone の 幅の 同じ resize で 紙を 作り直して
-        //   巻いた 位置が 上へ 飛んだ・tests/e2e/kami-maki-zurenai.spec.js）
-        window.addEventListener('resize', function () {
-          if (KAMI_SHU === 'getsuji') return; // 数字の 画面は 縮める 紙が 無い
-          if (!YR || !KamiPdf.habaKawatta($('kamiMado'))) return;
-          clearTimeout(window.__kamiT);
-          window.__kamiT = setTimeout(kamiMiseru, 150);
-        });
-
         $('prevY').onclick = function () {
           YEAR -= 1;
           YEAR_ERANDA = true;

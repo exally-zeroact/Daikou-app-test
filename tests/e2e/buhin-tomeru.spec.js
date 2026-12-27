@@ -142,6 +142,16 @@ test('月次集計：全部 届いた 時は 今まで通り（上が 空振り�
   await expect(page.locator('#kamiMsg')).toHaveText(''); // 月次集計は 数字（J9b）
   await expect(page.locator('#kamiMado .gm')).toContainText('67,000');
   await expect(page.locator('#kamiPdf')).toBeEnabled();
+  for (const [shu, kazu] of [
+    ['uriM', '67,000'],
+    ['soukouN', '50.0'],
+    ['uriY', '67,000'],
+  ]) {
+    await osu(page, '#kamiSeg [data-shu="' + shu + '"]');
+    await expect(page.locator('#kamiMsg'), shu).toHaveText('');
+    await expect(page.locator('#kamiMado .gm'), shu).toContainText(kazu);
+    await expect(page.locator('#kamiPdf'), shu).toBeEnabled();
+  }
 });
 
 // ── 給料（事務所）──

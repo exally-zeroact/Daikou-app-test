@@ -77,9 +77,15 @@ function gamen(kake) {
 function mieru(c) {
   c.egaku();
   const hiraita = { ...c.DETA };
-  c.DETA.kami = '（まだ）';
-  c.osu();
-  return { err: hiraita.err, kami: hiraita.kami, osu: c.DETA.kami };
+  // ★4つの 札とも★（2026-12-27 J9c から 全部 数字）＝どれを 押しても 同じ 訳
+  const osu = ['uriM', 'soukouN', 'uriY', 'getsuji'].map((shu) => {
+    c.KAMI_SHU = shu;
+    c.DETA.kami = '（まだ）';
+    c.osu();
+    return c.DETA.kami;
+  });
+  expect(new Set(osu).size, osu.join('／')).toBe(1);
+  return { err: hiraita.err, kami: hiraita.kami, osu: osu[3] };
 }
 function hashiru(c, b, kae) {
   const t = tsukuru(b);

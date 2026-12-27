@@ -119,19 +119,33 @@ test('★売上表は 2026年の 日だけ（前後の 年の 売上・車を �
   expect(ky, '★前後の 年の 距離が 混ざった★').not.toContain('32.0');
 
   // ★★紙（kamiCarsOf・kamiUriageHi）★★ 売上表（年）＝23,000・12月＝20,000・次の年の 車 無し
-  const kami = page.locator('#kamiMado .kami-mise-waku');
+  // ★画面の 数字と、釦で 渡す 紙の 字を 両方★（J9c から 画面に 紙は 無い）
+  const yomu = () =>
+    page.evaluate(() => {
+      let kami = '';
+      window.KamiPdf.dasu = (mai) => {
+        kami = [].concat(mai)[0].el.textContent;
+        return Promise.resolve({ mai: 1, missing: [] });
+      };
+      document.getElementById('kamiPdf').click();
+      return [document.querySelector('#kamiMado .gm').textContent, kami].map((x) =>
+        x.replace(/\s+/g, ' ')
+      );
+    });
   // ★月の 紙を 先に（年の 紙は 月の 箱を 隠す）★
   await page.selectOption('#kamiTsuki', '12');
   await page.locator('#kamiUriM').click();
   await page.waitForTimeout(400);
-  const k12 = ((await kami.first().textContent()) || '').replace(/\s+/g, ' ');
-  expect(k12, '★12月の 紙が 20,000 で ない★').toContain('20,000');
-  expect(k12, '★12月の 紙に 前の 年の 12月★').not.toContain('30,000');
+  for (const k12 of await yomu()) {
+    expect(k12, '★12月の 紙が 20,000 で ない★').toContain('20,000');
+    expect(k12, '★12月の 紙に 前の 年の 12月★').not.toContain('30,000');
+  }
   await page.locator('#kamiYear').click();
   await page.waitForTimeout(400);
-  const kn = ((await kami.first().textContent()) || '').replace(/\s+/g, ' ');
-  expect(kn, '★年の 紙が 23,000 で ない★').toContain('23,000');
-  expect(kn, '★年の 紙に 前後の 年が 混ざった★').not.toContain('40,000');
-  expect(kn, '★年の 紙に 次の 年の 車★').not.toContain('2号車');
+  for (const kn of await yomu()) {
+    expect(kn, '★年の 紙が 23,000 で ない★').toContain('23,000');
+    expect(kn, '★年の 紙に 前後の 年が 混ざった★').not.toContain('40,000');
+    expect(kn, '★年の 紙に 次の 年の 車★').not.toContain('2号車');
+  }
   expect(err).toEqual([]);
 });

@@ -8,6 +8,14 @@
 //     字を HTML で 書く＝1本／期間の 行を 出さない＝1本／車の 名前を 折らない＝3本／PC で 2列に しない＝1本
 //     字と PDF の 行を 数字の 下へ＝1本／PDF を 数字の 箱の 中へ＝12本／紙の 印（span）を 外さない＝2本
 //     赤字でも 帯を 出す＝1本／画面の 現金に 売上を 渡す＝1本
+//   ★J9c（売上表・年の 2枚）の 壊し★（2026-12-27・chromium・この 26本の うち）
+//     直す 前の 版（616cd3777）＝14本／280 でも 1行に する＝6本／境目を 440 に する＝1本／マスごとの 線を 戻す＝8本
+//     1行の 形で 真ん中の 3列だけ 上へ ずれる＝3本／PC の 右の 列を 500 に しない＝2本／日付・額を 折れる 様に する＝2本
+//     日曜の 色を 出さない＝1本／計の 行を 落とす＝3本／現金と 請求書の 見出しを 入れ替える＝2本／車が 空でも 表を 出す＝2本
+//     shukei-joutai（42本）：前の 数字を 消さずに 足す＝7本／gamen が 無い 時に 止めない＝1本／描いた 後に 字を 空に しない＝36本・幅で 作り直す＝4本
+//     kami-maki-zurenai（2本）：幅で 作り直す＝1本
+//     単体 kami-hyou（72本）：日ごとの 現金に 売上を 渡す＝16本／計を 渡さない＝16本／印（span）を 外さない＝5本／年の 合計に 生の 数＝3本
+//       現金と 請求書を 両方で 入れ替える＝2本／紙の HTML を 1字 変える＝1本
 // ============================================================
 const { test, expect } = require('@playwright/test');
 const { kuraJi } = require('./_kane-kura.js');
@@ -136,6 +144,9 @@ async function hiraku(page, o = {}) {
         Array.from(r.cells).map((c) => c.textContent)
       );
       window.__dai = el.querySelector('.ttl span').textContent;
+      window.__na = na;
+      window.__mai = [].concat(itas).length;
+      window.__kai = (window.__kai || 0) + 1;
       opt.dekita();
       return Promise.resolve({ mai: 1, missing: [] });
     };
@@ -156,7 +167,8 @@ const gamen = (page) =>
       o[na] = hyou.length ? hyou : gyou;
     });
     o.dai = document.querySelector('#kamiMado .gm h2').textContent;
-    o.ookii = document.querySelector('#kamiMado .g-ookii').textContent;
+    const ookii = document.querySelector('#kamiMado .g-ookii');
+    o.ookii = ookii && ookii.textContent; // 回数・距離には 無い
     o.obi = document.querySelectorAll('#kamiMado .g-obi i').length;
     return o;
   });
@@ -453,4 +465,382 @@ test('★390px：PDF を 押した 後の 字と 知らせは 巻かなくても
   expect(r.soko).toBeLessThan(664 - 60); // 下の 帯より 上
   expect(r.yoko, 'PDF と 同じ 行').toBeLessThanOrEqual(1);
   expect([r.naka, r.moto, r.msg]).toEqual([false, false, 'msg']);
+});
+
+// ============================================================
+// ★★売上表・回数距離（年）・売上表（年）の 札★★ 2026-12-27 J9c
+//   数字は 紙と 同じ 字。6列の 表は 箱が 500px より 狭い 時 1日（1月）を 2行に する（横に すべらせない・司さん）
+// ============================================================
+const erabu = (page, shu) =>
+  page.evaluate((s) => document.querySelector('#kamiSeg [data-shu="' + s + '"]').click(), shu);
+const oya = '見張り用_';
+// 売上表の 紙（日付が 列）⇒ 1日 1行
+const kamiHi = (k) => {
+  const o = [];
+  k.forEach((r, i) => {
+    if (r[0] !== '日') return;
+    r.slice(1).forEach((na, j) => o.push([na, ...k.slice(i + 1, i + 6).map((x) => x[j + 1])]));
+  });
+  return o;
+};
+const kamiOsu = async (page) => {
+  await page.locator('#kamiPdf').click();
+  return page.evaluate(() => ({
+    k: window.__kami,
+    dai: window.__dai,
+    na: window.__na,
+    kai: window.__kai,
+    mai: window.__mai,
+  }));
+};
+const ZERO5 = ['0', '0', '0', '0', '0'];
+
+test('★売上表：手で 書いた 額 ＝ 画面 ＝ 渡す 紙の マス・日曜は 薄い 赤・計の 名前に 期間★', async ({
+  page,
+}) => {
+  await hiraku(page);
+  await erabu(page, 'uriM');
+  const g = await gamen(page);
+  expect(g.dai).toBe('2026年 12月');
+  expect(g.ookii).toBe('194,000 円');
+  expect(g.ue).toEqual([
+    ['現金', '144,000 円'],
+    ['請求書', '20,000 円'],
+    ['電子決済', '30,000 円'],
+    ['経費', '6,000 円'],
+  ]);
+  expect(g.車ごと).toEqual([
+    ['車', '売上', '経費'],
+    ['A&B <b>号</b>', '94,000', '6,000'],
+    ['2号車', '60,000', '0'],
+    ['3号車', '40,000', '0'],
+    ['合計', '194,000', '6,000'],
+  ]);
+  const h = g.日ごと;
+  expect(h).toHaveLength(34); // 見出し＋31日＋計 2つ（月の 合計は 出さない）
+  expect(h[0]).toEqual(['日付', '売上', '現金', '請求書', '電子決済', '経費']);
+  expect(h[1]).toEqual(['12/1（火）', ...ZERO5]);
+  // 12/5：現金＝100,000−20,000−30,000−6,000＝44,000
+  expect(h[5]).toEqual(['12/5（土）', '94,000', '44,000', '20,000', '30,000', '6,000']);
+  expect(h[6]).toEqual(['12/6（日）', '60,000', '60,000', '0', '0', '0']);
+  expect(h[15]).toEqual(['12/15（火）', '40,000', '40,000', '0', '0', '0']);
+  expect(h[17]).toEqual([
+    '前半の計（12/1 〜 12/16）',
+    '194,000',
+    '144,000',
+    '20,000',
+    '30,000',
+    '6,000',
+  ]);
+  expect(h[18]).toEqual(['12/17（木）', ...ZERO5]);
+  expect(h[33]).toEqual(['後半の計（12/17 〜 12/31）', ...ZERO5]);
+  // 日曜＝行と 日付の マスが 紙の マスと 同じ 薄い 赤
+  const aka = await page.evaluate(() =>
+    Array.from(document.querySelectorAll('.g-okane tbody tr'))
+      .filter((r) =>
+        [r, r.cells[0]].every((x) => getComputedStyle(x).backgroundColor === 'rgb(253, 234, 234)')
+      )
+      .map((r) => r.cells[0].textContent)
+  );
+  expect(aka).toEqual(['12/6（日）', '12/13（日）', '12/20（日）', '12/27（日）']);
+
+  const k = await kamiOsu(page);
+  expect([k.dai, k.na, k.mai, k.kai]).toEqual([g.dai, oya + '売上表_2026-12', 1, 1]);
+  expect(k.k.slice(1, 5)).toEqual(g.車ごと.slice(1));
+  // 紙は「5土」・計は「計」。数字は 1マスずつ 同じ
+  const kh = kamiHi(k.k);
+  expect(kh.map((r) => r.slice(1))).toEqual(h.slice(1).map((r) => r.slice(1)));
+  expect(kh.map((r) => r[0])).toEqual(
+    h.slice(1).map((r) => (/計/.test(r[0]) ? '計' : r[0].replace(/^12\/(\d+)（(.)）$/, '$1$2')))
+  );
+  expect(page.__err).toEqual([]);
+});
+
+test('★売上表（年）と 回数・距離（年）：手で 書いた 額 ＝ 画面 ＝ 渡す 紙の マス★', async ({
+  page,
+}) => {
+  await hiraku(page);
+  await erabu(page, 'uriY');
+  let g = await gamen(page);
+  expect(g.dai).toBe('2026年');
+  expect(g.ookii).toBe('194,000 円');
+  expect(g.ue).toEqual([
+    ['現金', '144,000 円'],
+    ['請求書', '20,000 円'],
+  ]);
+  expect(g.月ごと).toHaveLength(14);
+  expect(g.月ごと[0]).toEqual(['月', '売上', '現金', '請求書', '電子決済', '経費']);
+  expect(g.月ごと[1]).toEqual(['1月', '—', '—', '—', '—', '—']); // 記録の 無い 月
+  const gaku = ['194,000', '144,000', '20,000', '30,000', '6,000'];
+  expect(g.月ごと[12]).toEqual(['12月', ...gaku]);
+  expect(g.月ごと[13]).toEqual(['合計', ...gaku]);
+  let k = await kamiOsu(page);
+  expect(k.k).toEqual(g.月ごと);
+  expect([k.dai, k.na, k.mai, k.kai]).toEqual(['2026年', oya + '売上表_2026年', 1, 1]);
+
+  await erabu(page, 'soukouN');
+  g = await gamen(page);
+  expect(g.dai).toBe('2026年');
+  expect(g.ookii).toBe(null); // 大きい 字は お金だけ
+  // 3回×3台・9.0km×3・20.0km×3
+  expect(g.ue).toEqual([
+    ['回数', '9'],
+    ['実車 km', '27.0'],
+    ['総走行 km', '60.0'],
+  ]);
+  expect(g.月ごと).toHaveLength(14);
+  expect(g.月ごと[0]).toEqual(['月', '回数', '実車 km', '総走行 km']);
+  expect(g.月ごと[1]).toEqual(['1月', '—', '—', '—']);
+  expect(g.月ごと[12]).toEqual(['12月', '9', '27.0', '60.0']);
+  expect(g.月ごと[13]).toEqual(['合計', '9', '27.0', '60.0']);
+  k = await kamiOsu(page);
+  expect(k.k).toEqual(g.月ごと);
+  expect([k.dai, k.na, k.mai, k.kai]).toEqual(['2026年', oya + '回数距離_2026年', 1, 2]);
+  expect(await page.locator('#kamiMado').textContent()).not.toMatch(/[<>]|NaN|undefined|null| 円/);
+  expect(page.__err).toEqual([]);
+});
+
+test('★20日締めの 売上表：題・初めの 日・計の 名前★', async ({ page }) => {
+  await hiraku(page, {
+    te: (T) => (T.dk_sales_settings = [{ company_id: CO.company_id, kaisha_shime_hi: 20 }]),
+  });
+  await erabu(page, 'uriM');
+  const g = await gamen(page);
+  expect(g.dai).toBe('2026年 12月（11/21 〜 12/20）');
+  expect(g.日ごと).toHaveLength(33);
+  expect(g.日ごと[1][0]).toBe('11/21（土）');
+  expect(g.日ごと[16]).toEqual([
+    '前半の計（11/21 〜 12/5）',
+    '94,000',
+    '44,000',
+    '20,000',
+    '30,000',
+    '6,000',
+  ]);
+  expect(g.日ごと[32].slice(0, 2)).toEqual(['後半の計（12/6 〜 12/20）', '100,000']);
+  await page.locator('#kamiTsuki').selectOption('10');
+  await expect(page.locator('.g-okane tbody tr').first().locator('td').first()).toHaveText(
+    '9/21（月）'
+  );
+});
+
+test('★売上表：負・1円・0.4円・「—」は 紙の 字の まま・− を 足さない★', async ({ page }) => {
+  await hiraku(page);
+  await page.evaluate(() => {
+    window.KamiShukei.uriageTsukiData = () => ({
+      uriage: -1201,
+      genkin: 1,
+      seikyu: 0.4,
+      denshi: null,
+      keihi: 6660,
+      cars: [{ name: '甲', uriage: -1201, jippi: 6660 }],
+      hi: { 1: { uriage: -1200.6, genkin: 1, seikyu: 0.4, denshi: 0, keihi: 6660 } },
+    });
+  });
+  await erabu(page, 'uriM');
+  const g = await gamen(page);
+  expect(g.ookii).toBe('-1,201 円');
+  expect(g.ue).toEqual([
+    ['現金', '1 円'],
+    ['請求書', '0 円'],
+    ['電子決済', '— 円'],
+    ['経費', '6,660 円'],
+  ]);
+  expect(g.日ごと[1]).toEqual(['12/1（火）', '-1,201', '1', '0', '0', '6,660']);
+  expect(g.車ごと[1]).toEqual(['甲', '-1,201', '6,660']);
+});
+
+test('★売上表：車ごとが 作れない 時は 訳だけ・日ごとは 出る・PDF も 押せる★', async ({ page }) => {
+  await hiraku(page);
+  await page.evaluate(() => {
+    window.CarName.nameMap = () => {
+      throw new Error('boom x');
+    };
+  });
+  await erabu(page, 'uriM');
+  await expect(page.locator('#kamiMado .g-kuruma')).toHaveText(
+    '車ごと車ごとの 数字を 出せませんでした'
+  );
+  await expect(page.locator('#kamiMado .g-kuruma table')).toHaveCount(0);
+  await expect(page.locator('#kamiMado .g-okane tr')).toHaveCount(34);
+  await expect(page.locator('#kamiPdf')).toBeEnabled();
+});
+
+test('★前の 年・別の 会社で 開き直す ⇒ 3つの 札とも 前の 数字が 残らない★', async ({ page }) => {
+  await hiraku(page);
+  for (const [shu, ji] of [
+    ['uriM', '41,000'],
+    ['uriY', '41,000'],
+    ['soukouN', '20.0'],
+  ]) {
+    await erabu(page, shu);
+    await expect(page.locator('#kamiMado .gm')).toContainText(
+      shu === 'soukouN' ? '60.0' : '194,000'
+    );
+    const sugu = await page.evaluate(() => {
+      document.getElementById('prevY').click();
+      return document.getElementById('kamiMado').textContent;
+    });
+    expect(sugu, shu).toBe('');
+    await expect(page.locator('#kamiMado .gm h2').first()).toContainText('2025年');
+    await expect(page.locator('#kamiMado .gm'), shu).toContainText(ji);
+    await expect(page.locator('#kamiMado .gm'), shu).not.toContainText(/194,000|60\.0/);
+    await page.locator('#nextY').click();
+    await expect(page.locator('#kamiMado .gm h2').first()).toContainText('2026年');
+  }
+  await page.unroute('**/js/dk-session.js*');
+  await hiraku(page, {
+    te: (T) => {
+      T.dk_shifts = [shift('z1', 'd1', '2026-12-03', 7000)];
+      T.dk_shift_edits = [];
+    },
+  });
+  for (const shu of ['uriM', 'uriY']) {
+    await erabu(page, shu);
+    await expect(page.locator('#kamiMado .g-ookii')).toHaveText('7,000 円');
+    await expect(page.locator('#kamiMado .gm')).not.toContainText('194,000');
+  }
+});
+
+// 8桁×5列＝1日で：メーター 99,999,999・請求書 30,000,000・電子 20,000,000・高速 10,000,000
+//   ⇒ 売上 89,999,999・現金 39,999,999。7桁の 日・5桁の 日（元の 3台）も 混ぜる
+const keta8 = (T) => {
+  T.dk_shifts.push(
+    shift('k8', 'd2', '2026-12-08', 99999999, { denshi_meter_yen: 20000000 }),
+    shift('k7', 'd4', '2026-12-27', 1234567),
+    shift('k6', 'd5', '2026-12-28', 12345678)
+  );
+  T.dk_shift_edits.push(edit('k8', { toll_yen: 10000000, seikyu_yen: 30000000 }));
+  T.dk_device_labels.push(fuda('d4', NAGAI[0], 4), fuda('d5', NAGAI[1], 5));
+};
+const GYOU8 = ['12/8（火）', '89,999,999', '39,999,999', '30,000,000', '20,000,000', '10,000,000'];
+// 1つの 札の 形を 測る＝悪い 所の 一覧と 6列の 表の 形
+const hakaru = (page) =>
+  page.evaluate(() => {
+    const vw = document.documentElement.clientWidth;
+    const o = [];
+    if (document.documentElement.scrollWidth > vw)
+      o.push('頁 ' + document.documentElement.scrollWidth);
+    const box = (e) => e.getBoundingClientRect();
+    document.querySelectorAll('#kamiMado .gm table').forEach((t) => {
+      if (box(t).width > t.parentElement.clientWidth + 0.5) o.push('表が 箱より 広い');
+      t.querySelectorAll('th, td').forEach((c) => {
+        if (!c.textContent) return;
+        const r = document.createRange();
+        r.selectNodeContents(c);
+        const b = box(r);
+        if (b.left < 0 || b.right > vw || b.width > box(c).width + 0.5)
+          o.push('はみ出し ' + c.textContent);
+        // 折れて よいのは 車の 名前と 計の 名前だけ
+        const na = c.cellIndex === 0 && (c.closest('.g-han') || c.closest('.g-kuruma'));
+        if (!na && new Set(Array.from(r.getClientRects(), (x) => Math.round(x.top))).size > 1)
+          o.push('折れ ' + c.textContent);
+      });
+    });
+    const h = document.querySelector('#kamiMado .g-okane');
+    if (!h) return { o };
+    const px = (v) => Math.round(parseFloat(v) || 0);
+    const dan = new Set();
+    h.querySelectorAll('tr').forEach((r) => {
+      const c = Array.from(r.cells, (x) => {
+        const g = document.createRange();
+        g.selectNodeContents(x);
+        return Math.round(box(g).top);
+      });
+      const ji = r.cells[0].textContent;
+      // 1行の 形＝6つとも 同じ 高さ／2行の 形＝日付・売上・経費 と 現金・請求書・電子決済
+      if (new Set(c).size === 1) dan.add(1);
+      else if (c[0] === c[1] && c[1] === c[5] && c[2] === c[3] && c[3] === c[4] && c[2] > c[1])
+        dan.add(2);
+      else o.push('段が ずれた ' + ji + ' ' + c);
+      const s = getComputedStyle(r);
+      if (px(s.borderBottomWidth) !== 1) o.push('行の 下の 線 ' + ji);
+      if (px(s.borderTopWidth) !== (r.className.includes('g-goukei') ? 2 : 0))
+        o.push('行の 上の 線 ' + ji);
+      Array.from(r.cells).forEach((x) => {
+        const t = getComputedStyle(x);
+        if (px(t.borderTopWidth) + px(t.borderBottomWidth))
+          o.push('1日の 中の 線 ' + x.textContent);
+      });
+    });
+    return { o, dan: [...dan], haba: h.clientWidth };
+  });
+for (const [w, h] of [
+  [280, 653],
+  [320, 640],
+  [360, 740],
+  [390, 844],
+  [440, 956],
+  [844, 390],
+  [1024, 768],
+])
+  test('★' + w + '×' + h + '：4つの 札とも 横に はみ出さない・1日が 1組★', async ({ page }) => {
+    await hiraku(page, { w, h, te: keta8 });
+    for (const shu of ['uriM', 'uriY', 'soukouN', 'getsuji']) {
+      await erabu(page, shu);
+      const r = await hakaru(page);
+      expect(r.o, shu).toEqual([]);
+      if (/^uri/.test(shu)) expect(r.dan, shu + ' 箱 ' + r.haba).toEqual([w < 500 ? 2 : 1]);
+      if (shu === 'uriM')
+        await expect(
+          page.locator('.g-okane tr').filter({ hasText: '12/8（' }).locator('td')
+        ).toHaveText(GYOU8);
+      // 字の 大きさ＝6列の 表だけ 375px 以下で 11.5px
+      const ji = await page.evaluate(() =>
+        Array.from(document.querySelectorAll('#kamiMado .gm table'), (t) => [
+          !!t.closest('.g-okane'),
+          getComputedStyle(t.querySelector('td')).fontSize,
+        ])
+      );
+      for (const [okane, px] of ji) expect(px, shu).toBe(okane && w <= 375 ? '11.5px' : '13px');
+    }
+  });
+
+test('★形は 箱の 幅だけで 決まる：499＝2行・500＝1行（8桁×5列が 入る）・PC の 右の 列は 500 以上・回しても 戻る★', async ({
+  page,
+}) => {
+  await hiraku(page, { w: 900, h: 900, te: keta8 });
+  const hako = (w) =>
+    page.evaluate((x) => (document.getElementById('kamiMado').style.width = x), w ? w + 'px' : '');
+  for (const shu of ['uriM', 'uriY']) {
+    await erabu(page, shu);
+    for (const [w, dan] of [
+      [499, 2],
+      [500, 1],
+      [499, 2],
+    ]) {
+      await hako(w);
+      const r = await hakaru(page);
+      expect([r.haba, r.dan, r.o], shu).toEqual([w, [dan], []]);
+    }
+    await hako(0);
+  }
+  await erabu(page, 'uriM');
+  // 巻き棒の 分（17px）狭い 1024 も
+  for (const [w, h, boh, dan] of [
+    [1024, 768, 0, 1],
+    [1024, 768, 17, 1],
+    [390, 844, 0, 2],
+    [844, 390, 0, 1],
+    [390, 844, 0, 2],
+    [1280, 900, 0, 1],
+  ]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.evaluate((b) => (document.body.style.marginRight = b + 'px'), boh);
+    const r = await hakaru(page);
+    expect([r.dan, r.o], w + '−' + boh).toEqual([[dan], []]);
+    if (w >= 1024) {
+      expect(r.haba).toBeGreaterThanOrEqual(500);
+      // 左＝題と 車ごと・右＝日ごと
+      const x = await page.evaluate(() =>
+        Array.from(document.querySelectorAll('.gm section'), (s) => {
+          const b = s.getBoundingClientRect();
+          return [Math.round(b.left), Math.round(b.right)];
+        })
+      );
+      expect(x).toHaveLength(3);
+      expect(x[1]).toEqual(x[0]);
+      expect(x[2][0]).toBeGreaterThan(x[0][1]);
+    }
+  }
 });

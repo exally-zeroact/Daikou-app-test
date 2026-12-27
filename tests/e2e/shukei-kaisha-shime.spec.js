@@ -205,6 +205,28 @@ test('★① 20日締め：10月＝9/21〜10/20（売上・実費・請求書・
   const kami2 = await page.evaluate(() => document.getElementById('kamiMado').textContent);
   expect(kami2).toContain('9/21');
   expect(kami2).toContain('2026年 10月（9/21 〜 10/20）');
+  // 日ごとの 1行目＝締めの 初めの 日・計の 名前にも 期間（J9c）
+  const hiAtama = await page.evaluate(() =>
+    Array.from(document.querySelectorAll('#kamiMado .g-okane tbody tr'), (r) =>
+      Array.from(r.cells, (c) => c.textContent)
+    )
+  );
+  expect(hiAtama).toHaveLength(32); // 30日＋計 2つ
+  expect(hiAtama[0]).toEqual(['9/21（月）', '0', '0', '0', '0', '0']);
+  expect(hiAtama[4]).toEqual(['9/25（金）', '9,500', '7,000', '3,000', '0', '500']);
+  expect(hiAtama[15].slice(0, 2)).toEqual(['前半の計（9/21 〜 10/5）', '29,500']);
+  expect(hiAtama[31].slice(0, 2)).toEqual(['後半の計（10/6 〜 10/20）', '0']);
+  // 渡す 紙も 同じ 日・同じ 曜日から
+  const kamiHi = await page.evaluate(() => {
+    let ji = [];
+    window.KamiPdf.dasu = (mai) => {
+      ji = Array.from([].concat(mai)[0].el.querySelectorAll('.hiyoko th'), (x) => x.textContent);
+      return Promise.resolve({ mai: 1, missing: [] });
+    };
+    document.getElementById('kamiPdf').click();
+    return ji.slice(0, 3);
+  });
+  expect(kamiHi).toEqual(['日', '9/21月', '9/22火']);
 
   // 細かい 表：月を 10月に・内訳の 題・日ごとの 売上／距離／電子決済
   await page.evaluate(() => {

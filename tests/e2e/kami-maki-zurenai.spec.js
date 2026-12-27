@@ -13,6 +13,7 @@
 //     横に 広い ページ＝scrollWidth 390＝幅 390・visualViewport.scale 1（5枚とも）
 //   ★直し★ 幅が 本当に 変わった 時だけ 作り直す（描いた 時の 幅と 比べる）／作り直す 時は 箱の 高さを 保ったまま 入れ替える
 //   ★わざと壊して 赤に なるのを 見た★ 直す 前の 版で 3本とも 赤（上の 数）
+//   ★2026-12-27 J9c★ 月次集計の 画面は 4つの 札とも 数字＝幅で 作り直す 物が 無い ⇒ 幅が 変わっても 同じ 箱の まま・位置も 飛ばない
 // ============================================================
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
@@ -88,7 +89,7 @@ async function sokoDeResize(page, waku) {
 
 // 売上表は 2026-12-27 から 縮めた 紙を 画面に 出さない（幅で 作り直す 物が 無い）＝tests/e2e/uriage-an1.spec.js
 for (const pg of ['shukei']) {
-  test(`★${pg}：幅の 変わらない resize で 紙を 作り直さず、巻いた 位置が 飛ばない★`, async ({
+  test(`★${pg}：幅の 変わらない resize で 数字を 作り直さず、巻いた 位置が 飛ばない★`, async ({
     page,
   }) => {
     const err = [];
@@ -102,46 +103,43 @@ for (const pg of ['shukei']) {
     );
     await page.setViewportSize({ width: 390, height: 664 });
     await page.goto('/' + pg + '.html', { waitUntil: 'domcontentloaded' });
-    // 月次集計は 2026-12-27 から 数字＝縮めた 紙は 売上表の 札で 見る
     await expect(page.locator('#kamiPdf')).toBeEnabled({ timeout: 15000 });
     await page.locator('#kamiUriM').click();
-    await expect(page.locator('#kamiMado .kami-mise-waku').first()).toBeVisible({
-      timeout: 15000,
-    });
+    await expect(page.locator('#kamiMado .g-okane')).toBeVisible({ timeout: 15000 });
     await page.waitForTimeout(500);
-    const r = await sokoDeResize(page, '#kamiMado .kami-mise-waku');
+    const r = await sokoDeResize(page, '#kamiMado .gm');
     expect(r.y0, '★下まで 巻けていない（測れていない）★').toBeGreaterThan(50);
-    expect(r.onaji, '★幅が 同じなのに 紙を 作り直した★').toBe(true);
+    expect(r.onaji, '★幅が 同じなのに 作り直した★').toBe(true);
     expect(Math.abs(r.y1 - r.y0), '★巻いた 位置が 飛んだ★').toBeLessThanOrEqual(1);
 
-    // ★幅が 本当に 変わった 時は 作り直す★（横→縦で 紙の 右が 切れない＝前からの 決まり）・位置も 上へ 飛ばさない
+    // ★幅が 本当に 変わった 時★＝並べ方は CSS だけ（作り直さない）・右は 切れない・位置も 上へ 飛ばさない
     await page.evaluate(() => window.scrollTo(0, 1e6));
     await page.waitForTimeout(300);
     const mae = await page.evaluate(() => ({
-      el: !!(window.__mae = document.querySelector('#kamiMado .kami-mise-waku')),
+      el: !!(window.__mae = document.querySelector('#kamiMado .gm')),
       y: window.scrollY,
     }));
     await page.setViewportSize({ width: 375, height: 664 });
     await page.waitForTimeout(800);
     const ato = await page.evaluate(() => ({
-      kawatta: document.querySelector('#kamiMado .kami-mise-waku') !== window.__mae,
+      onaji: document.querySelector('#kamiMado .gm') === window.__mae,
       y: window.scrollY,
-      // 描き直した 後に 巻ける 一番 下（紙が 細く なると ページが 縮む＝本番は テスト線の 帯が 無い 分 さらに 短い）
       soko: document.documentElement.scrollHeight - window.innerHeight,
+      page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       migi: (function () {
-        const w = document.querySelector('#kamiMado .kami-mise-waku');
+        const w = document.querySelector('#kamiMado .g-okane');
         return Math.round(
           w.firstElementChild.getBoundingClientRect().right - w.getBoundingClientRect().right
         );
       })(),
     }));
     expect(mae.el).toBe(true);
-    expect(ato.kawatta, '★幅が 変わったのに 紙を 作り直さない★').toBe(true);
-    expect(ato.migi, '★幅を 変えたら 紙の 右が 切れた★').toBeLessThanOrEqual(1);
+    expect(ato.onaji, '★幅で 作り直した（数字の 画面に 要らない）★').toBe(true);
+    expect(ato.migi, '★幅を 変えたら 表の 右が 切れた★').toBeLessThanOrEqual(1);
+    expect(ato.page, '★ページが 横に はみ出した★').toBeLessThanOrEqual(0);
     // ★上へ 飛ばない＝元の 位置か、縮んだ ページの 一番 下に 居る★ 2026-10-24
-    //   （前は「50 より 大きい」＝本番は 帯が 無く 縮んだ 底が 47 で 赤・飛んだ 訳では ない）
-    expect(ato.soko, '★描き直した 後も 巻ける 高さが 在る★').toBeGreaterThan(20);
-    expect(ato.y, '★幅を 変えて 描き直したら 一番 上へ 飛んだ★').toBeGreaterThanOrEqual(
+    expect(ato.soko, '★幅を 変えた 後も 巻ける 高さが 在る★').toBeGreaterThan(20);
+    expect(ato.y, '★幅を 変えたら 一番 上へ 飛んだ★').toBeGreaterThanOrEqual(
       Math.min(mae.y, ato.soko) - 2
     );
     expect(err, '★画面が 落ちた★').toEqual([]);

@@ -269,12 +269,23 @@ test('★1社＝名前・紙・表は 今まで通り★', async ({ page }) => {
   expect(r.hyou[2].length, '★電子決済＝12か月★').toBe(12);
   expect(r.atama[3]).toContain('10月の 日');
   expect(r.hoka[1], '★月ごとの 表★').toContain('20,000');
-  // 紙の 札を 変えても 紙が 出る
+  // 札を 変えても 数字が 出る
   await page.locator('#kamiYear').click();
   const r2 = await page.evaluate(ima);
-  expect(r2.kamiMsg).toBe('紙を 押すと PDF で 開きます。');
+  expect(r2.kamiMsg).toBe('');
   expect(r2.kamiMado).toContain('23,000');
-  expect(r2.kamiMado, '★紙が 出ていない★').toContain('見張り用');
+  // ★会社の 名前は 紙に 載る★（画面の 数字には 出ない・J9c）＝釦で 渡す 紙で 見る
+  const kami = await page.evaluate(() => {
+    let ji = '';
+    window.KamiPdf.dasu = (mai) => {
+      ji = [].concat(mai)[0].el.textContent;
+      return Promise.resolve({ mai: 1, missing: [] });
+    };
+    document.getElementById('kamiPdf').click();
+    return ji;
+  });
+  expect(kami, '★紙に 会社の 名前が 無い★').toContain('見張り用');
+  expect(kami).toContain('23,000');
   expect(err).toEqual([]);
 });
 

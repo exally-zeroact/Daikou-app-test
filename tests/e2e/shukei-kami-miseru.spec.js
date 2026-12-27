@@ -5,7 +5,9 @@
 //   ★前★ ボタン 4つ＋説明。押すと PDF が 出るだけ。画面には 細かい 表が 5箱 並んでいた。
 //   ★今★ 月と 紙の 種類を 選ぶと ★その 紙が 画面に 出る★。押すと PDF。表は 畳む（消していない）。
 //
-//   ★押す物の一覧（先に書く）★ 1. 月次集計を 開く 2. 紙の 種類 3. 紙を 押す
+//   ★2026-12-27 J9b・J9c★ 4つの 札とも 縮めた 紙を やめて 紙と 同じ 数字を 出す。PDF は［PDF］の 釦だけ。
+//
+//   ★押す物の一覧（先に書く）★ 1. 月次集計を 開く 2. 紙の 種類 3.［PDF］
 //
 //   ★★わざと壊して 赤に なるのを 見た（2026-10-05 実測）★★
 //     shukei.html を 前の 形に 戻す ⇒ ★赤★（紙が 0枚）
@@ -117,8 +119,7 @@ test('★月次集計＝紙を そのまま 見せる・はみ出さない・押
   );
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/shukei.html', { waitUntil: 'domcontentloaded' });
-  const kami = page.locator('#kamiMado .kami-mise-waku');
-  const gm = page.locator('#kamiMado .gm'); // 月次集計は 数字（J9b）・他の 3つは 縮めた 紙
+  const gm = page.locator('#kamiMado .gm'); // 4つの 札とも 数字（J9b・J9c）
   await expect(gm, '★開いても 数字が 出ない★').toBeVisible({ timeout: 15000 });
   await expect(page.locator('#motoHyou'), '★細かい 表が 畳まれていない★').not.toHaveAttribute(
     'open',
@@ -141,12 +142,22 @@ test('★月次集計＝紙を そのまま 見せる・はみ出さない・押
   const mae = await gm.textContent();
   await page.locator('#kamiUriM').click();
   await page.waitForTimeout(300);
-  expect(await kami.first().textContent(), '★売上表を 選んでも 紙が 変わらない★').not.toBe(mae);
+  expect(await gm.textContent(), '★売上表を 選んでも 数字が 変わらない★').not.toBe(mae);
+  // ★売上表も 手で 足した 額★（1/5 の 行＝売上・現金・請求書・電子決済・経費の 順）
+  const h5 = page.locator('#kamiMado .g-okane tr').filter({ hasText: '1/5（' });
+  await expect(h5.locator('td')).toHaveText([
+    '1/5（月）',
+    y(KOTAE.uriage),
+    y(KOTAE.genkin),
+    y(KOTAE.seikyu),
+    y(KOTAE.denshi),
+    y(KOTAE.keihi),
+  ]);
 
   // はみ出さない
   const hami = await page.evaluate(() => {
     const d = document.documentElement;
-    const w = document.querySelector('#kamiMado .kami-mise-waku');
+    const w = document.querySelector('#kamiMado .g-okane');
     const r = w.firstElementChild.getBoundingClientRect();
     return {
       page: d.scrollWidth - d.clientWidth,
@@ -154,7 +165,7 @@ test('★月次集計＝紙を そのまま 見せる・はみ出さない・押
     };
   });
   expect(hami.page, '★ページが 横に はみ出している★').toBeLessThanOrEqual(0);
-  expect(hami.waku, '★紙が 枠から はみ出している（見切れる）★').toBeLessThanOrEqual(1);
+  expect(hami.waku, '★表が 箱から はみ出している（見切れる）★').toBeLessThanOrEqual(1);
 
   // 押すと PDF（紙は 作らせず 横取り）
   await page.evaluate(() => {
@@ -170,22 +181,27 @@ test('★月次集計＝紙を そのまま 見せる・はみ出さない・押
       return Promise.resolve({ mai: 1, size: 1 });
     };
   });
-  await kami.first().click();
+  await gm.click(); // 数字を 押しても PDF は 出ない（口は 釦だけ）
+  expect(await page.evaluate(() => window.__dasu)).toBe(0);
+  await page.locator('#kamiPdf').click();
   await page.waitForTimeout(400);
-  expect(await page.evaluate(() => window.__dasu), '★紙を 押しても PDF に ならない★').toBe(1);
+  expect(await page.evaluate(() => window.__dasu), '★釦を 押しても PDF に ならない★').toBe(1);
   expect(
     await page.evaluate(() => window.__ikiteru),
-    '★画面で 縮めた 紙を そのまま PDF に 渡している★'
+    '★画面に 在る 物を そのまま PDF に 渡している★'
   ).toBe(false);
+  const uriJi = await page.evaluate(() => window.__ji);
+  expect(uriJi, '★売上表の 紙に 売上が 出ていない★').toContain('売上' + y(KOTAE.uriage));
+  expect(uriJi, '★売上表の 紙に 現金が 出ていない★').toContain('現金' + y(KOTAE.genkin));
   // ★下も 切れない・幅を 変えても 切れない★
   const shita = await page.evaluate(() => {
-    const w = document.querySelector('#kamiMado .kami-mise-waku');
+    const w = document.querySelector('#kamiMado .gm');
     const b = Math.max(
       ...Array.from(w.querySelectorAll('td,th,div')).map((x) => x.getBoundingClientRect().bottom)
     );
     return Math.round(b - w.getBoundingClientRect().bottom);
   });
-  expect(shita, '★紙の 下が 枠で 切れている★').toBeLessThanOrEqual(1);
+  expect(shita, '★数字の 下が 箱で 切れている★').toBeLessThanOrEqual(1);
   // ★広い 画面で 描いてから 縮める★
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.waitForTimeout(400);
@@ -196,36 +212,35 @@ test('★月次集計＝紙を そのまま 見せる・はみ出さない・押
   const kamiJi = await page.evaluate(() => window.__ji);
   expect(kamiJi, '★1月の 紙に 売上が 出ていない★').toContain('売上' + y(KOTAE.uriage));
   expect(kamiJi, '★1月の 紙に 現金が 出ていない★').toContain('現金' + y(KOTAE.genkin));
-  await page.locator('#kamiUriM').click(); // 1280 の 幅で 描き直させる
+  await page.locator('#kamiUriM').click(); // 1280 の 幅で 描かせる
   await page.waitForTimeout(400);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(600);
   const hami2 = await page.evaluate(() => {
-    const w = document.querySelector('#kamiMado .kami-mise-waku');
+    const w = document.querySelector('#kamiMado .g-okane');
     return Math.round(
       w.firstElementChild.getBoundingClientRect().right - w.getBoundingClientRect().right
     );
   });
-  expect(hami2, '★幅を 変えたら 紙の 右が 切れた★').toBeLessThanOrEqual(1);
-  // ★年を 変えたら 古い 年の 紙を 残さない★（押すと 札と 数の 年が 食い違った）
-  //   押した その 瞬間は 紙が 0枚（読み込み中）か、もう 新しい 年の 紙の どちらか で なければ 赤
+  expect(hami2, '★幅を 変えたら 表の 右が 切れた★').toBeLessThanOrEqual(1);
+  // ★年を 変えたら 古い 年の 数字を 残さない★（押すと 札と 数の 年が 食い違った）
+  //   押した その 瞬間は 箱が 空（読み込み中）で なければ 赤
   const ima = Number(
     ((await page.locator('#yearLabel').textContent()) || '').replace(/[^0-9]/g, '')
   );
+  // ★先に その 年の 題と 額が 在るのを 見る★（無いと 下の「残っていない」が 空振りに なる）
+  await expect(gm).toContainText(ima + '年 1月');
+  await expect(gm).toContainText(y(KOTAE.uriage));
   const sugu = await page.evaluate(() => {
     document.getElementById('prevY').click();
-    const w = document.querySelector('#kamiMado .kami-mise-waku');
-    return w ? w.textContent : '';
+    return document.getElementById('kamiMado').textContent;
   });
-  expect(
-    sugu === '' || sugu.indexOf(String(ima - 1) + '年') >= 0,
-    '★年を 変えた 直後に 古い 年の 紙が 残っている★'
-  ).toBe(true);
+  expect(sugu, '★年を 変えた 直後に 古い 年の 数字が 残っている★').toBe('');
   await page.waitForTimeout(800);
-  expect(
-    (await kami.first().textContent()) || '',
-    '★年を 変えたのに 新しい 年の 紙に ならない★'
-  ).toContain(String(ima - 1) + '年');
+  expect((await gm.textContent()) || '', '★年を 変えたのに 新しい 年の 数字に ならない★').toContain(
+    String(ima - 1) + '年'
+  );
+  await expect(gm).not.toContainText(ima + '年');
   // 月次集計の 数字も 同じ（押した その 瞬間に 前の 年の 数字が 残らない）
   await page.locator('#kamiMonth').click();
   await expect(gm).toContainText(String(ima - 1) + '年');

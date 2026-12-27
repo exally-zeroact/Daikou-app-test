@@ -67,12 +67,21 @@ async function hiraku(page, hyou) {
   );
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/shukei.html', { waitUntil: 'domcontentloaded' });
-  const kami = page.locator('#kamiMado .kami-mise-waku');
   await expect(page.locator('#kamiMado .gm'), '★数字が 出ない★').toBeVisible({ timeout: 15000 });
   await page.selectOption('#kamiTsuki', '10');
   await page.locator('#kamiUriM').click();
   await page.waitForTimeout(400);
-  const ji = ((await kami.first().textContent()) || '').replace(/\s+/g, ' ');
+  const ji = await page.evaluate(() => {
+    // ★画面の 数字と、釦で 渡す 紙の 字★（J9c から 画面に 紙は 無い）
+    let kami = '';
+    window.KamiPdf.dasu = (mai) => {
+      kami = [].concat(mai)[0].el.textContent;
+      return Promise.resolve({ mai: 1, missing: [] });
+    };
+    document.getElementById('kamiPdf').click();
+    const masu = Array.from(document.querySelectorAll('#kamiMado :is(h2, td, .g-ookii, .g-gyou)'));
+    return [masu.map((x) => x.textContent).join(' '), kami].map((x) => x.replace(/\s+/g, ' '));
+  });
   const shirase = await page.evaluate(() => {
     const el = document.getElementById('seikyuShirase');
     return el && el.style.display !== 'none' ? el.textContent : '';
@@ -109,13 +118,15 @@ for (const [na, hyou, kitai] of [
     const r = await hiraku(page, hyou);
     // eslint-disable-next-line no-console
     console.log('★' + na + '★ 知らせ=' + JSON.stringify(r.shirase));
-    expect(r.ji, '★10月の 売上表の 紙では ない★').toContain('2026年 10月');
-    expect(r.ji, '★売上が 変わった（請求書で 売上を 下げては いけない）★').toContain('53,300');
-    expect(r.ji, '★現金が Excel（43,300）と 違う★').toContain('43,300');
-    expect(r.ji, '★請求書が 10,000 で ない★').toContain('10,000');
+    for (const ji of r.ji) expect(ji, '★10月の 売上表の 紙では ない★').toContain('2026年 10月');
+    for (const ji of r.ji)
+      expect(ji, '★売上が 変わった（請求書で 売上を 下げては いけない）★').toContain('53,300');
+    for (const ji of r.ji) expect(ji, '★現金が Excel（43,300）と 違う★').toContain('43,300');
+    for (const ji of r.ji) expect(ji, '★請求書が 10,000 で ない★').toContain('10,000');
     // ★間違えた 時に 出る 数★（日の 行に 43,300 が 在っても 月の 合計が 違えば ここで 赤）
     (kitai.nai || []).forEach((x) => {
-      expect(r.ji, '★間違えた 時の 数 ' + x + ' が 出ている★').not.toContain(x);
+      for (const ji of r.ji)
+        expect(ji, '★間違えた 時の 数 ' + x + ' が 出ている★').not.toContain(x);
     });
     if (kitai.shirase === '10/5') {
       expect(r.shirase, '★売上の 無い 日の 明細を 知らせていない★').toContain('10/5');
@@ -152,7 +163,7 @@ test('★請求書 ⑥ 前の 年の 日の 食い違い・売上の 無い 日�
   });
   // eslint-disable-next-line no-console
   console.log('★⑥★ 知らせ=' + JSON.stringify(r.shirase));
-  expect(r.ji, '★現金が Excel（43,300）と 違う★').toContain('43,300');
+  for (const ji of r.ji) expect(ji, '★現金が Excel（43,300）と 違う★').toContain('43,300');
   expect(r.shirase, '★前の 年の 日が 知らせに 出た★').toBe('');
   expect(err, '★画面が 落ちた★').toEqual([]);
 });

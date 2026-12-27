@@ -63,6 +63,10 @@
   function moji(h) {
     return String(h).replace(/<[^>]*>/g, '');
   }
+  // 字と 丸めた 数（su は 印を 付けるか・表を 出すか だけに 使う）
+  function gk(ji, v) {
+    return { ji: moji(ji), su: Math.round(n(v)) };
+  }
   // 日の 行の 頭＝「12/21（月）」と 日曜の 印
   function hiAtama(iso) {
     const y = +iso.slice(0, 4);
@@ -189,9 +193,6 @@
           '</div></div>');
 
     h += K.ashi(k, '月次集計', dai);
-    const gk = function (ji, v) {
-      return { ji: moji(ji), su: Math.round(n(v)) };
-    };
     const bou = [n(d.nokori), n(d.kyuryo), tsumi]; // 帯の 幅だけ（字に しない）
     const gamen = {
       dai: dai,
@@ -224,14 +225,21 @@
   // ── ②売上表・月ごと（A4横）★お金だけ★ ──────────────
   function uriageTsuki(k, d) {
     const cars = d.cars || [];
+    // ★画面（shukei.html の 案1）と 紙は 同じ 変数の 字★ 2026-12-27 J9c
+    const dai = ym(k);
+    const uriage = en(d.uriage);
+    const genkin = en(d.genkin);
+    const seikyu = en(d.seikyu);
+    const denshi = en(d.denshi);
+    const keihi = en(d.keihi);
     let h =
-      K.atama(k, '売上表（月ごと）', ym(k)) +
+      K.atama(k, '売上表（月ごと）', dai) +
       '<div class="big">' +
-      K.box('売上', en(d.uriage)) +
-      K.box('現金', en(d.genkin)) +
-      K.box('請求書', en(d.seikyu), true) +
-      K.box('電子決済', en(d.denshi)) +
-      K.box('経費', en(d.keihi)) +
+      K.box('売上', uriage) +
+      K.box('現金', genkin) +
+      K.box('請求書', seikyu, true) +
+      K.box('電子決済', denshi) +
+      K.box('経費', keihi) +
       '</div>';
 
     // ★★車ごとは「売上」と「経費」だけ★★ 2026-09-25
@@ -242,19 +250,14 @@
     //   ★空の 列を 並べると「0円だった」と 読めてしまう★ ので 列ごと 出さない。
     //   ⇒ 現金／請求書／電子決済は ★上の 札★ と ★下の 日ごとの 表★ に 出る。
     const kths = ['<th>車</th>', '<th>売上</th>', '<th>経費</th>'];
+    const gCars = [];
     const krows = cars.map(function (c) {
-      return (
-        '<tr><td>' +
-        esc(c.name) +
-        '</td><td>' +
-        en(c.uriage) +
-        '</td><td>' +
-        en(c.jippi) +
-        '</td></tr>'
-      );
+      const cu = en(c.uriage);
+      const cj = en(c.jippi);
+      gCars.push({ na: c.name, uriage: moji(cu), keihi: moji(cj) });
+      return '<tr><td>' + esc(c.name) + '</td><td>' + cu + '</td><td>' + cj + '</td></tr>';
     });
-    const ksum =
-      '<tr class="sum"><td>合計</td><td>' + en(d.uriage) + '</td><td>' + en(d.keihi) + '</td></tr>';
+    const ksum = '<tr class="sum"><td>合計</td><td>' + uriage + '</td><td>' + keihi + '</td></tr>';
     h +=
       '<h2>車ごと</h2>' +
       (cars.length < K.KURUMA_2RETSU
@@ -266,45 +269,71 @@
           '</div></div>');
 
     // ★日ごとは「上に 日付・左に 項目・前半／後半」★（司さん 09-25 給料表で 決めた 形・10-06「日付が上の表はどうなっとんど」）
-    h += hiGotoYoko(k, d.hi, [
-      { name: '売上', key: 'uriage' },
-      { name: '現金', key: 'genkin' },
-      { name: '請求書', key: 'seikyu' },
-      { name: '電子決済', key: 'denshi' },
-      { name: '経費', key: 'keihi' },
-    ]);
-    h += K.ashi(k, '売上表（月ごと）', ym(k), '売上＝メーターの合計 − 選んだ実費');
-    return [{ el: K.ita('yoko', h), muki: 'yoko' }];
+    const gHi = hibiOf(k).map(function (iso) {
+      return Object.assign(hiAtama(iso), { v: [] });
+    });
+    // 前半・後半の 計＝名前に 期間を 付ける（月の 合計と 読み違えない）・made＝その 半分の 最後の 日の 番
+    const gKei = hanbun(k).map(function (x) {
+      return { na: x.na.replace('（', 'の計（'), made: x.b, v: [] };
+    });
+    h += hiGotoYoko(
+      k,
+      d.hi,
+      [
+        { name: '売上', key: 'uriage' },
+        { name: '現金', key: 'genkin' },
+        { name: '請求書', key: 'seikyu' },
+        { name: '電子決済', key: 'denshi' },
+        { name: '経費', key: 'keihi' },
+      ],
+      function (hi, r, ji) {
+        gHi[hi - 1].v[r] = moji(ji);
+      },
+      function (han, r, ji) {
+        gKei[han].v[r] = moji(ji);
+      }
+    );
+    h += K.ashi(k, '売上表（月ごと）', dai, '売上＝メーターの合計 − 選んだ実費');
+    const gamen = {
+      dai: dai,
+      uriage: gk(uriage, d.uriage),
+      genkin: gk(genkin, d.genkin),
+      seikyu: gk(seikyu, d.seikyu),
+      denshi: gk(denshi, d.denshi),
+      keihi: gk(keihi, d.keihi),
+      cars: gCars,
+      hi: gHi,
+      kei: gKei,
+    };
+    return [{ el: K.ita('yoko', h), muki: 'yoko', gamen: gamen }];
   }
 
   // ── ③売上表・年ごと（A4縦）─────────────────────────
-  function uriageNen(k, d) {
-    const t = d.total || {};
+  // 年の 紙の 月の 行（12行・無い 月は 空の 印）＝紙の マスと 画面の 字を 同じ 変数から
+  //   ji(月の 物か null) … マスの 字の 並び／gTsuki … 画面の 行を 入れる 箱
+  function nenGyou(tsuki, ji, gTsuki) {
     const rows = [];
     for (let i = 1; i <= 12; i++) {
-      const x = (d.tsuki || {})[i];
-      rows.push(
-        '<tr><td>' +
-          i +
-          '月</td><td>' +
-          en(x ? x.uriage : null) +
-          '</td><td>' +
-          en(x ? x.genkin : null) +
-          '</td><td>' +
-          en(x ? x.seikyu : null) +
-          '</td><td>' +
-          en(x ? x.denshi : null) +
-          '</td><td>' +
-          en(x ? x.keihi : null) +
-          '</td></tr>'
-      );
+      const v = ji((tsuki || {})[i] || {});
+      gTsuki.push({ na: i + '月', v: v.map(moji) });
+      rows.push('<tr><td>' + i + '月</td><td>' + v.join('</td><td>') + '</td></tr>');
     }
+    return rows;
+  }
+  function uriageNen(k, d) {
+    const okane = function (x) {
+      return [en(x.uriage), en(x.genkin), en(x.seikyu), en(x.denshi), en(x.keihi)];
+    };
+    const dai = k.year + '年';
+    const kei = okane(d.total || {});
+    const gTsuki = [];
+    const rows = nenGyou(d.tsuki, okane, gTsuki);
     const h =
-      K.atama(k, '売上表（年ごと）', k.year + '年') +
+      K.atama(k, '売上表（年ごと）', dai) +
       '<div class="big">' +
-      K.box('売上', en(t.uriage)) +
-      K.box('現金', en(t.genkin)) +
-      K.box('請求書', en(t.seikyu), true) +
+      K.box('売上', kei[0]) +
+      K.box('現金', kei[1]) +
+      K.box('請求書', kei[2], true) +
       '</div>' +
       '<h2>月ごと</h2>' +
       K.hyou(
@@ -317,20 +346,11 @@
           '<th>経費</th>',
         ],
         rows,
-        '<tr class="sum"><td>合計</td><td>' +
-          en(t.uriage) +
-          '</td><td>' +
-          en(t.genkin) +
-          '</td><td>' +
-          en(t.seikyu) +
-          '</td><td>' +
-          en(t.denshi) +
-          '</td><td>' +
-          en(t.keihi) +
-          '</td></tr>'
+        '<tr class="sum"><td>合計</td><td>' + kei.join('</td><td>') + '</td></tr>'
       ) +
-      K.ashi(k, '売上表（年ごと）', k.year + '年');
-    return [{ el: K.ita('tate', h), muki: 'tate' }];
+      K.ashi(k, '売上表（年ごと）', dai);
+    const gamen = { dai: dai, tsuki: gTsuki, kei: kei.map(moji) };
+    return [{ el: K.ita('tate', h), muki: 'tate', gamen: gamen }];
   }
 
   // ── ④回数・距離（月ごと）A4横 ★別の 紙★ ────────────
@@ -527,43 +547,29 @@
 
   // ── ⑤回数・距離（年ごと）A4縦 ─────────────────────
   function soukouNen(k, d) {
-    const t = d.total || {};
-    const rows = [];
-    for (let i = 1; i <= 12; i++) {
-      const x = (d.tsuki || {})[i];
-      rows.push(
-        '<tr><td>' +
-          i +
-          '月</td><td>' +
-          kaz(x ? x.kaisuu : null) +
-          '</td><td>' +
-          km(x ? x.jissha : null) +
-          '</td><td>' +
-          km(x ? x.sou : null) +
-          '</td></tr>'
-      );
-    }
+    const kyori = function (x) {
+      return [kaz(x.kaisuu), km(x.jissha), km(x.sou)];
+    };
+    const dai = k.year + '年';
+    const kei = kyori(d.total || {});
+    const gTsuki = [];
+    const rows = nenGyou(d.tsuki, kyori, gTsuki);
     const h =
-      K.atama(k, '回数・距離（年ごと）', k.year + '年') +
+      K.atama(k, '回数・距離（年ごと）', dai) +
       '<div class="big">' +
-      K.box('回数', kaz(t.kaisuu)) +
-      K.box('実車 km', km(t.jissha)) +
-      K.box('総走行 km', km(t.sou)) +
+      K.box('回数', kei[0]) +
+      K.box('実車 km', kei[1]) +
+      K.box('総走行 km', kei[2]) +
       '</div>' +
       '<h2>月ごと</h2>' +
       K.hyou(
         ['<th>月</th>', '<th>回数</th>', '<th>実車 km</th>', '<th>総走行 km</th>'],
         rows,
-        '<tr class="sum"><td>合計</td><td>' +
-          kaz(t.kaisuu) +
-          '</td><td>' +
-          km(t.jissha) +
-          '</td><td>' +
-          km(t.sou) +
-          '</td></tr>'
+        '<tr class="sum"><td>合計</td><td>' + kei.join('</td><td>') + '</td></tr>'
       ) +
-      K.ashi(k, '回数・距離（年ごと）', k.year + '年');
-    return [{ el: K.ita('tate', h), muki: 'tate' }];
+      K.ashi(k, '回数・距離（年ごと）', dai);
+    const gamen = { dai: dai, tsuki: gTsuki, kei: kei.map(moji) };
+    return [{ el: K.ita('tate', h), muki: 'tate', gamen: gamen }];
   }
 
   // ── ⑥給料表・月ごと（全体）A4横 ───────────────────
@@ -740,7 +746,8 @@
   //   hi … { 日: { key: 値 } }／koumoku … [{ name, key, fmt }]
   //   ★合計の 行は 出さない★（違う 項目を 縦に 足しても 意味が 無い）＝項目ごとの「計」の 列で 見る
   // kaku(日の 番, 項目の 番, マスの 字)＝紙の マスに 入れる 字を そのまま 渡す（画面の 表・無くて よい）
-  function hiGotoYoko(k, hi, koumoku, kaku) {
+  // keiKaku(0＝前半・1＝後半, 項目の 番, 「計」の マスの 字)＝計だけの 別の 口（kaku に 混ぜない＝回数・距離の 紙も kaku を 使う）
+  function hiGotoYoko(k, hi, koumoku, kaku, keiKaku) {
     // ★日の 数は 紙の 日の 並び★（会社の 締めの 期間＝k.hibi・無ければ 暦の 月の 末日）2026-10-24
     const last = hibiOf(k).length;
     const naHaba = naHabaOf(
@@ -759,8 +766,15 @@
       return { name: x.name, v: v, fmt: x.fmt };
     });
     return hanbun(k)
-      .map(function (h) {
-        return '<h2>日ごと　' + h.na + '</h2>' + hiYoko(k, h.a, h.b, rows, '日', null, haba, kaku);
+      .map(function (h, han) {
+        const kk =
+          keiKaku &&
+          function (r, ji) {
+            keiKaku(han, r, ji);
+          };
+        return (
+          '<h2>日ごと　' + h.na + '</h2>' + hiYoko(k, h.a, h.b, rows, '日', null, haba, kaku, kk)
+        );
       })
       .join('');
   }
@@ -796,7 +810,7 @@
     return +iso.slice(5, 7) + '/' + +iso.slice(8, 10);
   }
 
-  function hiYoko(k, a, b, rows, midashi, sumNa, haba, kaku) {
+  function hiYoko(k, a, b, rows, midashi, sumNa, haba, kaku, keiKaku) {
     const hibi = hibiOf(k);
     const kazu = b - a + 1;
     // ★★前半と 後半で ★名前の 列も 日の 列も 同じ 幅★★★
@@ -834,7 +848,9 @@
         tds.push(hiNoTd(hibi[d - 1], ji));
       }
       zen += s;
-      return '<tr><td>' + esc(r.name) + '</td>' + tds.join('') + '<td>' + f(s) + '</td></tr>';
+      const keiJi = f(s);
+      if (keiKaku) keiKaku(ri, keiJi);
+      return '<tr><td>' + esc(r.name) + '</td>' + tds.join('') + '<td>' + keiJi + '</td></tr>';
     });
 
     const f0 = (rows[0] && rows[0].fmt) || en;

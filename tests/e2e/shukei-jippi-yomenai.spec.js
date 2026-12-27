@@ -231,6 +231,17 @@ for (const [na, y, ji] of [
 test('★読めた 年は 今まで 通り 紙と 売上（62,000）を 出す★', async ({ page }) => {
   await akeru(page, []);
   expect(await kami(page)).toBeGreaterThan(0);
+  // ★4つの 札とも 数字が 出る★（止めの 試験の「出ていない」が 空振りで ない 証・J9c）
+  for (const [id, ji] of [
+    ['#kamiUriM', '62,000'],
+    ['#kamiYear', '62,000'],
+    ['#kamiSoukouN', '240.0'],
+    ['#kamiMonth', '62,000'],
+  ]) {
+    await page.click(id);
+    await expect(page.locator('#kamiMado .gm'), id).toContainText(ji);
+    expect(await kami(page), id).toBe(3); // 箱 1＋数字＋押せる PDF
+  }
   expect((await mieru(page)).match(/62,000/g) || []).not.toHaveLength(0);
 });
 
