@@ -462,6 +462,21 @@
         }
       }
 
+      /* 幅 280 の 画面：7桁 以上の 金額を 2行に 折らない（字の 幅が 広い 端末でも 4列が 入る 大きさ） */
+      @media (max-width: 300px) {
+        #kamiMado .g-hi :is(th, td) {
+          font-size: 10px;
+        }
+
+        #kamiMado .g-hi td {
+          white-space: nowrap;
+        }
+
+        #kamiMado .g-hi :is(th, td):not(:first-child) {
+          padding-left: 3px;
+        }
+      }
+
       /* ★★下の 一覧・実費を 直す 所＝案1★★ 2026-12-27 J8b（上の 表と 同じ 数・画面の 箱から 書き始める） */
       #motoHyou {
         color: #2b2f36;
