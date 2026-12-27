@@ -926,7 +926,7 @@
       }
 
       /* ★★お金の 6列の 表＝狭い 時は 1日（1月）を 2行に★★ 2026-12-27 J9c（司さん「横にすべらせない」）
-         1行目＝日付・売上・経費／2行目＝現金・請求書・電子決済。JS で 測らない。箱が 500px 以上なら 下の @container で 1行。
+         1行目＝日付・売上・経費／2行目＝現金・請求書・電子決済。JS で 測らない。箱が 560px 以上なら 下の @container で 1行。
          線は 行（tr）だけ＝1行目と 2行目の 間に 引かない（引くと 1日が 2つの 記録に 見える） */
       #kamiMado .gm .g-okane :is(table, thead, tbody) {
         display: block;
@@ -972,7 +972,7 @@
         white-space: normal;
       }
 
-      @container (min-width: 500px) {
+      @container (min-width: 560px) {
         #kamiMado .gm .g-okane table {
           display: table;
         }
@@ -1021,9 +1021,10 @@
           gap: 28px;
         }
 
-        /* 売上表：日ごとの 箱を 500px 以上に する（1日が 1行）・左は 残り */
+        /* 売上表：日ごとの 箱を 560px 以上に する（1日が 1行）・左は 残り。
+           8桁が 並ぶと 字体で 要る 幅が 違う（Noto 460・Meiryo 515・Verdana 538）＝500 では CI で はみ出した */
         #kamiMado .gm .g-hibi {
-          grid-template-columns: minmax(0, 1fr) minmax(500px, 1fr);
+          grid-template-columns: minmax(0, 1fr) minmax(560px, 1fr);
         }
       }
 

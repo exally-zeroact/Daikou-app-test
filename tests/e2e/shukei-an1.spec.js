@@ -10,7 +10,7 @@
 //     赤字でも 帯を 出す＝1本／画面の 現金に 売上を 渡す＝1本
 //   ★J9c（売上表・年の 2枚）の 壊し★（2026-12-27・chromium・この 26本の うち）
 //     直す 前の 版（616cd3777）＝14本／280 でも 1行に する＝6本／境目を 440 に する＝1本／マスごとの 線を 戻す＝8本
-//     1行の 形で 真ん中の 3列だけ 上へ ずれる＝3本／PC の 右の 列を 500 に しない＝2本／日付・額を 折れる 様に する＝2本
+//     1行の 形で 真ん中の 3列だけ 上へ ずれる＝3本／PC の 右の 列を 560 に しない＝2本／日付・額を 折れる 様に する＝2本
 //     日曜の 色を 出さない＝1本／計の 行を 落とす＝3本／現金と 請求書の 見出しを 入れ替える＝2本／車が 空でも 表を 出す＝2本
 //     shukei-joutai（42本）：前の 数字を 消さずに 足す＝7本／gamen が 無い 時に 止めない＝1本／描いた 後に 字を 空に しない＝36本・幅で 作り直す＝4本
 //     kami-maki-zurenai（2本）：幅で 作り直す＝1本
@@ -780,7 +780,7 @@ for (const [w, h] of [
       await erabu(page, shu);
       const r = await hakaru(page);
       expect(r.o, shu).toEqual([]);
-      if (/^uri/.test(shu)) expect(r.dan, shu + ' 箱 ' + r.haba).toEqual([w < 500 ? 2 : 1]);
+      if (/^uri/.test(shu)) expect(r.dan, shu + ' 箱 ' + r.haba).toEqual([r.haba < 560 ? 2 : 1]);
       if (shu === 'uriM')
         await expect(
           page.locator('.g-okane tr').filter({ hasText: '12/8（' }).locator('td')
@@ -796,7 +796,7 @@ for (const [w, h] of [
     }
   });
 
-test('★形は 箱の 幅だけで 決まる：499＝2行・500＝1行（8桁×5列が 入る）・PC の 右の 列は 500 以上・回しても 戻る★', async ({
+test('★形は 箱の 幅だけで 決まる：559＝2行・560＝1行（8桁×5列が 入る）・PC の 右の 列は 560 以上・回しても 戻る★', async ({
   page,
 }) => {
   await hiraku(page, { w: 900, h: 900, te: keta8 });
@@ -805,9 +805,9 @@ test('★形は 箱の 幅だけで 決まる：499＝2行・500＝1行（8桁×
   for (const shu of ['uriM', 'uriY']) {
     await erabu(page, shu);
     for (const [w, dan] of [
-      [499, 2],
-      [500, 1],
-      [499, 2],
+      [559, 2],
+      [560, 1],
+      [559, 2],
     ]) {
       await hako(w);
       const r = await hakaru(page);
@@ -830,7 +830,7 @@ test('★形は 箱の 幅だけで 決まる：499＝2行・500＝1行（8桁×
     const r = await hakaru(page);
     expect([r.dan, r.o], w + '−' + boh).toEqual([[dan], []]);
     if (w >= 1024) {
-      expect(r.haba).toBeGreaterThanOrEqual(500);
+      expect(r.haba).toBeGreaterThanOrEqual(560);
       // 左＝題と 車ごと・右＝日ごと
       const x = await page.evaluate(() =>
         Array.from(document.querySelectorAll('.gm section'), (s) => {
@@ -842,5 +842,25 @@ test('★形は 箱の 幅だけで 決まる：499＝2行・500＝1行（8桁×
       expect(x[1]).toEqual(x[0]);
       expect(x[2][0]).toBeGreaterThan(x[0][1]);
     }
+  }
+});
+
+test('★字が 広い 字体（Verdana＝要る 幅 538）でも はみ出さない：箱 560 と 1024 の PC★', async ({
+  page,
+}) => {
+  await hiraku(page, { w: 900, h: 900, te: keta8 });
+  await page.addStyleTag({
+    content: '#kamiMado .gm * { font-family: Verdana, "DejaVu Sans" !important; }',
+  });
+  for (const shu of ['uriM', 'uriY']) {
+    await page.setViewportSize({ width: 900, height: 900 });
+    await erabu(page, shu);
+    await page.evaluate(() => (document.getElementById('kamiMado').style.width = '560px'));
+    let r = await hakaru(page);
+    expect([r.haba, r.dan, r.o], shu).toEqual([560, [1], []]);
+    await page.evaluate(() => (document.getElementById('kamiMado').style.width = ''));
+    await page.setViewportSize({ width: 1024, height: 768 });
+    r = await hakaru(page);
+    expect([r.dan, r.o], shu + ' 1024').toEqual([[1], []]);
   }
 });
