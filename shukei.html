@@ -1408,6 +1408,7 @@
           if ($('kamiTsuki'))
             $('kamiTsuki').style.visibility = /N$|Y$/.test(KAMI_SHU) ? 'hidden' : '';
           var r = kamiTsukuru(KAMI_SHU);
+          if (!r && KAISHA_BUN) return kamiMsg(KAISHA_BUN); // 会社の 訳が 先
           if (!r) return kamiMsg(SHIME_JIPPI || SHIME_DAME ? kamiTomeBun() : '読み込み中…');
           KamiPdf.mise($('kamiMado'), r.mai, function () {
             var r2 = kamiTsukuru(KAMI_SHU);
@@ -1685,25 +1686,29 @@
           //       検証ゴミの会社を掴んでいた（給料が保存できない・台数が0）。
           DKSession.myCompanies(SESS, 'company_id,name')
             .then(function (r) {
-              // ★自分が誰か分からない時は 会社を一切出さない (2026-08-08)★
-              if (r && r.noUid) return 'unknown';
+              // ★読めない（誰か 分からない・断られた・返事が 無い）を「0件」と 取り違えない★ 2026-12-27 J9a00
+              if (!r || r.noUid || !r.ok) throw new Error('kaisha');
               return r.json();
             })
             .then(function (j) {
-              if (!Array.isArray(j) || !j.length) {
-                $('sub').textContent = '会社が登録されていません';
-                showMsg('先に「会社設定」で会社を登録してください。');
-                return;
-              }
-              if (j === 'unknown') {
-                $('sub').textContent = '読み込み中…';
+              if (!Array.isArray(j)) throw new Error('kaisha');
+              if (!j.length) {
+                kaishaTome(
+                  '会社が登録されていません',
+                  '先に「会社設定」で会社を登録してください。',
+                  ''
+                );
                 return;
               }
               // ★黙って先頭を選ばない★（2件以上なら事務所の画面で選んでもらう）
               var picked = DKSession.pickCompany(j, DKSession.rememberedCompanyId());
+              if (picked.mode === 'none') throw new Error('kaisha'); // id の 無い 行だけ＝読めていない
               if (picked.mode !== 'one') {
-                $('sub').textContent = '会社を選んでください';
-                showMsg('会社が複数あります。事務所の画面でどの会社を出すか選んでください。');
+                kaishaTome(
+                  '会社を選んでください',
+                  '会社が複数あります。事務所の画面でどの会社を出すか選んでください。',
+                  ''
+                );
                 return;
               }
               COMPANY = picked.company;
@@ -1711,9 +1716,38 @@
               $('sub').textContent = COMPANY.name || '';
               load();
             })
-            .catch(function () {
-              showErr('会社の読み込みに失敗しました。通信を確認してください。');
+            .catch(function (e) {
+              console.error(e);
+              // 会社は 読めた＝load() が その場で 投げた ⇒ 会社の せいに しない
+              if (COMPANY) kaneHiNai();
+              else kaishaTome('', '', '会社の読み込みに失敗しました。通信を確認してください。');
             });
+        }
+        // ★★会社が 読めない・無い・選んでいない 時の 訳★★ 2026-12-27 J9a00
+        //   書くのは kaishaTome だけ。消す 所は 無い（会社が 無いと load() は 読まない＝開き直すのが 出口）
+        //   ★見張り★ tests/e2e/shukei-kaisha-yomenai.spec.js
+        var KAISHA_BUN = '';
+        function kaishaTome(sub, msg, err) {
+          $('sub').textContent = sub;
+          showMsg(msg);
+          showErr(err);
+          KAISHA_BUN = err || msg;
+          kamiMsg(KAISHA_BUN);
+          hyouTome();
+        }
+        // 訳が 在る 間は 細かい 表に 訳の 1行だけ 出す（true＝止めた・0 の 行を 描かせない）
+        function hyouTome() {
+          if (!KAISHA_BUN) return false;
+          ['uriHead', 'kyoriHead', 'dkHead', 'chushaHead'].forEach(function (id) {
+            if ($(id)) $(id).innerHTML = '';
+          });
+          ['uriBody', 'kyoriBody', 'dkBody', 'chushaBody'].forEach(function (id) {
+            // 表の 升目は 折り返さない 決まり＝訳の 行だけ 折り返す（狭い 幅で 切れた）
+            if ($(id))
+              $(id).innerHTML =
+                '<tr><td style="white-space: normal">' + esc(KAISHA_BUN) + '</td></tr>';
+          });
+          return true;
         }
 
         // ★読みの 番号★ 2026-10-22（年を 素早く 変えて 読みが 2本 重なると、前の 読みの 返事が 後の 読みの
@@ -2000,6 +2034,7 @@
           seikyuShirase();
         }
         function kaneHiNai() {
+          if (KAISHA_BUN) return; // 会社の 訳を 上書きしない
           kaneHiDame();
           showErr(KANE_HI_E);
           hyouKesu();
@@ -2261,6 +2296,7 @@
           var head = $('uriHead');
           var body = $('uriBody');
           if (!head || !body) return;
+          if (hyouTome()) return;
           if (SHIME_JIPPI || KAISHA.dame) {
             head.innerHTML = '';
             body.innerHTML =
@@ -2471,6 +2507,7 @@
           var head = $('kyoriHead');
           var body = $('kyoriBody');
           if (!head || !body) return;
+          if (hyouTome()) return;
           if (SHIME_JIPPI || KAISHA.dame) {
             head.innerHTML = '';
             body.innerHTML =
@@ -3163,6 +3200,7 @@
             : '<tr><td colspan="3">' + tsuki + '月の 駐車場代は ありません（0件）。</td></tr>';
         }
         function renderDenshi() {
+          if (hyouTome()) return;
           renderChusha();
           var html = '';
           if (SHIME_JIPPI || KAISHA.dame) {

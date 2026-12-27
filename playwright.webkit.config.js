@@ -143,6 +143,8 @@ export const WEBKIT_KUMI = [
   'shukei-kirikae-1gyou.spec.js',
   // 月次集計の 日ごとの 表の 左の 見出しが 折れない・日の 升目が はみ出さない（2026-10-23）
   'shukei-hi-midashi.spec.js',
+  // 月次集計＝会社が 読めない・無い・選んでいない 時の 訳が 残る（2026-12-27 J9a00）
+  'shukei-kaisha-yomenai.spec.js',
   // 運営画面の 再設定の リンクで 変わるのは 本人の パスワードだけ（リンクは iPhone の メールから 開く・2026-12-26 検算で WebKit 0本と 分かった）
   'admin-pwreset.spec.js',
   // メーターの 警告の 帯の 席＝日時・料金・釦に 被らない（字の 幅が WebKit で 変わる・2026-12-26 検算で WebKit 0本と 分かった）

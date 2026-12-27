@@ -47,7 +47,7 @@ function gamen(kake) {
     `var KANE_HI_E = '${T}', SHIME_DAME = '', SHIME_JIPPI, SHIME_URIAGE, SHIME_YAKU, SHIME_TSUSHIN, SHIME_KIROKU,
       SHIME_AKI, SHIME_KAISHA, SHIME_HABA, KINDS_GENKIN_DAME = false, METER = {}, DENSHI = {}, YR, CTX_KYU,
       YOMI0 = { failed: 0 }, JIPPI_YOMI = YOMI0, TEIRE_YOMI = YOMI0, KINDS_YOMI = YOMI0,
-      RAW = { expenseKinds: [] }, KAMI_SHU = 'getsuji', DETA = {};
+      RAW = { expenseKinds: [] }, KAMI_SHU = 'getsuji', KAISHA_BUN = '', DETA = {};
     var document = { querySelectorAll: function () { return []; } };
     function $() { return null; }
     function kamiTsukuru() { return null; }
@@ -168,5 +168,11 @@ describe('役割の 訳の 選び', () => {
     const c = gamen();
     c.osu();
     expect(c.DETA.kami).toBe('読み込み中…');
+  });
+  it('会社が 読めない（9a00）＝会社の 訳が 先', () => {
+    const c = gamen();
+    c.KAISHA_BUN = '会社の読み込みに失敗しました。通信を確認してください。';
+    c.osu();
+    expect(c.DETA.kami).toBe('会社の読み込みに失敗しました。通信を確認してください。');
   });
 });
