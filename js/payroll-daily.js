@@ -135,6 +135,11 @@
 
   // ─── 設定（DBの行 → 計算エンジンの設定）──────────────────
   //   shimeRows＝dk_shime_rireki の 行（締めの 形の 何日から・2026-10-19）。undefined＝記録 無し・null＝読めなかった（止める）
+  // 設定の 行に 在る 役割の 名前（空なら 既定の 役割＝画面が 出す 物と 同じ）。締めの 形は 見ない（2026-12-27 K1-S）
+  //   行の 名前も 足す＝normSettings が 途中で 転んで 既定に 倒れても、在る 役割を「無い」と 言わない
+  function yakuNoNa(row) {
+    return Object.keys(Object.assign({}, normSettings(row, []).roles, row && row.roles));
+  }
   function normSettings(row, shimeRows) {
     const Payroll = _need('DaikoPayroll', './daiko-payroll.js');
     const base = Payroll
@@ -663,10 +668,10 @@
       });
     if (nokori.length)
       return (
-        '決まりに 無い 役割 ' +
+        '設定に 無い 役割 ' +
         nokori.slice(0, 5).join('・') +
-        ' の 変えた 記録が 残っています。給料の 明細・紙は 止めています。' +
-        '「給料の 設定」の 役割ごとの 決まりで その 記録を 消してください（名前を 直した 後なら「保存する」で 直ります）。'
+        ' の 変えた 記録が 在ります。給料の 明細・紙は 止めています。' +
+        '開き直しても 出る 時だけ、「給料の 設定」の 役割ごとの 決まりで その 記録を 消してください（名前を 直した 後なら「保存する」で 直ります）。'
       );
     if (
       l.some(function (x) {
@@ -1289,6 +1294,7 @@
     dateOf: dateOf,
     carHoursOf: carHoursOf,
     normSettings: normSettings,
+    yakuNoNa: yakuNoNa,
     buildCtx: buildCtx,
     empOn: empOn,
     hajimeOf: hajimeOf,

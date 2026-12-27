@@ -245,7 +245,10 @@ test('⑦ 決まりに 無い 役割の 記録が 残っている ⇒ 明細を 
   await page2.click('#roleBody [data-yk-del="y9"]');
   await page2.waitForTimeout(500);
   const o = await page2.evaluate(() => window.__okutta);
-  expect(o).toEqual([{ p: 'dk_yaku_rireki?rireki_id=eq.y9', m: 'DELETE' }]);
+  // 残り物は その 名前の 記録の 時だけ 消す（2026-12-27 K1-S）
+  expect(o).toEqual([
+    { p: 'dk_yaku_rireki?rireki_id=eq.y9&yaku=eq.' + encodeURIComponent('丙'), m: 'DELETE' },
+  ]);
   expect(err).toEqual([]);
 });
 

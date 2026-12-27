@@ -2,7 +2,8 @@
 // 給料の 画面（事務所）を ★通信の 層の 偽の 倉庫★で 開く 道具 2026-12-27（K1）
 //   kyuryo-harness.js は DKSession を 丸ごと 差し替える＝「500・通信断・HTML・{ok:false}」の 違いが 画面に 届かない。
 //   ここは js/dk-session.js も 本物の まま、返事だけを 作る。localhost の 外へは 1つも 出さない。
-//   S.kaki＝送った 書き／S.okuri＝その 中身／S.dame＝表ごとの 読めない 形／S.matte＝表ごとの 待ち
+//   S.kaki＝送った 書き／S.okuri＝その 中身／S.yomi＝読んだ 表の 名（順）
+//   S.dame＝表ごとの 読めない 形（配列＝その まま 返す 行）／S.matte＝表ごとの 待ち
 // ============================================================
 const fs = require('fs');
 const path = require('path');
@@ -61,12 +62,11 @@ function kaku(r, S, t, u, co) {
   const id = (u.searchParams.get('rireki_id') || '').replace('eq.', '');
   const L = S.DB[t] || (S.DB[t] = []);
   if (how === 'DELETE') {
-    S.DB[t] = L.filter((x) => x.rireki_id !== id);
-    return kaesu(
-      r,
-      200,
-      L.filter((x) => x.rireki_id === id)
-    );
+    // 本物と 同じく、url に 書いた 条件（rireki_id・yaku）が 全部 合う 行だけ 消す
+    const yaku = u.searchParams.get('yaku');
+    const hit = L.filter((x) => x.rireki_id === id && (yaku === null || yaku === 'eq.' + x.yaku));
+    S.DB[t] = L.filter((x) => !hit.includes(x));
+    return kaesu(r, 200, hit);
   }
   const b = JSON.parse(moji || '{}');
   S.okuri.push(b);
@@ -107,6 +107,7 @@ async function hirakuSouko(page, o) {
     },
     kaki: [],
     okuri: [],
+    yomi: [],
     dame: Object.assign({}, o.dame),
     block: (o.block || []).slice(),
     matte: {},
@@ -122,8 +123,10 @@ async function hirakuSouko(page, o) {
     const t = u.pathname.replace('/rest/v1/', '');
     const co = (u.searchParams.get('company_id') || '').replace('eq.', '');
     if (q.method() !== 'GET') return kaku(r, S, t, u, co);
+    S.yomi.push(t);
     if (S.matte[t]) await S.matte[t];
     const d = S.dame[t];
+    if (Array.isArray(d)) return kaesu(r, 200, d);
     if (d === 'net') return r.abort('internetdisconnected');
     if (d === 'okfalse') return kaesu(r, 200, { ok: false });
     if (d === 'kara') return kaesu(r, 200, []);

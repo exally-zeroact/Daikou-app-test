@@ -88,6 +88,26 @@
     });
     return out;
   }
+  // ★残り物の 行の「消す」を 押した 時の 門★ K1-S：倉庫の 今の 設定を 読む（別の 画面が 役割と 記録を 足した 時に 正しい 記録を 消さない）
+  //   返り：'' ＝今の 設定にも 無い（消して よい）・字＝消さない 訳
+  function yakuNokoriKesanai(y) {
+    return DKSession.rest(SESS, kaishaDake('dk_payroll_settings?select=*&limit=1'))
+      .then(function (r) {
+        return r && r.ok ? r.json() : null;
+      })
+      .then(function (l) {
+        var g = l[0];
+        if (g.company_id !== COMPANY.company_id) throw new Error('kaisha');
+        if (g.roles && (typeof g.roles !== 'object' || Array.isArray(g.roles)))
+          throw new Error('roles');
+        return PayrollDaily.yakuNoNa(g).indexOf(y) >= 0
+          ? '給料の 設定が 他の 画面で 変わりました（開き直してください）。'
+          : '';
+      })
+      .catch(function () {
+        return '給料の 設定を 読めませんでした（開き直してください）。';
+      });
+  }
   function yakuRirekiNoGyou(r, retsu) {
     var l = yakuRirekiNo(r)
       .slice()
@@ -103,7 +123,7 @@
           '・最低保証 ' +
           esc(retsu.floor) +
           '）'
-        : ' の 変えた 記録</b><div class="rolewarn">この 役割は 決まりに ありません。記録が 残っていると 給料は 止まります。消してください。</div>');
+        : ' の 変えた 記録</b><div class="rolewarn">設定に 無い 役割の 記録です。開き直しても 出る 時だけ 消してください。</div>');
     if (!Array.isArray(RAW.yakuRireki))
       return (
         h +
@@ -122,7 +142,9 @@
         esc(x.rireki_id) +
         '" value="' +
         esc(x.value) +
-        '"> <button class="btn ghost" type="button" data-yk-del="' +
+        '"> <button class="btn ghost" type="button"' +
+        (retsu ? '' : ' data-yk-nokori="' + esc(r) + '"') +
+        ' data-yk-del="' +
         esc(x.rireki_id) +
         '">消す</button></div>';
     });
@@ -279,11 +301,21 @@
         if (yakuKimariYomenai())
           return showErr('給料の 設定を 読めませんでした（開き直してください）。');
         b.disabled = true;
-        rirekiKaku(
-          'dk_yaku_rireki?rireki_id=eq.' + encodeURIComponent(b.getAttribute('data-yk-del')),
-          'DELETE'
-        )
-          .then(yakuRirekiOwari('記録を 消せませんでした。', '記録を 消しました'))
+        var y = b.getAttribute('data-yk-nokori'); // 残り物の 行だけ 在る（役割の 名前）
+        (y === null ? Promise.resolve('') : yakuNokoriKesanai(y))
+          .then(function (ji) {
+            if (ji) {
+              b.disabled = false;
+              return showErr(ji);
+            }
+            // 残り物は ★その 名前の 記録の 時だけ★ 消す（見た 後に 名前が 替わった 記録は 消さない）
+            return rirekiKaku(
+              'dk_yaku_rireki?rireki_id=eq.' +
+                encodeURIComponent(b.getAttribute('data-yk-del')) +
+                (y === null ? '' : '&yaku=eq.' + encodeURIComponent(y)),
+              'DELETE'
+            ).then(yakuRirekiOwari('記録を 消せませんでした。', '記録を 消しました'));
+          })
           .catch(function () {
             b.disabled = false;
             showErr('記録を 消せませんでした。');

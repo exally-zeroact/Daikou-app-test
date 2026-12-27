@@ -236,7 +236,9 @@
           ) {
             i.value = old;
             return showErr(
-              '「' + nv + '」には 変えた 記録が 残っています。先に その 記録を 消してください。'
+              '「' +
+                nv +
+                '」には 変えた 記録が 在ります。開き直しても 同じ 時だけ、先に その 記録を 消してください。'
             );
           }
           if (Object.prototype.hasOwnProperty.call(YAKU_HI, old)) {

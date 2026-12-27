@@ -16,7 +16,7 @@ const Y = 'dk_yaku_rireki';
 const SH = 'dk_shime_rireki';
 const EMP = 'ec8d275b-38c0-4d9f-b471-eeb10226a6a9';
 const JI = '給料の 設定を 読めませんでした（開き直してください）。';
-const USO = /この 役割は 決まりに ありません|記録を 消してください/;
+const USO = /設定に 無い 役割|消してください/;
 const ROLES = { 乙: { rate: 0.25, floor: 900 }, 甲: { rate: 0.3, floor: 1000 } };
 
 const KIROKU = () => ({
@@ -381,14 +381,12 @@ test('設定の 返りが 空で 締めの 記録は 在る：明細を 止め�
   await tab(page, 'emp');
   await tab(page, 'slip');
   expect(await page.evaluate(() => document.body.innerText)).not.toMatch(
-    /足すか|登録してください|記録を 消してください/
+    /足すか|登録してください|設定に 無い 役割|消してください/
   );
   expect(await page.locator('#err').textContent()).toBe(JI);
 });
 
-test('読めた 時の 本当の 残りの 記録：今まで通り「消してください」と 出て 消せる', async ({
-  page,
-}) => {
+test('読めた 時の 本当の 残りの 記録：残り物と 出て 消せる', async ({ page }) => {
   const S = await hirakuSouko(page, {});
   S.DB[Y].push({
     rireki_id: 'k-hei',
@@ -401,10 +399,12 @@ test('読めた 時の 本当の 残りの 記録：今まで通り「消して�
   await page.reload();
   await matsu(page);
   await tab(page, 'set');
-  expect(await page.locator('#roleBody').innerText()).toContain('この 役割は 決まりに ありません');
+  expect(await page.locator('#roleBody').innerText()).toContain(
+    '設定に 無い 役割の 記録です。開き直しても 出る 時だけ 消してください。'
+  );
   await page.click('[data-yk-del="k-hei"]');
   await matsu(page);
-  expect(S.kaki).toEqual(['DELETE dk_yaku_rireki?rireki_id=eq.k-hei']);
+  expect(S.kaki).toEqual(['DELETE dk_yaku_rireki?rireki_id=eq.k-hei&yaku=eq.丙']);
 });
 
 test('新しい 会社（行も 記録も 無い）：既定の 役割が 出て、保存の 中身も 今まで通り', async ({

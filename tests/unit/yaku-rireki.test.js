@@ -134,8 +134,26 @@ describe('役割の 決まりの 何日から', () => {
     expect(c.settings.roles['1種'].rate).toBe(0.3);
     // ★決まりに 無い 役割の 記録が 残っている＝止める★（同じ 名前を 足すと 黙って 生き返る・対立役 2回目 止1）
     expect(c.yakuDame.filter((x) => x.wake === 'yakuNokori').map((x) => x.role)).toEqual(['3種']);
-    expect(c.yakuDameRiyuu).toContain('「3種」');
-    expect(c.yakuDameRiyuu).toContain('記録が 残っています');
+    // 字は 給料と 月次集計（shukei.html）の 両方に 出る。読んだ 後に 足された 役割でも 嘘に ならない 文（2026-12-27 K1-S）
+    expect(c.yakuDameRiyuu).toBe(
+      '設定に 無い 役割 「3種」 の 変えた 記録が 在ります。給料の 明細・紙は 止めています。' +
+        '開き直しても 出る 時だけ、「給料の 設定」の 役割ごとの 決まりで その 記録を 消してください（名前を 直した 後なら「保存する」で 直ります）。'
+    );
+  });
+  it('⑦-3 設定の 行に 在る 役割の 名前（残り物を 消す 前の 門が 見る・2026-12-27 K1-S）', () => {
+    expect(P.yakuNoNa({ roles: { 丙: { rate: 0.2, floor: 800 }, 甲: {} } })).toEqual(['丙', '甲']);
+    // 空・無し＝画面が 出す 既定の 役割
+    expect(P.yakuNoNa({ roles: {} })).toEqual(['2種', '1種']);
+    expect(P.yakuNoNa({ roles: null })).toEqual(['2種', '1種']);
+    // 読む 途中で 転んで 既定に 倒れても「丙」は 在る
+    const koware = { roles: { 丙: { rate: 0.2, floor: 800 } } };
+    Object.defineProperty(koware, 'pool_mode', {
+      get() {
+        throw new Error('koware');
+      },
+    });
+    expect(P.normSettings(koware, []).roles['丙']).toBe(undefined);
+    expect(P.yakuNoNa(koware)).toContain('丙');
   });
   it('⑦-2 決まりに 在る 役割の 記録だけ なら 止めない', () => {
     const c = P.buildCtx(raw({ yakuRireki: [kiroku('1種', 'rate', '2026-09-10', 0.9)] }));
