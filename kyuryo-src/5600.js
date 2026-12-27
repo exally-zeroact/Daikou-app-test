@@ -67,6 +67,16 @@
     );
   }
   // 決まり（今 画面に 在る 役割の 読み込んだ 時の 名前）に 無い 役割の 記録
+  // ★給料の 設定を 読めて いないか（書く・消す 口は 全部 送る 前に これ 1つを 見る）★ K1
+  //   設定の 行が 無い 時は、役割と 締めの 記録が 両方 読めて 0件の 時だけ 新しい 会社＝書いて よい
+  function yakuKimariYomenai() {
+    if (!window.DaikoPayroll || (SET && SET.yomenai)) return true;
+    if (HONNIN || (SET && SET.company_id)) return false;
+    if (!SET_RETSU) return true;
+    return ![RAW.yakuRireki, RAW.shimeRireki].every(function (l) {
+      return Array.isArray(l) && !l.length;
+    });
+  }
   function yakuNokoriNo(st) {
     var aru = {};
     Object.keys(st.roles).forEach(function (r) {
@@ -175,6 +185,8 @@
       renderRoles();
     };
     if (!COMPANY) return;
+    if (yakuKimariYomenai())
+      return modosu('給料の 設定を 読めませんでした（開き直してください）。');
     if (!Array.isArray(RAW.yakuRireki))
       return modosu('役割の 変えた 記録を 読めていないので 保存しません。開き直してください。');
     // ★まだ 倉庫に 無い 役割（足したばかり・名前を 直した 後）は 書かせない★
@@ -231,6 +243,8 @@
     });
     q('[data-yk-hi]', function (i) {
       i.onchange = function () {
+        if (yakuKimariYomenai())
+          return showErr('給料の 設定を 読めませんでした（開き直してください）。');
         if (!/^\d{4}-\d{2}-\d{2}$/.test(i.value)) return showErr('日付を 入れてください。');
         rirekiKaku(
           'dk_yaku_rireki?rireki_id=eq.' + encodeURIComponent(i.getAttribute('data-yk-hi')),
@@ -245,6 +259,8 @@
     });
     q('[data-yk-v]', function (i) {
       i.onchange = function () {
+        if (yakuKimariYomenai())
+          return showErr('給料の 設定を 読めませんでした（開き直してください）。');
         var atai = yakuRirekiAtai(i.value);
         if (atai === null) return showErr('数を 入れてください（空に する 時は「消す」）。');
         rirekiKaku(
@@ -260,6 +276,8 @@
     });
     q('[data-yk-del]', function (b) {
       b.onclick = function () {
+        if (yakuKimariYomenai())
+          return showErr('給料の 設定を 読めませんでした（開き直してください）。');
         b.disabled = true;
         rirekiKaku(
           'dk_yaku_rireki?rireki_id=eq.' + encodeURIComponent(b.getAttribute('data-yk-del')),
@@ -328,8 +346,8 @@
   $('btnSaveSet').onclick = function () {
     if (!COMPANY) return;
     // ★設定を 読めなかった（通信）時は 保存しない★ 2026-10-07（既定の 値で 本物の 行を 上書きしない・対立役 ②）
-    if (SET && SET.yomenai)
-      return showErr('給料の 設定を 読めていないので 保存しません。もう一度 開いてください。');
+    if (yakuKimariYomenai())
+      return showErr('給料の 設定を 読めませんでした（開き直してください）。');
     var st = PayrollDaily.normSettings(SET, RAW.shimeRireki);
     // ★締めの 変えた 記録を 読めて いない 時は 保存しない★ 2026-10-19（列だけ 直すと 記録との 食い違いが 見えない）
     if (!Array.isArray(RAW.shimeRireki))

@@ -2441,8 +2441,8 @@
       showErr(msg);
       flash('carSaved', '保存できませんでした');
     };
-    if (SET && SET.yomenai)
-      return modosu('給料の 設定を 読めていないので 保存しません。もう一度 開いてください。');
+    if (yakuKimariYomenai())
+      return modosu('給料の 設定を 読めませんでした（開き直してください）。');
     sc.disabled = true;
     DKSession.rest(
       SESS,
@@ -2763,6 +2763,7 @@
       RAW.kesu = RAW.kesuDame ? [] : res[8] || [];
       kesuObi(RAW.kesuDame);
       SET = (res[2] && res[2][0]) || null;
+      SET_RETSU = Array.isArray(res[2]);
       LOAD.tried += SET_YOMI.tried; // ★取れなかった 帯にも 出す★
       LOAD.failed += SET_YOMI.failed;
       if (SET_YOMI.failed > 0) SET = { yomenai: true }; // ★止める 印★（PayrollPeriod.yomu が dame に する）
@@ -2781,6 +2782,7 @@
   // 期間ぶん（勤務・手入力・時数）
   var LP_NO = 0; // ★読みの 番号★（古い 返事を 捨てる）
   var LP_YOMICHU = false;
+  var SET_RETSU = false; // 給料の 設定の 返りが 行の 並びだったか（K1）
   var SET_YONDA = false; // ★給料の 設定を 読み終えたか★（読む 前は 締めの 形が 分からない）
   function loadPeriod() {
     if (window.PdfOkuru) PdfOkuru.kesu(); // ★月・期を 読み直す＝前の 紙の 帯を 消す（送らない）★
@@ -2966,7 +2968,11 @@
   //   明細・紙・PDF・本人の 画面は 全部 ここを 見る（訳の 字は PayrollDaily の 1か所）
   // 従業員の 欄の 保存中 以外の 止める 訳（売上の 直しが 読めない・役割の 決まりが 無い）
   function kyuDameBunHoka(ctx) {
-    return uriageDameBun(ctx) || (ctx && ctx.yakuDameRiyuu) || '';
+    var y = (ctx && ctx.yakuDameRiyuu) || '';
+    return (
+      uriageDameBun(ctx) ||
+      (y && yakuKimariYomenai() ? '給料の 設定を 読めませんでした（開き直してください）。' : y)
+    );
   }
   function kyuDameBun(ctx) {
     // 従業員の 欄の 保存が 返らない 間も 止める（歩合・最低保証が 計算に 入って いない かも しれない・2026-10-21）
@@ -5913,6 +5919,8 @@
   }
   // 選んだ 日から この 値（同じ 人・欄・日の 記録が 在れば 直す・無ければ 足す）
   function saveRireki(id, key, v, hi) {
+    if (yakuKimariYomenai())
+      return showErr('給料の 設定を 読めませんでした（開き直してください）。');
     if (!Array.isArray(RAW.rireki))
       return showErr('記録を 読めていないので 保存しません。開き直してください。');
     var aru = rirekiNoHito(id).filter(function (x) {
@@ -5943,6 +5951,8 @@
   function rirekiNoBotan() {
     Array.prototype.forEach.call(document.querySelectorAll('[data-rk-hi]'), function (i) {
       i.onchange = function () {
+        if (yakuKimariYomenai())
+          return showErr('給料の 設定を 読めませんでした（開き直してください）。');
         if (!/^\d{4}-\d{2}-\d{2}$/.test(i.value)) return showErr('日付を 入れてください。');
         rirekiKaku(
           'dk_hito_rireki?rireki_id=eq.' + encodeURIComponent(i.getAttribute('data-rk-hi')),
@@ -5959,6 +5969,8 @@
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-rk-v]'), function (i) {
       i.onchange = function () {
+        if (yakuKimariYomenai())
+          return showErr('給料の 設定を 読めませんでした（開き直してください）。');
         rirekiKaku(
           'dk_hito_rireki?rireki_id=eq.' + encodeURIComponent(i.getAttribute('data-rk-v')),
           'PATCH',
@@ -5974,6 +5986,8 @@
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-rk-del]'), function (b) {
       b.onclick = function () {
+        if (yakuKimariYomenai())
+          return showErr('給料の 設定を 読めませんでした（開き直してください）。');
         b.disabled = true;
         rirekiKaku(
           'dk_hito_rireki?rireki_id=eq.' + encodeURIComponent(b.getAttribute('data-rk-del')),
@@ -6209,6 +6223,8 @@
 
   $('btnAddEmp').onclick = function () {
     if (!COMPANY) return;
+    if (yakuKimariYomenai())
+      return showErr('給料の 設定を 読めませんでした（開き直してください）。');
     var roles = roleNames();
     DKSession.rest(SESS, 'dk_employees', {
       method: 'POST',
@@ -7050,6 +7066,8 @@
   }
   //   記録の 日付を 直す・消す 前の 門（rowsAto＝倉庫から 読み直した 行を 変えた 物）
   function shimeAkiMonRows(henkou) {
+    if (yakuKimariYomenai())
+      return Promise.resolve('給料の 設定を 読めませんでした（開き直してください）。');
     var retsu = shimeRetsuKata();
     return shimeRowsYomu().then(function (rows) {
       var f = shimeAkiFueta(retsu, rows, retsu, henkou(rows));
@@ -7253,9 +7271,16 @@
       if (YAKU_RIREKI_HIRAKU[r]) html += yakuRirekiNoGyou(yakuMotoNo(r), st.roles[r]);
     });
     // ★決まりに 無い 役割の 記録（残った 記録）も 出して 消せる 様に★（対立役 2回目 止1）
-    yakuNokoriNo(st).forEach(function (y) {
-      html += yakuRirekiNoGyou(y, null);
-    });
+    if (yakuKimariYomenai())
+      html = SET_YONDA
+        ? '<tr class="rireki-tr"><td colspan="5"><div class="rolewarn">' +
+          '給料の 設定を 読めませんでした（開き直してください）。' +
+          '</div></td></tr>'
+        : '';
+    else
+      yakuNokoriNo(st).forEach(function (y) {
+        html += yakuRirekiNoGyou(y, null);
+      });
     $('roleBody').innerHTML = html;
     yakuRirekiNoBotan();
     Array.prototype.forEach.call(document.querySelectorAll('[data-role-del]'), function (b) {
@@ -8214,6 +8239,16 @@
     );
   }
   // 決まり（今 画面に 在る 役割の 読み込んだ 時の 名前）に 無い 役割の 記録
+  // ★給料の 設定を 読めて いないか（書く・消す 口は 全部 送る 前に これ 1つを 見る）★ K1
+  //   設定の 行が 無い 時は、役割と 締めの 記録が 両方 読めて 0件の 時だけ 新しい 会社＝書いて よい
+  function yakuKimariYomenai() {
+    if (!window.DaikoPayroll || (SET && SET.yomenai)) return true;
+    if (HONNIN || (SET && SET.company_id)) return false;
+    if (!SET_RETSU) return true;
+    return ![RAW.yakuRireki, RAW.shimeRireki].every(function (l) {
+      return Array.isArray(l) && !l.length;
+    });
+  }
   function yakuNokoriNo(st) {
     var aru = {};
     Object.keys(st.roles).forEach(function (r) {
@@ -8322,6 +8357,8 @@
       renderRoles();
     };
     if (!COMPANY) return;
+    if (yakuKimariYomenai())
+      return modosu('給料の 設定を 読めませんでした（開き直してください）。');
     if (!Array.isArray(RAW.yakuRireki))
       return modosu('役割の 変えた 記録を 読めていないので 保存しません。開き直してください。');
     // ★まだ 倉庫に 無い 役割（足したばかり・名前を 直した 後）は 書かせない★
@@ -8378,6 +8415,8 @@
     });
     q('[data-yk-hi]', function (i) {
       i.onchange = function () {
+        if (yakuKimariYomenai())
+          return showErr('給料の 設定を 読めませんでした（開き直してください）。');
         if (!/^\d{4}-\d{2}-\d{2}$/.test(i.value)) return showErr('日付を 入れてください。');
         rirekiKaku(
           'dk_yaku_rireki?rireki_id=eq.' + encodeURIComponent(i.getAttribute('data-yk-hi')),
@@ -8392,6 +8431,8 @@
     });
     q('[data-yk-v]', function (i) {
       i.onchange = function () {
+        if (yakuKimariYomenai())
+          return showErr('給料の 設定を 読めませんでした（開き直してください）。');
         var atai = yakuRirekiAtai(i.value);
         if (atai === null) return showErr('数を 入れてください（空に する 時は「消す」）。');
         rirekiKaku(
@@ -8407,6 +8448,8 @@
     });
     q('[data-yk-del]', function (b) {
       b.onclick = function () {
+        if (yakuKimariYomenai())
+          return showErr('給料の 設定を 読めませんでした（開き直してください）。');
         b.disabled = true;
         rirekiKaku(
           'dk_yaku_rireki?rireki_id=eq.' + encodeURIComponent(b.getAttribute('data-yk-del')),
@@ -8475,8 +8518,8 @@
   $('btnSaveSet').onclick = function () {
     if (!COMPANY) return;
     // ★設定を 読めなかった（通信）時は 保存しない★ 2026-10-07（既定の 値で 本物の 行を 上書きしない・対立役 ②）
-    if (SET && SET.yomenai)
-      return showErr('給料の 設定を 読めていないので 保存しません。もう一度 開いてください。');
+    if (yakuKimariYomenai())
+      return showErr('給料の 設定を 読めませんでした（開き直してください）。');
     var st = PayrollDaily.normSettings(SET, RAW.shimeRireki);
     // ★締めの 変えた 記録を 読めて いない 時は 保存しない★ 2026-10-19（列だけ 直すと 記録との 食い違いが 見えない）
     if (!Array.isArray(RAW.shimeRireki))

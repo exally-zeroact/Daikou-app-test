@@ -81,8 +81,8 @@
       showErr(msg);
       flash('carSaved', '保存できませんでした');
     };
-    if (SET && SET.yomenai)
-      return modosu('給料の 設定を 読めていないので 保存しません。もう一度 開いてください。');
+    if (yakuKimariYomenai())
+      return modosu('給料の 設定を 読めませんでした（開き直してください）。');
     sc.disabled = true;
     DKSession.rest(
       SESS,

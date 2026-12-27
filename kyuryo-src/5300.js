@@ -151,9 +151,16 @@
       if (YAKU_RIREKI_HIRAKU[r]) html += yakuRirekiNoGyou(yakuMotoNo(r), st.roles[r]);
     });
     // ★決まりに 無い 役割の 記録（残った 記録）も 出して 消せる 様に★（対立役 2回目 止1）
-    yakuNokoriNo(st).forEach(function (y) {
-      html += yakuRirekiNoGyou(y, null);
-    });
+    if (yakuKimariYomenai())
+      html = SET_YONDA
+        ? '<tr class="rireki-tr"><td colspan="5"><div class="rolewarn">' +
+          '給料の 設定を 読めませんでした（開き直してください）。' +
+          '</div></td></tr>'
+        : '';
+    else
+      yakuNokoriNo(st).forEach(function (y) {
+        html += yakuRirekiNoGyou(y, null);
+      });
     $('roleBody').innerHTML = html;
     yakuRirekiNoBotan();
     Array.prototype.forEach.call(document.querySelectorAll('[data-role-del]'), function (b) {

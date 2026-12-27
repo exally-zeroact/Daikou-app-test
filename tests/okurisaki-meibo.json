@@ -120,6 +120,7 @@
       "tests/e2e/home-mikire-nai.spec.js",
       "tests/e2e/home-suji-futosa.spec.js",
       "tests/e2e/jusho-tsunagu-j4c.spec.js",
+      "tests/e2e/kyuryo-nise-souko.js",
       "tests/e2e/license-gate-flow.spec.js",
       "tests/e2e/okuru-sw-keiyu.spec.js",
       "tests/e2e/sentry-herasu.spec.js",

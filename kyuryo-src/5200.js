@@ -113,6 +113,8 @@
   }
   //   記録の 日付を 直す・消す 前の 門（rowsAto＝倉庫から 読み直した 行を 変えた 物）
   function shimeAkiMonRows(henkou) {
+    if (yakuKimariYomenai())
+      return Promise.resolve('給料の 設定を 読めませんでした（開き直してください）。');
     var retsu = shimeRetsuKata();
     return shimeRowsYomu().then(function (rows) {
       var f = shimeAkiFueta(retsu, rows, retsu, henkou(rows));

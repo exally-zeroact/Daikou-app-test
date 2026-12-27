@@ -138,6 +138,8 @@
   }
   // 選んだ 日から この 値（同じ 人・欄・日の 記録が 在れば 直す・無ければ 足す）
   function saveRireki(id, key, v, hi) {
+    if (yakuKimariYomenai())
+      return showErr('給料の 設定を 読めませんでした（開き直してください）。');
     if (!Array.isArray(RAW.rireki))
       return showErr('記録を 読めていないので 保存しません。開き直してください。');
     var aru = rirekiNoHito(id).filter(function (x) {
@@ -168,6 +170,8 @@
   function rirekiNoBotan() {
     Array.prototype.forEach.call(document.querySelectorAll('[data-rk-hi]'), function (i) {
       i.onchange = function () {
+        if (yakuKimariYomenai())
+          return showErr('給料の 設定を 読めませんでした（開き直してください）。');
         if (!/^\d{4}-\d{2}-\d{2}$/.test(i.value)) return showErr('日付を 入れてください。');
         rirekiKaku(
           'dk_hito_rireki?rireki_id=eq.' + encodeURIComponent(i.getAttribute('data-rk-hi')),
@@ -184,6 +188,8 @@
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-rk-v]'), function (i) {
       i.onchange = function () {
+        if (yakuKimariYomenai())
+          return showErr('給料の 設定を 読めませんでした（開き直してください）。');
         rirekiKaku(
           'dk_hito_rireki?rireki_id=eq.' + encodeURIComponent(i.getAttribute('data-rk-v')),
           'PATCH',
@@ -199,6 +205,8 @@
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-rk-del]'), function (b) {
       b.onclick = function () {
+        if (yakuKimariYomenai())
+          return showErr('給料の 設定を 読めませんでした（開き直してください）。');
         b.disabled = true;
         rirekiKaku(
           'dk_hito_rireki?rireki_id=eq.' + encodeURIComponent(b.getAttribute('data-rk-del')),
@@ -434,6 +442,8 @@
 
   $('btnAddEmp').onclick = function () {
     if (!COMPANY) return;
+    if (yakuKimariYomenai())
+      return showErr('給料の 設定を 読めませんでした（開き直してください）。');
     var roles = roleNames();
     DKSession.rest(SESS, 'dk_employees', {
       method: 'POST',

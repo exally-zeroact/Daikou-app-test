@@ -97,6 +97,7 @@
       RAW.kesu = RAW.kesuDame ? [] : res[8] || [];
       kesuObi(RAW.kesuDame);
       SET = (res[2] && res[2][0]) || null;
+      SET_RETSU = Array.isArray(res[2]);
       LOAD.tried += SET_YOMI.tried; // ★取れなかった 帯にも 出す★
       LOAD.failed += SET_YOMI.failed;
       if (SET_YOMI.failed > 0) SET = { yomenai: true }; // ★止める 印★（PayrollPeriod.yomu が dame に する）
@@ -115,6 +116,7 @@
   // 期間ぶん（勤務・手入力・時数）
   var LP_NO = 0; // ★読みの 番号★（古い 返事を 捨てる）
   var LP_YOMICHU = false;
+  var SET_RETSU = false; // 給料の 設定の 返りが 行の 並びだったか（K1）
   var SET_YONDA = false; // ★給料の 設定を 読み終えたか★（読む 前は 締めの 形が 分からない）
   function loadPeriod() {
     if (window.PdfOkuru) PdfOkuru.kesu(); // ★月・期を 読み直す＝前の 紙の 帯を 消す（送らない）★
@@ -300,7 +302,11 @@
   //   明細・紙・PDF・本人の 画面は 全部 ここを 見る（訳の 字は PayrollDaily の 1か所）
   // 従業員の 欄の 保存中 以外の 止める 訳（売上の 直しが 読めない・役割の 決まりが 無い）
   function kyuDameBunHoka(ctx) {
-    return uriageDameBun(ctx) || (ctx && ctx.yakuDameRiyuu) || '';
+    var y = (ctx && ctx.yakuDameRiyuu) || '';
+    return (
+      uriageDameBun(ctx) ||
+      (y && yakuKimariYomenai() ? '給料の 設定を 読めませんでした（開き直してください）。' : y)
+    );
   }
   function kyuDameBun(ctx) {
     // 従業員の 欄の 保存が 返らない 間も 止める（歩合・最低保証が 計算に 入って いない かも しれない・2026-10-21）
