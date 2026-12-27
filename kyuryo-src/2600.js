@@ -84,23 +84,42 @@
     if (yakuKimariYomenai())
       return modosu('給料の 設定を 読めませんでした（開き直してください）。');
     sc.disabled = true;
-    DKSession.rest(
-      SESS,
-      'dk_payroll_settings?company_id=eq.' + encodeURIComponent(COMPANY.company_id),
-      {
-        method: 'PATCH',
-        headers: { Prefer: 'return=representation' },
-        // 押して すぐ「戻る」でも 切らない（倉庫は 別の 住所＝問い合わせを 挟む 間に 切られた・対立役 S-2）
-        keepalive: true,
-        body: JSON.stringify({ show_car_sales: ima, updated_at: new Date().toISOString() }),
-      }
+    // ★読んだ 時の 時刻の 行だけを 先に 書く★（KURUMA）＝当たれば 間に 誰も 変えて いない。
+    //   当たらない 時は 印だけ 書き、時刻は 写さない（写すと 次の「保存する」が 他の 画面の 決まりを 古い 物で 上書きした）
+    var toki = SET && SET.updated_at;
+    var onaji = true;
+    var okuru = function (jouken) {
+      return DKSession.rest(
+        SESS,
+        'dk_payroll_settings?company_id=eq.' + encodeURIComponent(COMPANY.company_id) + jouken,
+        {
+          method: 'PATCH',
+          headers: { Prefer: 'return=representation' },
+          // 押して すぐ「戻る」でも 切らない（倉庫は 別の 住所＝問い合わせを 挟む 間に 切られた・対立役 S-2）
+          keepalive: true,
+          body: JSON.stringify({ show_car_sales: ima, updated_at: new Date().toISOString() }),
+        }
+      )
+        .then(function (r) {
+          if (!r || !r.ok) throw new Error('保存できない');
+          return r.json();
+        })
+        .then(function (rows) {
+          if (!Array.isArray(rows)) throw new Error('返りが 読めない');
+          return rows;
+        });
+    };
+    // 2本目も 済むまで 画面を 移らせない（移る 前の 待ちは 1本目だけを 見ていた）
+    kakiNoseru(
+      okuru('&updated_at=' + (toki ? 'eq.' + encodeURIComponent(toki) : 'is.null')).then(
+        function (rows) {
+          if (rows.length) return rows;
+          onaji = false;
+          return okuru('');
+        }
+      )
     )
-      .then(function (r) {
-        if (!r || !r.ok) throw new Error('保存できない');
-        return r.json();
-      })
       .then(function (rows) {
-        if (!Array.isArray(rows)) throw new Error('返りが 読めない');
         if (rows.length === 0) {
           // 設定の 行が まだ 無い（または 当たらない）＝ここでは 作らない（全部の 保存へ 倒すと 隠れた 率が
           //   画面の 丸めで 書き換わり、結果も 待たずに「保存しました」と 出した・対立役 S-A）
@@ -112,7 +131,7 @@
         showErr('');
         if (SET) SET.show_car_sales = ima;
         // 倉庫の 更新の 時刻も 手元に 揃える（給料の 設定の 保存の 前の「他の 画面で 変わったか」の 比べに 使う）
-        if (SET && rows[0] && rows[0].updated_at) SET.updated_at = rows[0].updated_at;
+        if (onaji && SET && rows[0].updated_at) SET.updated_at = rows[0].updated_at;
         RAW.payrollSettings = SET;
         flash('carSaved', '保存しました');
         recalc();

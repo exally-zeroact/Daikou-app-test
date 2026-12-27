@@ -73,7 +73,13 @@ function kaku(r, S, t, u, co) {
   if (t.startsWith('rpc/')) return kaesu(r, 200, { ok: true });
   if (t === 'dk_payroll_settings') {
     // 会社ごとに 1行＝本物の upsert / PATCH と 同じく 重ねる
-    const g = L.find((x) => x.company_id === (co || b.company_id));
+    // 本物と 同じく、url に updated_at の 条件が 在れば 合う 行だけ 直す（無ければ 0行）
+    const toki = u.searchParams.get('updated_at');
+    const g = L.find(
+      (x) =>
+        x.company_id === (co || b.company_id) &&
+        (toki === null || toki === (x.updated_at ? 'eq.' + x.updated_at : 'is.null'))
+    );
     if (g) return kaesu(r, 200, [Object.assign(g, b)]);
     if (how === 'PATCH') return kaesu(r, 200, []);
   }

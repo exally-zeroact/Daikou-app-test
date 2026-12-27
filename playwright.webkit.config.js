@@ -126,6 +126,8 @@ export const WEBKIT_KUMI = [
   'kyuryo-settei-yomenai.spec.js',
   // 別の 画面が 足した 役割の 正しい 記録を 残り物と 取り違えて 消す 穴（2026-12-27 K1-S）
   'kyuryo-nokori-kesu.spec.js',
+  // 車の「載せる」の 後の 保存が 別の 画面の 決まりを 古い 物で 上書き する 穴（2026-12-27 KURUMA）
+  'kyuryo-kuruma-noseru.spec.js',
   // 幅の 変わらない resize（iPhone の 帯の 伸び縮み・板の 開け閉め）で 紙を 作り直さず 巻いた 位置が 飛ばない（2026-10-23）
   'kami-maki-zurenai.spec.js',
   // 売上表の 紙（日ごと・A4縦）の 見切れ 2026-12-20 U2b2
