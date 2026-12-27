@@ -438,10 +438,14 @@ describe('④shukei.html の 繋ぎ（正しい 物を 渡す・包みを 残さ
       /function recalc\(\) \{\n\s+if \(!window\.KaneHi\) \{\n\s+kaneHiNai\(\);\n\s+return;\n\s+\}\n\s+try \{/
     );
     expect(sk).toMatch(/\} catch \(_\) \{\n\s+kaneHiDame\(\);/);
-    // render は この 字を そのまま 出す（showErr・kamiMsg の 頭の 分かれ）
+    // render は この 字を そのまま 出す（#err＝showErr の 頭の 分かれ・紙の 所＝kamiTomeBun の 頭・2026-12-27 J9a0）
     const r = sk.indexOf('function render() {');
     const rb = sk.slice(r, r + 4000);
-    expect(rb.match(/SHIME_DAME === KANE_HI_E\s+\? KANE_HI_E/g)).toHaveLength(2);
+    expect(rb.match(/SHIME_DAME === KANE_HI_E\s+\? KANE_HI_E/g)).toHaveLength(1);
+    expect(rb).toContain("kae('dame', kamiTomeBun());");
+    expect(sk).toMatch(
+      /function kamiTomeBun\(\) \{\n\s+if \(SHIME_DAME === KANE_HI_E\) return KANE_HI_E;/
+    );
   });
 });
 

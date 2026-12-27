@@ -1221,6 +1221,25 @@
           var el = $('kamiMsg');
           if (el) el.textContent = t || '';
         }
+        // ★★紙の 箱の 状態は ここ 1か所★★ 2026-12-27 J9a0
+        //   yomi＝読み込み中／kaisha＝会社が 読めない・無い・選んでいない／junbi＝返事が 来た（描く 前）／deta＝紙が 出た／dame＝止めた
+        //   紙の 箱と その 下の 字だけ（表・#err・#sub は 触らない）。出た 紙を 消さずに 入れ替える（mise が 高さを 保つ）
+        //   ★見張り★ tests/e2e/shukei-joutai.spec.js
+        var KAMI = { jou: 'yomi', bun: '読み込み中…' };
+        function kae(jou, bun) {
+          KAMI = { jou: jou, bun: bun || '' };
+          if (jou === 'junbi') return;
+          kamiMsg(bun);
+          if (jou === 'deta') return;
+          var m = $('kamiMado');
+          if (!m) return;
+          m.innerHTML = '';
+          m.style.minHeight = '';
+        }
+        function kamiDasenai(e) {
+          var ato = 'もう一度 開いてください';
+          return '紙を 出せませんでした：' + (window.dkErrJi ? window.dkErrJi(e, ato) : ato);
+        }
         // nen＝年の 紙（期間の 字・日の 並びを 付けない）
         function kamiKaisha(tsuki, nen) {
           return KamiShukei.kaisha(
@@ -1317,9 +1336,11 @@
               var miss = window.KamiEgaku ? window.KamiEgaku.missingBun(r.missing) : '';
               // ★iPhone・iPad は 共有へ 渡した 字★（how ごと・見本 exportInvoicePDF と 同じ 字）
               var w = window.PdfOkuru ? PdfOkuru.bun(r.how, miss) : null;
+              if (KAMI.jou !== 'deta') return; // 年を 変えた・止めた ⇒ 前の 紙の 字で 上書きしない
               kamiMsg(w !== null ? w : '出しました（' + r.mai + '枚）' + (miss ? '　' + miss : ''));
             })
             .catch(function (e) {
+              if (KAMI.jou !== 'deta') return; // 同じ
               kamiMsg(
                 '出せませんでした：' +
                   (window.dkErrJi
@@ -1407,14 +1428,19 @@
           // 年の 紙は 月を 使わない
           if ($('kamiTsuki'))
             $('kamiTsuki').style.visibility = /N$|Y$/.test(KAMI_SHU) ? 'hidden' : '';
-          var r = kamiTsukuru(KAMI_SHU);
-          if (!r && KAISHA_BUN) return kamiMsg(KAISHA_BUN); // 会社の 訳が 先
-          if (!r) return kamiMsg(SHIME_JIPPI || SHIME_DAME ? kamiTomeBun() : '読み込み中…');
-          KamiPdf.mise($('kamiMado'), r.mai, function () {
-            var r2 = kamiTsukuru(KAMI_SHU);
-            if (r2) kamiDasu(r2.mai, r2.na);
-          });
-          kamiMsg('紙を 押すと PDF で 開きます。');
+          if (KAMI.jou === 'yomi' || KAMI.jou === 'kaisha') return; // 読み込み中・会社の 訳は その まま
+          if (!YR) return kae('dame', kamiTomeBun());
+          try {
+            var r = kamiTsukuru(KAMI_SHU);
+            KamiPdf.mise($('kamiMado'), r.mai, function () {
+              var r2 = kamiTsukuru(KAMI_SHU);
+              if (r2) kamiDasu(r2.mai, r2.na);
+            });
+            kae('deta', '紙を 押すと PDF で 開きます。');
+          } catch (e) {
+            console.error(e);
+            kae('dame', kamiDasenai(e)); // 次に 押すと もう一度 作る
+          }
         }
         Array.prototype.forEach.call(document.querySelectorAll('#kamiSeg .segb'), function (b) {
           b.onclick = function () {
@@ -1726,28 +1752,25 @@
         // ★★会社が 読めない・無い・選んでいない 時の 訳★★ 2026-12-27 J9a00
         //   書くのは kaishaTome だけ。消す 所は 無い（会社が 無いと load() は 読まない＝開き直すのが 出口）
         //   ★見張り★ tests/e2e/shukei-kaisha-yomenai.spec.js
-        var KAISHA_BUN = '';
         function kaishaTome(sub, msg, err) {
+          SHIME_DAME = ''; // 会社の 返事の 前に 年を 押すと 部品の 訳が 残る（kane-hi.js も 無い 時）＝会社の 訳が 先
           $('sub').textContent = sub;
           showMsg(msg);
           showErr(err);
-          KAISHA_BUN = err || msg;
-          kamiMsg(KAISHA_BUN);
-          hyouTome();
+          kae('kaisha', err || msg);
+          ['uri', 'kyori', 'dk', 'chusha'].forEach(hyouTome);
         }
-        // 訳が 在る 間は 細かい 表に 訳の 1行だけ 出す（true＝止めた・0 の 行を 描かせない）
-        function hyouTome() {
-          if (!KAISHA_BUN) return false;
-          ['uriHead', 'kyoriHead', 'dkHead', 'chushaHead'].forEach(function (id) {
-            if ($(id)) $(id).innerHTML = '';
-          });
-          ['uriBody', 'kyoriBody', 'dkBody', 'chushaBody'].forEach(function (id) {
-            // 表の 升目は 折り返さない 決まり＝訳の 行だけ 折り返す（狭い 幅で 切れた）
-            if ($(id))
-              $(id).innerHTML =
-                '<tr><td style="white-space: normal">' + esc(KAISHA_BUN) + '</td></tr>';
-          });
+        // 細かい 表 1つ：会社の 訳＝訳の 1行／読み込み中＝空（true＝止めた・0 の 行や 前の 年の 額を 描かせない）
+        function hyouTome(id) {
+          if (KAMI.jou !== 'kaisha' && KAMI.jou !== 'yomi') return false;
+          if ($(id + 'Head')) $(id + 'Head').innerHTML = '';
+          if ($(id + 'Body'))
+            $(id + 'Body').innerHTML = KAMI.jou === 'kaisha' ? hyouWake(KAMI.bun) : '';
           return true;
+        }
+        // 表の 升目は 折り返さない 決まり＝訳の 行だけ 折り返す（狭い 幅で 切れた）
+        function hyouWake(bun) {
+          return '<tr><td style="white-space: normal">' + esc(bun) + '</td></tr>';
         }
 
         // ★読みの 番号★ 2026-10-22（年を 素早く 変えて 読みが 2本 重なると、前の 読みの 返事が 後の 読みの
@@ -1775,9 +1798,8 @@
           // ★読み込み中は 古い 年の 紙を 消す★（10-05 対立役：年を 変えた 直後に 押すと
           //   札は 新しい 年・数は 古い 年の PDF が 出た）＝読み終わるまで 紙を 出さない・押させない
           YR = null;
-          if ($('kamiMado')) $('kamiMado').innerHTML = '';
           hyouKesu(); // 読み終わるまで 前の 年の 細かい 表も 出さない
-          kamiMsg('読み込み中…');
+          kae('yomi', '読み込み中…'); // 紙の 箱も 空に する
           // ★★締めが 月を またぐ 会社（20日締め・週）の 為に 前の年の 12月 〜 次の年の 1月 まで 取る★★ 2026-10-07
           //   売上・積立は その月の 期間の 日だけ 数える（GetsujiAgg）＝広く 取っても 売上は 変わらない
           // ★★前の 年の 11月から★★ 2026-10-24（会社の 締め日・叩き役 K-4）
@@ -1790,7 +1812,7 @@
           var from = KARA + 'T00:00:00+09:00';
           var to = YEAR + 1 + '-02-01T00:00:00+09:00';
 
-          Promise.all([
+          var yomi = Promise.all([
             soft(
               // ★距離の 3つも 読む★ 2026-09-05（司さん「距離の シートのように」）
               //   total_distance_m … ★総走行距離★（空車も 入る）
@@ -2006,9 +2028,18 @@
             });
 
             showMsg('');
+            kae('junbi'); // 返事が 来た＝ここから 表を 描いて よい
             recalc();
             render();
             afterLoad(load); // ★取れなかった物があれば 画面の上に出す★
+          });
+          yomi.catch(function (e) {
+            // ★途中で 転んだ ⇒ 読み込み中の まま・描きかけの 額の まま に しない★ 2026-12-27 J9a0
+            if (no !== LOAD_NO) return; // 古い 読みは 黙って 捨てる
+            console.error(e);
+            kaneHiNai();
+            LOAD = ky;
+            afterLoad(load);
           });
         }
 
@@ -2034,12 +2065,15 @@
           seikyuShirase();
         }
         function kaneHiNai() {
-          if (KAISHA_BUN) return; // 会社の 訳を 上書きしない
+          if (KAMI.jou === 'kaisha') return; // 会社の 訳を 上書きしない
           kaneHiDame();
           showErr(KANE_HI_E);
           hyouKesu();
-          if ($('kamiMado')) $('kamiMado').innerHTML = '';
-          kamiMsg(KANE_HI_E);
+          $('yearLabel').textContent = YEAR + '年';
+          if ($('kikanNote')) $('kikanNote').style.display = 'none';
+          meisaiGaiObi(0);
+          showMsg('');
+          kae('dame', KANE_HI_E);
         }
 
         function recalc() {
@@ -2200,11 +2234,13 @@
                 try {
                   kamiMiseru();
                 } catch (e2) {
-                  kamiMsg('紙を 出せませんでした：' + (e2 && e2.message ? e2.message : e2));
+                  console.error(e2);
+                  kae('dame', kamiDasenai(e2));
                 }
               }, 0);
-            } catch (_) {
-              /* 紙が 無くても 画面は 止めない */
+            } catch (e3) {
+              console.error(e3); // 紙が 無くても 画面は 止めない
+              kae('dame', kamiDasenai(e3));
             }
           } catch (_) {
             kaneHiDame(); // ★お金の 日ごとが 作れない＝止める（前の 年の 額を 出さない）★
@@ -2296,7 +2332,7 @@
           var head = $('uriHead');
           var body = $('uriBody');
           if (!head || !body) return;
-          if (hyouTome()) return;
+          if (hyouTome('uri')) return;
           if (SHIME_JIPPI || KAISHA.dame) {
             head.innerHTML = '';
             body.innerHTML =
@@ -2316,6 +2352,13 @@
               else b.removeAttribute('aria-current');
             });
           });
+
+          // この 年の 業務の 売上が 読めない ⇒ 売上の 表だけ 訳に する（抜けた 額を 出さない・距離や 電子決済は 今まで通り）
+          if (SHIME_URIAGE && !SHIME_JIPPI && CTX && (CTX.uriageDame || []).length) {
+            head.innerHTML = '';
+            body.innerHTML = hyouWake(SHIME_DAME);
+            return;
+          }
 
           var by = uriHibi();
           var kuruma = URI_WAKE === 'kuruma' ? uriKuruma() : [];
@@ -2507,7 +2550,7 @@
           var head = $('kyoriHead');
           var body = $('kyoriBody');
           if (!head || !body) return;
-          if (hyouTome()) return;
+          if (hyouTome('kyori')) return;
           if (SHIME_JIPPI || KAISHA.dame) {
             head.innerHTML = '';
             body.innerHTML =
@@ -2683,6 +2726,8 @@
             'kyoriBody',
             'dkHead',
             'dkBody',
+            'chushaHead',
+            'chushaBody',
             'tsukiSel',
           ].forEach(function (id) {
             if ($(id)) $(id).innerHTML = '';
@@ -2812,7 +2857,7 @@
                               '）。給料の 画面の「給料の 設定」で 払い方を 選び直してください。'
             );
             hyouKesu();
-            kamiMsg(SHIME_DAME === KANE_HI_E ? KANE_HI_E : kamiTomeBun());
+            kae('dame', kamiTomeBun());
             return;
           }
           var periods = (YR && YR.total.periods) || [];
@@ -3149,9 +3194,11 @@
         }
         // 上で 選んだ 月（全体なら 今月）の 日ごと＋その 月の 合計。駐車場代の 無い 日は 行を 出さない
         function renderChusha() {
+          if (SHIME_DAME === KANE_HI_E) return hyouKesu(); // 同じ（BUHIN）
           var head = $('chushaHead');
           var body = $('chushaBody');
           if (!head || !body) return;
+          if (hyouTome('chusha')) return;
           var tsuki = ONE || kyouTsuki();
           head.innerHTML =
             '<tr><th class="hi">' + tsuki + '月の 日</th><th>件数</th><th>駐車場代</th></tr>';
@@ -3200,8 +3247,9 @@
             : '<tr><td colspan="3">' + tsuki + '月の 駐車場代は ありません（0件）。</td></tr>';
         }
         function renderDenshi() {
-          if (hyouTome()) return;
+          if (SHIME_DAME === KANE_HI_E) return hyouKesu(); // 同じ（BUHIN）
           renderChusha();
+          if (hyouTome('dk')) return;
           var html = '';
           if (SHIME_JIPPI || KAISHA.dame) {
             $('dkHead').innerHTML = '';

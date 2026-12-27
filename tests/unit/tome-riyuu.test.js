@@ -47,15 +47,20 @@ function gamen(kake) {
     `var KANE_HI_E = '${T}', SHIME_DAME = '', SHIME_JIPPI, SHIME_URIAGE, SHIME_YAKU, SHIME_TSUSHIN, SHIME_KIROKU,
       SHIME_AKI, SHIME_KAISHA, SHIME_HABA, KINDS_GENKIN_DAME = false, METER = {}, DENSHI = {}, YR, CTX_KYU,
       YOMI0 = { failed: 0 }, JIPPI_YOMI = YOMI0, TEIRE_YOMI = YOMI0, KINDS_YOMI = YOMI0,
-      RAW = { expenseKinds: [] }, KAMI_SHU = 'getsuji', KAISHA_BUN = '', DETA = {};
+      RAW = { expenseKinds: [] }, KAMI_SHU = 'getsuji', DETA = {};
     var document = { querySelectorAll: function () { return []; } };
     function $() { return null; }
     function kamiTsukuru() { return null; }
-    function hyouKesu() {}
+    function hyouKesu() { DETA.kesu = (DETA.kesu || 0) + 1; }
     function showErr(t) { DETA.err = t; }
     function kamiMsg(t) { DETA.kami = t; }\n` +
     na.map(kansuu).join('') +
+    kiru('        var KAMI = {', '};\n') +
+    kansuu('kae') +
     kansuu('kamiMiseru') +
+    kansuu('hyouWake') +
+    kansuu('hyouTome') +
+    kansuu('renderChusha') +
     'function tomeru() {\n' +
     kiru(
       'if (YR && YR.total && YR.total.dame) {',
@@ -144,6 +149,7 @@ describe('役割の 訳の 選び', () => {
     c.SHIME_DAME = 'x';
     c.SHIME_URIAGE = c.SHIME_YAKU = true;
     c.CTX_KYU = yakuDame === 'ctx無し' ? undefined : { yakuDame };
+    c.kae('dame', '（まだ）');
     c.osu();
     return c.DETA.kami;
   };
@@ -164,15 +170,23 @@ describe('役割の 訳の 選び', () => {
     );
     expect(w('yaku', 'yomenai')).toBe(YOMENAI.kami);
   });
-  it('読み込み中（止めの 印が 無い）＝読み込み中…', () => {
+  it('読み込み中＝読み込み中… の まま', () => {
     const c = gamen();
+    c.kae('yomi', '読み込み中…');
     c.osu();
     expect(c.DETA.kami).toBe('読み込み中…');
   });
   it('会社が 読めない（9a00）＝会社の 訳が 先', () => {
     const c = gamen();
-    c.KAISHA_BUN = '会社の読み込みに失敗しました。通信を確認してください。';
+    c.kae('kaisha', '会社の読み込みに失敗しました。通信を確認してください。');
     c.osu();
     expect(c.DETA.kami).toBe('会社の読み込みに失敗しました。通信を確認してください。');
+  });
+  // 画面では 電子決済の 描きが 先に 止まり ここまで 来ない＝駐車場代の 描き 1つだけでも 出さない 事は ここで 見る（J9a0）
+  it('計算の 部品が 無い＝駐車場代の 描きも 表を 空に して 終わる', () => {
+    const c = gamen();
+    c.SHIME_DAME = T;
+    c.renderChusha();
+    expect(c.DETA.kesu).toBe(1);
   });
 });
