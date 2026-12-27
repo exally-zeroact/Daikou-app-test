@@ -58,7 +58,7 @@ async function hiraku(page, haba) {
   );
   await page.setViewportSize({ width: haba, height: 844 });
   await page.goto('/shukei.html', { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('#kamiMado .kami-mise-waku').first()).toBeVisible({ timeout: 15000 });
+  await expect(page.locator('#kamiMado .gm')).toBeVisible({ timeout: 15000 });
 }
 
 function fudaHakaru() {
@@ -114,6 +114,14 @@ test('★紙の「内わけ」の 字は 背景に 対して 4.5:1 以上（画�
   await hiraku(page, 390);
   await page.selectOption('#kamiTsuki', '1');
   await page.waitForTimeout(300);
+  // 月次集計の 紙は 画面に 出ない（J9b）＝PDF に 渡す 紙を 横取りして 同じ 所に 置いて 測る
+  await page.evaluate(() => {
+    window.KamiPdf.dasu = (itas) => {
+      document.getElementById('kamiMado').replaceChildren([].concat(itas)[0].el);
+      return Promise.resolve({ mai: 1, missing: [] });
+    };
+  });
+  await page.locator('#kamiPdf').click();
   const r = await page.evaluate(() => {
     function rgb(s) {
       const m = s.match(/[\d.]+/g).map(Number);

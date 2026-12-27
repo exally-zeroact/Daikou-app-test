@@ -87,12 +87,24 @@
     // ★期間の 名前は 画面が 出した 物を 優先★（GetsujiAgg の rangeLabel）
     //   ＝同じ 区切りを 2か所で 作らない（食い違いの もと）
     const ki = Array.isArray(d.kyuryoNamae) ? d.kyuryoNamae : K.kikan(k.year, k.month, k.settings);
+    // ★画面の 案1（shukei.html）に 渡す 字★ 2026-12-27 J9b
+    //   紙の マスと 同じ 変数から 作る＝ji（字）と su（紙と 同じ 丸めの 数・引く 字を 付けるか だけに 使う）
+    const dai = ym(k);
+    const meterSu = n(d.uriage) + n(d.keihi);
+    const uriage = en(d.uriage);
+    const keihi = en(d.keihi);
+    const meter = en(meterSu);
+    const seikyu = en(d.seikyu);
+    const denshi = en(d.denshi);
+    const genkin = en(d.genkin);
+    const kyuryo = en(d.kyuryo);
+    const nokori = en(d.nokori);
     let h =
-      K.atama(k, '月次集計', ym(k)) +
+      K.atama(k, '月次集計', dai) +
       '<div class="big">' +
-      K.box('売上', en(d.uriage)) +
-      K.box('給料', en(d.kyuryo)) +
-      K.box('会社に残る分', en(d.nokori), true) +
+      K.box('売上', uriage) +
+      K.box('給料', kyuryo) +
+      K.box('会社に残る分', nokori, true) +
       '</div>';
 
     h +=
@@ -100,42 +112,45 @@
       K.hyou(
         ['<th>項目</th>', '<th>金額</th>', '<th>内わけ</th>'],
         [
-          '<tr><td>売上</td><td>' +
-            en(d.uriage) +
-            '</td><td class="uw">メーターの合計 − 実費</td></tr>',
+          '<tr><td>売上</td><td>' + uriage + '</td><td class="uw">メーターの合計 − 実費</td></tr>',
           '<tr><td>経費（実費）</td><td>' +
-            en(d.keihi) +
+            keihi +
             '</td><td class="uw">' +
             (hiku.length ? esc(hiku.join('・')) : '引く物なし') +
             '</td></tr>',
           '<tr><td>請求書</td><td>' +
-            en(d.seikyu) +
+            seikyu +
             '</td><td class="uw">まだ 現金に なっていない</td></tr>',
           '<tr><td>電子決済</td><td>' +
-            en(d.denshi) +
+            denshi +
             '</td><td class="uw">' +
             (k.denshi ? 'まだ 現金に なっていない' : '使っていません') +
             '</td></tr>',
         ],
         '<tr class="sum"><td>現金</td><td>' +
-          en(d.genkin) +
+          genkin +
           '</td><td class="uw">メーターの 合計 − 請求書 − 電子決済 − その場で現金の経費</td></tr>'
       );
 
     // ★毎日 払い（期の 名前が 空）は 1行★（31行 並べない・対立役 10-07 ⑦）
-    const kg = ki.length
+    const kai = ki.length
       ? ki.map(function (na, i) {
-          return '<tr><td>' + esc(na) + '</td><td>' + en((d.kyuryoKikan || [])[i]) + '</td></tr>';
+          return { na: na, ji: en((d.kyuryoKikan || [])[i]) };
         })
-      : ['<tr><td>毎日 払い</td><td>' + en(d.kyuryo) + '</td></tr>'];
+      : [{ na: '毎日 払い', ji: kyuryo }];
+    const kg = kai.map(function (x) {
+      return '<tr><td>' + esc(x.na) + '</td><td>' + x.ji + '</td></tr>';
+    });
     const tsumi = n(d.tsumitate);
+    const tsumitate = en(tsumi);
     const ritsu = n((k.settings || {}).reserve_pool_rate) * 100;
+    const ritsuJi = ritsu ? '（' + Math.round(ritsu * 10) / 10 + '%）' : '';
     h +=
       '<div class="futatsu"><div><h2>② 給料（払う回ごと）</h2>' +
       K.hyou(
         ['<th>期間</th>', '<th>金額</th>'],
         kg,
-        '<tr class="sum"><td>合計</td><td>' + en(d.kyuryo) + '</td></tr>'
+        '<tr class="sum"><td>合計</td><td>' + kyuryo + '</td></tr>'
       ) +
       '</div><div><h2>③ 会社に残る分</h2>' +
       K.hyou(
@@ -143,34 +158,25 @@
         [
           // ★2026-12-24 KEIHI-GYOU★ 司さん「経費の欄も付け加えて計算して」。
           //   d.uriage は もう 経費を 引いた 後＝上に メーターの合計を 出す（売上から もう1回 引くと 二重引き）
-          '<tr><td>メーターの合計</td><td>' + en(n(d.uriage) + n(d.keihi)) + '</td></tr>',
-          '<tr><td>− 経費</td><td>' + en(d.keihi) + '</td></tr>',
-          '<tr><td>売上</td><td>' + en(d.uriage) + '</td></tr>',
-          '<tr><td>− 給料</td><td>' + en(d.kyuryo) + '</td></tr>',
-          '<tr><td>− 積立金' +
-            (ritsu ? '（' + Math.round(ritsu * 10) / 10 + '%）' : '') +
-            '</td><td>' +
-            en(tsumi) +
-            '</td></tr>',
+          '<tr><td>メーターの合計</td><td>' + meter + '</td></tr>',
+          '<tr><td>− 経費</td><td>' + keihi + '</td></tr>',
+          '<tr><td>売上</td><td>' + uriage + '</td></tr>',
+          '<tr><td>− 給料</td><td>' + kyuryo + '</td></tr>',
+          '<tr><td>− 積立金' + ritsuJi + '</td><td>' + tsumitate + '</td></tr>',
         ],
-        '<tr class="sum"><td>会社に残る分</td><td>' + en(d.nokori) + '</td></tr>'
+        '<tr class="sum"><td>会社に残る分</td><td>' + nokori + '</td></tr>'
       ) +
       '</div></div>';
 
     const cars = d.cars || [];
+    const gCars = []; // 画面の 車ごと（名前は 生の 字＝画面は textContent で 書く）
     const rows = cars.map(function (c) {
-      return (
-        '<tr><td>' +
-        esc(c.name) +
-        '</td><td>' +
-        en(c.uriage) +
-        '</td><td>' +
-        en(c.jippi) +
-        '</td></tr>'
-      );
+      const cu = en(c.uriage);
+      const cj = en(c.jippi);
+      gCars.push({ na: c.name, uriage: moji(cu), keihi: moji(cj) });
+      return '<tr><td>' + esc(c.name) + '</td><td>' + cu + '</td><td>' + cj + '</td></tr>';
     });
-    const sum =
-      '<tr class="sum"><td>合計</td><td>' + en(d.uriage) + '</td><td>' + en(d.keihi) + '</td></tr>';
+    const sum = '<tr class="sum"><td>合計</td><td>' + uriage + '</td><td>' + keihi + '</td></tr>';
     const ths = ['<th>車</th>', '<th>売上</th>', '<th>実費</th>'];
     h +=
       '<h2>④ 車ごと</h2>' +
@@ -182,8 +188,37 @@
           K.hyou(ths, rows.slice(Math.ceil(rows.length / 2)), sum) +
           '</div></div>');
 
-    h += K.ashi(k, '月次集計', ym(k));
-    return [{ el: K.ita('tate', h), muki: 'tate' }];
+    h += K.ashi(k, '月次集計', dai);
+    const gk = function (ji, v) {
+      return { ji: moji(ji), su: Math.round(n(v)) };
+    };
+    const bou = [n(d.nokori), n(d.kyuryo), tsumi]; // 帯の 幅だけ（字に しない）
+    const gamen = {
+      dai: dai,
+      uriage: gk(uriage, d.uriage),
+      keihi: gk(keihi, d.keihi),
+      meter: gk(meter, meterSu),
+      genkin: gk(genkin, d.genkin),
+      seikyu: gk(seikyu, d.seikyu),
+      denshi: gk(denshi, d.denshi),
+      kyuryo: gk(kyuryo, d.kyuryo),
+      tsumitate: gk(tsumitate, tsumi),
+      nokori: gk(nokori, d.nokori),
+      ritsuJi: ritsuJi,
+      kai: kai.map(function (x) {
+        return { na: x.na, ji: moji(x.ji) };
+      }),
+      cars: gCars,
+      // 赤字の 月・売上 0 の 月は 帯を 出さない（null）
+      bou:
+        n(d.uriage) > 0 &&
+        bou.every(function (x) {
+          return x >= 0;
+        })
+          ? bou
+          : null,
+    };
+    return [{ el: K.ita('tate', h), muki: 'tate', gamen: gamen }];
   }
 
   // ── ②売上表・月ごと（A4横）★お金だけ★ ──────────────

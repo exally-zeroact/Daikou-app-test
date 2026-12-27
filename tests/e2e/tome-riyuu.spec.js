@@ -115,5 +115,7 @@ test('設定を 読めない 年の 後、読めた 年は 今まで通り 出�
   await osu(page, '#prevY');
   await expect(page.locator('#kpis')).toContainText('19,095', { timeout: 15000 });
   await expect(page.locator('#err')).toHaveText('');
-  await expect(page.locator('#kamiMsg')).toHaveText('紙を 押すと PDF で 開きます。');
+  await expect(page.locator('#kamiMsg')).toHaveText(''); // 月次集計は 数字（J9b）
+  await expect(page.locator('#kamiMado .gm')).toBeVisible();
+  await expect(page.locator('#kamiPdf')).toBeEnabled();
 });

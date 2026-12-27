@@ -521,9 +521,9 @@ test('★② 部品が 古い・無い（控えの js）＝空の 表を 出さ�
   const JS = { status: 200, contentType: 'application/javascript; charset=utf-8' };
   const h = fs.readFileSync(path.join(__dirname, '..', '..', 'js', 'kami-hyou.js'), 'utf8');
   await yoi(page);
-  // 画面の 字を 返さない 前の kami-hyou.js
+  // 画面の 字を 返さない 前の kami-hyou.js（返す 所は 3つ＝月次集計 J9b・売上・回数と 距離）
   const furui = h.replace(/, gamen: gamen \}/g, ' }');
-  expect(furui.length).toBe(h.length - 2 * ', gamen: gamen'.length);
+  expect(furui.length).toBe(h.length - 3 * ', gamen: gamen'.length);
   await page.route('**/js/kami-hyou.js*', (r) => r.fulfill(Object.assign({ body: furui }, JS)));
   await hiraku(page);
   await expect(page.locator('#kamiMsg')).toHaveText(NAI);

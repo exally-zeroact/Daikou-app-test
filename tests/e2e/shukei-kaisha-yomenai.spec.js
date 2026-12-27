@@ -254,13 +254,15 @@ test('★1社＝名前・紙・表は 今まで通り★', async ({ page }) => {
   const err = await hiraku(page, ok(ICHI));
   await expect
     .poll(() => page.evaluate(ima).then((r) => [r.sub, r.nen, r.kamiMsg]), { timeout: 15000 })
-    .toEqual(['見張り用', '2026年', '紙を 押すと PDF で 開きます。']);
+    .toEqual(['見張り用', '2026年', '']); // 月次集計は 数字（J9b）
   await page.locator('#motoHyou > summary').click();
   await page.locator('[data-uri="year"]').click();
   await page.locator('[data-kyori="year"]').click();
   const r = await page.evaluate(ima);
   expect([r.err, r.errMieru, r.msg, r.msgMieru, r.obi]).toEqual(['', false, '', false, false]);
-  expect(r.kamiMado, '★紙が 出ていない★').toContain('見張り用');
+  expect(r.kamiMado, '★数字が 出ていない★').toContain('class="gm"');
+  await page.locator('#kamiTsuki').selectOption('12');
+  await expect(page.locator('#kamiMado .g-ookii')).toHaveText('20,000 円');
   expect(r.hyou[0].join('|'), '★売上＝3,000＋20,000★').toContain('23,000');
   expect(r.hyou[1].join('|'), '★距離＝実車 1+1・総 2+2 km★').toMatch(/2\.0.*4\.0/);
   expect(r.atama[2]).toContain('メーター');
@@ -272,6 +274,7 @@ test('★1社＝名前・紙・表は 今まで通り★', async ({ page }) => {
   const r2 = await page.evaluate(ima);
   expect(r2.kamiMsg).toBe('紙を 押すと PDF で 開きます。');
   expect(r2.kamiMado).toContain('23,000');
+  expect(r2.kamiMado, '★紙が 出ていない★').toContain('見張り用');
   expect(err).toEqual([]);
 });
 

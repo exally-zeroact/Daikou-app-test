@@ -102,6 +102,9 @@ for (const pg of ['shukei']) {
     );
     await page.setViewportSize({ width: 390, height: 664 });
     await page.goto('/' + pg + '.html', { waitUntil: 'domcontentloaded' });
+    // 月次集計は 2026-12-27 から 数字＝縮めた 紙は 売上表の 札で 見る
+    await expect(page.locator('#kamiPdf')).toBeEnabled({ timeout: 15000 });
+    await page.locator('#kamiUriM').click();
     await expect(page.locator('#kamiMado .kami-mise-waku').first()).toBeVisible({
       timeout: 15000,
     });

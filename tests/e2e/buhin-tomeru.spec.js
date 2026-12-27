@@ -125,6 +125,8 @@ for (const [kake, na] of KAKE) {
         await tomari(k + ' ' + v);
       }
     await osu(page, '#kamiMado');
+    await expect(page.locator('#kamiPdf')).toBeDisabled();
+    await osu(page, '#kamiPdf');
     expect(await pdfKazu(page)).toBe(0);
   });
 }
@@ -137,7 +139,9 @@ test('月次集計：全部 届いた 時は 今まで通り（上が 空振り�
   await expect(page.locator('#uriBody')).toContainText('67,000');
   await osu(page, '[data-kyori="year"]');
   await expect(page.locator('#kyoriBody')).toContainText('50.0 km'); // 業務 20＋手入力 30
-  await expect(page.locator('#kamiMsg')).toHaveText('紙を 押すと PDF で 開きます。');
+  await expect(page.locator('#kamiMsg')).toHaveText(''); // 月次集計は 数字（J9b）
+  await expect(page.locator('#kamiMado .gm')).toContainText('67,000');
+  await expect(page.locator('#kamiPdf')).toBeEnabled();
 });
 
 // ── 給料（事務所）──

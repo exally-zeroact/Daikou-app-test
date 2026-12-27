@@ -118,7 +118,8 @@ test('★月次集計＝紙を そのまま 見せる・はみ出さない・押
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/shukei.html', { waitUntil: 'domcontentloaded' });
   const kami = page.locator('#kamiMado .kami-mise-waku');
-  await expect(kami.first(), '★開いても 紙が 出ない★').toBeVisible({ timeout: 15000 });
+  const gm = page.locator('#kamiMado .gm'); // 月次集計は 数字（J9b）・他の 3つは 縮めた 紙
+  await expect(gm, '★開いても 数字が 出ない★').toBeVisible({ timeout: 15000 });
   await expect(page.locator('#motoHyou'), '★細かい 表が 畳まれていない★').not.toHaveAttribute(
     'open',
     ''
@@ -127,12 +128,17 @@ test('★月次集計＝紙を そのまま 見せる・はみ出さない・押
   // ★紙の 中身が 材料どおり★（1月の 月次集計の 紙に 手で 足した 売上と 現金が 出る）
   await page.selectOption('#kamiTsuki', '1');
   await page.waitForTimeout(300);
-  const ji1 = (await kami.first().textContent()) || '';
-  expect(ji1, '★1月の 紙に 売上が 出ていない★').toContain(KOTAE.uriage.toLocaleString('ja-JP'));
-  expect(ji1, '★1月の 紙に 現金が 出ていない★').toContain(KOTAE.genkin.toLocaleString('ja-JP'));
+  // ★手で 足した 額＝画面の 行＝PDF に 渡す 紙の マス★
+  const ji1 = (await gm.textContent()) || '';
+  const y = (v) => v.toLocaleString('ja-JP');
+  expect(ji1, '★1月に 売上が 出ていない★').toContain('売上' + y(KOTAE.uriage) + ' 円');
+  expect(ji1, '★1月に 現金が 出ていない★').toContain('現金' + y(KOTAE.genkin) + ' 円');
+  expect(ji1).toContain('請求書' + y(KOTAE.seikyu) + ' 円');
+  expect(ji1).toContain('電子決済' + y(KOTAE.denshi) + ' 円');
+  expect(ji1).toContain('経費− ' + y(KOTAE.keihi) + ' 円');
 
   // 紙の 種類を 変えると 紙が 変わる
-  const mae = await kami.first().textContent();
+  const mae = await gm.textContent();
   await page.locator('#kamiUriM').click();
   await page.waitForTimeout(300);
   expect(await kami.first().textContent(), '★売上表を 選んでも 紙が 変わらない★').not.toBe(mae);
@@ -157,6 +163,7 @@ test('★月次集計＝紙を そのまま 見せる・はみ出さない・押
     window.KamiPdf.dasu = function (itas) {
       window.__dasu++;
       // ★押した 時は 紙を 作り直して 渡す★（画面で 縮めた 板を 渡すと 測り直しが ずれる・画面の 紙も 消える）
+      window.__ji = [].concat(itas || [])[0].el.textContent;
       window.__ikiteru = [].concat(itas || []).some(function (x) {
         return x.el.isConnected || !!x.el.style.transform;
       });
@@ -182,7 +189,14 @@ test('★月次集計＝紙を そのまま 見せる・はみ出さない・押
   // ★広い 画面で 描いてから 縮める★
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.waitForTimeout(400);
-  await page.locator('#kamiMonth').click(); // 1280 の 幅で 描き直させる
+  // 月次集計の PDF は 釦から（紙の マスにも 手で 足した 額）
+  await page.locator('#kamiMonth').click();
+  await page.locator('#kamiPdf').click();
+  expect(await page.evaluate(() => window.__dasu)).toBe(2);
+  const kamiJi = await page.evaluate(() => window.__ji);
+  expect(kamiJi, '★1月の 紙に 売上が 出ていない★').toContain('売上' + y(KOTAE.uriage));
+  expect(kamiJi, '★1月の 紙に 現金が 出ていない★').toContain('現金' + y(KOTAE.genkin));
+  await page.locator('#kamiUriM').click(); // 1280 の 幅で 描き直させる
   await page.waitForTimeout(400);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(600);
@@ -212,6 +226,16 @@ test('★月次集計＝紙を そのまま 見せる・はみ出さない・押
     (await kami.first().textContent()) || '',
     '★年を 変えたのに 新しい 年の 紙に ならない★'
   ).toContain(String(ima - 1) + '年');
+  // 月次集計の 数字も 同じ（押した その 瞬間に 前の 年の 数字が 残らない）
+  await page.locator('#kamiMonth').click();
+  await expect(gm).toContainText(String(ima - 1) + '年');
+  const sugu2 = await page.evaluate(() => {
+    document.getElementById('nextY').click();
+    return document.getElementById('kamiMado').textContent;
+  });
+  expect(sugu2, '★年を 変えた 直後に 古い 年の 数字が 残っている★').toBe('');
+  await expect(gm).toContainText(ima + '年');
+  await expect(gm).toContainText(y(KOTAE.uriage));
   expect(err, '★画面が 落ちた★').toEqual([]);
 });
 
@@ -221,6 +245,19 @@ test('★月次集計＝紙を そのまま 見せる・はみ出さない・押
 test('売上の 直しが 読めない 時は 紙を 出さず、払い方の 設定を 選び直させない', async ({
   page,
 }) => {
+  // 先に 読める 時の 数字を 見る（見ないと 下の「出ていない」が 空振りに なる）
+  await page.route('**/js/dk-session.js*', (r) =>
+    r.fulfill({
+      status: 200,
+      contentType: 'application/javascript; charset=utf-8',
+      body: tsukuru(__dirname),
+    })
+  );
+  await page.goto('/shukei.html', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#kamiPdf')).toBeEnabled({ timeout: 15000 });
+  await page.selectOption('#kamiTsuki', '1');
+  await expect(page.locator('#kamiMado')).toContainText('62,000');
+  await page.unroute('**/js/dk-session.js*');
   await page.route('**/js/dk-session.js*', (r) =>
     r.fulfill({
       status: 200,
@@ -232,5 +269,7 @@ test('売上の 直しが 読めない 時は 紙を 出さず、払い方の �
   await page.goto('/shukei.html', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#err')).toContainText('売上の 直しが 読めない', { timeout: 15000 });
   await expect(page.locator('#err')).not.toContainText('払い方を 選び直して');
-  await expect(page.locator('#kamiMado .kami-mise-waku')).toHaveCount(0);
+  await expect(page.locator('#kamiMado')).toBeEmpty();
+  await expect(page.locator('#kamiPdf')).toBeDisabled();
+  await expect(page.locator('#kamiMsg')).toContainText('紙は 出せません');
 });

@@ -74,6 +74,11 @@ async function hiraku(page, na, w, h) {
   );
   await page.setViewportSize({ width: w, height: h });
   await page.goto('/' + na + '.html', { waitUntil: 'domcontentloaded' });
+  if (na === 'shukei') {
+    // 月次集計は 2026-12-27 から 数字＝縮めた 紙は 売上表の 札で 見る
+    await expect(page.locator('#kamiPdf')).toBeEnabled({ timeout: 15000 });
+    await page.locator('#kamiUriM').click();
+  }
   await expect(page.locator('#kamiMado .kami-mise-waku').first()).toBeVisible({ timeout: 15000 });
   await page.waitForTimeout(800);
 }

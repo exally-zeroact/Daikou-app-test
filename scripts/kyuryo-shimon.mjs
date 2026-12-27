@@ -28,6 +28,7 @@ export const WARI = {
   'kyuryo.html': ['css/kyuryo.css', 'js/kyuryo.js'],
   // 画面の 表の 字を js/kami-hyou.js から 受ける＝古い 控えの js と 新しい 画面が 組に ならない様に（2026-12-27 J8a）
   'uriage.html': ['js/kami-hyou.js', 'js/kami-pdf.js'],
+  'shukei.html': ['js/kami-hyou.js'],
 };
 
 export function shimon(buf) {

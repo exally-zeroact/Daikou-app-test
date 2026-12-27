@@ -278,15 +278,14 @@ for (const [na, url] of [
     );
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(url, { waitUntil: 'domcontentloaded' });
-    // 月次集計＝紙を 押す／売上表＝［PDF］を 押す（2026-12-27）
-    const kami = page.locator(na === '売上表' ? '#kamiPdf' : '#kamiMado .kami-mise-waku');
-    await expect(kami.first()).toBeVisible({ timeout: 15000 });
-    if (na === '売上表') await expect(kami).toBeEnabled({ timeout: 15000 });
+    // どちらも［PDF］を 押す（2026-12-27）
+    const kami = page.locator('#kamiPdf');
+    await expect(kami).toBeEnabled({ timeout: 15000 });
     await page.addScriptTag({ path: path.join(ROOT, 'js/kami-egaku.js') });
     await page.evaluate((miss) => {
       window.KamiPdf.dasu = () => Promise.resolve({ mai: 1, size: 1, missing: miss });
     }, MISS);
-    await kami.first().click();
+    await kami.click();
     await expect(page.locator('#kamiMsg')).toContainText('出しました（1枚）', { timeout: 15000 });
     await expect(page.locator('#kamiMsg')).toContainText(BUN + '𠮷）');
   });

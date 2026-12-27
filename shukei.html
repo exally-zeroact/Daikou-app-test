@@ -15,7 +15,7 @@
         --blue-d: #0a5fd0;
         --ink: #14243d;
         --muted: #5a6b82;
-        --bg: #f2f7ff;
+        --bg: #fff;
         --line: #dbe7f7;
         --danger: #e0483d;
       }
@@ -37,56 +37,54 @@
       .wrap {
         max-width: 1180px;
         margin: 0 auto;
-        padding: 22px 18px 60px;
+        padding: 14px 16px 60px;
 
         /* ★★iPhone の 時計・電池の 下に 潜るのを 止める★★ 2026-09-18（司さん「見切れとる」）
            ★viewport-fit=cover を 付けると 画面の 端まで 広がる★＝
            逃がし（safe-area）を 書かないと ★上の 字が 時計に 重なる★。
            下の 帯は js/jimusho-footer.js が 既に 逃がしている（padding-bottom）。 */
-        padding-top: max(22px, env(safe-area-inset-top));
-        padding-left: max(18px, env(safe-area-inset-left));
-        padding-right: max(18px, env(safe-area-inset-right));
+        padding-top: max(14px, env(safe-area-inset-top));
+        padding-left: max(16px, env(safe-area-inset-left));
+        padding-right: max(16px, env(safe-area-inset-right));
       }
 
       .top {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        margin-bottom: 6px;
+        margin-bottom: 0;
 
         /* ★狭い画面では 名前と行き先ボタンを 上下に分ける（押し合って字が割れない）★ 2026-08-25 */
         flex-wrap: wrap;
         gap: 4px 12px;
+        min-height: 36px;
       }
 
       .logo {
-        font-weight: 800;
-
-        /* ★詰めた★ 2026-09-05（20px→17px・他のアプリと 同じ 並び） */
-        font-size: 17px;
-        color: var(--blue-d);
+        display: none;
       }
 
       .top .tag {
-        font-size: 12px;
+        font-size: 20px;
         font-weight: 700;
-        color: #fff;
-        background: var(--blue);
-        border-radius: 999px;
-        padding: 2px 10px;
-        margin-left: 8px;
+        color: #2b2f36;
+        background: none;
+        padding: 0;
+        margin-left: 0;
 
         /* ★狭い画面で「給料」の2文字が 縦に割れていた★（2026-08-25 実測 375px … 110 x 51＝2行）
            札の字は 折り返さない。 */
         white-space: nowrap;
+        line-height: 1.3;
       }
 
       .sub {
-        color: var(--muted);
+        color: #4f5866;
         font-size: 13px;
-
-        /* ★詰めた★ 2026-09-05（16px→8px） */
-        margin-bottom: 8px;
+        margin-bottom: 12px;
+        margin-top: -4px;
+        line-height: 1.45;
+        overflow-wrap: anywhere;
       }
 
       .linkbtn {
@@ -126,14 +124,18 @@
       .monthbar {
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 0;
         justify-content: space-between;
         flex-wrap: nowrap;
+        min-height: 44px;
+        border-radius: 9px;
+        box-shadow: inset 0 0 0 1px #cbd5e1;
       }
 
       .monthbar .m {
-        font-size: 18px;
-        font-weight: 800;
+        font-size: 16px;
+        font-weight: 700;
+        color: #2b2f36;
         flex: 1 1 auto; /* ★真ん中で 縮む★ 2026-09-05 */
         min-width: 0;
         text-align: center;
@@ -154,28 +156,24 @@
          ⇒ ★1段に 収める★＝日付の 字だけ 少し 小さくして 左右の ボタンで 挟む */
       @media (max-width: 480px) {
         .monthbar .m {
-          font-size: 15px;
-        }
-
-        .navb {
-          padding: 6px 10px;
+          line-height: 1.25;
         }
       }
 
       .navb {
-        background: #fff;
-        border: 1px solid var(--line);
-        border-radius: 10px;
-        padding: 6px 14px;
-        font-size: 15px;
+        background: none;
+        border: 0;
+        padding: 0;
+        font-size: 16px;
         font-weight: 700;
-        color: var(--blue-d);
+        color: #0a5fd0;
         cursor: pointer;
         font-family: inherit;
         white-space: nowrap; /* ★1文字ずつ縦に割れない★ */ /* ★押す物は縮めない★ */
 
         /* ★挟む形★ 左右の ボタンは 縮まない（2026-09-05） */
         flex: 0 0 auto;
+        width: 46px;
       }
 
       .btn {
@@ -673,9 +671,25 @@
       }
 
       /* 紙の 上の PDF の 釦（売上表と 同じ 見た目・2026-12-27 J9a） */
+      .wrap .kami-ue {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 12px;
+      }
+
+      .wrap #kamiMsg {
+        flex: 1;
+        min-width: 0;
+        color: #4f5866;
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 1.45;
+        overflow-wrap: anywhere;
+      }
+
       .wrap #kamiPdf {
-        display: block;
-        margin: 0 0 8px auto;
+        flex: none;
         padding: 0 14px;
         border: 1px solid #c9d6e6;
         border-radius: 8px;
@@ -702,6 +716,232 @@
 
       .kami-mado {
         margin-top: 10px;
+      }
+
+      /* ★★頭・年・月・札・月次集計の 数字＝案1★★ 2026-12-27 J9b（12-26 司さんが 選んだ・売上表と 同じ 数）
+         ★紙は この 頁の 中で 組む★（PDF も 縮めた 紙も）＝ここの 決まりは 画面だけの id・class と #kamiMado .gm から
+         書き始める。素の th・td・.ttl・.big・.hd・.co・.sum・.z を 足すと 紙が 動く */
+      .wrap #btnLogout {
+        padding: 0 14px;
+        border: 1px solid #c9d6e6;
+        border-radius: 8px;
+        background: #fff;
+        color: #0a5fd0;
+      }
+
+      .wrap .navb span {
+        font-size: 24px;
+        line-height: 0;
+      }
+
+      .wrap :is(#nenCard, #kamiCard) {
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+      }
+
+      .wrap #kamiTsuki {
+        max-width: 100%;
+        padding-right: 32px;
+        border: 1px solid #cbd5e1;
+        border-radius: 9px;
+        appearance: none;
+        background: #fff
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 10'%3E%3Cpath d='M0 0h12L6 10z' fill='%234f5866'/%3E%3C/svg%3E")
+          right 11px center / 11px no-repeat;
+        color: #2b2f36;
+        font-weight: 700;
+      }
+
+      .wrap #kamiSeg {
+        gap: 0;
+        margin: 0;
+        padding: 6px 3px; /* 上下 6＝巻ける 箱の 中でも 押す所 44 が 入る（上の .kami-seg の 訳） */
+        border-radius: 9px;
+        background: #edf1f6;
+      }
+
+      .wrap #kamiSeg .segb {
+        padding: 0 5px;
+        border-radius: 7px;
+        color: #4f5866;
+        font-size: 13px;
+      }
+
+      .wrap #kamiSeg .segb.on {
+        background: #fff;
+        color: #0a5fd0;
+        box-shadow: 0 1px 2px #1428502e;
+      }
+
+      .wrap #seikyuShirase {
+        margin-top: 8px;
+        color: #4f5866;
+        font-size: 13px;
+        line-height: 1.45;
+        overflow-wrap: anywhere;
+      }
+
+      #kamiMado .gm {
+        color: #2b2f36;
+        font-size: 15px;
+        font-weight: 500;
+        line-height: 1.45;
+        font-variant-numeric: tabular-nums;
+      }
+
+      #kamiMado .gm section {
+        padding: 16px 0;
+        border-top: 1px solid #e1e6ed;
+      }
+
+      #kamiMado .gm h2 {
+        margin-bottom: 8px;
+        font-size: 16px;
+        font-weight: 700;
+      }
+
+      #kamiMado .gm .g-na {
+        margin-top: 8px;
+        color: #4f5866;
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      #kamiMado .gm .g-ookii {
+        margin-bottom: 8px;
+        font-size: 34px;
+        font-weight: 700;
+        letter-spacing: -0.5px;
+        line-height: 1.2;
+        overflow-wrap: anywhere;
+      }
+
+      #kamiMado .gm .g-ookii small {
+        font-size: 16px;
+      }
+
+      #kamiMado .gm .g-obi {
+        display: flex;
+        height: 14px;
+        margin: 12px 0 4px;
+        border-radius: 7px;
+        overflow: hidden;
+      }
+
+      #kamiMado .gm .g-obi i {
+        flex: 0 1 0;
+      }
+
+      #kamiMado .gm .g-iro0 {
+        background: #007aff;
+      }
+
+      #kamiMado .gm .g-iro1 {
+        background: #9ccaff;
+      }
+
+      #kamiMado .gm .g-iro2 {
+        background: #ffb648;
+      }
+
+      #kamiMado .gm .g-gyou {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 52px;
+        padding: 4px 0;
+        border-top: 1px solid #e1e6ed;
+      }
+
+      #kamiMado .gm .g-ue .g-gyou {
+        min-height: 40px;
+      }
+
+      #kamiMado .gm .g-gyou > span:first-child {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+
+      #kamiMado .gm .g-gyou > b {
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      #kamiMado .gm .g-kei {
+        margin-bottom: 8px;
+        font-weight: 700;
+      }
+
+      #kamiMado .gm .g-kei:last-child {
+        margin-bottom: 0;
+      }
+
+      #kamiMado .gm .g-kei > b {
+        font-size: 18px;
+      }
+
+      #kamiMado .gm .g-gyou i {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        margin-right: 7px;
+        border-radius: 3px;
+      }
+
+      #kamiMado .gm :is(th, td) {
+        padding: 7px 3px;
+        border: 0;
+        border-bottom: 1px solid #e1e6ed;
+        background: none;
+        color: #2b2f36;
+        font-size: 13px;
+        font-weight: 600;
+        vertical-align: top;
+      }
+
+      #kamiMado .gm thead tr th {
+        padding: 6px 3px;
+        border-bottom-color: #cbd5e1;
+        color: #4f5866;
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      /* ★長い 車の 名前は ますの 中で 折る★（折らないと 額が 画面の 外へ 押し出される） */
+      #kamiMado .gm td:first-child {
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+
+      #kamiMado .gm .g-goukei td {
+        border-top: 2px solid #b8c4d3;
+        border-bottom: 0;
+        font-weight: 700;
+      }
+
+      @media (max-width: 375px) {
+        .wrap #kamiSeg .segb {
+          padding: 0 3px;
+          font-size: 12px;
+          letter-spacing: -0.4px;
+        }
+      }
+
+      @media (max-width: 310px) {
+        .wrap #kamiSeg .segb {
+          padding: 0 1px;
+          font-size: 11px;
+        }
+      }
+
+      @media (min-width: 1024px) {
+        #kamiMado .gm .g-retsu {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+          gap: 28px;
+        }
       }
 
       .moto-hyou > summary {
@@ -793,11 +1033,11 @@
       </div>
       <div class="sub noprint" id="sub">読み込み中…</div>
 
-      <div class="card noprint">
+      <div class="card noprint" id="nenCard">
         <div class="monthbar">
-          <button class="navb" id="prevY">‹ 前の年</button>
+          <button class="navb" id="prevY" aria-label="前の年"><span>‹</span></button>
           <div class="m" id="yearLabel">—</div>
-          <button class="navb" id="nextY">次の年 ›</button>
+          <button class="navb" id="nextY" aria-label="次の年"><span>›</span></button>
         </div>
         <!-- ★会社の 締め日★ 2026-10-24（末日で ない 会社だけ 出す＝各月の 日の 幅を 字で） -->
         <div
@@ -828,17 +1068,19 @@
             <button class="segb" id="kamiYear" type="button" data-shu="uriY">売上表（年）</button>
           </div>
         </div>
-        <button id="kamiPdf" type="button" disabled>PDF</button>
-        <div id="kamiMado" class="kami-mado"></div>
-        <div class="desc" id="kamiMsg">読み込み中…</div>
+        <!-- ★知らせは 数字の 上★ 2026-12-27 J9b（下に 置くと 長い 数字の 下に 隠れて 見えない） -->
+        <div class="err noprint" id="err" style="display: none"></div>
+        <!-- ★明細に 載らない 手当・控除の 帯★ 2026-10-23 件G（名簿に いない 人の 分＝給料の 合計に 入れない・黙って 消さない） -->
+        <div class="err noprint" id="meisaiGaiObi" style="display: none"></div>
+        <div class="msg noprint" id="msg" style="display: none"></div>
         <!-- ★請求書の 知らせ★ 2026-10-06（入力と 請求書アプリで 額が 違う 日だけ 出す・無ければ 出さない） -->
         <div class="desc" id="seikyuShirase" style="display: none"></div>
+        <div class="kami-ue">
+          <div class="desc" id="kamiMsg">読み込み中…</div>
+          <button id="kamiPdf" type="button" disabled>PDF</button>
+        </div>
+        <div id="kamiMado" class="kami-mado"></div>
       </div>
-
-      <div class="err noprint" id="err" style="display: none"></div>
-      <!-- ★明細に 載らない 手当・控除の 帯★ 2026-10-23 件G（名簿に いない 人の 分＝給料の 合計に 入れない・黙って 消さない） -->
-      <div class="err noprint" id="meisaiGaiObi" style="display: none"></div>
-      <div class="msg noprint" id="msg" style="display: none"></div>
 
       <!-- ★★細かい 表は 畳む★★ 2026-10-05（司さん「何をくどくど訳わからんこと見せとんど」）
            画面の 主役は 上の 紙（PDF と 同じ）。表は 消さずに ここへ しまう（電子決済など 紙に 無い 数も 在る）。 -->
@@ -1038,7 +1280,7 @@
     <script src="js/kane-hi.js"></script>
     <!-- ★紙（A4のPDF）★ 2026-09-25 … 押した時だけ vendor を読む（js/kami-pdf.js の中） -->
     <script src="js/kami-kumu.js"></script>
-    <script src="js/kami-hyou.js"></script>
+    <script src="js/kami-hyou.js?v=492ff11033"></script>
     <script src="js/kami-shukei.js"></script>
     <script src="js/pdf-okuru.js"></script>
     <script src="js/kami-pdf.js"></script>
@@ -1500,7 +1742,122 @@
           return {
             mai: KamiHyou.getsuji(k, KamiShukei.getsujiData(m, kamiCarsOf(tsuki))),
             na: na0(k) + '_月次集計_' + mm,
+            // 締め日が 末日で ない 会社だけ＝紙の 題と 同じ 期間の 字
+            kikan: k.kikanJi
+              ? { na: tsuki + '月の期間（' + kHi() + '日締め）', ji: k.kikanJi }
+              : null,
           };
+        }
+        // ★★月次集計の 数字（案1）★★ 2026-12-27 J9b
+        //   ★画面は 数えない・丸めない★＝字は js/kami-hyou.js の gamen（紙の マスと 同じ 変数）。su は 引く 字を 付けるか だけに 使う
+        //   字は 全部 textContent（車の 名前に 記号が 在っても そのまま）
+        function gEl(tag, cls, ji) {
+          var e = document.createElement(tag);
+          if (cls) e.className = cls;
+          if (ji !== undefined) e.textContent = ji;
+          return e;
+        }
+        function gGyou(oya, na, ji, cls) {
+          var g = gEl('div', 'g-gyou' + (cls ? ' ' + cls : ''));
+          g.appendChild(gEl('span', '', na));
+          g.appendChild(gEl('b', '', ji));
+          oya.appendChild(g);
+          return g;
+        }
+        function gYen(x) {
+          return x.ji + ' 円';
+        }
+        // 引く 行：正＝「− 6,660 円」・0＝「0 円」・負＝名前に「− 」を 付けて 紙の 字の まま
+        function gHiku(oya, na, x) {
+          gGyou(oya, (x.su < 0 ? '− ' : '') + na, (x.su > 0 ? '− ' : '') + gYen(x));
+        }
+        function gSec(oya, dai, cls) {
+          var s = gEl('section', cls);
+          s.appendChild(gEl('h2', '', dai));
+          oya.appendChild(s);
+          return s;
+        }
+        function gKuruma(oya, g) {
+          var s = gSec(oya, '車ごと', 'g-kuruma');
+          if (!g.cars.length && (g.uriage.su !== 0 || g.keihi.su !== 0)) {
+            s.appendChild(gEl('p', '', '車ごとの 数字を 出せませんでした'));
+            return;
+          }
+          var t = gEl('table');
+          var tb = gEl('tbody');
+          var tr = function (tag, cls, v) {
+            var r = gEl('tr', cls);
+            v.forEach(function (x) {
+              r.appendChild(gEl(tag, '', x));
+            });
+            return r;
+          };
+          var th = gEl('thead');
+          th.appendChild(tr('th', '', ['', '売上', '経費']));
+          g.cars.forEach(function (c) {
+            tb.appendChild(tr('td', '', [c.na, c.uriage, c.keihi]));
+          });
+          tb.appendChild(tr('td', 'g-goukei', ['合計', g.uriage.ji, g.keihi.ji]));
+          t.appendChild(th);
+          t.appendChild(tb);
+          s.appendChild(t);
+        }
+        function gamenTsukuru(g, kikan) {
+          var gm = gEl('div', 'gm');
+          var ue = gSec(gm, g.dai, 'g-ue');
+          if (kikan) gGyou(ue, kikan.na, kikan.ji);
+          ue.appendChild(gEl('div', 'g-na', '売上'));
+          var o = gEl('div', 'g-ookii', g.uriage.ji);
+          o.appendChild(gEl('small', '', ' 円'));
+          ue.appendChild(o);
+          if (g.bou) {
+            var obi = gEl('div', 'g-obi');
+            g.bou.forEach(function (x, i) {
+              var b = gEl('i', 'g-iro' + i);
+              b.style.flexGrow = String(x);
+              obi.appendChild(b);
+            });
+            ue.appendChild(obi);
+          }
+          [
+            ['会社に残る分', g.nokori],
+            ['給料', g.kyuryo],
+            ['積立金', g.tsumitate],
+          ].forEach(function (x, i) {
+            var r = gGyou(ue, x[0], gYen(x[1]));
+            r.firstChild.insertBefore(gEl('i', 'g-iro' + i), r.firstChild.firstChild);
+          });
+
+          var retsu = gEl('div', 'g-retsu');
+          var hidari = gEl('div');
+          var migi = gEl('div');
+          retsu.appendChild(hidari);
+          retsu.appendChild(migi);
+          gm.appendChild(retsu);
+
+          var u = gSec(hidari, '売上');
+          gGyou(u, 'メーターの合計', gYen(g.meter));
+          gHiku(u, '経費', g.keihi);
+          gGyou(u, '売上', gYen(g.uriage), 'g-kei');
+          gGyou(u, '現金', gYen(g.genkin));
+          gGyou(u, '請求書', gYen(g.seikyu));
+          gGyou(u, '電子決済', gYen(g.denshi));
+
+          var ky = gSec(hidari, '給料');
+          g.kai.forEach(function (x) {
+            gGyou(ky, x.na, gYen(x));
+          });
+          gGyou(ky, '合計', gYen(g.kyuryo), 'g-kei');
+
+          var no = gSec(migi, '会社に残る分');
+          gGyou(no, 'メーターの合計', gYen(g.meter));
+          gHiku(no, '経費', g.keihi);
+          gHiku(no, '給料', g.kyuryo);
+          gHiku(no, '積立金' + g.ritsuJi, g.tsumitate);
+          gGyou(no, '会社に残る分', gYen(g.nokori), 'g-kei');
+
+          gKuruma(migi, g);
+          return gm;
         }
         // ★選んだ 紙を 画面に 出す★（押すと その場で 作り直して PDF）
         function kamiMiseru() {
@@ -1514,6 +1871,17 @@
           if (!YR) return kae('dame', kamiTomeBun());
           try {
             var r = kamiTsukuru(KAMI_SHU);
+            if (KAMI_SHU === 'getsuji') {
+              var g = r.mai[0].gamen;
+              // 古い 控えの js/kami-hyou.js と 組に なった 時（数字を 出せない）
+              if (!g) return kae('dame', '読み込みに失敗しました。通信を確認してください。');
+              var gm = gamenTsukuru(g, r.kikan); // 作り終えてから 1度に 入れ替える（巻いた 位置を 保つ）
+              var mado = $('kamiMado');
+              mado.textContent = '';
+              mado.style.minHeight = '';
+              mado.appendChild(gm);
+              return kae('deta', ''); // 前の 字（読み込み中…・出しました 等）を 残さない
+            }
             KamiPdf.mise($('kamiMado'), r.mai, kamiOshita);
             kae('deta', '紙を 押すと PDF で 開きます。');
           } catch (e) {
@@ -1538,6 +1906,7 @@
         // ★描いた 時の 幅と 比べる★ 2026-10-23（前は「前の 幅＝0」から 数え、iPhone の 幅の 同じ resize で 紙を 作り直して
         //   巻いた 位置が 上へ 飛んだ・tests/e2e/kami-maki-zurenai.spec.js）
         window.addEventListener('resize', function () {
+          if (KAMI_SHU === 'getsuji') return; // 数字の 画面は 縮める 紙が 無い
           if (!YR || !KamiPdf.habaKawatta($('kamiMado'))) return;
           clearTimeout(window.__kamiT);
           window.__kamiT = setTimeout(kamiMiseru, 150);

@@ -549,6 +549,76 @@ describe('★売上表（日ごと・A4縦）＝uriageTate★', () => {
   });
 });
 
+describe('★月次集計の 画面に 渡す 字（gamen）★ 2026-12-27 J9b', () => {
+  const D = {
+    uriage: 1000.4,
+    keihi: 0.4,
+    seikyu: 0,
+    denshi: 300,
+    genkin: -200,
+    kyuryo: 600.5,
+    kyuryoKikan: [600.5, 0],
+    kyuryoNamae: ['9/1 〜 9/15', '9/16 〜 9/30'],
+    tsumitate: 50,
+    nokori: 349.9,
+    cars: [{ name: 'A&B<1>', uriage: 1000.4, jippi: 0.4 }],
+  };
+  const kumu = (o, k) => H.getsuji({ ...KAISHA, ...k }, { ...D, ...o })[0];
+  it('字は 紙と 同じ・su は 丸めた 数・印は 入らない・名前は 生の 字', () => {
+    const g = kumu().gamen;
+    expect(g).toEqual({
+      dai: '2026年 9月',
+      uriage: { ji: '1,000', su: 1000 },
+      keihi: { ji: '0', su: 0 },
+      meter: { ji: '1,001', su: 1001 },
+      genkin: { ji: '-200', su: -200 },
+      seikyu: { ji: '0', su: 0 },
+      denshi: { ji: '300', su: 300 },
+      kyuryo: { ji: '601', su: 601 },
+      tsumitate: { ji: '50', su: 50 },
+      nokori: { ji: '350', su: 350 },
+      ritsuJi: '（5%）',
+      kai: [
+        { na: '9/1 〜 9/15', ji: '601' },
+        { na: '9/16 〜 9/30', ji: '0' },
+      ],
+      cars: [{ na: 'A&B<1>', uriage: '1,000', keihi: '0' }],
+      bou: [349.9, 600.5, 50],
+    });
+  });
+  it('毎日 払い＝1行・締めの 期間は 題に・積立 0% は 字 無し', () => {
+    const g = kumu(
+      { kyuryoNamae: [] },
+      { kikanJi: '8/21 〜 9/20', settings: { reserve_pool_rate: 0 } }
+    ).gamen;
+    expect(g.kai).toEqual([{ na: '毎日 払い', ji: '601' }]);
+    expect(g.dai).toBe('2026年 9月（8/21 〜 9/20）');
+    expect(g.ritsuJi).toBe('');
+  });
+  it('帯は 売上が 正・3つとも 0以上の 時だけ', () => {
+    for (const o of [
+      { uriage: 0 },
+      { uriage: -1 },
+      { nokori: -0.1 },
+      { kyuryo: -1 },
+      { tsumitate: -1 },
+    ])
+      expect(kumu(o).gamen.bou, JSON.stringify(o)).toBeNull();
+    expect(kumu({ nokori: 0 }).gamen.bou).toEqual([0, 600.5, 50]);
+  });
+  // ★紙の HTML は 1バイトも 変えない★＝J9b の 前（60672cf53）の kami-hyou.js で 測った 指紋
+  it('紙の HTML の 指紋が J9b の 前と 同じ（1台・9台・毎日 払い）', () => {
+    const sha = (x) =>
+      require('crypto').createHash('sha256').update(x.el._html).digest('hex').slice(0, 16);
+    const kyu = Array.from({ length: 9 }, (_, i) => ({ name: i + '号', uriage: i, jippi: 0 }));
+    expect([sha(kumu()), sha(kumu({ cars: kyu })), sha(kumu({ kyuryoNamae: [] }))]).toEqual([
+      'cc7a5fb9b5dbea76',
+      '6756220ad1b4460d',
+      '58943e26e35bcee4',
+    ]);
+  });
+});
+
 describe('★回数・距離の 画面に 渡す 字（gamen）★ 2026-12-27 J8a', () => {
   const d = (nen) => ({
     nen: nen,

@@ -85,7 +85,7 @@ async function hiraku(page, hyou, futatsu) {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/shukei.html', { waitUntil: 'domcontentloaded' });
   const kami = page.locator('#kamiMado .kami-mise-waku');
-  await expect(kami.first(), '★紙が 出ない★').toBeVisible({ timeout: 15000 });
+  await expect(page.locator('#kamiMado .gm'), '★数字が 出ない★').toBeVisible({ timeout: 15000 });
   await page.selectOption('#kamiTsuki', '10');
   await page.locator('#kamiUriM').click();
   await page.waitForTimeout(400);

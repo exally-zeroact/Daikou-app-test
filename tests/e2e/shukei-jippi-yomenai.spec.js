@@ -143,20 +143,23 @@ async function akeru(page, yomenai) {
     r.fulfill({
       status: 200,
       contentType: 'application/javascript; charset=utf-8',
-      body: tsukuru(yomenai),
+      body: tsukuru([]),
     })
   );
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/shukei.html', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#yearLabel')).toContainText('2026', { timeout: 15000 });
-  // 読み終えた 印＝紙が 出た か「紙は 出せません」の 訳が 出た
-  await page.waitForFunction(
-    () =>
-      document.querySelector('#kamiMado .kami-mise-waku') ||
-      /出せません/.test((document.getElementById('kamiMsg') || {}).textContent || ''),
-    null,
-    { timeout: 15000 }
-  );
+  // ★先に 読めた 月の 数字を 見て★（見ないと「0」の 見張りが 空振りに なる）から 読めなく して 読み直す
+  await expect(page.locator('#kamiPdf')).toBeEnabled({ timeout: 15000 });
+  await page.selectOption('#kamiTsuki', '1');
+  await expect(page.locator('#kamiMado .gm')).toContainText('62,000');
+  if (yomenai.length) {
+    await page.evaluate((y) => (window.__yomenai = y), yomenai);
+    await page.click('#nextY');
+    await page.click('#prevY');
+    await expect(page.locator('#yearLabel')).toContainText('2026');
+    await expect(page.locator('#kamiMsg')).toContainText('出せません', { timeout: 15000 });
+  }
   // 月の 選択肢は 読めた 年だけ 作られる（無い 時は 選ばない）
   if (await page.locator('#kamiTsuki option[value="1"]').count())
     await page.selectOption('#kamiTsuki', '1');
@@ -193,7 +196,16 @@ async function hyouOsu(page) {
   await page.waitForTimeout(300);
 }
 const kazu = (t, re) => (t.match(re) || []).length;
-const kami = (page) => page.locator('#kamiMado .kami-mise-waku').count();
+// 出ている 物の 数＝中身・数字・押せる PDF（★0 は 3つとも 無い 時だけ★＝止まった 印・J9b）
+const kami = (page) =>
+  page.evaluate(() => {
+    const m = document.getElementById('kamiMado');
+    return (
+      m.children.length +
+      (/\d/.test(m.textContent) ? 1 : 0) +
+      (document.getElementById('kamiPdf').disabled ? 0 : 1)
+    );
+  });
 
 for (const [na, y, ji] of [
   ['実費', ['dk_shift_edits'], '実費の 記録が 読めない'],
@@ -229,7 +241,7 @@ test('★もう一度 読んで 読めたら 紙と 売上が 戻る★', async 
     window.__yomenai = [];
   });
   await page.locator('#dkUnknownBarBtn').click();
-  await expect(page.locator('#kamiMado .kami-mise-waku').first()).toBeVisible({ timeout: 8000 });
+  await expect(page.locator('#kamiMado .gm')).toBeVisible({ timeout: 8000 });
   await expect(page.locator('#err')).toBeHidden();
 });
 
@@ -249,7 +261,7 @@ test('★年を 素早く 行き来して 読みが 重なっても 実費が �
     (await mieru(page)).match(/65,000/g) || [],
     '★読み終える 前に 引かない 額が 出た★'
   ).toHaveLength(0);
-  await expect(page.locator('#kamiMado .kami-mise-waku').first()).toBeVisible({ timeout: 8000 });
+  await expect(page.locator('#kamiMado .gm')).toBeVisible({ timeout: 8000 });
   await expect(page.locator('#yearLabel')).toContainText('2026');
 });
 
