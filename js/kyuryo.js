@@ -3933,16 +3933,21 @@
   // ★明細の PDF を 出す★ 時間切れ（PDF_TIMEOUT_MS）は 作り終える（dekita）まで＝共有の 画面の 待ちは 数えない 2026-11-06
   //   （LINE で 相手を 選ぶ 間に 30秒 過ぎると「PDFは出していません」と 嘘に なる・設計前 対立役 止1）
   //   作る 所が 返らない 時は 今まで 通り 時間切れ（e2e kyuryo-paper「永久に待たない」）。字は _withTimeout と 同じ
-  function _dasuMachi(E, itas, title, kai) {
+  function _dasuMachi(E, itas, title, kai, mae) {
     var tid = null;
+    var kireta = false;
     return new Promise(function (ok, ng) {
       tid = setTimeout(function () {
+        kireta = true;
         ng(new Error('PDF が ' + PDF_TIMEOUT_MS + 'ms で返りませんでした'));
       }, PDF_TIMEOUT_MS);
       E.dasu(itas, title, KAMI_KATA, {
         kai: kai,
         dekita: function () {
           clearTimeout(tid);
+          // ★渡す 直前★ ここで 投げると 開かない・保存しない・共有も 出さない（全端末）2026-12-27 J10p
+          if (kireta) throw new Error('kireta'); // 「出していません」と 出した 後に 開かない
+          if (mae) mae();
         },
       }).then(
         function (v) {
@@ -4136,19 +4141,23 @@
     }
     _pdfShippai(err);
   }
-  function hamiTomeru(boxes, ki) {
-    // ★押した 後に 画面（月・期）が 変わった ⇒ 止める★（古い 人で 門を 素通りしない・対立役 3-b）
-    // ★押した 時の 期と 今の 期が 違う・読み込み中 も「変わった」★（対立役 10-08 A：期を 変えた 読み込み中に
-    //   新しい 期の 名前で 古い 期の 明細が 出た）
-    var kawatta =
+  var KAWATTA_JI = '画面が 変わったので 明細の PDF は 作りません。もう一度 押してください。';
+  function gamenKawatta(boxes, ki) {
+    return (
       LP_YOMICHU ||
       (ki !== undefined && ki !== PERIOD) ||
       boxes.some(function (b) {
         return !REP || REP.employees.indexOf(b) < 0;
-      });
-    if (kawatta) {
+      })
+    );
+  }
+  function hamiTomeru(boxes, ki) {
+    // ★押した 後に 画面（月・期）が 変わった ⇒ 止める★（古い 人で 門を 素通りしない・対立役 3-b）
+    // ★押した 時の 期と 今の 期が 違う・読み込み中 も「変わった」★（対立役 10-08 A：期を 変えた 読み込み中に
+    //   新しい 期の 名前で 古い 期の 明細が 出た）
+    if (gamenKawatta(boxes, ki)) {
       showMsg('');
-      showErr('画面が 変わったので 明細の PDF は 作りません。もう一度 押してください。');
+      showErr(KAWATTA_JI);
       return true;
     }
     var hami;
@@ -4579,9 +4588,78 @@
     if ($('pMode') && $('pMode').scrollIntoView) $('pMode').scrollIntoView({ block: 'center' });
   }
 
+  // ★★作っている 間に 別の 人・別の 期へ 替えたら 前の 人の PDF を 開かない★★ 2026-12-27 J10p
+  //   前は PC・Android で A の 紙を 押す → B へ 替える ⇒ B の 画面で A の 明細が 開いた（ファイルの 名前に 人の 名前が 無い）
+  //   PdfOkuru の 番号は 使わない（幅の 変わり・タブの 行き来の 描き直しでも 動く＝正しい PDF まで 捨てる）
+  //   ★全員の 一覧で A → B と 続けて 押すのは 正しい 使い方★＝両方 開く。捨てるのは 同じ 人の 2度押しの 前の 分だけ
+  //   字の 持ち主：#msg＝一番 新しい 押し／#err＝空か この 道が 出した 字の 時だけ 書く・消す（他の 止めの 訳を 潰さない）
+  var PA_NO = 0;
+  var PA_HITO = {};
+  var PA_ERR = '';
+  function kawariMihari(boxes, ki, hito, ji) {
+    var no = ++PA_NO;
+    var dare = boxes
+      .map(function (b) {
+        return String(b.employee_id);
+      })
+      .join(',');
+    PA_HITO[dare] = no;
+    var errJi = function () {
+      return ($('err') && $('err').textContent) || '';
+    };
+    if (PA_ERR && errJi() === PA_ERR) showErr('');
+    PA_ERR = '';
+    showMsg(ji);
+    function kawari() {
+      if (PA_HITO[dare] !== no) return 'nido';
+      var onaji = HITO === hito || (boxes.length === 1 && HITO === dare);
+      return !onaji || gamenKawatta(boxes, ki) ? 'kawatta' : '';
+    }
+    // 自分の 字だけ 消す（新しい 期の「読み込み中…」・後から 押した 人の 字は 消さない）
+    function jiKesu() {
+      if (no === PA_NO && $('msg') && $('msg').textContent === ji) showMsg('');
+    }
+    return {
+      // 真＝止めた
+      tome: function () {
+        var k = kawari();
+        if (k) jiKesu();
+        if (k === 'kawatta' && (!errJi() || errJi() === PA_ERR)) {
+          showErr(KAWATTA_JI);
+          PA_ERR = errJi();
+        }
+        return !!k;
+      },
+      // 渡す 直前（_dasuMachi）
+      mae: function () {
+        if (kawari()) throw new Error('kawatta');
+      },
+      // 渡した 後の 字
+      ato: function (bun) {
+        if (no === PA_NO && !kawari()) showMsg(bun);
+        else jiKesu();
+      },
+      // 止めの 訳を 出す 所を 包む（後から 押した 人の「作っています」は 残す）
+      wake: function (f) {
+        var m = $('msg') ? $('msg').textContent : '';
+        var r = f();
+        if (r !== false) {
+          PA_ERR = errJi();
+          if (no !== PA_NO) showMsg(m);
+        }
+        return r;
+      },
+    };
+  }
+  // ★PDF の 道具が 読めず 印刷の 保険へ 落ちる 時も はみ出す 人が 居れば 止める★（対立役 10-07 4回目：
+  //   門を 道具の 後へ 移したら 道具が 読めない 時に 門を 通らず 切れた 明細が 印刷に 出た）
+  // ★手当・控除が 紙に 入りきらない 人が 居れば 作らない★ 2026-10-07（差引支給が 紙の 外に 出る）
+  //   ★PDF の 字体を 読んだ 後で 測る★（前は 控えの 字体で 測り「入るのに 止める」事が あった・対立役 B）
+  //   止める 時は 投げない（投げると 印刷の 保険へ 落ちる）＝文を 出して 抜ける
   function printAll(dake) {
     if (yomikomichuTomeru()) return;
     var kiAll = PERIOD;
+    var hitoAll = HITO;
     if ((!dake || !dake.length) && HITO) dake = [HITO]; // ★名前で 選んだ人だけ（10-03）★
     // ★数えるのは 人の数★（画面の枚数ではない＝紙は人ごとに組む）
     var zenin = REP && REP.employees ? REP.employees : [];
@@ -4612,29 +4690,33 @@
       return;
     }
     var ym = String(YM.year) + '-' + String(YM.month).padStart(2, '0');
-    showMsg('PDFを作っています…（' + boxes.length + '人ぶん）');
-    // ★PDF の 道具が 読めず 印刷の 保険へ 落ちる 時も はみ出す 人が 居れば 止める★（対立役 10-07 4回目：
-    //   門を 道具の 後へ 移したら 道具が 読めない 時に 門を 通らず 切れた 明細が 印刷に 出た）
+    var tsukuruJi = 'PDFを作っています…（' + boxes.length + '人ぶん）';
+    var mi = kawariMihari(boxes, kiAll, hitoAll, tsukuruJi);
     var dougu = false;
     var shippai = function (err) {
-      pdfAtoshimatsu(boxes, dougu, err, kiAll);
+      if (mi.tome()) return; // 印刷へも 落とさない（替えた 後の 人の 画面が 出る）
+      mi.wake(function () {
+        pdfAtoshimatsu(boxes, dougu, err, kiAll);
+      });
     };
     var kai3 = window.PdfOkuru ? PdfOkuru.kesu() : null;
-    loadPdfLibs()
+    // ★道具が 返らない 時も 30秒で 止める★（名前は 'PDF'＝時間切れの 字に 乗る・印刷へ 落とさない）
+    _withTimeout(loadPdfLibs(), PDF_TIMEOUT_MS, 'PDF')
       .then(function (E) {
         dougu = true;
-        // ★手当・控除が 紙に 入りきらない 人が 居れば 作らない★ 2026-10-07（差引支給が 紙の 外に 出る）
-        //   ★PDF の 字体を 読んだ 後で 測る★（前は 控えの 字体で 測り「入るのに 止める」事が あった・対立役 B）
-        //   止める 時は 投げない（投げると 印刷の 保険へ 落ちる）＝文を 出して 抜ける
-        if (hamiTomeru(boxes, kiAll)) return null;
+        if (mi.tome()) return null;
+        var hami = mi.wake(function () {
+          return hamiTomeru(boxes, kiAll);
+        });
+        if (hami) return null;
         var mai = [];
         boxes.forEach(function (e2) {
           mai = mai.concat(_empSheets(e2, slipCars(REP.cars, e2.employee_id)));
         });
-        return _dasuMachi(E, mai, '給料明細_' + ym, kai3);
+        return _dasuMachi(E, mai, '給料明細_' + ym, kai3, mi.mae);
       })
       .then(function (x) {
-        showMsg(meisaiBun(x));
+        if (x) mi.ato(meisaiBun(x));
       })
       .catch(shippai);
   }

@@ -591,16 +591,21 @@
   // ★明細の PDF を 出す★ 時間切れ（PDF_TIMEOUT_MS）は 作り終える（dekita）まで＝共有の 画面の 待ちは 数えない 2026-11-06
   //   （LINE で 相手を 選ぶ 間に 30秒 過ぎると「PDFは出していません」と 嘘に なる・設計前 対立役 止1）
   //   作る 所が 返らない 時は 今まで 通り 時間切れ（e2e kyuryo-paper「永久に待たない」）。字は _withTimeout と 同じ
-  function _dasuMachi(E, itas, title, kai) {
+  function _dasuMachi(E, itas, title, kai, mae) {
     var tid = null;
+    var kireta = false;
     return new Promise(function (ok, ng) {
       tid = setTimeout(function () {
+        kireta = true;
         ng(new Error('PDF が ' + PDF_TIMEOUT_MS + 'ms で返りませんでした'));
       }, PDF_TIMEOUT_MS);
       E.dasu(itas, title, KAMI_KATA, {
         kai: kai,
         dekita: function () {
           clearTimeout(tid);
+          // ★渡す 直前★ ここで 投げると 開かない・保存しない・共有も 出さない（全端末）2026-12-27 J10p
+          if (kireta) throw new Error('kireta'); // 「出していません」と 出した 後に 開かない
+          if (mae) mae();
         },
       }).then(
         function (v) {

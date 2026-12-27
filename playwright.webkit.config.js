@@ -123,6 +123,7 @@ export const WEBKIT_KUMI = [
   // 給料の 画面の 上の「その 期に 渡す 給料の 合計」（司さんが iPhone で 見る・2026-11-06）
   'kyuryo-harai-goukei.spec.js',
   'kyuryo-yomenai-kaisha.spec.js', // 読めない 時に 会社に残る分を 出さない（2026-12-27 J100）
+  'kyuryo-pdf-betsu-no-hito.spec.js', // 作っている 間に 人を 替えたら 前の 人の PDF を 開かない（2026-12-27 J10p）
   // 給料の 設定が 読めない 時に 正しい 記録や 設定を 消せる・上書き できる 穴（2026-12-27 K1）
   'kyuryo-settei-yomenai.spec.js',
   // 別の 画面が 足した 役割の 正しい 記録を 残り物と 取り違えて 消す 穴（2026-12-27 K1-S）

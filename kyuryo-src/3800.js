@@ -16,19 +16,23 @@
     }
     _pdfShippai(err);
   }
-  function hamiTomeru(boxes, ki) {
-    // ★押した 後に 画面（月・期）が 変わった ⇒ 止める★（古い 人で 門を 素通りしない・対立役 3-b）
-    // ★押した 時の 期と 今の 期が 違う・読み込み中 も「変わった」★（対立役 10-08 A：期を 変えた 読み込み中に
-    //   新しい 期の 名前で 古い 期の 明細が 出た）
-    var kawatta =
+  var KAWATTA_JI = '画面が 変わったので 明細の PDF は 作りません。もう一度 押してください。';
+  function gamenKawatta(boxes, ki) {
+    return (
       LP_YOMICHU ||
       (ki !== undefined && ki !== PERIOD) ||
       boxes.some(function (b) {
         return !REP || REP.employees.indexOf(b) < 0;
-      });
-    if (kawatta) {
+      })
+    );
+  }
+  function hamiTomeru(boxes, ki) {
+    // ★押した 後に 画面（月・期）が 変わった ⇒ 止める★（古い 人で 門を 素通りしない・対立役 3-b）
+    // ★押した 時の 期と 今の 期が 違う・読み込み中 も「変わった」★（対立役 10-08 A：期を 変えた 読み込み中に
+    //   新しい 期の 名前で 古い 期の 明細が 出た）
+    if (gamenKawatta(boxes, ki)) {
       showMsg('');
-      showErr('画面が 変わったので 明細の PDF は 作りません。もう一度 押してください。');
+      showErr(KAWATTA_JI);
       return true;
     }
     var hami;
