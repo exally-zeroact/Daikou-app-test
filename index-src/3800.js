@@ -211,7 +211,7 @@
           //   停車中の 待機が 確定額の 上に 積み増されていた（客の 払いが 確定額より 上がる）。
           if (r.fare_restored && r.billing_frozen && typeof Meter.freezeBilling === 'function') {
             Meter.freezeBilling(r.jikoku_yomenai ? undefined : r.fare_time_ms);
-            if (appState === 'driving' && typeof onSend === 'function') onSend();
+            if (appState === 'driving' && typeof onSend === 'function') onSend({ kidou: true });
           }
         } catch (_) {
           /* ★戻せなくても業務は止めない★ */

@@ -515,6 +515,7 @@ const BusinessF = function () {
   //     （本番前 taiketsu 止め 12-17：8時間 空いて 別の 町で 押すと 前の 所の 町名に なった）
   const _RAW_RING_MAX = 300;
   const _STOP_FRESH_MS = 5000;
+  const _END_ACC_M = 50; // 確定の 点に 使う 生の 点の 精度（_endTen）
   const _STOP_GAP_MS = 10000;
   const _STOP_MOVE_MPS = 2;
   const _STOP_STILL_MPS = 1;
@@ -1259,6 +1260,7 @@ const BusinessF = function () {
   }
 
   function _addrTick() {
+    _tsukenaosuEndPending();
     const now = Date.now();
     const keep = [];
     for (let i = 0; i < _addrPending.length; i++) {
@@ -1378,6 +1380,7 @@ const BusinessF = function () {
 
   // 支払いで 代行が 記録（state.trips）へ 移ったら、やり直しの 書き先も 記録へ 移す
   function _addrRetarget(fromTrip, toRecord) {
+    _tsukenaosuEndPending();
     for (let i = 0; i < _addrPending.length; i++) {
       if (_addrPending[i].target === fromTrip) _addrPending[i].target = toRecord;
     }
@@ -1501,17 +1504,68 @@ const BusinessF = function () {
   }
 
   // 確定ボタン押下時の到着地住所取得 (renderFare 直前に呼ぶ・current_trip に保持)
-  function setEndAddress(lat, lng, accuracy) {
-    if (!state.current_trip) return null;
-    const endAddr = _addrAtPress(lat, lng, accuracy, 'end');
-    state.current_trip.end_address = endAddr;
+  //   ★確定を 押した 時の 場所を end_press に 残す★ 2026-12-29（司さん「確定おしたら押した時点の住所で履歴に出るようにして」）
+  //   読み直しの 復元（opt.kidou）は 押して いない＝取り直さない。前は 復元が 今の 場所で 上書きし、履歴が 精算の 場所に なった
+  function setEndAddress(lat, lng, accuracy, opt) {
+    const cur = state.current_trip;
+    if (!cur) return null;
+    if (opt && opt.kidou && (cur.end_press || cur.end_address)) {
+      const p = cur.end_press;
+      if (!cur.end_address && p && p.lat != null && p.lng != null && !_addrPending.some(_isKonoEnd))
+        _addAddrPending('end', p.lat, p.lng, null, cur, null);
+      return cur.end_address || null;
+    }
+    _suteruEndPending();
+    const ten = _endTen(lat, lng);
+    cur.end_press = { lat: ten.press.lat, lng: ten.press.lng };
+    const endAddr = _addrAtPress(ten.hikae.lat, ten.hikae.lng, accuracy, 'end');
+    cur.end_address = endAddr;
     save();
     if (typeof dlog === 'function') {
       dlog('[Business] setEndAddress end_address=' + (endAddr || '(null)'));
     }
-    if (!endAddr && lat != null && lng != null)
-      _addAddrPending('end', lat, lng, accuracy, state.current_trip, null);
+    if (!endAddr && cur.end_press.lat != null && cur.end_press.lng != null)
+      _addAddrPending('end', cur.end_press.lat, cur.end_press.lng, accuracy, cur, null);
     return endAddr;
+  }
+
+  // 走行に 戻った＝前の 確定の 場所は もう 到着では ない（cancelFare から 呼ぶ）
+  function clearEndPress() {
+    const cur = state.current_trip;
+    if (!cur) return;
+    _suteruEndPending();
+    delete cur.end_press;
+    cur.end_address = null;
+    save();
+  }
+
+  // 確定の 点を 押した 瞬間に 1つ 決める（待たない・後の 場所で 埋めない）
+  //   press＝止まりの 点 → 今 生きている 生の 点（5秒 以内・50m 以内）→ 渡された last_gps（古さは 問わない＝停車中は 更新されない）
+  //   hikae＝止まりの 点で 町名が 引けない 時の 控え（止まりの 点を 除いた 順）
+  function _endTen(lat, lng) {
+    let hikae = lat != null && lng != null ? { lat: lat, lng: lng } : { lat: null, lng: null };
+    let sp = null;
+    try {
+      const r = _rawRing[_rawRing.length - 1];
+      if (r && Date.now() - r.t <= _STOP_FRESH_MS && r.acc != null && r.acc <= _END_ACC_M)
+        hikae = { lat: r.lat, lng: r.lng };
+      sp = _stopPoint();
+    } catch (_) {
+      sp = null; // 決められなくても 渡された 点で 進む
+    }
+    return { press: sp || hikae, hikae: hikae };
+  }
+
+  // 今の 便の 到着の 後埋めか＝始めた 時刻で 見分ける（履歴の 直しの load で current_trip は 作り直される）
+  function _isKonoEnd(p) {
+    const cur = state.current_trip;
+    return !!(cur && cur.start_time && p.kind === 'end' && p.tripKey === cur.start_time);
+  }
+  function _suteruEndPending() {
+    _addrPending = _addrPending.filter((p) => !_isKonoEnd(p));
+  }
+  function _tsukenaosuEndPending() {
+    for (const p of _addrPending) if (_isKonoEnd(p)) p.target = state.current_trip;
   }
 
   // 進行中の trip 情報を返す (renderFare の経路カード描画用)
@@ -2162,6 +2216,7 @@ const BusinessF = function () {
     onTripStart,
     onWaypoint,
     setEndAddress,
+    clearEndPress,
     getCurrentTrip,
     // ★請求書払い(掛け)先の紐付け (2026-07-31・実車中の「請求書」ボタンから呼ぶ)
     setTripCustomer,

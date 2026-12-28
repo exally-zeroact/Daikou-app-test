@@ -1,5 +1,6 @@
       // ─── 確定ボタン（旧Send）───
-      function onSend() {
+      // opt.kidou＝読み直しの 復元（人は 押して いない）＝到着の 住所を 取り直さない（12-29）
+      function onSend(opt) {
         // ★センサーの許可は要求しない (2026-08-07・司さん指摘)★
         //   iPhoneは一度アプリを離れると許可が切れる。終わらせる操作で止めると詰む。
         if (appState === 'driving') {
@@ -41,7 +42,7 @@
             if (typeof Business !== 'undefined' && typeof Business.setEndAddress === 'function') {
               const _lat = s.last_gps && typeof s.last_gps.lat === 'number' ? s.last_gps.lat : null;
               const _lng = s.last_gps && typeof s.last_gps.lng === 'number' ? s.last_gps.lng : null;
-              Business.setEndAddress(_lat, _lng, null);
+              Business.setEndAddress(_lat, _lng, null, { kidou: !!(opt && opt.kidou) });
             }
           } catch (e) {
             console.error('Business setEndAddress error:', e);
@@ -152,6 +153,13 @@
         // ★2026-07-23★: 確定で凍結した課金距離を解除し再走行分を再び計上 (running は維持のまま)
         if (typeof Meter.unfreezeBilling === 'function') Meter.unfreezeBilling();
         _saveMeterSnapshot(); // ★走行に 戻った 事を すぐ 控えに 書く★（10-12・古い 確定で 戻らない）
+        // 前の 確定の 場所を 捨てる（次の 確定で 取り直す・12-29）
+        try {
+          if (typeof Business !== 'undefined' && typeof Business.clearEndPress === 'function')
+            Business.clearEndPress();
+        } catch (e) {
+          console.error('Business clearEndPress error:', e);
+        }
         // Meterは止めていないのでresume不要
         try {
           FB.updateVehicle({ status: 'driving' });

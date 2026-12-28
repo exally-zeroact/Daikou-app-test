@@ -366,7 +366,11 @@
 
         // ── いまの業務 ──
         const st = j('daikou_business_state');
-        dump.business_state = st;
+        // 確定を 押した 場所の 座標は 写しに 出さない（12-29）
+        dump.business_state =
+          st && st.current_trip
+            ? { ...st, current_trip: { ...st.current_trip, end_press: undefined } }
+            : st;
         const tS = document.getElementById('tState');
         if (!st) row(tS, '（保存なし）', '-');
         else {

@@ -54,7 +54,7 @@ async function kakutei(page, basho) {
     surchargeOn = false;
     Meter.start();
     Meter.setDistance(3000);
-    Meter.setLastGps(p.lat, p.lng);
+    Meter.setLastGps(p.lat, p.lng, 0, 0, Date.now());
     localStorage.setItem('daikou_last_start', Date.now().toString()); // 無いと 便が 記録に 積まれない
     if (typeof startUiTimer === 'function') startUiTimer();
     onSend();
@@ -65,7 +65,7 @@ async function kakutei(page, basho) {
 
 // 確定の 後に 車が 動く（最後の 測位が 変わり、刻みが 控えに 書く）
 async function ugoku(page, basho) {
-  await page.evaluate((p) => Meter.setLastGps(p.lat, p.lng), basho);
+  await page.evaluate((p) => Meter.setLastGps(p.lat, p.lng, 0, 0, Date.now()), basho);
   await page.waitForFunction(
     (p) => {
       const t = localStorage.getItem('daikou_driving_state');
@@ -164,10 +164,107 @@ test('走行に戻る → 別の 場所で もう一度 確定 → 落ちる で
   await kakutei(page, SEISAN);
   await page.evaluate((p) => {
     cancelFare();
-    Meter.setLastGps(p.lat, p.lng);
+    Meter.setLastGps(p.lat, p.lng, 0, 0, Date.now());
     onSend();
   }, KAKUTEI);
   await ugoku(page, SEISAN);
   await hirakiNaosu(page);
   expect(await owari(page)).toEqual(KOTAE);
+});
+
+// 前の 版で 確定した 便＝押した 印（end_press）が 無い
+const mukashi = (page) =>
+  page.evaluate(() => {
+    delete Business.getState().current_trip.end_press;
+    Business.save();
+  });
+const machiGaTodoku = (page) =>
+  page.evaluate(() => {
+    window.__machi();
+  });
+
+test('前の 版の 便（住所あり）：読み直しても 変えない', async ({ page }) => {
+  await junbi(page);
+  await kakutei(page, KAKUTEI);
+  await mukashi(page);
+  await ugoku(page, SEISAN);
+  await hirakiNaosu(page);
+  expect(await owari(page)).toEqual(KOTAE);
+});
+
+test('前の 版の 便（住所が 空）：読み直しで 今まで通り 埋まる（空の まま 残さない）', async ({
+  page,
+}) => {
+  await junbi(page, { machi: false });
+  await kakutei(page, KAKUTEI);
+  await mukashi(page);
+  await ugoku(page, KAKUTEI); // 車は 動いて いない
+  await hirakiNaosu(page);
+  await machiGaTodoku(page);
+  await page.waitForFunction(() => Business.getCurrentTrip().end_address != null, null, {
+    timeout: 8000,
+  });
+  expect(await owari(page)).toEqual(KOTAE);
+});
+
+test('1度目が 空 → 履歴の 直しで 読み直し → 走行に 戻る → 2度目も 空 → 届く で 2度目の 場所だけ', async ({
+  page,
+}) => {
+  await junbi(page, { machi: false });
+  await kakutei(page, SEISAN);
+  await page.evaluate((p) => {
+    Business.load();
+    cancelFare();
+    Meter.setLastGps(p.lat, p.lng, 0, 0, Date.now());
+    onSend();
+  }, KAKUTEI);
+  await machiGaTodoku(page);
+  await page.waitForFunction(() => Business.getCurrentTrip().end_address != null, null, {
+    timeout: 8000,
+  });
+  expect(await owari(page)).toEqual(KOTAE);
+});
+
+test('空の まま 履歴の 直しで 読み直し → 精算終了 → 届く で 記録も 履歴も 確定の 場所', async ({
+  page,
+}) => {
+  await junbi(page, { machi: false });
+  await kakutei(page, KAKUTEI);
+  await page.evaluate(() => Business.load());
+  await owari(page);
+  await machiGaTodoku(page);
+  await expect.poll(() => yomu(page), { timeout: 8000 }).toEqual(KOTAE);
+});
+
+test('最後の 測位が 古い 時は 今 届いている 生の 点・粗い 点（60m）は 使わない', async ({
+  page,
+}) => {
+  await junbi(page);
+  await kakutei(page, SEISAN);
+  const oshinaosu = (acc) =>
+    page.evaluate(
+      ([p, acc]) => {
+        Business.notifyRawGps(p.lat, p.lng, acc, false);
+        appState = 'driving'; // 窓の［この時刻で確定］と 同じ 入り方
+        onSend();
+        return Business.getCurrentTrip().end_address;
+      },
+      [KAKUTEI, acc]
+    );
+  expect(await oshinaosu(60)).toBe('架空市精算町');
+  expect(await oshinaosu(50)).toBe('架空市確定町');
+});
+
+test('測位が 1つも 無い 確定：動いて 読み直しても 後の 場所を 入れない', async ({ page }) => {
+  await junbi(page);
+  await kakutei(page, KAKUTEI);
+  await page.evaluate(() => {
+    const t = Business.getState().current_trip;
+    t.end_address = null;
+    t.end_press = { lat: null, lng: null };
+    Business.save();
+  });
+  await ugoku(page, SEISAN);
+  await hirakiNaosu(page);
+  expect(await owari(page)).toEqual({ rireki: [null], kiroku: [null] });
 });
