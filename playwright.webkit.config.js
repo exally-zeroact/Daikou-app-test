@@ -78,6 +78,8 @@ export const WEBKIT_KUMI = [
   'fare-billing-freeze.spec.js',
   'stationary-no-increase.spec.js',
   'kakutei-go-kill.spec.js',
+  // 確定した 後に 読み直されても 履歴の 到着が 確定の 場所の まま（12-29 KAKUTEI-JUSHO）
+  'kakutei-jusho.spec.js',
   'modosenai-shirase.spec.js',
   'daikou-kakeru-kakujitsu.spec.js',
   // 入力の 請求書＝メーターの 額・読めない 字は 送らない（2026-10-30・Safari の 数の 欄で「1-2」が 12 に なった 件）
