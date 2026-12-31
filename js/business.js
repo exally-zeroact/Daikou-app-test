@@ -1517,7 +1517,12 @@ const BusinessF = function () {
     }
     _suteruEndPending();
     const ten = _endTen(lat, lng);
+    // at＝［確定］を 押した 時刻（KAKUTEI-JIKOKU・履歴の 終わりの 時刻）。窓の 確定（mado）だけ 残って いる 物を 引き継ぐ。
+    //   復元が 作り直す 時は 書かない（今を 押した 時刻と 偽らない）
+    const maeAt = opt && opt.mado ? getEndPressAt() : null;
     cur.end_press = { lat: ten.press.lat, lng: ten.press.lng };
+    if (!(opt && opt.kidou))
+      cur.end_press.at = maeAt || (opt && _atYomeru(opt.at) ? opt.at : Date.now());
     const endAddr = _addrAtPress(ten.hikae.lat, ten.hikae.lng, accuracy, 'end');
     cur.end_address = endAddr;
     save();
@@ -1530,6 +1535,22 @@ const BusinessF = function () {
   }
 
   // 走行に 戻った＝前の 確定の 場所は もう 到着では ない（cancelFare から 呼ぶ）
+  function _atYomeru(v) {
+    return typeof v === 'number' && Number.isFinite(v) && v > 0;
+  }
+  // ［確定］を 押した 時刻（無い・読めない＝null）
+  function getEndPressAt() {
+    const p = state.current_trip && state.current_trip.end_press;
+    return p && _atYomeru(p.at) ? p.at : null;
+  }
+  // 窓の［まだ乗せている］＝走行に 戻った。時刻だけ 消す（場所は 触らない）
+  function clearEndPressAt() {
+    const p = state.current_trip && state.current_trip.end_press;
+    if (!p || !('at' in p)) return;
+    delete p.at;
+    save();
+  }
+
   function clearEndPress() {
     const cur = state.current_trip;
     if (!cur) return;
@@ -2217,6 +2238,8 @@ const BusinessF = function () {
     onWaypoint,
     setEndAddress,
     clearEndPress,
+    clearEndPressAt,
+    getEndPressAt,
     getCurrentTrip,
     // ★請求書払い(掛け)先の紐付け (2026-07-31・実車中の「請求書」ボタンから呼ぶ)
     setTripCustomer,

@@ -246,5 +246,5 @@
         _ochiMadoWoTojiru();
         _ochiMataDashi = false;
         appState = 'driving';
-        onSend();
+        onSend({ mado: true });
       }

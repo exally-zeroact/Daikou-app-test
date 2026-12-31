@@ -174,6 +174,8 @@
       // アプリ全体状態 (旧 line 1906-1918・startGPS / onBusinessStart 等が参照)
       let appState = 'idle'; // idle / driving / fare
       let histSaved = false; // 確定時の履歴保存済みフラグ
+      let _oshitaAt = null; // onSend で 1度だけ 取った 時刻（KAKUTEI-JIKOKU）
+      let _oshitaKidou = false; // その 確定が 読み直しの 復元か
       let noSleep = null; // NoSleepインスタンス (= iOS 16.3 以下 fallback)
       // ★設計変更宣言 (2026-05-19・R3・Screen Wake Lock API 移行):
       //   旧: NoSleep library 経由 (= iOS PWA で動作不安定・司さん実車「画面消える」報告)
@@ -246,9 +248,3 @@
       let discounts = []; // ★値引き (追加料金と同型・合計から減算)★
       let todayDist = 0;
       let todayCount = 0;
-      // ★総走行距離の命綱 (2026-08-08)★: 実車/回数/売上 の3つには 2026-05-14 に
-      //   Math.max の命綱を付けたが、★総走行距離だけ付け忘れていた★。
-      //   getReport().total_distance_m が一瞬でも 0 を返すと、200ms ごとの更新が
-      //   画面を 0.00 に上書きし続ける（司さん報告: 1台だけ総走行距離が動かない）。
-      //   ★同じ業務の中で、一度出た正の値より下げない★。業務開始で 0 に戻す。
-      let lastGoodTotalM = 0;

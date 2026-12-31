@@ -5,6 +5,8 @@
         //   iPhoneは一度アプリを離れると許可が切れる。終わらせる操作で止めると詰む。
         if (appState === 'driving') {
           // Driving中に確定を押したら → 確定画面へ（カウントは継続）
+          _oshitaAt = Date.now();
+          _oshitaKidou = !!(opt && opt.kidou);
           appState = 'fare';
           histSaved = false;
           _histHozonShippaiShirase = false; // 新しい 乗車＝保存の 失敗の 知らせを もう一度 出せる
@@ -42,7 +44,11 @@
             if (typeof Business !== 'undefined' && typeof Business.setEndAddress === 'function') {
               const _lat = s.last_gps && typeof s.last_gps.lat === 'number' ? s.last_gps.lat : null;
               const _lng = s.last_gps && typeof s.last_gps.lng === 'number' ? s.last_gps.lng : null;
-              Business.setEndAddress(_lat, _lng, null, { kidou: !!(opt && opt.kidou) });
+              Business.setEndAddress(_lat, _lng, null, {
+                kidou: !!(opt && opt.kidou),
+                mado: !!(opt && opt.mado),
+                at: _oshitaAt,
+              });
             }
           } catch (e) {
             console.error('Business setEndAddress error:', e);

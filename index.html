@@ -7739,6 +7739,8 @@
       // アプリ全体状態 (旧 line 1906-1918・startGPS / onBusinessStart 等が参照)
       let appState = 'idle'; // idle / driving / fare
       let histSaved = false; // 確定時の履歴保存済みフラグ
+      let _oshitaAt = null; // onSend で 1度だけ 取った 時刻（KAKUTEI-JIKOKU）
+      let _oshitaKidou = false; // その 確定が 読み直しの 復元か
       let noSleep = null; // NoSleepインスタンス (= iOS 16.3 以下 fallback)
       // ★設計変更宣言 (2026-05-19・R3・Screen Wake Lock API 移行):
       //   旧: NoSleep library 経由 (= iOS PWA で動作不安定・司さん実車「画面消える」報告)
@@ -11181,17 +11183,43 @@
           } catch (_) {
             // Business 未 load 等 → trip null fallback
           }
+          // ★終わりの 時刻＝最初に［確定］を 押した 時刻の まま★（12-29 司さん・KAKUTEI-JIKOKU）
+          //   順：便が 持つ 押した 時刻 → 復元の 時は 同じ 便の 最後の 行 → onSend の 時刻 → 今。転んでも 行は 必ず 書く
+          let _owariAt = null;
+          let _owariJi = null;
+          try {
+            if (typeof Business !== 'undefined' && typeof Business.getEndPressAt === 'function')
+              _owariAt = Business.getEndPressAt();
+          } catch (_) {
+            _owariAt = null;
+          }
+          if (!_owariAt && typeof _oshitaKidou !== 'undefined' && _oshitaKidou && hist && _trip) {
+            const _g = hist[hist.length - 1];
+            if (
+              _g &&
+              _trip.start_time &&
+              _g.trip_key === _trip.start_time &&
+              Number.isFinite(_g.end_time) &&
+              _g.end_time > 0
+            ) {
+              _owariAt = _g.end_time;
+              _owariJi = typeof _g.time === 'string' ? _g.time : null;
+            }
+          }
+          if (!_owariAt && typeof _oshitaAt !== 'undefined' && _oshitaAt) _owariAt = _oshitaAt;
+          const _owari = _owariAt ? new Date(_owariAt) : now;
           const newEntry = {
             time:
-              now.getHours().toString().padStart(2, '0') +
-              ':' +
-              now.getMinutes().toString().padStart(2, '0'),
+              _owariJi ||
+              _owari.getHours().toString().padStart(2, '0') +
+                ':' +
+                _owari.getMinutes().toString().padStart(2, '0'),
             // ★設計変更宣言 (2026-06-20・履歴に時刻表示): 開始/経由/清算終了 の時刻を保存。
             //   start_time = 代行開始ボタン押下時刻 (onTripStart)・end_time = 清算確定時刻 (=now)。
             //   waypoints[].timestamp = 経由地点ボタン押下時刻。旧 entry に無ければ render 側で
             //   ride.time (HH:MM) に fallback (後方互換)。距離/課金は不可侵 (表示専用)。
             start_time: _trip && _trip.start_time ? _trip.start_time : null,
-            end_time: now.getTime(),
+            end_time: _owari.getTime(),
             distance_m: Math.round(s.distance_m),
             fare: total,
             // ★あとから直せるように、内訳を残す (2026-08-05)★
@@ -11707,6 +11735,8 @@
         //   iPhoneは一度アプリを離れると許可が切れる。終わらせる操作で止めると詰む。
         if (appState === 'driving') {
           // Driving中に確定を押したら → 確定画面へ（カウントは継続）
+          _oshitaAt = Date.now();
+          _oshitaKidou = !!(opt && opt.kidou);
           appState = 'fare';
           histSaved = false;
           _histHozonShippaiShirase = false; // 新しい 乗車＝保存の 失敗の 知らせを もう一度 出せる
@@ -11744,7 +11774,11 @@
             if (typeof Business !== 'undefined' && typeof Business.setEndAddress === 'function') {
               const _lat = s.last_gps && typeof s.last_gps.lat === 'number' ? s.last_gps.lat : null;
               const _lng = s.last_gps && typeof s.last_gps.lng === 'number' ? s.last_gps.lng : null;
-              Business.setEndAddress(_lat, _lng, null, { kidou: !!(opt && opt.kidou) });
+              Business.setEndAddress(_lat, _lng, null, {
+                kidou: !!(opt && opt.kidou),
+                mado: !!(opt && opt.mado),
+                at: _oshitaAt,
+              });
             }
           } catch (e) {
             console.error('Business setEndAddress error:', e);
@@ -13279,13 +13313,19 @@
         _ochiMadoWoTojiru();
         _ochiMataDashi = false;
         appState = 'driving';
-        onSend();
+        onSend({ mado: true });
       }
       // ［まだ乗せている］
       function _ochiMadoMada() {
         if (!_ochiMataDashi) {
           _ochiKagiWoKesu(false);
           _ochiMadoWoTojiru();
+          try {
+            if (typeof Business !== 'undefined' && typeof Business.clearEndPressAt === 'function')
+              Business.clearEndPressAt(); // 走行に 戻った＝前の 確定の 時刻を 残さない
+          } catch (e) {
+            console.error('Business clearEndPressAt error:', e);
+          }
           return;
         }
         if (typeof blockIfSensorNotGranted === 'function' && blockIfSensorNotGranted()) return;

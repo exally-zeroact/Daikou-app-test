@@ -3,6 +3,12 @@
         if (!_ochiMataDashi) {
           _ochiKagiWoKesu(false);
           _ochiMadoWoTojiru();
+          try {
+            if (typeof Business !== 'undefined' && typeof Business.clearEndPressAt === 'function')
+              Business.clearEndPressAt(); // 走行に 戻った＝前の 確定の 時刻を 残さない
+          } catch (e) {
+            console.error('Business clearEndPressAt error:', e);
+          }
           return;
         }
         if (typeof blockIfSensorNotGranted === 'function' && blockIfSensorNotGranted()) return;

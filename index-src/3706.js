@@ -117,17 +117,43 @@
           } catch (_) {
             // Business 未 load 等 → trip null fallback
           }
+          // ★終わりの 時刻＝最初に［確定］を 押した 時刻の まま★（12-29 司さん・KAKUTEI-JIKOKU）
+          //   順：便が 持つ 押した 時刻 → 復元の 時は 同じ 便の 最後の 行 → onSend の 時刻 → 今。転んでも 行は 必ず 書く
+          let _owariAt = null;
+          let _owariJi = null;
+          try {
+            if (typeof Business !== 'undefined' && typeof Business.getEndPressAt === 'function')
+              _owariAt = Business.getEndPressAt();
+          } catch (_) {
+            _owariAt = null;
+          }
+          if (!_owariAt && typeof _oshitaKidou !== 'undefined' && _oshitaKidou && hist && _trip) {
+            const _g = hist[hist.length - 1];
+            if (
+              _g &&
+              _trip.start_time &&
+              _g.trip_key === _trip.start_time &&
+              Number.isFinite(_g.end_time) &&
+              _g.end_time > 0
+            ) {
+              _owariAt = _g.end_time;
+              _owariJi = typeof _g.time === 'string' ? _g.time : null;
+            }
+          }
+          if (!_owariAt && typeof _oshitaAt !== 'undefined' && _oshitaAt) _owariAt = _oshitaAt;
+          const _owari = _owariAt ? new Date(_owariAt) : now;
           const newEntry = {
             time:
-              now.getHours().toString().padStart(2, '0') +
-              ':' +
-              now.getMinutes().toString().padStart(2, '0'),
+              _owariJi ||
+              _owari.getHours().toString().padStart(2, '0') +
+                ':' +
+                _owari.getMinutes().toString().padStart(2, '0'),
             // ★設計変更宣言 (2026-06-20・履歴に時刻表示): 開始/経由/清算終了 の時刻を保存。
             //   start_time = 代行開始ボタン押下時刻 (onTripStart)・end_time = 清算確定時刻 (=now)。
             //   waypoints[].timestamp = 経由地点ボタン押下時刻。旧 entry に無ければ render 側で
             //   ride.time (HH:MM) に fallback (後方互換)。距離/課金は不可侵 (表示専用)。
             start_time: _trip && _trip.start_time ? _trip.start_time : null,
-            end_time: now.getTime(),
+            end_time: _owari.getTime(),
             distance_m: Math.round(s.distance_m),
             fare: total,
             // ★あとから直せるように、内訳を残す (2026-08-05)★
