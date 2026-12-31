@@ -86,58 +86,60 @@
       retired_on: active ? null : hi,
       updated_at: new Date().toISOString(),
     };
-    return DKSession.rest(SESS, 'dk_employees?employee_id=eq.' + encodeURIComponent(id), {
-      method: 'PATCH',
-      headers: { Prefer: 'return=representation' },
-      body: JSON.stringify(body),
-    })
-      .then(
-        function (r) {
-          if (!r || !r.ok) {
-            saveErr(nani + 'に できませんでした。', r);
+    return matsu('ta|' + id, function () {
+      return DKSession.rest(SESS, 'dk_employees?employee_id=eq.' + encodeURIComponent(id), {
+        method: 'PATCH',
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify(body),
+      })
+        .then(
+          function (r) {
+            if (!r || !r.ok) {
+              saveErr(nani + 'に できませんでした。', r);
+              return null;
+            }
+            return r.json();
+          },
+          function () {
+            showErr(nani + 'に できませんでした。通信を 確かめて もう一度 押してください。');
             return null;
           }
-          return r.json();
-        },
-        function () {
-          showErr(nani + 'に できませんでした。通信を 確かめて もう一度 押してください。');
-          return null;
-        }
-      )
-      .then(function (rows) {
-        if (rows === null) return false;
-        if (!Array.isArray(rows) || rows.length !== 1 || rows[0].active !== active) {
-          showErr(
-            nani +
-              'に できませんでした。倉庫に 書けた 行が ありません（' +
-              (Array.isArray(rows) ? rows.length : '?') +
-              '行）。会社が 合っているか 確かめて、開き直してください。'
-          );
-          return false;
-        }
-        showErr('');
-        var hiDake = false; // 辞めた 人の 日付だけを 直した
-        RAW.employees.forEach(function (e) {
-          if (e.employee_id === id) {
-            hiDake = !active && e.active === false;
-            e.active = active;
-            e.retired_on = body.retired_on;
+        )
+        .then(function (rows) {
+          if (rows === null) return false;
+          if (!Array.isArray(rows) || rows.length !== 1 || rows[0].active !== active) {
+            showErr(
+              nani +
+                'に できませんでした。倉庫に 書けた 行が ありません（' +
+                (Array.isArray(rows) ? rows.length : '?') +
+                '行）。会社が 合っているか 確かめて、開き直してください。'
+            );
+            return false;
           }
+          showErr('');
+          var hiDake = false; // 辞めた 人の 日付だけを 直した
+          RAW.employees.forEach(function (e) {
+            if (e.employee_id === id) {
+              hiDake = !active && e.active === false;
+              e.active = active;
+              e.retired_on = body.retired_on;
+            }
+          });
+          recalc();
+          renderEmp();
+          // 配る 一覧も 描き直す（前は 開き直すまで 辞めた 人の「配る・作り直す」が 残った・対立役）
+          if (!HONNIN) renderHaifu();
+          flash(
+            'empSaved',
+            active ? '復職しました' : hiDake ? '辞めた日を直しました' : '退職にしました'
+          );
+          return true;
+        })
+        .catch(function () {
+          showErr(nani + 'に できませんでした。通信を 確かめて もう一度 押してください。');
+          return false;
         });
-        recalc();
-        renderEmp();
-        // 配る 一覧も 描き直す（前は 開き直すまで 辞めた 人の「配る・作り直す」が 残った・対立役）
-        if (!HONNIN) renderHaifu();
-        flash(
-          'empSaved',
-          active ? '復職しました' : hiDake ? '辞めた日を直しました' : '退職にしました'
-        );
-        return true;
-      })
-      .catch(function () {
-        showErr(nani + 'に できませんでした。通信を 確かめて もう一度 押してください。');
-        return false;
-      });
+    });
   }
   function renderYame() {
     var yame = RAW.employees

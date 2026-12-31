@@ -5443,58 +5443,60 @@
       retired_on: active ? null : hi,
       updated_at: new Date().toISOString(),
     };
-    return DKSession.rest(SESS, 'dk_employees?employee_id=eq.' + encodeURIComponent(id), {
-      method: 'PATCH',
-      headers: { Prefer: 'return=representation' },
-      body: JSON.stringify(body),
-    })
-      .then(
-        function (r) {
-          if (!r || !r.ok) {
-            saveErr(nani + 'に できませんでした。', r);
+    return matsu('ta|' + id, function () {
+      return DKSession.rest(SESS, 'dk_employees?employee_id=eq.' + encodeURIComponent(id), {
+        method: 'PATCH',
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify(body),
+      })
+        .then(
+          function (r) {
+            if (!r || !r.ok) {
+              saveErr(nani + 'に できませんでした。', r);
+              return null;
+            }
+            return r.json();
+          },
+          function () {
+            showErr(nani + 'に できませんでした。通信を 確かめて もう一度 押してください。');
             return null;
           }
-          return r.json();
-        },
-        function () {
-          showErr(nani + 'に できませんでした。通信を 確かめて もう一度 押してください。');
-          return null;
-        }
-      )
-      .then(function (rows) {
-        if (rows === null) return false;
-        if (!Array.isArray(rows) || rows.length !== 1 || rows[0].active !== active) {
-          showErr(
-            nani +
-              'に できませんでした。倉庫に 書けた 行が ありません（' +
-              (Array.isArray(rows) ? rows.length : '?') +
-              '行）。会社が 合っているか 確かめて、開き直してください。'
-          );
-          return false;
-        }
-        showErr('');
-        var hiDake = false; // 辞めた 人の 日付だけを 直した
-        RAW.employees.forEach(function (e) {
-          if (e.employee_id === id) {
-            hiDake = !active && e.active === false;
-            e.active = active;
-            e.retired_on = body.retired_on;
+        )
+        .then(function (rows) {
+          if (rows === null) return false;
+          if (!Array.isArray(rows) || rows.length !== 1 || rows[0].active !== active) {
+            showErr(
+              nani +
+                'に できませんでした。倉庫に 書けた 行が ありません（' +
+                (Array.isArray(rows) ? rows.length : '?') +
+                '行）。会社が 合っているか 確かめて、開き直してください。'
+            );
+            return false;
           }
+          showErr('');
+          var hiDake = false; // 辞めた 人の 日付だけを 直した
+          RAW.employees.forEach(function (e) {
+            if (e.employee_id === id) {
+              hiDake = !active && e.active === false;
+              e.active = active;
+              e.retired_on = body.retired_on;
+            }
+          });
+          recalc();
+          renderEmp();
+          // 配る 一覧も 描き直す（前は 開き直すまで 辞めた 人の「配る・作り直す」が 残った・対立役）
+          if (!HONNIN) renderHaifu();
+          flash(
+            'empSaved',
+            active ? '復職しました' : hiDake ? '辞めた日を直しました' : '退職にしました'
+          );
+          return true;
+        })
+        .catch(function () {
+          showErr(nani + 'に できませんでした。通信を 確かめて もう一度 押してください。');
+          return false;
         });
-        recalc();
-        renderEmp();
-        // 配る 一覧も 描き直す（前は 開き直すまで 辞めた 人の「配る・作り直す」が 残った・対立役）
-        if (!HONNIN) renderHaifu();
-        flash(
-          'empSaved',
-          active ? '復職しました' : hiDake ? '辞めた日を直しました' : '退職にしました'
-        );
-        return true;
-      })
-      .catch(function () {
-        showErr(nani + 'に できませんでした。通信を 確かめて もう一度 押してください。');
-        return false;
-      });
+    });
   }
   function renderYame() {
     var yame = RAW.employees
@@ -6095,34 +6097,38 @@
         if (yakuKimariYomenai())
           return showErr('給料の 設定を 読めませんでした（開き直してください）。');
         if (!/^\d{4}-\d{2}-\d{2}$/.test(i.value)) return showErr('日付を 入れてください。');
-        rirekiKaku(
-          'dk_hito_rireki?rireki_id=eq.' + encodeURIComponent(i.getAttribute('data-rk-hi')),
-          'PATCH',
-          {
-            from_date: i.value,
-          }
-        )
-          .then(rirekiOwari('日付を 直せませんでした。', '日付を 直しました'))
-          .catch(function () {
-            showErr('日付を 直せませんでした。');
-          });
+        matsu('rkh', function () {
+          return rirekiKaku(
+            'dk_hito_rireki?rireki_id=eq.' + encodeURIComponent(i.getAttribute('data-rk-hi')),
+            'PATCH',
+            {
+              from_date: i.value,
+            }
+          )
+            .then(rirekiOwari('日付を 直せませんでした。', '日付を 直しました'))
+            .catch(function () {
+              showErr('日付を 直せませんでした。');
+            });
+        });
       };
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-rk-v]'), function (i) {
       i.onchange = function () {
         if (yakuKimariYomenai())
           return showErr('給料の 設定を 読めませんでした（開き直してください）。');
-        rirekiKaku(
-          'dk_hito_rireki?rireki_id=eq.' + encodeURIComponent(i.getAttribute('data-rk-v')),
-          'PATCH',
-          {
-            value: rirekiNoAtai(i.getAttribute('data-rk-key'), i.value),
-          }
-        )
-          .then(rirekiOwari('値を 直せませんでした。', '値を 直しました'))
-          .catch(function () {
-            showErr('値を 直せませんでした。');
-          });
+        matsu('rkv', function () {
+          return rirekiKaku(
+            'dk_hito_rireki?rireki_id=eq.' + encodeURIComponent(i.getAttribute('data-rk-v')),
+            'PATCH',
+            {
+              value: rirekiNoAtai(i.getAttribute('data-rk-key'), i.value),
+            }
+          )
+            .then(rirekiOwari('値を 直せませんでした。', '値を 直しました'))
+            .catch(function () {
+              showErr('値を 直せませんでした。');
+            });
+        });
       };
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-rk-del]'), function (b) {
@@ -6130,18 +6136,20 @@
         if (yakuKimariYomenai())
           return showErr('給料の 設定を 読めませんでした（開き直してください）。');
         b.disabled = true;
-        rirekiKaku(
-          'dk_hito_rireki?rireki_id=eq.' + encodeURIComponent(b.getAttribute('data-rk-del')),
-          'DELETE'
-        )
-          .then(function (x) {
-            if (!x.ok) b.disabled = false;
-            return rirekiOwari('記録を 消せませんでした。', '記録を 消しました')(x);
-          })
-          .catch(function () {
-            b.disabled = false;
-            showErr('記録を 消せませんでした。');
-          });
+        matsu('rkd', function () {
+          return rirekiKaku(
+            'dk_hito_rireki?rireki_id=eq.' + encodeURIComponent(b.getAttribute('data-rk-del')),
+            'DELETE'
+          )
+            .then(function (x) {
+              if (!x.ok) b.disabled = false;
+              return rirekiOwari('記録を 消せませんでした。', '記録を 消しました')(x);
+            })
+            .catch(function () {
+              b.disabled = false;
+              showErr('記録を 消せませんでした。');
+            });
+        });
       };
     });
   }
@@ -6368,36 +6376,38 @@
     if (yakuKimariYomenai())
       return showErr('給料の 設定を 読めませんでした（開き直してください）。');
     var roles = roleNames();
-    DKSession.rest(SESS, 'dk_employees', {
-      method: 'POST',
-      headers: { Prefer: 'return=representation' },
-      body: JSON.stringify({
-        company_id: COMPANY.company_id,
-        name: '新しい人',
-        role: roles[0] || '2種',
-        sort_order: RAW.employees.length + 1,
-      }),
-    })
-      .then(function (r) {
-        return r.ok ? r.json() : null;
+    matsu('add', function () {
+      return DKSession.rest(SESS, 'dk_employees', {
+        method: 'POST',
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify({
+          company_id: COMPANY.company_id,
+          name: '新しい人',
+          role: roles[0] || '2種',
+          sort_order: RAW.employees.length + 1,
+        }),
       })
-      .then(function (j) {
-        if (!j || !j.length) return showErr('従業員を足せませんでした。');
-        showErr('');
-        RAW.employees.push(j[0]);
-        // ★足したばかりの 人は「最初から」★（今日から に すると 前の 日の 時数が 打った 歩合で 出ない・10-18 対立役 止3）
-        if (j[0] && j[0].employee_id) {
-          EMP_HI[j[0].employee_id] = '';
-          EMP_AKI[j[0].employee_id] = true; // 足した 人は 開いて 出す
-          hiOboeKaku('emp', j[0].employee_id, '');
-        }
-        recalc();
-        renderEmp();
-        flash('empSaved', '足しました');
-      })
-      .catch(function () {
-        showErr('従業員を足せませんでした。');
-      });
+        .then(function (r) {
+          return r.ok ? r.json() : null;
+        })
+        .then(function (j) {
+          if (!j || !j.length) return showErr('従業員を足せませんでした。');
+          showErr('');
+          RAW.employees.push(j[0]);
+          // ★足したばかりの 人は「最初から」★（今日から に すると 前の 日の 時数が 打った 歩合で 出ない・10-18 対立役 止3）
+          if (j[0] && j[0].employee_id) {
+            EMP_HI[j[0].employee_id] = '';
+            EMP_AKI[j[0].employee_id] = true; // 足した 人は 開いて 出す
+            hiOboeKaku('emp', j[0].employee_id, '');
+          }
+          recalc();
+          renderEmp();
+          flash('empSaved', '足しました');
+        })
+        .catch(function () {
+          showErr('従業員を足せませんでした。');
+        });
+    });
   };
 
   // ★書けた 行に その 人が 居るか まで 見る★ 2026-10-20（前は 0行でも「保存しました」と 出し、画面の 値だけ 変えていた）
@@ -6443,10 +6453,10 @@
   // 返事を 待つ 長さ（15秒）。試験だけ window.__EMP_MATSU_MS で 短くできる
   var EMP_MATSU_MS = Number(window.__EMP_MATSU_MS) > 0 ? Number(window.__EMP_MATSU_MS) : 15000;
   // 止めの 字の 頭（作る 所も 片付けを 判じる 所も これ 1つを 使う＝字を 言い換えても ずれない・対立役 11回目 中2）
-  var EMP_OSOI_ATAMA = '従業員の 欄の 保存の 返事が 来ません';
+  var EMP_OSOI_ATAMA = '保存の返事が来ません';
   // 保存中（0.1秒 ほど）の 字＝明細・紙の 箱に だけ 出す。recalc は 赤い 字の 欄（#err）に 出さない
   //   （出すと 他の 操作の 失敗の 訳を 上書きして 消した・対立役 10回目 止2）
-  var EMP_HOZONCHU = '従業員の 欄を 保存して います。終わるまで 給料の 明細・紙は 止めています。';
+  var EMP_HOZONCHU = '保存しています。終わるまで給料の明細・紙は止めています。';
   function empTomeBun() {
     var kazu = 0;
     var osoi = 0;
@@ -6459,7 +6469,7 @@
         EMP_OSOI_ATAMA +
         '（' +
         osoi +
-        '件）。給料の 明細・紙は 止めています。電波を 確かめてください。返事が 来ない ままなら 画面を 読み込み直して 保存されたか 確かめてください。'
+        '件）。給料の明細・紙は止めています。電波を確かめてください。返事が来ないままなら画面を読み込み直して保存されたか確かめてください。'
       );
     return kazu ? EMP_HOZONCHU : '';
   }
@@ -6470,7 +6480,31 @@
   }
   // 止めが 変わった 時に 明細を 開いて いれば 描き直す（札が 残り続けない・対立役 10回目 止1）
   function empMeisaiNuriNaoshi() {
-    if (TAB === 'slip') render();
+    if (TAB === 'slip' || TAB === 'tpl') render();
+  }
+  // ★J10h：計算を 変える 保存（退職・記録・人を 足す・並べ替え・車・役割の 記録）も 同じ 止めで 待つ★
+  //   fn＝送って 約束（最後の recalc と 失敗の 字まで）を 返す。値も 失敗も そのまま 返す。
+  //   読み直しだけの 関数（rirekiYomiNaoshi・yakuRirekiYomiNaoshi）には 入れない＝役割の 名前替えの 途中で
+  //   明細に 打って いる 字が 描き直しで 消える（対立役 v3 止5）
+  function matsu(kagi, fn) {
+    var end = empMatsuHajime(kagi);
+    var p;
+    try {
+      p = fn();
+    } catch (e) {
+      end();
+      throw e;
+    }
+    return p.then(
+      function (v) {
+        end();
+        return v;
+      },
+      function (e) {
+        end();
+        throw e;
+      }
+    );
   }
   function empMatsuHajime(kagi) {
     var m = (EMP_MATSU[kagi] = EMP_MATSU[kagi] || { kazu: 0, osoi: 0 });
@@ -7704,48 +7738,50 @@
       };
     });
     NARABI_MACHI = true;
-    return DKSession.rest(SESS, 'dk_device_labels?on_conflict=company_id,device_id', {
-      method: 'POST',
-      headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-      body: JSON.stringify(body),
-    })
-      .then(
-        function (res) {
-          return !!(res && res.ok);
-        },
-        function () {
-          return false;
-        }
-      )
-      .then(function (ok) {
-        if (!ok) return narabiYomiNaoshi();
-        showErr('');
-        body.forEach(function (b) {
-          var hit = null;
-          RAW.labels.forEach(function (l) {
-            if (l && l.device_id === b.device_id) hit = l;
-          });
-          if (!hit) {
-            hit = { company_id: b.company_id, device_id: b.device_id };
-            RAW.labels.push(hit);
+    return matsu('nara', function () {
+      return DKSession.rest(SESS, 'dk_device_labels?on_conflict=company_id,device_id', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify(body),
+      })
+        .then(
+          function (res) {
+            return !!(res && res.ok);
+          },
+          function () {
+            return false;
           }
-          hit.sort_order = b.sort_order;
+        )
+        .then(function (ok) {
+          if (!ok) return narabiYomiNaoshi();
+          showErr('');
+          body.forEach(function (b) {
+            var hit = null;
+            RAW.labels.forEach(function (l) {
+              if (l && l.device_id === b.device_id) hit = l;
+            });
+            if (!hit) {
+              hit = { company_id: b.company_id, device_id: b.device_id };
+              RAW.labels.push(hit);
+            }
+            hit.sort_order = b.sort_order;
+          });
+          NARABI_MACHI = false;
+          NARABI_UGOITA = r.order[Math.max(0, Math.min(r.order.length - 1, to))] || null;
+          try {
+            recalc();
+            renderCars();
+            flash('carSaved', '保存しました');
+          } catch (e) {
+            // eslint-disable-next-line no-console -- saveCar と 同じ 形
+            if (window.console) console.warn('[narabiKaeru] 描き直し', e);
+            showErr(
+              '並びは保存しましたが、画面の計算で問題が出ました。画面を読み込み直してください。'
+            );
+          }
+          return true;
         });
-        NARABI_MACHI = false;
-        NARABI_UGOITA = r.order[Math.max(0, Math.min(r.order.length - 1, to))] || null;
-        try {
-          recalc();
-          renderCars();
-          flash('carSaved', '保存しました');
-        } catch (e) {
-          // eslint-disable-next-line no-console -- saveCar と 同じ 形
-          if (window.console) console.warn('[narabiKaeru] 描き直し', e);
-          showErr(
-            '並びは保存しましたが、画面の計算で問題が出ました。画面を読み込み直してください。'
-          );
-        }
-        return true;
-      });
+    });
   }
   // 失敗（書けていた 時も 在る）＝倉庫を 読み直して 控えを 合わせてから 描き直す（定め 4・6）
   function narabiYomiNaoshi() {
@@ -7940,37 +7976,39 @@
       b.disabled = true;
     });
     var cid = COMPANY.company_id;
-    window.CarName.kesuYobu(
-      function (path, body) {
-        return DKSession.rest(SESS, path, { method: 'POST', body: body });
-      },
-      kind,
-      cid,
-      deviceId
-    ).then(function (x) {
-      KESU_MACHI = false;
-      if (x.ok && COMPANY && COMPANY.company_id === cid) {
-        // ★ok:true の 時だけ 一覧を 変える★
-        RAW.kesu = (RAW.kesu || []).filter(function (k) {
-          return k && k.device_id !== deviceId;
-        });
-        if (kind === 'kesu') RAW.kesu.push({ device_id: deviceId, deleted_on: kyouJst() });
-        try {
-          recalc();
-          render();
-        } catch (e) {
-          // eslint-disable-next-line no-console -- 描き直しが 転んでも 字は 出す（倉庫は 変わった）
-          if (window.console) console.warn('[kurumaKesu] 描き直し', e);
+    matsu('kesu', function () {
+      return window.CarName.kesuYobu(
+        function (path, body) {
+          return DKSession.rest(SESS, path, { method: 'POST', body: body });
+        },
+        kind,
+        cid,
+        deviceId
+      ).then(function (x) {
+        KESU_MACHI = false;
+        if (x.ok && COMPANY && COMPANY.company_id === cid) {
+          // ★ok:true の 時だけ 一覧を 変える★
+          RAW.kesu = (RAW.kesu || []).filter(function (k) {
+            return k && k.device_id !== deviceId;
+          });
+          if (kind === 'kesu') RAW.kesu.push({ device_id: deviceId, deleted_on: kyouJst() });
+          try {
+            recalc();
+            render();
+          } catch (e) {
+            // eslint-disable-next-line no-console -- 描き直しが 転んでも 字は 出す（倉庫は 変わった）
+            if (window.console) console.warn('[kurumaKesu] 描き直し', e);
+          }
+          renderCars();
+          empCarBoxesKaku();
+        } else {
+          Array.prototype.forEach.call(botan, function (b) {
+            b.disabled = false;
+          });
         }
-        renderCars();
-        empCarBoxesKaku();
-      } else {
-        Array.prototype.forEach.call(botan, function (b) {
-          b.disabled = false;
-        });
-      }
-      var el = document.getElementById('carKesuJi');
-      if (el) el.textContent = x.ji;
+        var el = document.getElementById('carKesuJi');
+        if (el) el.textContent = x.ji;
+      });
     });
   }
 
@@ -7983,48 +8021,50 @@
     };
     body[field] = value;
     // 返り値＝書けたか（true/false）。新しい 車を 足す 時は 書けてから その日の 行を 足す
-    return DKSession.rest(SESS, 'dk_device_labels?on_conflict=company_id,device_id', {
-      method: 'POST',
-      headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-      body: JSON.stringify(body),
-    })
-      .then(function (r) {
-        if (!r.ok) {
-          saveErr('車の名前を保存できませんでした。', r);
-          return false;
-        }
-        showErr('');
-        // 手元の控えも合わせる（画面のあちこちで同じ名前になるように）
-        var hit = null;
-        RAW.labels.forEach(function (l) {
-          if (l && l.device_id === deviceId) hit = l;
-        });
-        if (!hit) {
-          hit = { company_id: COMPANY.company_id, device_id: deviceId };
-          RAW.labels.push(hit);
-        }
-        hit[field] = value;
-        // 名前は 書けた＝true を 返す。描き直しが 転んだら 黙らず 赤字で 知らせる（対立役：console だけだと
-        //   給料の 計算が 古い まま 何も 出なかった）
-        try {
-          recalc();
-          renderCars();
-          // K4：明細に 出す 印を 変えたら 人の 箱も 車タブの 通りに 描き直す
-          if (field === 'show_in_slip' || field === 'owner_in_slip') empCarBoxesKaku();
-          flash('carSaved', '保存しました');
-        } catch (e) {
-          // eslint-disable-next-line no-console -- 2026-11-07 html から 出した 前からの 行（中身は 変えない・件2 で 直す）
-          if (window.console) console.warn('[saveCar] 描き直し', e);
-          showErr(
-            '車の名前は保存しましたが、画面の計算で問題が出ました。画面を読み込み直してください。'
-          );
-        }
-        return true;
+    return matsu('car|' + deviceId + field, function () {
+      return DKSession.rest(SESS, 'dk_device_labels?on_conflict=company_id,device_id', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify(body),
       })
-      .catch(function () {
-        showErr('車の名前を保存できませんでした。');
-        return false;
-      });
+        .then(function (r) {
+          if (!r.ok) {
+            saveErr('車の名前を保存できませんでした。', r);
+            return false;
+          }
+          showErr('');
+          // 手元の控えも合わせる（画面のあちこちで同じ名前になるように）
+          var hit = null;
+          RAW.labels.forEach(function (l) {
+            if (l && l.device_id === deviceId) hit = l;
+          });
+          if (!hit) {
+            hit = { company_id: COMPANY.company_id, device_id: deviceId };
+            RAW.labels.push(hit);
+          }
+          hit[field] = value;
+          // 名前は 書けた＝true を 返す。描き直しが 転んだら 黙らず 赤字で 知らせる（対立役：console だけだと
+          //   給料の 計算が 古い まま 何も 出なかった）
+          try {
+            recalc();
+            renderCars();
+            // K4：明細に 出す 印を 変えたら 人の 箱も 車タブの 通りに 描き直す
+            if (field === 'show_in_slip' || field === 'owner_in_slip') empCarBoxesKaku();
+            flash('carSaved', '保存しました');
+          } catch (e) {
+            // eslint-disable-next-line no-console -- 2026-11-07 html から 出した 前からの 行（中身は 変えない・件2 で 直す）
+            if (window.console) console.warn('[saveCar] 描き直し', e);
+            showErr(
+              '車の名前は保存しましたが、画面の計算で問題が出ました。画面を読み込み直してください。'
+            );
+          }
+          return true;
+        })
+        .catch(function () {
+          showErr('車の名前を保存できませんでした。');
+          return false;
+        });
+    });
   }
 
   // ★★ほかの 払い方の 欄を 描く／読む★★ 2026-10-06
@@ -8546,25 +8586,27 @@
     var aru = yakuRirekiNo(r).filter(function (x) {
       return x.key === key && String(x.from_date).slice(0, 10) === hi;
     })[0];
-    var p = aru
-      ? rirekiKaku('dk_yaku_rireki?rireki_id=eq.' + encodeURIComponent(aru.rireki_id), 'PATCH', {
-          value: atai,
+    return matsu('yk|' + r + key, function () {
+      var p = aru
+        ? rirekiKaku('dk_yaku_rireki?rireki_id=eq.' + encodeURIComponent(aru.rireki_id), 'PATCH', {
+            value: atai,
+          })
+        : rirekiKaku('dk_yaku_rireki', 'POST', {
+            company_id: COMPANY.company_id,
+            yaku: r,
+            key: key,
+            from_date: hi,
+            value: atai,
+          });
+      return p
+        .then(function (x) {
+          x.yaku = r;
+          return yakuRirekiOwari('保存できませんでした。', hi + ' から 保存しました')(x);
         })
-      : rirekiKaku('dk_yaku_rireki', 'POST', {
-          company_id: COMPANY.company_id,
-          yaku: r,
-          key: key,
-          from_date: hi,
-          value: atai,
+        .catch(function () {
+          modosu('保存できませんでした。');
         });
-    return p
-      .then(function (x) {
-        x.yaku = r;
-        return yakuRirekiOwari('保存できませんでした。', hi + ' から 保存しました')(x);
-      })
-      .catch(function () {
-        modosu('保存できませんでした。');
-      });
+    });
   }
   function yakuRirekiNoBotan() {
     var q = function (sel, fn) {
@@ -8590,15 +8632,17 @@
         if (yakuKimariYomenai())
           return showErr('給料の 設定を 読めませんでした（開き直してください）。');
         if (!/^\d{4}-\d{2}-\d{2}$/.test(i.value)) return showErr('日付を 入れてください。');
-        rirekiKaku(
-          'dk_yaku_rireki?rireki_id=eq.' + encodeURIComponent(i.getAttribute('data-yk-hi')),
-          'PATCH',
-          { from_date: i.value }
-        )
-          .then(yakuRirekiOwari('日付を 直せませんでした。', '日付を 直しました'))
-          .catch(function () {
-            showErr('日付を 直せませんでした。');
-          });
+        matsu('ykh', function () {
+          return rirekiKaku(
+            'dk_yaku_rireki?rireki_id=eq.' + encodeURIComponent(i.getAttribute('data-yk-hi')),
+            'PATCH',
+            { from_date: i.value }
+          )
+            .then(yakuRirekiOwari('日付を 直せませんでした。', '日付を 直しました'))
+            .catch(function () {
+              showErr('日付を 直せませんでした。');
+            });
+        });
       };
     });
     q('[data-yk-v]', function (i) {
@@ -8607,15 +8651,17 @@
           return showErr('給料の 設定を 読めませんでした（開き直してください）。');
         var atai = yakuRirekiAtai(i.value);
         if (atai === null) return showErr('数を 入れてください（空に する 時は「消す」）。');
-        rirekiKaku(
-          'dk_yaku_rireki?rireki_id=eq.' + encodeURIComponent(i.getAttribute('data-yk-v')),
-          'PATCH',
-          { value: atai }
-        )
-          .then(yakuRirekiOwari('値を 直せませんでした。', '値を 直しました'))
-          .catch(function () {
-            showErr('値を 直せませんでした。');
-          });
+        matsu('ykv', function () {
+          return rirekiKaku(
+            'dk_yaku_rireki?rireki_id=eq.' + encodeURIComponent(i.getAttribute('data-yk-v')),
+            'PATCH',
+            { value: atai }
+          )
+            .then(yakuRirekiOwari('値を 直せませんでした。', '値を 直しました'))
+            .catch(function () {
+              showErr('値を 直せませんでした。');
+            });
+        });
       };
     });
     q('[data-yk-del]', function (b) {
@@ -8631,12 +8677,14 @@
               return showErr(ji);
             }
             // 残り物は ★その 名前の 記録の 時だけ★ 消す（見た 後に 名前が 替わった 記録は 消さない）
-            return rirekiKaku(
-              'dk_yaku_rireki?rireki_id=eq.' +
-                encodeURIComponent(b.getAttribute('data-yk-del')) +
-                (y === null ? '' : '&yaku=eq.' + encodeURIComponent(y)),
-              'DELETE'
-            ).then(yakuRirekiOwari('記録を 消せませんでした。', '記録を 消しました'));
+            return matsu('ykd', function () {
+              return rirekiKaku(
+                'dk_yaku_rireki?rireki_id=eq.' +
+                  encodeURIComponent(b.getAttribute('data-yk-del')) +
+                  (y === null ? '' : '&yaku=eq.' + encodeURIComponent(y)),
+                'DELETE'
+              ).then(yakuRirekiOwari('記録を 消せませんでした。', '記録を 消しました'));
+            });
           })
           .catch(function () {
             b.disabled = false;

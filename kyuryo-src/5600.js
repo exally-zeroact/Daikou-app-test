@@ -230,25 +230,27 @@
     var aru = yakuRirekiNo(r).filter(function (x) {
       return x.key === key && String(x.from_date).slice(0, 10) === hi;
     })[0];
-    var p = aru
-      ? rirekiKaku('dk_yaku_rireki?rireki_id=eq.' + encodeURIComponent(aru.rireki_id), 'PATCH', {
-          value: atai,
+    return matsu('yk|' + r + key, function () {
+      var p = aru
+        ? rirekiKaku('dk_yaku_rireki?rireki_id=eq.' + encodeURIComponent(aru.rireki_id), 'PATCH', {
+            value: atai,
+          })
+        : rirekiKaku('dk_yaku_rireki', 'POST', {
+            company_id: COMPANY.company_id,
+            yaku: r,
+            key: key,
+            from_date: hi,
+            value: atai,
+          });
+      return p
+        .then(function (x) {
+          x.yaku = r;
+          return yakuRirekiOwari('保存できませんでした。', hi + ' から 保存しました')(x);
         })
-      : rirekiKaku('dk_yaku_rireki', 'POST', {
-          company_id: COMPANY.company_id,
-          yaku: r,
-          key: key,
-          from_date: hi,
-          value: atai,
+        .catch(function () {
+          modosu('保存できませんでした。');
         });
-    return p
-      .then(function (x) {
-        x.yaku = r;
-        return yakuRirekiOwari('保存できませんでした。', hi + ' から 保存しました')(x);
-      })
-      .catch(function () {
-        modosu('保存できませんでした。');
-      });
+    });
   }
   function yakuRirekiNoBotan() {
     var q = function (sel, fn) {
@@ -274,15 +276,17 @@
         if (yakuKimariYomenai())
           return showErr('給料の 設定を 読めませんでした（開き直してください）。');
         if (!/^\d{4}-\d{2}-\d{2}$/.test(i.value)) return showErr('日付を 入れてください。');
-        rirekiKaku(
-          'dk_yaku_rireki?rireki_id=eq.' + encodeURIComponent(i.getAttribute('data-yk-hi')),
-          'PATCH',
-          { from_date: i.value }
-        )
-          .then(yakuRirekiOwari('日付を 直せませんでした。', '日付を 直しました'))
-          .catch(function () {
-            showErr('日付を 直せませんでした。');
-          });
+        matsu('ykh', function () {
+          return rirekiKaku(
+            'dk_yaku_rireki?rireki_id=eq.' + encodeURIComponent(i.getAttribute('data-yk-hi')),
+            'PATCH',
+            { from_date: i.value }
+          )
+            .then(yakuRirekiOwari('日付を 直せませんでした。', '日付を 直しました'))
+            .catch(function () {
+              showErr('日付を 直せませんでした。');
+            });
+        });
       };
     });
     q('[data-yk-v]', function (i) {
@@ -291,15 +295,17 @@
           return showErr('給料の 設定を 読めませんでした（開き直してください）。');
         var atai = yakuRirekiAtai(i.value);
         if (atai === null) return showErr('数を 入れてください（空に する 時は「消す」）。');
-        rirekiKaku(
-          'dk_yaku_rireki?rireki_id=eq.' + encodeURIComponent(i.getAttribute('data-yk-v')),
-          'PATCH',
-          { value: atai }
-        )
-          .then(yakuRirekiOwari('値を 直せませんでした。', '値を 直しました'))
-          .catch(function () {
-            showErr('値を 直せませんでした。');
-          });
+        matsu('ykv', function () {
+          return rirekiKaku(
+            'dk_yaku_rireki?rireki_id=eq.' + encodeURIComponent(i.getAttribute('data-yk-v')),
+            'PATCH',
+            { value: atai }
+          )
+            .then(yakuRirekiOwari('値を 直せませんでした。', '値を 直しました'))
+            .catch(function () {
+              showErr('値を 直せませんでした。');
+            });
+        });
       };
     });
     q('[data-yk-del]', function (b) {
@@ -315,12 +321,14 @@
               return showErr(ji);
             }
             // 残り物は ★その 名前の 記録の 時だけ★ 消す（見た 後に 名前が 替わった 記録は 消さない）
-            return rirekiKaku(
-              'dk_yaku_rireki?rireki_id=eq.' +
-                encodeURIComponent(b.getAttribute('data-yk-del')) +
-                (y === null ? '' : '&yaku=eq.' + encodeURIComponent(y)),
-              'DELETE'
-            ).then(yakuRirekiOwari('記録を 消せませんでした。', '記録を 消しました'));
+            return matsu('ykd', function () {
+              return rirekiKaku(
+                'dk_yaku_rireki?rireki_id=eq.' +
+                  encodeURIComponent(b.getAttribute('data-yk-del')) +
+                  (y === null ? '' : '&yaku=eq.' + encodeURIComponent(y)),
+                'DELETE'
+              ).then(yakuRirekiOwari('記録を 消せませんでした。', '記録を 消しました'));
+            });
           })
           .catch(function () {
             b.disabled = false;

@@ -17,6 +17,8 @@
 //   わざと壊す：返りの 行を 見ない ⇒ ①② 赤／RAW の 書き換えを 判じより 前へ ⇒ ①② 赤／
 //              欄を 戻さない ⇒ ①〜⑥ ⑩ ⑫ ⑬ 赤／表 全体を 描き直す（renderEmp）⇒ ⑧⑨ 赤／
 //              選んだ 日を 見ず 列の 値で 戻す ⇒ ⑪ 赤
+//     ㉙〜㉞（J10h・2027-01-01）計算を 変える 保存（退職・人の 記録・人を 足す・並べ替え・車・役割の 記録）の
+//        返事を 待つ 間も 明細を 止め、返ったら ひとりでに 新しい 額で 出る。わざと壊した 記録は ㉙ の 上
 // ============================================================
 const { test, expect } = require('@playwright/test');
 const { openKyuryo } = require('./kyuryo-harness');
@@ -520,9 +522,9 @@ test('⑰ 返事が 来ない 送りは 時間切れで 知らせ、打ち直し
         s2: r2.saved,
       })
   );
-  expect(r1.err, '★返事が 来ないのに 黙っている★').toContain('返事が 来ません');
+  expect(r1.err, '★返事が 来ないのに 黙っている★').toContain('返事が来ません');
   expect(r2.okutta.length, '★前の 返りを 待たずに 次を 送った（倉庫の 順が 入れ替わる）★').toBe(1);
-  expect(r2.err, '★返事が 来ない まま 知らせが 消えた★').toContain('返事が 来ません');
+  expect(r2.err, '★返事が 来ない まま 知らせが 消えた★').toContain('返事が来ません');
   expect(r2.saved).not.toContain('保存しました');
   expect(h.err).toEqual([]);
 });
@@ -555,7 +557,7 @@ test('⑲ 遅れて 着いた 返りの 後に 打ち直しを 送る（倉庫�
   r.raw = await page.locator(h.ran('name')).inputValue();
   // eslint-disable-next-line no-console
   console.log('★⑲★ ' + JSON.stringify({ e1, err: r.err, ran: r.ran, raw: r.raw, okuri: r.okuri }));
-  expect(e1, '★返事が 遅いのに 黙っている★').toContain('返事が 来ません');
+  expect(e1, '★返事が 遅いのに 黙っている★').toContain('返事が来ません');
   expect(r.okuri).toEqual(['name', 'name']);
   expect(r.ran).toBe('B');
   expect(r.raw, '★計算の 値が 最後に 打った 値で ない★').toBe('B');
@@ -635,8 +637,8 @@ test('㉑ 歩合の 返事が 来ない 間は 名前が 書けても 明細を 
   console.log(
     '★㉑★ ' + JSON.stringify({ err: r.err, saved: r.saved, meisai: meisai.slice(0, 120) })
   );
-  expect(r.err, '★返らない 歩合の 止めが 名前の 成功で 消えた★').toContain('返事が 来ません');
-  expect(meisai, '★返事待ちなのに 明細が 出た★').toContain('返事が 来ません');
+  expect(r.err, '★返らない 歩合の 止めが 名前の 成功で 消えた★').toContain('返事が来ません');
+  expect(meisai, '★返事待ちなのに 明細が 出た★').toContain('返事が来ません');
   expect(h.err).toEqual([]);
 });
 
@@ -659,8 +661,8 @@ test('㉒ 歩合を 打って 返りの 前に 明細を 開く ⇒ 止めて �
   const ato = ((await page.locator('#slips').textContent()) || '').replace(/\s+/g, ' ');
   // eslint-disable-next-line no-console
   console.log('★㉒★ ' + JSON.stringify({ naka: naka.slice(0, 80), ato: ato.slice(0, 80) }));
-  expect(naka, '★返りの 前に 明細が 出た（古い 歩合）★').toContain('保存して います');
-  expect(ato, '★返りの 後も 止めた まま★').not.toContain('保存して います');
+  expect(naka, '★返りの 前に 明細が 出た（古い 歩合）★').toContain('保存しています');
+  expect(ato, '★返りの 後も 止めた まま★').not.toContain('保存しています');
   expect(ato, '★返りの 後も 止めた まま★').not.toContain('止めています');
   // ひとりでに 描き直った 明細は 新しい 歩合の 額（札を 押し直した 明細と 同じ・対立役 11回目 止1）
   await page.click('.tab[data-tab="emp"]');
@@ -693,8 +695,8 @@ test('㉓ 日付付きで 歩合を 直して 記録の 送りが 返らない �
     r.okutta.map((x) => x.f),
     '★記録の 道を 通って いない（試験が 空振り）★'
   ).toEqual(['rireki']);
-  expect(r.err).toContain('返事が 来ません');
-  expect(meisai, '★記録の 返事待ちなのに 明細が 出た★').toContain('返事が 来ません');
+  expect(r.err).toContain('返事が来ません');
+  expect(meisai, '★記録の 返事待ちなのに 明細が 出た★').toContain('返事が来ません');
 });
 
 // ★㉔ 名前の 保存が 飛んで いる 間に 記録（今日の 日付の 歩合）が 0行 ⇒ 失敗の 訳は 名前の 成功の 後も 残る★（対立役 10回目 止2）
@@ -740,8 +742,8 @@ test('㉕ 保存中に PDF を 押しても 返りの 後に 保存中の 字が
   expect(g1, '★保存中 なのに 合計を 出した★').toBe(false);
   // eslint-disable-next-line no-console
   console.log('★㉕★ ' + JSON.stringify({ e1, e2 }));
-  expect(e1, '★保存中に PDF が 止まらない★').toContain('保存して います');
-  expect(e2, '★保存が 終わった のに 保存中の 字が 残る★').not.toContain('保存して います');
+  expect(e1, '★保存中に PDF が 止まらない★').toContain('保存しています');
+  expect(e2, '★保存が 終わった のに 保存中の 字が 残る★').not.toContain('保存しています');
   expect(h.err).toEqual([]);
 });
 
@@ -766,7 +768,7 @@ test('㉖ 返事待ちの 間に 名前が 断られた 訳は 遅れた 返り�
   const e2 = ((await page.locator('#err').textContent()) || '').trim();
   // eslint-disable-next-line no-console
   console.log('★㉖★ ' + JSON.stringify({ e0, e1, e2 }));
-  expect(e0, '★返事待ちが 出ない（試験が 空振り）★').toContain('返事が 来ません');
+  expect(e0, '★返事待ちが 出ない（試験が 空振り）★').toContain('返事が来ません');
   expect(e1).toContain('書き込めません');
   expect(e2, '★断られた 訳が 遅れた 返りで 消えた★').toContain('書き込めません');
   expect(h.err).toEqual([]);
@@ -797,7 +799,7 @@ test('㉗ 返事待ちが 片付いた 後に 売上が 読めない 警告が �
   const e2 = ((await page.locator('#err').textContent()) || '').trim();
   // eslint-disable-next-line no-console
   console.log('★㉗★ ' + JSON.stringify({ e1, e2 }));
-  expect(e1, '★返事待ちの 字が 出ない（試験が 空振り）★').toContain('返事が 来ません');
+  expect(e1, '★返事待ちの 字が 出ない（試験が 空振り）★').toContain('返事が来ません');
   expect(e2, '★売上が 読めない 警告が 赤い 字から 消えた★').toContain('読めない');
   expect(h.err).toEqual([]);
 });
@@ -826,6 +828,529 @@ test('㉘ 記録が 書けた 後も 読み直しが 終わるまで 明細を �
         ato: ato.slice(0, 60),
       })
   );
-  expect(naka, '★記録の 読み直しの 前に 明細が 出た（古い 歩合）★').toContain('保存して います');
+  expect(naka, '★記録の 読み直しの 前に 明細が 出た（古い 歩合）★').toContain('保存しています');
   expect(ato, '★読み直しの 後も 止めた まま★').not.toContain('止めています');
+});
+
+// ============================================================
+// ★★J10h：計算を 変える 保存の 返事を 待つ 間は 明細を 止める★★ 2027-01-01
+//   前は 従業員・設定の 札で 保存を 押し、返事の 前に 明細を 開くと 古い 額の まま 残った
+//   （合計・名前の 行・会社に 残る 分・紙）。返事の 後の 計算は 開いて いる 明細を 描き直さない。
+//   額は 手で 計算した 期待値（日付は 2026-08-05 に 止める・1〜10日の 締め）。
+//   ★わざと壊した 記録（2027-01-01・chromium）★
+//     止めを 全部 外す（matsu が fn を 呼ぶだけ）⇒ ㉙ 13本・㉜ 2本・㉞ 赤
+//     車の 名前で 返事が 来たら 計算の 前に 止めを 解く ⇒ ㉙ e 赤（ひとりでに 出た 明細が 古い）
+//     見本の 描き直しを 外す ⇒ ㉞ 赤／読み直しの 関数にも 止めを 入れる ⇒ ㉝ 赤（打った 字が 消えた）
+// ============================================================
+const TARO = 'ec8d275b-38c0-4d9f-b471-eeb10226a6a9';
+const HITO_KIROKU = (cid, o) =>
+  Object.assign(
+    {
+      rireki_id: 'r1',
+      company_id: cid,
+      employee_id: TARO,
+      key: 'pay_rate',
+      from_date: '2026-08-01',
+      value: 0.99,
+    },
+    o || {}
+  );
+const YAKU_KIROKU = (cid, o) =>
+  Object.assign(
+    {
+      rireki_id: 'y2',
+      company_id: cid,
+      yaku: '甲',
+      key: 'floor',
+      from_date: '2026-08-01',
+      value: 1500,
+    },
+    o || {}
+  );
+// 書く 送りを 全部 溜めて、試験が 1つずつ 返す
+async function tameteHiraku(page, naosu, ms) {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.addInitScript((m) => {
+    window.__EMP_MATSU_MS = m;
+  }, ms || 20000);
+  const err = [];
+  page.on('pageerror', (e) => err.push(String(e.message || e)));
+  page.on('dialog', (d) => d.accept());
+  let cid = '';
+  await openKyuryo(
+    page,
+    (F) => {
+      cid = F.settings[0].company_id;
+      F.emps.forEach((e) => {
+        e.company_id = cid;
+      });
+      if (naosu) naosu(F, cid);
+      return F;
+    },
+    { ima: new Date('2026-08-05T12:00:00+09:00') }
+  );
+  await page.evaluate(() => {
+    const S = window.DKSession;
+    const rest = S.rest;
+    const soft = S.softList;
+    window.__q = [];
+    window.__soft = {};
+    S.rest = (s, pa, o) =>
+      o && o.method && o.method !== 'GET'
+        ? new Promise((ok, ng) => {
+            window.__q.push({ pa: String(pa), o, ok, ng });
+          })
+        : rest(s, pa, o);
+    S.softList = (s, pa, st) => {
+      for (const k in window.__soft) {
+        if (String(pa).indexOf(k) === 0) {
+          if (st) st.tried++;
+          return Promise.resolve(window.__soft[k]);
+        }
+      }
+      return soft(s, pa, st);
+    };
+  });
+  return { err, cid };
+}
+// 溜めた 送りの うち 宛先が ate で 始まる 1つを 返す（how＝'ok'・500・'net'）
+async function kaesu(page, ate, how, json, soft) {
+  await expect
+    .poll(() => page.evaluate((a) => window.__q.some((x) => x.pa.indexOf(a) === 0), ate))
+    .toBe(true);
+  await page.evaluate(
+    ([a, h, j, so]) => {
+      Object.assign(window.__soft, so || {});
+      const x = window.__q.splice(
+        window.__q.findIndex((y) => y.pa.indexOf(a) === 0),
+        1
+      )[0];
+      if (h === 'net') {
+        x.ng(new TypeError('net'));
+        return;
+      }
+      const naka = h === 'ok' ? j : { message: 'boom' };
+      x.ok({
+        ok: h === 'ok',
+        status: h === 'ok' ? 200 : h,
+        json: () => Promise.resolve(naka),
+        text: () => Promise.resolve(JSON.stringify(naka)),
+      });
+    },
+    [ate, how, json === undefined ? null : json, soft || null]
+  );
+  await page.waitForTimeout(400);
+}
+async function fuda(page, t) {
+  await page.click('.tab[data-tab="' + t + '"]');
+  await page.waitForTimeout(250);
+}
+const osuJs = (page, sel) =>
+  page
+    .locator(sel)
+    .first()
+    .evaluate((e) => {
+      e.click();
+    });
+// 畳んだ 行の 中の 日付（見えて いない）は 値だけ 入れる（押した 時に 読む 欄）
+const hiIreru = (page, v) =>
+  page
+    .locator('.taishoku-hi')
+    .first()
+    .evaluate((e, x) => {
+      e.value = x;
+    }, v);
+async function utsu(page, sel, v) {
+  const i = page.locator(sel).first();
+  await i.fill(v);
+  await i.press('Tab');
+}
+// 明細の 4か所（合計・名前の 行・会社に 残る 分・紙）と 全部の 字
+function meisai(page) {
+  return page.evaluate(() => {
+    const ji = (e) => (e ? String(e.textContent).replace(/\s+/g, '') : '');
+    const kado = document.getElementById('haraiCard');
+    const gyou = Array.from(document.querySelectorAll('.kami-ue-gyou'));
+    return {
+      goukei: kado && kado.offsetParent ? ji(document.getElementById('haraiGaku')) : null,
+      ninzu: ji(document.getElementById('haraiKi')),
+      gyou: gyou.map(ji),
+      nokoru: ji(document.querySelector('#slips .card.nokori .nokori-gyou.kei b')),
+      kami: document.querySelectorAll('#slips .kami-mado').length,
+      kamiTaro: ji(document.querySelector('#slips .kami-mado')), // 1枚目＝太郎
+      zenbu: ji(document.getElementById('slips')),
+      err: ji(document.getElementById('err')),
+    };
+  });
+}
+// 止まって いる：字・紙 0・合計 無し・PDF も 断る
+async function tomatteIru(page, na) {
+  const m = await meisai(page);
+  expect(m.zenbu, na + '★返事の 前に 明細が 出た★').toContain('保存しています。終わるまで');
+  expect(m.zenbu).not.toContain('従業員の欄');
+  expect(m.kami, na + '★返事の 前に 紙が 出た★').toBe(0);
+  expect(m.goukei, na + '★返事の 前に 合計が 出た★').toBe(null);
+  await page.evaluate(() => {
+    window.printAll(null);
+  });
+  await page.waitForTimeout(150);
+  expect((await meisai(page)).err, na + '★PDF が 止まらない★').toContain('保存しています');
+}
+// 札を 押し直した 明細と 同じ（＝ひとりでに 出た 物が 新しい）
+async function oshinaoshiToOnaji(page, na) {
+  const ato = await meisai(page);
+  expect(ato.zenbu, na + '★返事の 後も 止めた まま★').not.toContain('止めています');
+  expect(ato.kami, na + '★返事の 後に 紙が 出ない★').toBeGreaterThan(0);
+  await fuda(page, 'emp');
+  await fuda(page, 'slip');
+  expect(ato.zenbu, na + '★ひとりでに 出た 明細が 古い★').toBe((await meisai(page)).zenbu);
+  return ato;
+}
+const KURUMA = 'dk_device_labels';
+const HITO_HIRAKU = (page) => osuJs(page, '[data-rireki="' + TARO + '"]');
+const YAKU_HIRAKU = (page) => osuJs(page, '[data-yrk="甲"]');
+const HITO_ARU = (o) => (F, cid) => {
+  F.rireki = [HITO_KIROKU(cid, o)];
+};
+const YAKU_ARU = (F, cid) => {
+  F.yakuRireki = [YAKU_KIROKU(cid)];
+};
+// mae・ato＝[合計, 太郎の 額, 会社に 残る 分]（手で 計算した 額）
+const MOTO = ['36,900', '18,500', '-9,920'];
+const HOZON = [
+  {
+    na: 'a 退職（働いて いない 人）',
+    fuda: 'emp',
+    naosu: (F) => {
+      F.emps.push(
+        Object.assign({}, F.emps[0], { employee_id: 'nw', name: '休みの人', sort_order: 9 })
+      );
+    },
+    osu: async (page) => {
+      await osuJs(page, '[data-taishoku="nw"]');
+      await hiIreru(page, '2026-07-31');
+      await osuJs(page, '[data-kakutei]');
+    },
+    ate: 'dk_employees',
+    json: () => [{ employee_id: 'nw', active: false }],
+    mae: MOTO,
+    ato: MOTO,
+    miru: (m, a) => {
+      expect(m.zenbu).toContain('休みの人');
+      expect(a.zenbu, '★退職した 人が 残った★').not.toContain('休みの人');
+      expect(a.gyou.length).toBe(m.gyou.length - 1);
+    },
+    shippai: '退職に できませんでした',
+  },
+  {
+    na: 'a 退職（働いた 人は 額ごと 残る）',
+    fuda: 'emp',
+    osu: async (page) => {
+      await osuJs(page, '[data-taishoku="' + TARO + '"]');
+      await hiIreru(page, '2026-08-05');
+      await osuJs(page, '[data-kakutei]');
+    },
+    ate: 'dk_employees',
+    json: () => [{ employee_id: TARO, active: false }],
+    mae: MOTO,
+    ato: MOTO,
+    miru: (m, a) => expect(a.gyou.length).toBe(m.gyou.length),
+  },
+  {
+    na: 'b 人の 記録の 日付',
+    fuda: 'emp',
+    naosu: HITO_ARU(),
+    osu: async (page) => {
+      await HITO_HIRAKU(page);
+      await utsu(page, '[data-rk-hi="r1"]', '2026-08-20');
+    },
+    ate: 'dk_hito_rireki',
+    json: (cid) => [HITO_KIROKU(cid, { from_date: '2026-08-20' })],
+    soft: true,
+    mae: ['38,033', '19,633', '-11,053'],
+    ato: MOTO,
+    shippai: '日付を 直せませんでした',
+  },
+  {
+    na: 'b 人の 記録の 値',
+    fuda: 'emp',
+    naosu: HITO_ARU({ from_date: '2026-08-02', value: 0.2 }),
+    osu: async (page) => {
+      await HITO_HIRAKU(page);
+      await utsu(page, '[data-rk-v="r1"]', '0.9');
+    },
+    ate: 'dk_hito_rireki',
+    json: (cid) => [HITO_KIROKU(cid, { from_date: '2026-08-02', value: 0.9 })],
+    soft: true,
+    mae: MOTO,
+    ato: ['36,976', '18,576', '-9,996'],
+    shippai: '値を 直せませんでした',
+  },
+  {
+    na: 'b 人の 記録を 消す',
+    fuda: 'emp',
+    naosu: HITO_ARU(),
+    osu: async (page) => {
+      await HITO_HIRAKU(page);
+      await osuJs(page, '[data-rk-del="r1"]');
+    },
+    ate: 'dk_hito_rireki',
+    json: (cid) => [HITO_KIROKU(cid)],
+    soft: [],
+    mae: ['38,033', '19,633', '-11,053'],
+    ato: MOTO,
+    shippai: '記録を 消せませんでした',
+  },
+  {
+    na: 'c 人を 足す',
+    fuda: 'emp',
+    osu: (page) => osuJs(page, '#btnAddEmp'),
+    ate: 'dk_employees',
+    json: (cid) => [
+      {
+        employee_id: 'nn',
+        company_id: cid,
+        name: '足した人',
+        role: '甲',
+        active: true,
+        sort_order: 5,
+        pay_rate: null,
+        pay_floor: null,
+        slip_cars: null,
+      },
+    ],
+    mae: MOTO,
+    ato: MOTO,
+    miru: (m, a) => {
+      expect(m.zenbu).not.toContain('足した人');
+      expect(a.zenbu, '★足した 人が 出ない★').toContain('足した人');
+      expect(a.gyou.length).toBe(m.gyou.length + 1);
+    },
+    shippai: '従業員を足せませんでした',
+  },
+  {
+    na: 'd 車の 並べ替え',
+    fuda: 'set',
+    osu: (page) => utsu(page, '#carBody input[data-f="sort_order"]', '2'),
+    ate: KURUMA,
+    json: () => [],
+    mae: MOTO,
+    ato: MOTO,
+    miru: (m, a) => expect(a.zenbu, '★並びが 変わらない★').not.toBe(m.zenbu),
+    shippai: '並びの保存を確かめられませんでした',
+  },
+  {
+    na: 'e 車の 名前',
+    fuda: 'set',
+    osu: (page) => utsu(page, '#carBody input[data-f="label"]', '新しい車名'),
+    ate: KURUMA,
+    json: () => [],
+    mae: MOTO,
+    ato: MOTO,
+    miru: (m, a) => {
+      expect(m.zenbu).not.toContain('新しい車名');
+      expect(a.zenbu, '★車の 名前が 古い★').toContain('新しい車名');
+    },
+    shippai: '車の名前を保存できませんでした',
+  },
+  {
+    na: 'f 役割の 額（日付から）',
+    fuda: 'set',
+    osu: async (page) => {
+      await utsu(page, '#roleBody [data-yh="甲"]', '2026-08-01');
+      await utsu(page, '#roleBody [data-role="甲"][data-f="floor"]', '1500');
+    },
+    ate: 'dk_yaku_rireki',
+    json: (cid) => [YAKU_KIROKU(cid)],
+    soft: true,
+    mae: MOTO,
+    ato: ['49,650', '27,750', '-22,670'],
+    shippai: '保存できませんでした',
+  },
+  {
+    na: 'f 役割の 記録の 日付',
+    fuda: 'set',
+    naosu: YAKU_ARU,
+    osu: async (page) => {
+      await YAKU_HIRAKU(page);
+      await utsu(page, '[data-yk-hi="y2"]', '2026-08-20');
+    },
+    ate: 'dk_yaku_rireki',
+    json: (cid) => [YAKU_KIROKU(cid, { from_date: '2026-08-20' })],
+    soft: true,
+    mae: ['49,650', '27,750', '-22,670'],
+    ato: MOTO,
+    shippai: '日付を 直せませんでした',
+  },
+  {
+    na: 'f 役割の 記録の 値',
+    fuda: 'set',
+    naosu: YAKU_ARU,
+    osu: async (page) => {
+      await YAKU_HIRAKU(page);
+      await utsu(page, '[data-yk-v="y2"]', '2500');
+    },
+    ate: 'dk_yaku_rireki',
+    json: (cid) => [YAKU_KIROKU(cid, { value: 2500 })],
+    soft: true,
+    mae: ['49,650', '27,750', '-22,670'],
+    ato: ['75,150', '46,250', '-48,170'],
+    shippai: '値を 直せませんでした',
+  },
+  {
+    na: 'f 役割の 記録を 消す',
+    fuda: 'set',
+    naosu: YAKU_ARU,
+    osu: async (page) => {
+      await YAKU_HIRAKU(page);
+      await osuJs(page, '[data-yk-del="y2"]');
+    },
+    ate: 'dk_yaku_rireki',
+    json: (cid) => [YAKU_KIROKU(cid)],
+    soft: [],
+    mae: ['49,650', '27,750', '-22,670'],
+    ato: MOTO,
+    shippai: '記録を 消せませんでした',
+  },
+  {
+    // この 見本では 車を 消しても 額・名前は 変わらない＝止めと その 終わりだけ 見る
+    na: 'g 車を 消す',
+    fuda: 'set',
+    osu: (page) => page.locator('[data-kuruma-kesu]').first().click(),
+    ate: 'rpc/dk_kuruma_kesu',
+    json: () => ({ ok: true }),
+    mae: MOTO,
+    ato: MOTO,
+    shippai: 'うまくいきませんでした',
+    shippaiRan: '#carKesuJi',
+  },
+];
+function gakuGaAu(m, k, na) {
+  expect(m.goukei, na + ' 合計').toContain(k[0]);
+  expect(
+    m.gyou.some((g) => g.includes(k[1])),
+    na + ' 名前の 行に ' + k[1] + '：' + m.gyou.join('/')
+  ).toBe(true);
+  expect(m.nokoru.replace(/[−▲ー]/g, '-'), na + ' 会社に 残る 分').toContain(k[2]);
+  expect(m.kamiTaro, na + ' 紙').toContain(k[1]);
+}
+async function osuMade(page, x) {
+  const h = await tameteHiraku(page, x.naosu);
+  await fuda(page, 'slip');
+  const mae = await meisai(page);
+  gakuGaAu(mae, x.mae, x.na + '（前）');
+  await fuda(page, x.fuda);
+  await x.osu(page);
+  await expect
+    .poll(() => page.evaluate((a) => window.__q.some((y) => y.pa.indexOf(a) === 0), x.ate))
+    .toBe(true);
+  await fuda(page, 'slip');
+  await tomatteIru(page, x.na);
+  return { h, mae };
+}
+for (const x of HOZON) {
+  test('㉙ ' + x.na + '：返事の 前は 明細を 止め、返ったら ひとりでに 新しい', async ({ page }) => {
+    const { h, mae } = await osuMade(page, x);
+    const j = x.json(h.cid);
+    await kaesu(page, x.ate, 'ok', j, x.soft ? { [x.ate]: x.soft === true ? j : x.soft } : null);
+    const ato = await oshinaoshiToOnaji(page, x.na);
+    gakuGaAu(ato, x.ato, x.na + '（後）');
+    if (x.miru) x.miru(mae, ato);
+    expect(ato.err, '★赤い 字が 残った★').toBe('');
+    expect(h.err).toEqual([]);
+  });
+  if (!x.shippai) continue;
+  for (const how of [500, 'net']) {
+    test(
+      '㉚ ' + x.na + '：失敗（' + how + '）⇒ 止めが 解け 前の 額・訳は 残る',
+      async ({ page }) => {
+        const { h, mae } = await osuMade(page, x);
+        await kaesu(page, x.ate, how);
+        const wake = await page.locator(x.shippaiRan || '#err').textContent();
+        expect(wake, '★失敗の 訳が 無い★').toContain(x.shippai);
+        const ato = await oshinaoshiToOnaji(page, x.na);
+        expect(ato.zenbu, '★失敗したのに 明細が 変わった★').toBe(mae.zenbu);
+        expect(ato.goukei).toBe(mae.goukei);
+        expect(h.err).toEqual([]);
+      }
+    );
+  }
+}
+const NAMAE = HOZON.find((x) => x.na.startsWith('e '));
+const HITO_ATAI = HOZON.find((x) => x.na === 'b 人の 記録の 値');
+test('㉛ 返事が 来ない ⇒ 訳を 出して 止めた まま・遅れて 来たら 戻る', async ({ page }) => {
+  const h = await tameteHiraku(page, HITO_ATAI.naosu, 500);
+  await fuda(page, 'emp');
+  await HITO_ATAI.osu(page);
+  await fuda(page, 'slip');
+  await page.waitForTimeout(700);
+  const m = await meisai(page);
+  expect(m.zenbu).toContain('保存の返事が来ません（1件）');
+  expect(m.zenbu).not.toContain('従業員の欄');
+  expect(m.err).toContain('保存の返事が来ません（1件）');
+  expect(m.kami).toBe(0);
+  const j = HITO_ATAI.json(h.cid);
+  await kaesu(page, 'dk_hito_rireki', 'ok', j, { dk_hito_rireki: j });
+  const ato = await oshinaoshiToOnaji(page, '㉛');
+  gakuGaAu(ato, HITO_ATAI.ato, '㉛');
+  expect(ato.err, '★返事待ちの 字が 残った★').toBe('');
+});
+for (const jun of [
+  ['dk_hito_rireki', KURUMA],
+  [KURUMA, 'dk_hito_rireki'],
+]) {
+  test('㉜ 2つ 同時（先に 返る＝' + jun[0] + '）⇒ 最後の 返事まで 止める', async ({ page }) => {
+    const h = await tameteHiraku(page, HITO_ATAI.naosu);
+    await fuda(page, 'emp');
+    await HITO_ATAI.osu(page);
+    await fuda(page, 'set');
+    await NAMAE.osu(page);
+    await fuda(page, 'slip');
+    const j = HITO_ATAI.json(h.cid);
+    for (const ate of jun) {
+      await tomatteIru(page, '㉜ ' + ate + ' の 前');
+      await kaesu(page, ate, 'ok', ate === KURUMA ? [] : j, { dk_hito_rireki: j });
+    }
+    const ato = await oshinaoshiToOnaji(page, '㉜');
+    gakuGaAu(ato, HITO_ATAI.ato, '㉜');
+    expect(ato.zenbu).toContain('新しい車名');
+  });
+}
+test('㉝ 役割の 名前替えの 途中で 明細に 打った 手当の 字は 消えない', async ({ page }) => {
+  const h = await tameteHiraku(page, (F) => {
+    F.settings[0].roles['丙'] = { rate: 0.2, floor: 800 };
+  });
+  await fuda(page, 'set');
+  await utsu(page, '#paneSet input[data-role="丙"][data-f="name"]', '丙2');
+  await page.waitForTimeout(200);
+  await osuJs(page, '#btnSaveSet');
+  await expect.poll(() => page.evaluate(() => window.__q.length)).toBe(1);
+  await fuda(page, 'slip');
+  await osuJs(page, '[data-meisai-adj]');
+  const ran = page.locator('[data-adj-f="label"]').first();
+  await ran.fill('ガソリン代');
+  await kaesu(page, 'rpc/dk_yaku_namae_naoshi', 'ok', {
+    ok: true,
+    updated_at: '2026-08-06T00:00:00Z',
+  });
+  await kaesu(page, 'dk_payroll_settings', 500);
+  await expect(ran, '★打った 字が 消えた★').toHaveValue('ガソリン代');
+  expect(h.err).toEqual([]);
+});
+test('㉞ テンプレの 札で 待って いても 見本が ひとりでに 戻る', async ({ page }) => {
+  await tameteHiraku(page);
+  await fuda(page, 'set');
+  await NAMAE.osu(page);
+  await fuda(page, 'tpl');
+  const yomu = () =>
+    page.evaluate(() =>
+      Array.from(document.querySelectorAll('[data-tpl-thumb]'))
+        .map((e) => String(e.textContent).replace(/\s+/g, ''))
+        .join('|')
+    );
+  expect(await yomu()).toContain('見本は出しません');
+  await kaesu(page, KURUMA, 'ok', []);
+  const ato = await yomu();
+  expect(ato, '★見本が 戻らない★').not.toContain('見本は出しません');
+  expect(ato).toContain('新しい車名');
 });

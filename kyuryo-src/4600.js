@@ -173,34 +173,38 @@
         if (yakuKimariYomenai())
           return showErr('給料の 設定を 読めませんでした（開き直してください）。');
         if (!/^\d{4}-\d{2}-\d{2}$/.test(i.value)) return showErr('日付を 入れてください。');
-        rirekiKaku(
-          'dk_hito_rireki?rireki_id=eq.' + encodeURIComponent(i.getAttribute('data-rk-hi')),
-          'PATCH',
-          {
-            from_date: i.value,
-          }
-        )
-          .then(rirekiOwari('日付を 直せませんでした。', '日付を 直しました'))
-          .catch(function () {
-            showErr('日付を 直せませんでした。');
-          });
+        matsu('rkh', function () {
+          return rirekiKaku(
+            'dk_hito_rireki?rireki_id=eq.' + encodeURIComponent(i.getAttribute('data-rk-hi')),
+            'PATCH',
+            {
+              from_date: i.value,
+            }
+          )
+            .then(rirekiOwari('日付を 直せませんでした。', '日付を 直しました'))
+            .catch(function () {
+              showErr('日付を 直せませんでした。');
+            });
+        });
       };
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-rk-v]'), function (i) {
       i.onchange = function () {
         if (yakuKimariYomenai())
           return showErr('給料の 設定を 読めませんでした（開き直してください）。');
-        rirekiKaku(
-          'dk_hito_rireki?rireki_id=eq.' + encodeURIComponent(i.getAttribute('data-rk-v')),
-          'PATCH',
-          {
-            value: rirekiNoAtai(i.getAttribute('data-rk-key'), i.value),
-          }
-        )
-          .then(rirekiOwari('値を 直せませんでした。', '値を 直しました'))
-          .catch(function () {
-            showErr('値を 直せませんでした。');
-          });
+        matsu('rkv', function () {
+          return rirekiKaku(
+            'dk_hito_rireki?rireki_id=eq.' + encodeURIComponent(i.getAttribute('data-rk-v')),
+            'PATCH',
+            {
+              value: rirekiNoAtai(i.getAttribute('data-rk-key'), i.value),
+            }
+          )
+            .then(rirekiOwari('値を 直せませんでした。', '値を 直しました'))
+            .catch(function () {
+              showErr('値を 直せませんでした。');
+            });
+        });
       };
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-rk-del]'), function (b) {
@@ -208,18 +212,20 @@
         if (yakuKimariYomenai())
           return showErr('給料の 設定を 読めませんでした（開き直してください）。');
         b.disabled = true;
-        rirekiKaku(
-          'dk_hito_rireki?rireki_id=eq.' + encodeURIComponent(b.getAttribute('data-rk-del')),
-          'DELETE'
-        )
-          .then(function (x) {
-            if (!x.ok) b.disabled = false;
-            return rirekiOwari('記録を 消せませんでした。', '記録を 消しました')(x);
-          })
-          .catch(function () {
-            b.disabled = false;
-            showErr('記録を 消せませんでした。');
-          });
+        matsu('rkd', function () {
+          return rirekiKaku(
+            'dk_hito_rireki?rireki_id=eq.' + encodeURIComponent(b.getAttribute('data-rk-del')),
+            'DELETE'
+          )
+            .then(function (x) {
+              if (!x.ok) b.disabled = false;
+              return rirekiOwari('記録を 消せませんでした。', '記録を 消しました')(x);
+            })
+            .catch(function () {
+              b.disabled = false;
+              showErr('記録を 消せませんでした。');
+            });
+        });
       };
     });
   }
@@ -446,36 +452,38 @@
     if (yakuKimariYomenai())
       return showErr('給料の 設定を 読めませんでした（開き直してください）。');
     var roles = roleNames();
-    DKSession.rest(SESS, 'dk_employees', {
-      method: 'POST',
-      headers: { Prefer: 'return=representation' },
-      body: JSON.stringify({
-        company_id: COMPANY.company_id,
-        name: '新しい人',
-        role: roles[0] || '2種',
-        sort_order: RAW.employees.length + 1,
-      }),
-    })
-      .then(function (r) {
-        return r.ok ? r.json() : null;
+    matsu('add', function () {
+      return DKSession.rest(SESS, 'dk_employees', {
+        method: 'POST',
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify({
+          company_id: COMPANY.company_id,
+          name: '新しい人',
+          role: roles[0] || '2種',
+          sort_order: RAW.employees.length + 1,
+        }),
       })
-      .then(function (j) {
-        if (!j || !j.length) return showErr('従業員を足せませんでした。');
-        showErr('');
-        RAW.employees.push(j[0]);
-        // ★足したばかりの 人は「最初から」★（今日から に すると 前の 日の 時数が 打った 歩合で 出ない・10-18 対立役 止3）
-        if (j[0] && j[0].employee_id) {
-          EMP_HI[j[0].employee_id] = '';
-          EMP_AKI[j[0].employee_id] = true; // 足した 人は 開いて 出す
-          hiOboeKaku('emp', j[0].employee_id, '');
-        }
-        recalc();
-        renderEmp();
-        flash('empSaved', '足しました');
-      })
-      .catch(function () {
-        showErr('従業員を足せませんでした。');
-      });
+        .then(function (r) {
+          return r.ok ? r.json() : null;
+        })
+        .then(function (j) {
+          if (!j || !j.length) return showErr('従業員を足せませんでした。');
+          showErr('');
+          RAW.employees.push(j[0]);
+          // ★足したばかりの 人は「最初から」★（今日から に すると 前の 日の 時数が 打った 歩合で 出ない・10-18 対立役 止3）
+          if (j[0] && j[0].employee_id) {
+            EMP_HI[j[0].employee_id] = '';
+            EMP_AKI[j[0].employee_id] = true; // 足した 人は 開いて 出す
+            hiOboeKaku('emp', j[0].employee_id, '');
+          }
+          recalc();
+          renderEmp();
+          flash('empSaved', '足しました');
+        })
+        .catch(function () {
+          showErr('従業員を足せませんでした。');
+        });
+    });
   };
 
   // ★書けた 行に その 人が 居るか まで 見る★ 2026-10-20（前は 0行でも「保存しました」と 出し、画面の 値だけ 変えていた）
@@ -521,10 +529,10 @@
   // 返事を 待つ 長さ（15秒）。試験だけ window.__EMP_MATSU_MS で 短くできる
   var EMP_MATSU_MS = Number(window.__EMP_MATSU_MS) > 0 ? Number(window.__EMP_MATSU_MS) : 15000;
   // 止めの 字の 頭（作る 所も 片付けを 判じる 所も これ 1つを 使う＝字を 言い換えても ずれない・対立役 11回目 中2）
-  var EMP_OSOI_ATAMA = '従業員の 欄の 保存の 返事が 来ません';
+  var EMP_OSOI_ATAMA = '保存の返事が来ません';
   // 保存中（0.1秒 ほど）の 字＝明細・紙の 箱に だけ 出す。recalc は 赤い 字の 欄（#err）に 出さない
   //   （出すと 他の 操作の 失敗の 訳を 上書きして 消した・対立役 10回目 止2）
-  var EMP_HOZONCHU = '従業員の 欄を 保存して います。終わるまで 給料の 明細・紙は 止めています。';
+  var EMP_HOZONCHU = '保存しています。終わるまで給料の明細・紙は止めています。';
   function empTomeBun() {
     var kazu = 0;
     var osoi = 0;
@@ -537,7 +545,7 @@
         EMP_OSOI_ATAMA +
         '（' +
         osoi +
-        '件）。給料の 明細・紙は 止めています。電波を 確かめてください。返事が 来ない ままなら 画面を 読み込み直して 保存されたか 確かめてください。'
+        '件）。給料の明細・紙は止めています。電波を確かめてください。返事が来ないままなら画面を読み込み直して保存されたか確かめてください。'
       );
     return kazu ? EMP_HOZONCHU : '';
   }
@@ -548,7 +556,31 @@
   }
   // 止めが 変わった 時に 明細を 開いて いれば 描き直す（札が 残り続けない・対立役 10回目 止1）
   function empMeisaiNuriNaoshi() {
-    if (TAB === 'slip') render();
+    if (TAB === 'slip' || TAB === 'tpl') render();
+  }
+  // ★J10h：計算を 変える 保存（退職・記録・人を 足す・並べ替え・車・役割の 記録）も 同じ 止めで 待つ★
+  //   fn＝送って 約束（最後の recalc と 失敗の 字まで）を 返す。値も 失敗も そのまま 返す。
+  //   読み直しだけの 関数（rirekiYomiNaoshi・yakuRirekiYomiNaoshi）には 入れない＝役割の 名前替えの 途中で
+  //   明細に 打って いる 字が 描き直しで 消える（対立役 v3 止5）
+  function matsu(kagi, fn) {
+    var end = empMatsuHajime(kagi);
+    var p;
+    try {
+      p = fn();
+    } catch (e) {
+      end();
+      throw e;
+    }
+    return p.then(
+      function (v) {
+        end();
+        return v;
+      },
+      function (e) {
+        end();
+        throw e;
+      }
+    );
   }
   function empMatsuHajime(kagi) {
     var m = (EMP_MATSU[kagi] = EMP_MATSU[kagi] || { kazu: 0, osoi: 0 });

@@ -442,48 +442,50 @@
       };
     });
     NARABI_MACHI = true;
-    return DKSession.rest(SESS, 'dk_device_labels?on_conflict=company_id,device_id', {
-      method: 'POST',
-      headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-      body: JSON.stringify(body),
-    })
-      .then(
-        function (res) {
-          return !!(res && res.ok);
-        },
-        function () {
-          return false;
-        }
-      )
-      .then(function (ok) {
-        if (!ok) return narabiYomiNaoshi();
-        showErr('');
-        body.forEach(function (b) {
-          var hit = null;
-          RAW.labels.forEach(function (l) {
-            if (l && l.device_id === b.device_id) hit = l;
-          });
-          if (!hit) {
-            hit = { company_id: b.company_id, device_id: b.device_id };
-            RAW.labels.push(hit);
+    return matsu('nara', function () {
+      return DKSession.rest(SESS, 'dk_device_labels?on_conflict=company_id,device_id', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify(body),
+      })
+        .then(
+          function (res) {
+            return !!(res && res.ok);
+          },
+          function () {
+            return false;
           }
-          hit.sort_order = b.sort_order;
+        )
+        .then(function (ok) {
+          if (!ok) return narabiYomiNaoshi();
+          showErr('');
+          body.forEach(function (b) {
+            var hit = null;
+            RAW.labels.forEach(function (l) {
+              if (l && l.device_id === b.device_id) hit = l;
+            });
+            if (!hit) {
+              hit = { company_id: b.company_id, device_id: b.device_id };
+              RAW.labels.push(hit);
+            }
+            hit.sort_order = b.sort_order;
+          });
+          NARABI_MACHI = false;
+          NARABI_UGOITA = r.order[Math.max(0, Math.min(r.order.length - 1, to))] || null;
+          try {
+            recalc();
+            renderCars();
+            flash('carSaved', '保存しました');
+          } catch (e) {
+            // eslint-disable-next-line no-console -- saveCar と 同じ 形
+            if (window.console) console.warn('[narabiKaeru] 描き直し', e);
+            showErr(
+              '並びは保存しましたが、画面の計算で問題が出ました。画面を読み込み直してください。'
+            );
+          }
+          return true;
         });
-        NARABI_MACHI = false;
-        NARABI_UGOITA = r.order[Math.max(0, Math.min(r.order.length - 1, to))] || null;
-        try {
-          recalc();
-          renderCars();
-          flash('carSaved', '保存しました');
-        } catch (e) {
-          // eslint-disable-next-line no-console -- saveCar と 同じ 形
-          if (window.console) console.warn('[narabiKaeru] 描き直し', e);
-          showErr(
-            '並びは保存しましたが、画面の計算で問題が出ました。画面を読み込み直してください。'
-          );
-        }
-        return true;
-      });
+    });
   }
   // 失敗（書けていた 時も 在る）＝倉庫を 読み直して 控えを 合わせてから 描き直す（定め 4・6）
   function narabiYomiNaoshi() {
@@ -678,37 +680,39 @@
       b.disabled = true;
     });
     var cid = COMPANY.company_id;
-    window.CarName.kesuYobu(
-      function (path, body) {
-        return DKSession.rest(SESS, path, { method: 'POST', body: body });
-      },
-      kind,
-      cid,
-      deviceId
-    ).then(function (x) {
-      KESU_MACHI = false;
-      if (x.ok && COMPANY && COMPANY.company_id === cid) {
-        // ★ok:true の 時だけ 一覧を 変える★
-        RAW.kesu = (RAW.kesu || []).filter(function (k) {
-          return k && k.device_id !== deviceId;
-        });
-        if (kind === 'kesu') RAW.kesu.push({ device_id: deviceId, deleted_on: kyouJst() });
-        try {
-          recalc();
-          render();
-        } catch (e) {
-          // eslint-disable-next-line no-console -- 描き直しが 転んでも 字は 出す（倉庫は 変わった）
-          if (window.console) console.warn('[kurumaKesu] 描き直し', e);
+    matsu('kesu', function () {
+      return window.CarName.kesuYobu(
+        function (path, body) {
+          return DKSession.rest(SESS, path, { method: 'POST', body: body });
+        },
+        kind,
+        cid,
+        deviceId
+      ).then(function (x) {
+        KESU_MACHI = false;
+        if (x.ok && COMPANY && COMPANY.company_id === cid) {
+          // ★ok:true の 時だけ 一覧を 変える★
+          RAW.kesu = (RAW.kesu || []).filter(function (k) {
+            return k && k.device_id !== deviceId;
+          });
+          if (kind === 'kesu') RAW.kesu.push({ device_id: deviceId, deleted_on: kyouJst() });
+          try {
+            recalc();
+            render();
+          } catch (e) {
+            // eslint-disable-next-line no-console -- 描き直しが 転んでも 字は 出す（倉庫は 変わった）
+            if (window.console) console.warn('[kurumaKesu] 描き直し', e);
+          }
+          renderCars();
+          empCarBoxesKaku();
+        } else {
+          Array.prototype.forEach.call(botan, function (b) {
+            b.disabled = false;
+          });
         }
-        renderCars();
-        empCarBoxesKaku();
-      } else {
-        Array.prototype.forEach.call(botan, function (b) {
-          b.disabled = false;
-        });
-      }
-      var el = document.getElementById('carKesuJi');
-      if (el) el.textContent = x.ji;
+        var el = document.getElementById('carKesuJi');
+        if (el) el.textContent = x.ji;
+      });
     });
   }
 
@@ -721,47 +725,49 @@
     };
     body[field] = value;
     // 返り値＝書けたか（true/false）。新しい 車を 足す 時は 書けてから その日の 行を 足す
-    return DKSession.rest(SESS, 'dk_device_labels?on_conflict=company_id,device_id', {
-      method: 'POST',
-      headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-      body: JSON.stringify(body),
-    })
-      .then(function (r) {
-        if (!r.ok) {
-          saveErr('車の名前を保存できませんでした。', r);
-          return false;
-        }
-        showErr('');
-        // 手元の控えも合わせる（画面のあちこちで同じ名前になるように）
-        var hit = null;
-        RAW.labels.forEach(function (l) {
-          if (l && l.device_id === deviceId) hit = l;
-        });
-        if (!hit) {
-          hit = { company_id: COMPANY.company_id, device_id: deviceId };
-          RAW.labels.push(hit);
-        }
-        hit[field] = value;
-        // 名前は 書けた＝true を 返す。描き直しが 転んだら 黙らず 赤字で 知らせる（対立役：console だけだと
-        //   給料の 計算が 古い まま 何も 出なかった）
-        try {
-          recalc();
-          renderCars();
-          // K4：明細に 出す 印を 変えたら 人の 箱も 車タブの 通りに 描き直す
-          if (field === 'show_in_slip' || field === 'owner_in_slip') empCarBoxesKaku();
-          flash('carSaved', '保存しました');
-        } catch (e) {
-          // eslint-disable-next-line no-console -- 2026-11-07 html から 出した 前からの 行（中身は 変えない・件2 で 直す）
-          if (window.console) console.warn('[saveCar] 描き直し', e);
-          showErr(
-            '車の名前は保存しましたが、画面の計算で問題が出ました。画面を読み込み直してください。'
-          );
-        }
-        return true;
+    return matsu('car|' + deviceId + field, function () {
+      return DKSession.rest(SESS, 'dk_device_labels?on_conflict=company_id,device_id', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify(body),
       })
-      .catch(function () {
-        showErr('車の名前を保存できませんでした。');
-        return false;
-      });
+        .then(function (r) {
+          if (!r.ok) {
+            saveErr('車の名前を保存できませんでした。', r);
+            return false;
+          }
+          showErr('');
+          // 手元の控えも合わせる（画面のあちこちで同じ名前になるように）
+          var hit = null;
+          RAW.labels.forEach(function (l) {
+            if (l && l.device_id === deviceId) hit = l;
+          });
+          if (!hit) {
+            hit = { company_id: COMPANY.company_id, device_id: deviceId };
+            RAW.labels.push(hit);
+          }
+          hit[field] = value;
+          // 名前は 書けた＝true を 返す。描き直しが 転んだら 黙らず 赤字で 知らせる（対立役：console だけだと
+          //   給料の 計算が 古い まま 何も 出なかった）
+          try {
+            recalc();
+            renderCars();
+            // K4：明細に 出す 印を 変えたら 人の 箱も 車タブの 通りに 描き直す
+            if (field === 'show_in_slip' || field === 'owner_in_slip') empCarBoxesKaku();
+            flash('carSaved', '保存しました');
+          } catch (e) {
+            // eslint-disable-next-line no-console -- 2026-11-07 html から 出した 前からの 行（中身は 変えない・件2 で 直す）
+            if (window.console) console.warn('[saveCar] 描き直し', e);
+            showErr(
+              '車の名前は保存しましたが、画面の計算で問題が出ました。画面を読み込み直してください。'
+            );
+          }
+          return true;
+        })
+        .catch(function () {
+          showErr('車の名前を保存できませんでした。');
+          return false;
+        });
+    });
   }
 
