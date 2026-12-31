@@ -760,6 +760,32 @@
         white-space: nowrap;
       }
 
+      /* もう一度読む（読めない 時の 釦・2026-12-31 J9e4b）。[hidden] が 必ず 勝つ */
+      .wrap #yomiNaoshi {
+        min-height: 44px;
+        margin-top: 8px;
+        font-size: 16px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      .wrap #yomiNaoshi[hidden] {
+        display: none;
+      }
+
+      .wrap #yomiKoto {
+        margin-top: 8px;
+        color: #4f5866;
+        font-size: 14px;
+        font-weight: 700;
+        line-height: 1.45;
+        overflow-wrap: anywhere;
+      }
+
+      .wrap #yomiKoto:empty {
+        display: none;
+      }
+
       .tsuki-hako[hidden] {
         display: none;
       }
@@ -1214,6 +1240,8 @@
         <!-- ★明細に 載らない 手当・控除の 帯★ 2026-10-23 件G（名簿に いない 人の 分＝給料の 合計に 入れない・黙って 消さない） -->
         <div class="err noprint" id="meisaiGaiObi" style="display: none"></div>
         <div class="msg noprint" id="msg" style="display: none"></div>
+        <button type="button" class="btn noprint" id="yomiNaoshi" hidden>もう一度読む</button>
+        <div class="noprint" id="yomiKoto" role="status"></div>
         <!-- ★請求書の 知らせ★ 2026-10-06（入力と 請求書アプリで 額が 違う 日だけ 出す・無ければ 出さない） -->
         <div class="desc" id="seikyuShirase" style="display: none"></div>
         <div class="kami-ue">
@@ -1643,9 +1671,87 @@
           if ($('kamiMsg')) $('kamiMsg').hidden = ue;
           if ($('motoHyou')) $('motoHyou').hidden = jou === 'kaisha';
         }
+        // ★★もう一度 読む★★ 2026-12-31 J9e4b（帯の 釦と #yomiNaoshi の 2つが 同じ 1つを 使う）
+        //   その場で 読み直す ＝ 年・月・札は そのまま。1回 押したら 終わり方は 1つ（返事／失敗／時間切れ）
+        //   ★見張り★ tests/e2e/shukei-yominaoshi.spec.js
+        var NAOSHI = false; // 読み直しの 返事を 待って いる（2度押しを 受けない）
+        var KAISHA_NO = 0; // 会社の 読みの 番号（古い 返事は 捨てる）
+        var KAISHA_TOME = false; // 会社で 止まって いる（年を 動かさない）
+        var KAISHA_YOMENAI = false; // その うち 読めない 時（0件・2件以上は 押しても 直らない）
+        var TSUNAGARAN = 'つながりません。通信を確認して もう一度 押してください';
+        function obiMieru() {
+          var o = document.getElementById('dkUnknownBar'); // 帯は 共通の 部品が 足す（HTML に 無い）
+          return !!o && o.style.display !== 'none';
+        }
+        // 釦を 出すか：止まって いて・帯（同じ 釦が 在る）が 無く・部品が 揃って いる 時だけ
+        function yomiKata() {
+          var b = $('yomiNaoshi');
+          if (!b) return;
+          var tomari =
+            KAMI.jou === 'kaisha'
+              ? KAISHA_YOMENAI
+              : KAMI.jou === 'dame' && !YR && KAMI.bun !== KANE_HI_E && SHIME_DAME !== KANE_HI_E;
+          b.hidden = !(tomari && !obiMieru() && window.KaneHi && window.DKConfig);
+          $('yomiKoto').textContent = '';
+        }
+        // 押した 釦の 所に 書く（帯は 下へ 送っても 見える）。どちらの 釦も 無ければ 書かない（数字の 上に 残さない）
+        function yomiIu(t) {
+          if (obiMieru()) {
+            var m = document.getElementById('dkUnknownBarMsg');
+            if (m) m.textContent = t;
+          } else if (!$('yomiNaoshi').hidden) $('yomiKoto').textContent = t;
+        }
+        // 返事・失敗・時間切れの どれか 1つで 1回だけ 決まる（決まったら 時計は 消す）
+        function kagiri(yomu, ms) {
+          return new Promise(function (ok, dame) {
+            var tokei = setTimeout(function () {
+              dame(new Error('jikangire'));
+            }, ms);
+            Promise.resolve()
+              .then(yomu)
+              .then(ok, dame)
+              .then(function () {
+                clearTimeout(tokei);
+              });
+          });
+        }
+        function yomiNaosu() {
+          if (NAOSHI) return;
+          NAOSHI = true;
+          yomiIu('読み込み中…');
+          kagiri(function () {
+            return DKSession.ensure();
+          }, 10000)
+            .then(function (s) {
+              if (!s) return DKSession.goLogin();
+              // 別の 人に 替わって いた ＝ 前の 会社の 物を 1つも 残さない（開いた 時と 同じ 道で 始める）
+              if (DKSession.uidOf(s) !== DKSession.uidOf(SESS)) return location.reload();
+              SESS = s;
+              if (!COMPANY) return kaishaNaosu();
+              NAOSHI = false; // 年の 読みは LOAD_NO が 新しい 方だけを 残す
+              load();
+            })
+            .catch(function (e) {
+              console.error(e);
+              NAOSHI = false;
+              yomiIu(TSUNAGARAN);
+            });
+        }
+        function kaishaNaosu() {
+          return kagiri(loadCompany, 15000).then(
+            function () {
+              NAOSHI = false; // 字は loadCompany が 出した
+            },
+            function (e) {
+              KAISHA_NO++; // この 後に 来る 返事は 捨てる
+              throw e;
+            }
+          );
+        }
         function kae(jou, bun) {
           KAMI = { jou: jou, bun: bun || '' };
           wake1kai(jou);
+          yomiKata();
           if (jou === 'junbi') return botan();
           if (jou === 'deta') {
             if (!tsukuriChu()) kamiMsg(bun); // 作って いる 間の 描き直し（横向き等）は「紙を 作っています…」の まま
@@ -2153,12 +2259,15 @@
             kamiMiseru();
           };
         }
+        $('yomiNaoshi').onclick = yomiNaosu;
         $('prevY').onclick = function () {
+          if (KAISHA_TOME) return; // 会社が 無い＝見えない まま 年だけ 動かさない（J9e4b）
           YEAR -= 1;
           YEAR_ERANDA = true;
           load();
         };
         $('nextY').onclick = function () {
+          if (KAISHA_TOME) return;
           YEAR += 1;
           YEAR_ERANDA = true;
           load();
@@ -2396,6 +2505,7 @@
           var obi = document.getElementById('dkUnknownBarMsg'); // 帯は 共通の 部品が 足す（HTML に 無い）
           if (obi && LOAD.failed > 0)
             obi.textContent = 'いま読めなかった物があります（' + LOAD.failed + '件）。';
+          yomiKata(); // 帯が 出たか 消えたかは ここで 決まる
         }
 
         function loadCompany() {
@@ -2403,13 +2513,16 @@
           //   旧: limit=1 ・並び順なしで j[0] を無条件に採用していた。
           //       司さんを dk_admins に入れた結果 11社見えるようになり、
           //       検証ゴミの会社を掴んでいた（給料が保存できない・台数が0）。
-          DKSession.myCompanies(SESS, 'company_id,name')
+          var no = ++KAISHA_NO;
+          return DKSession.myCompanies(SESS, 'company_id,name')
             .then(function (r) {
+              if (no !== KAISHA_NO) return; // 古い 読みの 返事は 捨てる
               // ★読めない（誰か 分からない・断られた・返事が 無い）を「0件」と 取り違えない★ 2026-12-27 J9a00
               if (!r || r.noUid || !r.ok) throw new Error('kaisha');
               return r.json();
             })
             .then(function (j) {
+              if (no !== KAISHA_NO) return;
               if (!Array.isArray(j)) throw new Error('kaisha');
               if (!j.length) {
                 kaishaTome(
@@ -2431,11 +2544,14 @@
                 return;
               }
               COMPANY = picked.company;
+              KAISHA_TOME = false;
               KAISHA_KAZU = (picked.list || []).length || 1;
               $('sub').textContent = COMPANY.name || '';
+              kae('yomi', '読み込み中…'); // 会社の 止めを 抜ける（load() が その場で 止まっても 会社の 訳を 残さない）
               load();
             })
             .catch(function (e) {
+              if (no !== KAISHA_NO) return; // 古い 読みは 黙って 捨てる
               console.error(e);
               // 会社は 読めた＝load() が その場で 投げた ⇒ 会社の せいに しない
               if (COMPANY) kaneHiNai();
@@ -2443,13 +2559,15 @@
             });
         }
         // ★★会社が 読めない・無い・選んでいない 時の 訳★★ 2026-12-27 J9a00
-        //   書くのは kaishaTome だけ。消す 所は 無い（会社が 無いと load() は 読まない＝開き直すのが 出口）
+        //   書くのは kaishaTome だけ。会社が 無いと load() は 読まない＝出口は「もう一度読む」（J9e4b）
         //   ★見張り★ tests/e2e/shukei-kaisha-yomenai.spec.js
         function kaishaTome(sub, msg, err) {
           SHIME_DAME = ''; // 会社の 返事の 前に 年を 押すと 部品の 訳が 残る（kane-hi.js も 無い 時）＝会社の 訳が 先
           $('sub').textContent = sub;
           showMsg(msg);
           showErr(err);
+          KAISHA_TOME = true;
+          KAISHA_YOMENAI = !!err; // 読めない＝もう一度 読める／無い・選んで いない＝#msg の 通りに する
           kae('kaisha', err || msg);
           ['uri', 'kyori', 'dk', 'chusha'].forEach(hyouTome);
         }
@@ -2730,7 +2848,7 @@
             kae('junbi'); // 返事が 来た＝ここから 表を 描いて よい
             recalc();
             render();
-            afterLoad(load); // ★取れなかった物があれば 画面の上に出す★
+            afterLoad(yomiNaosu); // ★取れなかった物があれば 画面の上に出す★
           });
           yomi.catch(function (e) {
             // ★途中で 転んだ ⇒ 読み込み中の まま・描きかけの 額の まま に しない★ 2026-12-27 J9a0
@@ -2738,7 +2856,7 @@
             console.error(e);
             kaneHiNai();
             LOAD = ky;
-            afterLoad(load);
+            afterLoad(yomiNaosu);
           });
         }
 

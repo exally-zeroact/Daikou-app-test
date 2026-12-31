@@ -51,6 +51,7 @@ function gamen(kake) {
     var window = {}, document = { querySelectorAll: function () { return []; } };
     function $() { return null; }
     function kamiTsukuru() { return null; }
+    function yomiKata() {}
     function hyouKesu() { DETA.kesu = (DETA.kesu || 0) + 1; }
     function showErr(t) { DETA.err = t; }
     function kamiMsg(t) { DETA.kami = t; }\n` +
