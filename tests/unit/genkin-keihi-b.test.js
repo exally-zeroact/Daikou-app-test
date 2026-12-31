@@ -13,6 +13,7 @@ const D = require('../../js/payroll-daily.js');
 const G = require('../../js/getsuji-agg.js');
 require('../../js/payroll-period.js');
 const K = require('../../js/kane-hi.js');
+const { jippi } = require('../helpers/jippi-wake.js');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const yomu = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\r\n/g, '\n');
@@ -224,48 +225,31 @@ function kiriDasu(src, na) {
   expect(a, na).toBeGreaterThan(0);
   return src.slice(a, b + 11);
 }
-function skFuncs(st) {
-  const src = ['kindsYomenai', 'yomenaiNa', 'jippiDameBun', 'jippiKamiBun']
-    .map((n) => kiriDasu(sk, n))
-    .join('\n');
-  // eslint-disable-next-line no-new-func
-  return new Function(
-    'JIPPI_YOMI',
-    'TEIRE_YOMI',
-    'KINDS_YOMI',
-    'RAW',
-    'KINDS_GENKIN_DAME',
-    'METER',
-    'DENSHI',
-    src + '\nreturn { yomenaiNa, jippiDameBun, jippiKamiBun };'
-  )(
-    st.jippi || { failed: 0 },
-    st.teire || { failed: 0 },
-    st.kinds || { failed: 0 },
-    { expenseKinds: 'ek' in st ? st.ek : [] },
-    !!st.gd,
-    {},
-    {}
-  );
-}
 describe('shukei.html：経費の 種類の 止め', () => {
   it('① 読めない（failed・配列で ない）＝「経費の 種類」・「もう一度読む」', () => {
-    const f = skFuncs({ kinds: { failed: 1 }, ek: null });
+    const f = jippi({ kinds: 1, ek: null });
     expect(f.yomenaiNa()).toBe('経費の 種類');
     expect(f.jippiDameBun()).toBe('経費の 種類の 記録が 読めません');
-    expect(f.jippiKamiBun()).toContain('経費の 種類の 記録が 読めないので 紙は 出せません');
-    expect(f.jippiKamiBun()).toContain('もう一度読む');
+    expect(f.jippiKamiBun()).toBe(
+      '経費の 種類の 記録が 読めないので 紙は 出せません（「もう一度読む」を 押してください）'
+    );
+    expect(f.jippiErrBun()).toBe(
+      '経費の 種類の 記録が 読めません。それまで 月次の 売上・給料・紙は 出しません。「もう一度読む」を 押してください。'
+    );
   });
   it('② だけ（読めたが 払い方が 読めない）＝止めの 字・「もう一度読む」は 無し', () => {
-    const f = skFuncs({ gd: true });
+    const f = jippi({ gd: true });
     expect(f.yomenaiNa()).toBe('経費の 種類');
     expect(f.jippiDameBun()).toBe('経費の 種類の 記録が 読めません');
     expect(f.jippiKamiBun()).toBe('経費の 種類の 記録が 読めないので 紙は 出せません');
+    expect(f.jippiErrBun()).toBe(
+      '経費の 種類の 記録が 読めません。それまで 月次の 売上・給料・紙は 出しません。'
+    );
   });
   it('順＝実費 → 手で 入れた 日 → 経費の 種類', () => {
-    expect(skFuncs({ jippi: { failed: 1 }, ek: null }).yomenaiNa()).toBe('実費');
-    expect(skFuncs({ teire: { failed: 1 }, ek: null }).yomenaiNa()).toBe('手で 入れた 日');
-    expect(skFuncs({}).yomenaiNa()).toBe('勤務・売上・給料の もと');
+    expect(jippi({ jippi: 1, ek: null }).yomenaiNa()).toBe('実費');
+    expect(jippi({ teire: 1, ek: null }).yomenaiNa()).toBe('手で 入れた 日');
+    expect(jippi({}).yomenaiNa()).toBe('勤務・売上・給料の もと');
   });
   it('① SHIME_JIPPI に 配列で ない 時・読みを 帯（LOAD）に 足す・RAW.expenseKinds＝RAW.kinds', () => {
     expect(sk).toMatch(

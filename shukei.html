@@ -3494,7 +3494,7 @@
         }
         function kaishaKamiBun() {
           if (SHIME_KAISHA)
-            return '会社の 締め日が 読めないので 紙は 出せません（もう一度 開いてください）';
+            return kamiAto('会社の 締め日が 読めないので 紙は 出せません', KAISHA_YOMI.failed > 0);
           if (SHIME_HABA) return '読んだ 日に 入りきらない 給料の 回が 在るので 紙は 出せません';
           return '';
         }
@@ -3521,11 +3521,70 @@
                 : '勤務・売上・給料の もと';
         }
         var SHIME_JIPPI = false;
+        // ★★止めた 訳の 字は「直る 手順」と 合わせる★★ 2027-01-01 J9e4c
+        //   前：通信の 失敗に「もう一度 開いてください」、直らない 物にも 同じ 字、通信の 失敗を メーターの 訳が 隠した。
+        //   今：読みの 失敗（通信）だけ「もう一度読む」と 書く。見分けは 旗だけ（字は 読まない）
+        //   ★見張り★ tests/helpers/tome-riyuu-bamen.js・tests/e2e/shukei-tome-kotoba.spec.js
+        var TOMARI_JI = 'それまで 月次の 売上・給料・紙は 出しません。';
+        // 訳の 末尾の「。」は 1つに する（「。。」に しない）
+        function tsunagu(riyuu, tsugi) {
+          return String(riyuu).replace(/。$/, '') + '。' + tsugi;
+        }
+        function errAto(tsushin) {
+          return TOMARI_JI + (tsushin ? '「もう一度読む」を 押してください。' : '');
+        }
+        function kamiAto(ji, tsushin) {
+          return ji + (tsushin ? '（「もう一度読む」を 押してください）' : '');
+        }
+        // 電子決済の 打った 額を 読めて いない（線・印・行の 鍵）。列が 無い 線（'nai'）は 違う
+        function denshiYomenai() {
+          if (DENSHI_SEN === 'nai') return false;
+          if (DENSHI_SEN !== 'aru' || !Array.isArray(DENSHI_OCHI)) return true;
+          return (RAW.edits || []).some(function (e) {
+            return e && e.shift_id && !('denshi_uchi_yen' in e && 'denshi_uchi_kieta' in e);
+          });
+        }
+        // 上から 順に 1つ。読みの 失敗が 先＝打った 車日が 空に なり、直した 後の メーターの 値まで おかしく 見える
+        function jippiWake() {
+          if (
+            JIPPI_YOMI.failed > 0 ||
+            TEIRE_YOMI.failed > 0 ||
+            KYOTSU_YOMI.failed > 0 ||
+            kindsYomenai()
+          )
+            return {
+              riyuu: yomenaiNa() + 'の 記録が 読めません',
+              kami: yomenaiNa() + 'の 記録が 読めないので 紙は 出せません',
+              tsushin: true,
+            };
+          var w = function (riyuu, tsushin, uchi) {
+            return {
+              riyuu: riyuu,
+              kami: riyuu + '。紙は 出せません',
+              tsushin: tsushin,
+              uchi: !!uchi,
+            };
+          };
+          if (denshiYomenai()) return w('電子決済の 打った 額を 読めません（通信）', true);
+          if (METER.dame && LOAD.failed > 0) return w('読めなかった 記録が 在ります（通信）', true);
+          // 打って 直るのは 打つ 欄が 在る 線だけ（無い 線で 打つと 額が 足される）
+          if (METER.dame) return w(METER.dame, false, DENSHI_SEN === 'aru');
+          if (DENSHI.dame) return w(DENSHI.dame, false);
+          return {
+            riyuu: '経費の 種類の 記録が 読めません',
+            kami: '経費の 種類の 記録が 読めないので 紙は 出せません',
+            tsushin: false,
+          };
+        }
         function jippiDameBun() {
-          if (METER.dame) return METER.dame;
-          if (DENSHI.dame) return DENSHI.dame;
-          if (KINDS_GENKIN_DAME) return '経費の 種類の 記録が 読めません';
-          return yomenaiNa() + 'の 記録が 読めません';
+          return jippiWake().riyuu;
+        }
+        function jippiErrBun() {
+          var w = jippiWake();
+          return tsunagu(
+            w.riyuu,
+            (w.uchi ? '入力で その 日の 車の 電子決済を 打ってください。' : '') + errAto(w.tsushin)
+          );
         }
         // ★止めた 年・読み込み中は 細かい 表（内訳・売上・距離・電子決済）と 月の 選びも 空に する★ 2026-10-22
         //   前：止めの 枝は 3枚の 表だけ 消し、「細かい 表で 見る」を 開くと 前の 年の 額（売上 ¥93,000・1月 62,000 等）が 残った（対立役 直す-1）
@@ -3557,18 +3616,12 @@
           if ($('oneTtl')) $('oneTtl').textContent = '1ヶ月の内訳';
         }
         function jippiKamiBun() {
-          if (METER.dame) return METER.dame + '。紙は 出せません';
-          if (DENSHI.dame) return DENSHI.dame + '。紙は 出せません';
-          // ②だけ（帯が 出ない）＝「もう一度読む」は 書かない
-          if (KINDS_GENKIN_DAME && !kindsYomenai())
-            return '経費の 種類の 記録が 読めないので 紙は 出せません';
-          return (
-            yomenaiNa() +
-            'の 記録が 読めないので 紙は 出せません（上の「もう一度読む」を 押してください）'
-          );
+          var w = jippiWake();
+          return kamiAto(w.kami, w.tsushin);
         }
-        // ★役割の 止めの 紙の 字★ 2026-12-27 9aw（訳＝CTX_KYU.yakuDame の wake・順は PayrollDaily の yakuDameBun と 同じ）
-        function yakuKamiBun() {
+        // ★役割の 止めの 字★ 2026-12-27 9aw（訳＝CTX_KYU.yakuDame の wake・順は PayrollDaily の yakuDameBun と 同じ）
+        //   err が 空＝共通の 字（SHIME_DAME）の まま。共通の 字の「開いてください」は 給料の 画面の 物（J9e4c）
+        function yakuWake() {
           var l = CTX_KYU && Array.isArray(CTX_KYU.yakuDame) ? CTX_KYU.yakuDame : [];
           var aru = function (wake) {
             return l.some(function (x) {
@@ -3576,13 +3629,42 @@
             });
           };
           if (aru('rireki'))
-            return '歩合・最低保証・役割の 変えた 記録を 読めなかったので 紙は 出せません（もう一度 開いてください）';
+            return {
+              err: '歩合・最低保証・役割の 変えた 記録を 読めませんでした',
+              kami: '歩合・最低保証・役割の 変えた 記録を 読めなかったので 紙は 出せません',
+              tsushin: RIREKI_YOMI.failed > 0,
+            };
           if (aru('yakuRireki'))
-            return '役割の 決まりの 変えた 記録を 読めなかったので 紙は 出せません（もう一度 開いてください）';
-          if (aru('yakuNokori')) return '設定に 無い 役割の 変えた 記録が 在るので 紙は 出せません';
+            return {
+              err: '役割の 決まりの 変えた 記録を 読めませんでした',
+              kami: '役割の 決まりの 変えた 記録を 読めなかったので 紙は 出せません',
+              tsushin: YAKU_RIREKI_YOMI.failed > 0,
+            };
+          if (aru('yakuNokori'))
+            return {
+              err: '',
+              kami: '設定に 無い 役割の 変えた 記録が 在るので 紙は 出せません',
+              tsushin: false,
+            };
           if (aru('yomenai'))
-            return '役割の 決まりを 確かめられなかったので 紙は 出せません（もう一度 開いてください）';
-          return '役割の 決まりが 無くて 給料を 計算できない 人が 居るので 紙は 出せません';
+            return {
+              err: '役割の 決まりを 確かめられませんでした',
+              kami: '役割の 決まりを 確かめられなかったので 紙は 出せません',
+              tsushin: false,
+            };
+          return {
+            err: '',
+            kami: '役割の 決まりが 無くて 給料を 計算できない 人が 居るので 紙は 出せません',
+            tsushin: false,
+          };
+        }
+        function yakuKamiBun() {
+          var w = yakuWake();
+          return kamiAto(w.kami, w.tsushin);
+        }
+        function yakuErrBun() {
+          var w = yakuWake();
+          return tsunagu(w.err || SHIME_DAME, errAto(w.tsushin));
         }
         // ★止めた 時の 紙の 字は ここ 1か所★ 2026-12-27 9aw（描く 時も 紙の 札・月を 押した 時も 同じ 字）
         function kamiTomeBun() {
@@ -3595,9 +3677,10 @@
               : '売上の 直しが 読めない 業務が 在るので 紙は 出せません';
           if (SHIME_AKI) return '締めの 変え方で 給料の 無い 月が 在るので 紙は 出せません';
           if (SHIME_TSUSHIN)
-            return (
+            return kamiAto(
               (SHIME_KIROKU ? '締めの 変えた 記録' : '給料の 設定') +
-              'を 読めなかったので 紙は 出せません（もう一度 開いてください）'
+                'を 読めなかったので 紙は 出せません',
+              true
             );
           return '払い方の 設定が 読めないので 紙は 出せません';
         }
@@ -3650,23 +3733,24 @@
               SHIME_DAME === KANE_HI_E
                 ? KANE_HI_E
                 : SHIME_JIPPI
-                  ? SHIME_DAME +
-                    (KINDS_GENKIN_DAME && !kindsYomenai()
-                      ? '。それまで 月次の 売上・給料・紙は 出しません。'
-                      : '。それまで 月次の 売上・給料・紙は 出しません。上の「もう一度読む」を 押してください。')
+                  ? jippiErrBun()
                   : SHIME_KAISHA
-                    ? SHIME_DAME +
-                      '。末日には 倒さず 止めています。それまで 月次の 売上・給料・紙は 出しません。もう一度 開いてください。'
+                    ? tsunagu(
+                        SHIME_DAME,
+                        '末日には 倒さず 止めています。' + errAto(KAISHA_YOMI.failed > 0)
+                      )
                     : SHIME_HABA
-                      ? SHIME_DAME + '。それまで 月次の 売上・給料・紙は 出しません。'
+                      ? tsunagu(SHIME_DAME, errAto(false))
                       : SHIME_URIAGE
-                        ? SHIME_DAME + '。それまで 月次の 売上・給料・紙は 出しません。'
+                        ? SHIME_YAKU
+                          ? yakuErrBun()
+                          : tsunagu(SHIME_DAME, errAto(false))
                         : SHIME_AKI
                           ? SHIME_DAME +
                             '。給料の 画面の「給料の 設定」→ 明細の 期間の「記録」で 直してください。それまで 月次の 給料・紙は 出しません。'
                           : SHIME_TSUSHIN
                             ? (SHIME_KIROKU ? '締めの 変えた 記録' : '給料の 設定') +
-                              'を 読めなかったので 止めました（通信）。もう一度 開いてください。'
+                              'を 読めなかったので 止めました（通信）。「もう一度読む」を 押してください。'
                             : '給料の 払い方の 設定が 読めないので 止めました（' +
                               SHIME_DAME +
                               '）。給料の 画面の「給料の 設定」で 払い方を 選び直してください。'

@@ -21,6 +21,7 @@ const sk = yomu('shukei.html');
 // 2026-12-20 U2a＝お金の 日ごとは js/kane-hi.js（本体は 元の まま 切り出した）
 const K = require(path.join(ROOT, 'js', 'kane-hi.js'));
 const ny = yomu('nyuryoku.html');
+const { jippiJi } = require('../helpers/jippi-wake.js');
 const dateOf = (t) => String(t).slice(0, 10);
 const zen = () => true;
 const gyo = (hi, fare, meter, ex) => ({
@@ -175,7 +176,13 @@ describe('止めと 読みの 形（shukei・nyuryoku）', () => {
       /METER = KaneHi\.meterHiTsukuru\(\s*RAW\.shifts,\s*PayrollDaily\.dateOf,\s*tsukiNoHi,\s*function \(s, d\) \{/
     );
     expect(sk).toContain('!!METER.dame');
-    expect(sk).toContain('if (METER.dame) return METER.dame;');
+    // 訳の 字＝関数を 動かして 返る 字で 見る（2027-01-01 J9e4c・前は 源の 字を 縛って いた）
+    const meter = K.meterHiTsukuru([gyo('2026-03-07', 9000, 9001)], dateOf, zen).dame;
+    expect(jippiJi({ meter })).toEqual({
+      err: 'メーターの 電子決済が 読めません（3月7日の 業務）。入力で その 日の 車の 電子決済を 打ってください。それまで 月次の 売上・給料・紙は 出しません。',
+      kami: 'メーターの 電子決済が 読めません（3月7日の 業務）。紙は 出せません',
+      hyou: 'メーターの 電子決済が 読めません（3月7日の 業務）',
+    });
   });
 });
 

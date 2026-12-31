@@ -16,6 +16,7 @@ const K = require(path.join(ROOT, 'js', 'kane-hi.js'));
 const kuruma = K.denshiKurumaHi;
 const meterHi = K.meterHiTsukuru;
 const pays = K.denshiPaysTsukuru;
+const { jippiJi } = require('../helpers/jippi-wake.js');
 const dateOf = (t) => String(t).slice(0, 10);
 const zen = () => true;
 const na = (dev) => ({ A: '1号車', B: '2号車' })[dev] || '車';
@@ -161,11 +162,39 @@ describe('shukei.html の 繋ぎ', () => {
     expect(sk).toContain('dk_shift_edits?select=denshi_uchi_yen&limit=1');
     expect(sk).toContain("j && j.code === '42703' ? 'nai' : 'yomenai'");
     expect(sk).toContain('denshi_uchi_ochi_at=not.is.null');
-    expect(sk).toContain('if (DENSHI.dame) return DENSHI.dame;');
     expect(sk).toContain('!!DENSHI.dame;');
     expect(sk).toContain('uchi: DENSHI.uchi,');
     expect(sk).toContain('電子決済と 請求書の 合計が 売上を 越えています（');
     expect(sk).toContain('売上を 読めないので 電子決済の 打った 額と 比べられません（');
     expect(sk).toContain('メーターの 電子決済が 変わったので 打った 額を 空に 戻しました（');
+  });
+  // 関数を 動かして 返る 字で 見る（2027-01-01 J9e4c・前は 源の 字を 縛って いた）
+  it('打った 値が 読めない・空に 戻せなかった ⇒ その 訳（読み直しても 直らない＝「もう一度読む」と 書かない）', () => {
+    const e1 = [ed('a1', -1)];
+    expect(jippiJi({ edits: e1, denshi: hakaru(e1).dame })).toEqual({
+      err: '電子決済の 打った 額を 読めません（3月1日 1号車）。それまで 月次の 売上・給料・紙は 出しません。',
+      kami: '電子決済の 打った 額を 読めません（3月1日 1号車）。紙は 出せません',
+      hyou: '電子決済の 打った 額を 読めません（3月1日 1号車）',
+    });
+    const e2 = [ed('a2', 900)];
+    const ochi = [{ shift_id: 'a1' }];
+    expect(jippiJi({ edits: e2, ochi, denshi: hakaru(e2, { ochi }).dame })).toEqual({
+      err: 'メーターの 電子決済が 変わった 時に、打った 額を 空に 戻せませんでした（3月1日 1号車）。入力で この 車の 電子決済を 空に するか 打ち直して ください。それまで 月次の 売上・給料・紙は 出しません。',
+      kami: 'メーターの 電子決済が 変わった 時に、打った 額を 空に 戻せませんでした（3月1日 1号車）。入力で この 車の 電子決済を 空に するか 打ち直して ください。紙は 出せません',
+      hyou: 'メーターの 電子決済が 変わった 時に、打った 額を 空に 戻せませんでした（3月1日 1号車）。入力で この 車の 電子決済を 空に するか 打ち直して ください',
+    });
+  });
+  it('線・印・行の 鍵を 読めない ⇒ 通信の 訳だけ・「もう一度読む」', () => {
+    const kagi = [{ shift_id: 'a1', denshi_uchi_yen: null }];
+    for (const st of [
+      { sen: 'yomenai', denshi: hakaru([], { sen: 'yomenai' }).dame },
+      { ochi: 'yomenai', denshi: hakaru([], { ochi: 'yomenai' }).dame },
+      { edits: kagi, denshi: hakaru(kagi).dame },
+    ])
+      expect(jippiJi(st), JSON.stringify(st)).toEqual({
+        err: '電子決済の 打った 額を 読めません（通信）。それまで 月次の 売上・給料・紙は 出しません。「もう一度読む」を 押してください。',
+        kami: '電子決済の 打った 額を 読めません（通信）。紙は 出せません（「もう一度読む」を 押してください）',
+        hyou: '電子決済の 打った 額を 読めません（通信）',
+      });
   });
 });

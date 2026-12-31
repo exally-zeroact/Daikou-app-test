@@ -152,6 +152,8 @@ export const WEBKIT_KUMI = [
   // 月次集計＝会社が 読めない・無い・選んでいない 時の 訳が 残る（2026-12-27 J9a00）
   'shukei-kaisha-yomenai.spec.js',
   'shukei-yominaoshi.spec.js',
+  // 月次集計＝止めた 訳の 字と 直る 手順が 合う・狭い 幅で 切れない（2027-01-01 J9e4c）
+  'shukei-tome-kotoba.spec.js',
   // 月次集計＝会社の 締め日／読めない 時の 表の 訳が 狭い 幅で 切れない（2026-12-31 J9e0）
   'shukei-kaisha-shime.spec.js',
   // 月次集計＝読み込み中・止まった・転んだ 時に 前の 年の 額や 字を 残さない（2026-12-27 J9a0）
