@@ -1278,6 +1278,11 @@
         overflow-wrap: anywhere;
       }
 
+      /* 電子決済・駐車場代＝中身の 字も 見出しと 同じ 左の 線に 揃える */
+      #motoHyou :is(#dkBody, #chushaBody) td:first-child {
+        padding-left: 0;
+      }
+
       #motoHyou #kpis tr.hi > td {
         background: none;
         font-weight: 700;

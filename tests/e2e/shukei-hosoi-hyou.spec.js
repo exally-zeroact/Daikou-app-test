@@ -4,6 +4,7 @@
 //   ★わざと壊して 赤に なった 記録★（2027-01-01・chromium・9本の うち）
 //     直す 前の 画面＝9本 赤／表を 同じ 幅に 割る（table-layout: fixed）＝6本 赤／内訳の 名前と 額の 隙間を 外す＝8本 赤／
 //     月の 列の 幅を 描いた 時に 1回しか 測らない＝車ごとの 3本 赤
+//     （電子決済・駐車場代の 先頭の 列＝2027-01-01 に 足した 10本目）直す 前＝1本 赤（280px で 3px）／駐車場代だけ 外す＝1本 赤
 const { test, expect } = require('@playwright/test');
 const { hiraku } = require('./_kane-kura.js');
 
@@ -185,4 +186,27 @@ test('はじめの 長い 注は 残り、同じ 話の 注 3つは 無い', asy
   expect(ji).toContain('会社に残る分＝売上−給料−積立金');
   expect(ji).not.toContain('お客さんを乗せた回数');
   expect(ji).not.toContain('しか分けていません');
+});
+
+test('先頭の 列＝見出しと 中身の 字の 左が 揃う（電子決済・駐車場代も）', async ({ page }) => {
+  await hiraite(page);
+  for (const [width, height] of HABA) {
+    await page.setViewportSize({ width, height });
+    for (const id of ['dk', 'chusha']) {
+      await expect(page.locator('#' + id + 'Body td').first()).toBeVisible();
+      await expect(async () => {
+        const zure = await page.evaluate((na) => {
+          const hidari = (e) => {
+            const r = document.createRange();
+            r.selectNodeContents(e);
+            return r.getBoundingClientRect().left;
+          };
+          const h = hidari(document.querySelector('#' + na + 'Head th:first-child'));
+          const c = [...document.querySelectorAll('#' + na + 'Body tr > td:first-child')];
+          return Math.max(...c.map((e) => Math.abs(hidari(e) - h)));
+        }, id);
+        expect(zure, id + ' ' + width + 'px').toBeLessThan(1);
+      }).toPass({ timeout: 2000 });
+    }
+  }
 });
