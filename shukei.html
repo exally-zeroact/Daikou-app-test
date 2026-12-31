@@ -1876,6 +1876,24 @@
             total: { kaisuu: t.kaisuu, jissha: t.jissha / 1000, sou: t.sou / 1000 },
           };
         }
+        // ★紙を 出す 部品（js/kami-pdf.js）が 届いて いない ⇒ 押した 時に 取り直す★ 2027-01-01 J9e4d
+        //   押すたび 違う 道（同じ 道だと 固まった 読みに 相乗りして 何度 押しても 届かない）・30秒まで
+        var TORI = 0;
+        function kamiToru() {
+          return kagiri(function () {
+            return new Promise(function (ok, ng) {
+              var el = document.createElement('script');
+              el.src = 'js/kami-pdf.js?t=' + Date.now() + '-' + ++TORI;
+              el.onload = function () {
+                window.KamiPdf ? ok() : ng(new Error('js/kami-pdf.js'));
+              };
+              el.onerror = function () {
+                ng(new Error('js/kami-pdf.js'));
+              };
+              document.head.appendChild(el);
+            });
+          }, 30000);
+        }
         // ★PDF を 出す★ 口は 釦（#kamiPdf）1つ
         function kamiOshita() {
           if ($('kamiPdf').disabled) return;
@@ -1902,15 +1920,30 @@
                   : 'もう一度押してください')
             );
           }
-          kamiMsg('紙を 作っています…');
-          try {
-            KamiPdf.dasu(r.mai, r.na, {
+          function dasu() {
+            return KamiPdf.dasu(r.mai, r.na, {
               kai: kai,
               // 作り終えたら 釦を 戻す（共有の 画面を 開いた ままでも）
               dekita: function () {
                 owari(no);
               },
-            })
+            });
+          }
+          // 取り直した 後＝間に 選び直して いたら 出さない（紙は 押した 時の 数で 作って ある）
+          function totta(e) {
+            if (BAN !== no) return { how: 'kawatta' };
+            if (e) throw e;
+            return dasu();
+          }
+          kamiMsg('紙を 作っています…');
+          try {
+            // 部品が 在る 時は 待たずに 出す（iPhone の 共有は 押した その場で 呼ぶ）
+            (window.KamiPdf
+              ? dasu()
+              : kamiToru().then(function () {
+                  return totta();
+                }, totta)
+            )
               .then(function (k) {
                 owari(no);
                 if (BAN !== no) {
