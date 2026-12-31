@@ -128,6 +128,7 @@
     // 乗った人・手で 入れた 日 は 読めたかを 別に 数える（読めない 期は その 保存を 断る）
     var WH_YOMI = DKSession.newLoadState();
     var MD_YOMI = DKSession.newLoadState();
+    var KI_YOMI = DKSession.newLoadState(); // 勤務・直し・手当（読み終えてから LOAD へ 足す）
     LP_YOMICHU = true; // ★読み込み中は 明細の PDF を 作らない★（対立役 10-08 A）
     LOAD.tried = LOAD_KIHON.tried; // ★期間の 分は 読み直す 度に 数え直す★
     LOAD.failed = LOAD_KIHON.failed;
@@ -201,9 +202,10 @@
           encodeURIComponent(from) +
           '&started_at=lt.' +
           encodeURIComponent(to) +
-          '&order=started_at.asc&limit=2000'
+          '&order=started_at.asc&limit=2000',
+        KI_YOMI
       ),
-      soft('dk_shift_edits?select=*&limit=2000'),
+      soft('dk_shift_edits?select=*&limit=2000', KI_YOMI),
       DKSession.softList(
         SESS,
         kaishaDake(
@@ -233,13 +235,14 @@
           '&work_date=lte.' +
           PERIOD.end +
           // 読みの 順は 鍵の 順（js/dk-session.js KAGI_JUN・同じ 日・同じ 時刻でも 一意）2026-10-23 件G
-          '&order=work_date.asc,adj_id.asc&limit=5000'
+          '&order=work_date.asc,adj_id.asc&limit=5000',
+        KI_YOMI
       ),
     ]).then(function (res) {
       // ★古い 返事は 捨てる★ 2026-10-07（月を 素早く 送ると 前の 月の 返事が 後から 上書きした・対立役 Q）
       if (lpNo !== LP_NO) return;
-      LOAD.tried += WH_YOMI.tried + MD_YOMI.tried;
-      LOAD.failed += WH_YOMI.failed + MD_YOMI.failed;
+      LOAD.tried += WH_YOMI.tried + MD_YOMI.tried + KI_YOMI.tried;
+      LOAD.failed += WH_YOMI.failed + MD_YOMI.failed + KI_YOMI.failed;
       RAW.shifts = res[0] || [];
       RAW.adjustments = res[4] || [];
       RAW.edits = res[1] || [];

@@ -2563,8 +2563,10 @@
       encodeURIComponent(COMPANY.company_id)
     );
   }
-  function soft(path) {
-    return DKSession.softList(SESS, kaishaDake(path), LOAD);
+  // ★読めたかは その 読みの 箱（st）へ 数える★ 2027-01-01 J10g（共通の LOAD へ 直に 数えると、捨てた 期の 読みが
+  //   後から 失敗した 時に 今の 期の 正しい 紙・額まで 消えた）
+  function soft(path, st) {
+    return DKSession.softList(SESS, kaishaDake(path), st);
   }
   var SET_YOMI = { tried: 0, failed: 0 };
   // ★期の 計算が 転んだ★（対立役 2回目 直す-2：読み終えの 印が 下りず「読み込み中です」の 断りが 終わらなかった）
@@ -2834,6 +2836,7 @@
     // 乗った人・手で 入れた 日 は 読めたかを 別に 数える（読めない 期は その 保存を 断る）
     var WH_YOMI = DKSession.newLoadState();
     var MD_YOMI = DKSession.newLoadState();
+    var KI_YOMI = DKSession.newLoadState(); // 勤務・直し・手当（読み終えてから LOAD へ 足す）
     LP_YOMICHU = true; // ★読み込み中は 明細の PDF を 作らない★（対立役 10-08 A）
     LOAD.tried = LOAD_KIHON.tried; // ★期間の 分は 読み直す 度に 数え直す★
     LOAD.failed = LOAD_KIHON.failed;
@@ -2907,9 +2910,10 @@
           encodeURIComponent(from) +
           '&started_at=lt.' +
           encodeURIComponent(to) +
-          '&order=started_at.asc&limit=2000'
+          '&order=started_at.asc&limit=2000',
+        KI_YOMI
       ),
-      soft('dk_shift_edits?select=*&limit=2000'),
+      soft('dk_shift_edits?select=*&limit=2000', KI_YOMI),
       DKSession.softList(
         SESS,
         kaishaDake(
@@ -2939,13 +2943,14 @@
           '&work_date=lte.' +
           PERIOD.end +
           // 読みの 順は 鍵の 順（js/dk-session.js KAGI_JUN・同じ 日・同じ 時刻でも 一意）2026-10-23 件G
-          '&order=work_date.asc,adj_id.asc&limit=5000'
+          '&order=work_date.asc,adj_id.asc&limit=5000',
+        KI_YOMI
       ),
     ]).then(function (res) {
       // ★古い 返事は 捨てる★ 2026-10-07（月を 素早く 送ると 前の 月の 返事が 後から 上書きした・対立役 Q）
       if (lpNo !== LP_NO) return;
-      LOAD.tried += WH_YOMI.tried + MD_YOMI.tried;
-      LOAD.failed += WH_YOMI.failed + MD_YOMI.failed;
+      LOAD.tried += WH_YOMI.tried + MD_YOMI.tried + KI_YOMI.tried;
+      LOAD.failed += WH_YOMI.failed + MD_YOMI.failed + KI_YOMI.failed;
       RAW.shifts = res[0] || [];
       RAW.adjustments = res[4] || [];
       RAW.edits = res[1] || [];
@@ -5096,7 +5101,8 @@
       //   ⇒ 紙（__paper.build＝印刷・PDF と 同じ _buildPaperSheet）を 入れる 枠だけ 置き、
       //     描いた 後に kamiMadoNuru() が 埋める。本人の 画面（HONNIN）は 今まで 通り。
       if (!HONNIN) {
-        html += '<div class="kami-mado" data-ei="' + ei + '"></div>';
+        // ★額を 出せない 間は 紙も 出さない★ 2027-01-01 J10g（読み込み中＝前の 期の 紙・読めない＝抜けた 額の 紙が 出た）
+        if (gakuDasu) html += '<div class="kami-mado" data-ei="' + ei + '"></div>';
       } else {
         // ───────── 横（今まで通り・★紙はこれ★）─────────
         html += '<div class="yoko scroller"><table><tbody>';

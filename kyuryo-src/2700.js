@@ -10,8 +10,10 @@
       encodeURIComponent(COMPANY.company_id)
     );
   }
-  function soft(path) {
-    return DKSession.softList(SESS, kaishaDake(path), LOAD);
+  // ★読めたかは その 読みの 箱（st）へ 数える★ 2027-01-01 J10g（共通の LOAD へ 直に 数えると、捨てた 期の 読みが
+  //   後から 失敗した 時に 今の 期の 正しい 紙・額まで 消えた）
+  function soft(path, st) {
+    return DKSession.softList(SESS, kaishaDake(path), st);
   }
   var SET_YOMI = { tried: 0, failed: 0 };
   // ★期の 計算が 転んだ★（対立役 2回目 直す-2：読み終えの 印が 下りず「読み込み中です」の 断りが 終わらなかった）

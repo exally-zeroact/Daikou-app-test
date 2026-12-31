@@ -36,7 +36,7 @@ const koujo = (yomenai, osoi) => (f) => {
   return f;
 };
 
-// ★紙の 絵（.kami-mado）の 外の 字★（紙の 絵は 別の 件 J10）
+// ★紙の 絵（.kami-mado）の 外の 字★（紙の 絵は この 紙の 末の「紙の 絵」で 見る J10g）
 const miru = (page) =>
   page.evaluate(() => {
     const b = document.getElementById('slips').cloneNode(true);
@@ -179,4 +179,208 @@ test('名簿が 読めない ⇒「人を登録して」と 言わず 訳を 出
   await expect(page.locator('#slips .msg')).toHaveText(YOMENAI);
   await expect(page.locator('#slips')).not.toContainText('登録して');
   await expect(page.locator('#meisaiGaiObi')).toBeHidden();
+});
+
+// ============================================================
+// ★★紙の 絵（.kami-mado）も 出さない★★ 2027-01-01 J10g
+//   前：上の 額は 隠れても、紙の 絵は 読み込み中に 名前を 選ぶ・幅が 変わる・タブを 往復すると
+//       前の 期の 額で、読めない 物が ある 時は 控除・勤務の 抜けた 額で 出て いた。
+//   正解は 手で 計算：太郎 18,500 − 25,000 ＝ -6,500・次郎 7,000・三郎 11,400／
+//     2つ目の 期（1日の 勤務を 12日へ 写した 分）太郎 9,000・次郎 7,000
+//
+//   ★★わざと壊して 赤に なるのを 見た（2027-01-01 実測・chromium・js/kyuryo.js）★★
+//     紙の 門（if (gakuDasu)）を 外す＝8本 赤／読みを 共通の LOAD へ 直に 数える＝1本（捨てた 期）／
+//     KI_YOMI.failed を 足さない＝8本／直す 前の 版＝9本
+// ============================================================
+const KATA = /[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+\.[0-9]{2}(?![0-9])/g; // 18,500／9.00
+
+// 1日の 勤務・売上を 12日へ 写す（2つ目の 期にも お金が 在る）
+const juniNichi = (f) => {
+  const hi12 = (v) =>
+    typeof v === 'string' && v.slice(8, 10) === '01' ? v.slice(0, 8) + '12' + v.slice(10) : null;
+  f.shifts.slice().forEach((x, i) => {
+    const a = hi12(x.started_at);
+    if (a)
+      f.shifts.push({
+        ...x,
+        shift_id: '00000000-0000-4000-a000-9999000000' + String(10 + i),
+        started_at: a,
+        ended_at: hi12(x.ended_at) || x.ended_at,
+      });
+  });
+  f.workHours.slice().forEach((x) => {
+    const a = hi12(x.work_date);
+    if (a) f.workHours.push({ ...x, work_date: a });
+  });
+  return f;
+};
+
+const kamiMiru = (page) =>
+  page.evaluate((kata) => {
+    const b = document.getElementById('slips');
+    return {
+      mado: b.querySelectorAll('.kami-mado').length,
+      waku: b.querySelectorAll('.hn-kami-waku').length,
+      kata: b.textContent.match(new RegExp(kata, 'g')) || [],
+      kami: Array.from(b.querySelectorAll('.kami-mado')).map((x) => x.textContent),
+      hito: b.querySelectorAll('.slip').length,
+      botan: Array.from(b.querySelectorAll('.slip')).map(
+        (x) => x.querySelectorAll('button').length
+      ),
+      nokori: (b.querySelector('.card.nokori') || {}).textContent || '',
+      obi: (() => {
+        const o = document.getElementById('dkUnknownBar');
+        return !!o && o.style.display !== 'none' && o.offsetHeight > 0;
+      })(),
+    };
+  }, KATA.source);
+
+// 紙が 在って 手で 計算した 額が 載って いる（＝空の 緑で ない 事の 証し）
+const kamiAru = async (page, gaku) => {
+  await expect(page.locator('#haraiCard')).toBeVisible({ timeout: 15000 });
+  await expect.poll(async () => (await kamiMiru(page)).waku, { timeout: 15000 }).toBe(gaku.length);
+  const g = await kamiMiru(page);
+  expect(g.mado).toBe(gaku.length);
+  gaku.forEach((x, i) => {
+    expect(g.kami[i]).toContain(x);
+    expect(g.kami[i].match(KATA)).not.toBeNull();
+  });
+};
+const kamiNai = async (page, hito) => {
+  const g = await kamiMiru(page);
+  expect(g).toMatchObject({ mado: 0, waku: 0, kata: [], hito });
+  expect(g.botan.every((n) => n >= 3)).toBe(true);
+  return g;
+};
+
+// ★読みを 試験から 動かす★ mode：'tome'＝放すまで 返さない／'ato'＝放したら 失敗／'dame'＝すぐ 失敗
+const yomiUgokasu = (page) =>
+  page.evaluate(() => {
+    const S = window.DKSession;
+    const moto = S.softList;
+    window.__yomi = { hyou: '', mode: '', hanasu: [] };
+    S.softList = function (s, p, st) {
+      const Y = window.__yomi;
+      if (!Y.mode || String(p).indexOf(Y.hyou) !== 0) return moto.apply(this, arguments);
+      const mode = Y.mode;
+      const shippai = () => {
+        if (st) st.failed++;
+        return [];
+      };
+      if (mode === 'dame') {
+        if (st) st.tried++;
+        return Promise.resolve().then(shippai);
+      }
+      const args = arguments;
+      if (mode === 'ato' && st) st.tried++;
+      return new Promise((ok) => Y.hanasu.push(ok)).then(() =>
+        mode === 'ato' ? shippai() : moto.apply(S, args)
+      );
+    };
+  });
+const yomiMode = (page, hyou, mode) =>
+  page.evaluate(([h, m]) => Object.assign(window.__yomi, { hyou: h, mode: m }), [hyou, mode]);
+const yomiHanasu = (page) =>
+  page.evaluate(() => window.__yomi.hanasu.splice(0).forEach((ok) => ok()));
+const yomiMatteru = (page) =>
+  expect.poll(() => page.evaluate(() => window.__yomi.hanasu.length)).toBeGreaterThan(0);
+
+test.describe('紙の 絵', () => {
+  test('読めた 時＝人数分の 紙に 手で 計算した 額（全員・1人）', async ({ page }) => {
+    await openKyuryo(page, koujo());
+    await kamiAru(page, ['6,500', '7,000', '11,400']);
+    await hitoErabu(page);
+    await kamiAru(page, ['6,500']);
+  });
+
+  for (const [hyou, na] of [
+    ['dk_pay_adjustments', '手当・控除'],
+    ['dk_work_hours', '勤務'],
+    ['dk_shifts', '売上'],
+    ['dk_shift_edits', '売上の 直し'],
+    ['dk_manual_days', '手入力の 日'],
+  ])
+    test(na + 'が 読めない ⇒ 紙を 1枚も 出さない・名前と 釦と 帯は 残る', async ({ page }) => {
+      await openKyuryo(page, koujo([hyou]));
+      await expect(page.locator('#slips .card.nokori')).toHaveCount(1);
+      expect((await kamiNai(page, 3)).obi).toBe(true);
+      await hitoErabu(page);
+      expect((await kamiNai(page, 1)).obi).toBe(true);
+    });
+
+  test('次の 期を 読み込み中に 名前を 選ぶ ⇒ 紙は 無い・読めたら その 期の 額の 紙', async ({
+    page,
+  }) => {
+    await openKyuryo(page, (f) => juniNichi(koujo()(f)));
+    await kamiAru(page, ['6,500', '7,000', '11,400']);
+    await yomiUgokasu(page);
+    await yomiMode(page, 'dk_shifts', 'tome');
+    await page.click('[data-pidx="1"]');
+    await yomiMatteru(page);
+    await hitoErabu(page);
+    await expect(page.locator('#slips .card.nokori')).toContainText('読み込み中…');
+    await kamiNai(page, 1);
+    await yomiMode(page, '', '');
+    await yomiHanasu(page);
+    await kamiAru(page, ['9,000']);
+  });
+
+  test('読み込み中に 幅が 変わる・字体が 入る・タブを 往復 ⇒ 紙は 無いまま', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openKyuryo(page, (f) => juniNichi(koujo()(f)));
+    await kamiAru(page, ['6,500', '7,000', '11,400']);
+    await yomiUgokasu(page);
+    await yomiMode(page, 'dk_shifts', 'tome');
+    await page.click('[data-pidx="1"]');
+    await yomiMatteru(page);
+    await expect(page.locator('#slips .card.nokori')).toHaveCount(0);
+    await page.setViewportSize({ width: 360, height: 844 });
+    await expect(page.locator('#slips .card.nokori')).toContainText('読み込み中…');
+    await kamiNai(page, 3);
+    await page.evaluate(() => window.dispatchEvent(new Event('dkkami-yonda')));
+    await kamiNai(page, 3);
+    await page.evaluate(() => (document.getElementById('slips').innerHTML = ''));
+    await page.click('.tab[data-tab="emp"]');
+    await page.click('.tab[data-tab="slip"]');
+    await expect(page.locator('#slips .card.nokori')).toContainText('読み込み中…');
+    await kamiNai(page, 3);
+  });
+
+  test('今の 期が 後から 読めなく なる ⇒ 帯だけ・「もう一度読む」で 読めたら 紙が 戻る', async ({
+    page,
+  }) => {
+    await openKyuryo(page, (f) => juniNichi(koujo()(f)));
+    await kamiAru(page, ['6,500', '7,000', '11,400']);
+    await yomiUgokasu(page);
+    await yomiMode(page, 'dk_pay_adjustments', 'ato');
+    await page.click('[data-pidx="1"]');
+    await yomiMatteru(page);
+    await yomiHanasu(page);
+    await expect(page.locator('#dkUnknownBar')).toBeVisible();
+    expect((await kamiNai(page, 3)).nokori).toContain(YOMENAI);
+    await yomiMode(page, '', '');
+    await page.click('#dkUnknownBar button');
+    await kamiAru(page, ['9,000', '7,000', '0']);
+    await expect(page.locator('#dkUnknownBar')).toBeHidden();
+  });
+
+  test('捨てた 期の 読みが 後から 失敗 ⇒ 今の 期の 紙は 残り「読めない」と 言わない', async ({
+    page,
+  }) => {
+    await openKyuryo(page, (f) => juniNichi(koujo()(f)));
+    await kamiAru(page, ['6,500', '7,000', '11,400']);
+    await yomiUgokasu(page);
+    await yomiMode(page, 'dk_pay_adjustments', 'ato');
+    await page.click('[data-pidx="1"]');
+    await yomiMatteru(page);
+    await yomiMode(page, '', '');
+    await page.click('[data-pidx="0"]');
+    await kamiAru(page, ['6,500', '7,000', '11,400']);
+    await yomiHanasu(page); // ★捨てた 方が 今 失敗する★
+    await hitoErabu(page);
+    await kamiAru(page, ['6,500']);
+    const g = await kamiMiru(page);
+    expect(g.obi).toBe(false);
+    expect(g.nokori).not.toContain('読めない');
+  });
 });
