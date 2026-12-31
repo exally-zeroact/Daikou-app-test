@@ -785,6 +785,15 @@ describe('★画面に 渡す 字（gamen）＝売上表・年の 2枚★ 2026-1
     expect(s.tsuki[11].v).toEqual(['9', '27.0', '60.0']);
     expect(s.kei).toEqual(['9', '27.0', '1,294.6']);
   });
+  it('回数は 1,000 から コンマ（画面も 紙も 同じ 字・J9e）', () => {
+    const k = structuredClone(KYORI);
+    k.total.kaisuu = 8900;
+    const s = H.soukouNen(KAISHA, k)[0];
+    const kami = s.el._html;
+    expect(s.gamen.kei[0]).toBe('8,900');
+    expect(kami).toContain('8,900');
+    expect(kami).not.toContain('8900');
+  });
   // ★紙の HTML は 1バイトも 変えない★＝J9c の 前（616cd3777）の kami-hyou.js で 測った 指紋
   it('紙の HTML の 指紋が J9c の 前と 同じ（売上表・日ごと・回数距離・年の 2枚）', () => {
     const sha = (x) =>

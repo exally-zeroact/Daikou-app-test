@@ -161,3 +161,49 @@ test('★紙の「内わけ」の 字は 背景に 対して 4.5:1 以上（画�
   expect(r.kazu, '★内わけの 列が 見つからない（測れていない）★').toBeGreaterThanOrEqual(5);
   expect(r.min, '★内わけの 字が 薄すぎる★ ' + JSON.stringify(r.hi)).toBeGreaterThanOrEqual(4.5);
 });
+
+for (const haba of [280, 390, 1280])
+  test(`★${haba}px：年の 紙で 月の 箱が 消えても 札は 上下に 動かない・年と 月は 1行（J9e）★`, async ({
+    page,
+  }) => {
+    await hiraku(page, haba);
+    await expect(page.locator('#tsukiHako')).toBeVisible();
+    const hakaru = () =>
+      page.evaluate(() => {
+        const r = (s) => document.querySelector(s).getBoundingClientRect();
+        const n = r('.nen-tsuki .monthbar');
+        const t = r('#tsukiHako');
+        return {
+          fuda: r('#kamiSeg').top + scrollY,
+          nen: [n.top, n.right],
+          tsuki: [t.top, t.left, t.width],
+          ji: document.querySelector('#tsukiJi').textContent,
+          era: document.querySelector('#kamiTsuki').value + '月',
+          hami: document.documentElement.scrollWidth - innerWidth,
+        };
+      });
+    const mae = await hakaru();
+    expect(mae.ji).toBe(mae.era);
+    expect(mae.tsuki[0]).toBeCloseTo(mae.nen[0], 0);
+    expect(mae.tsuki[1]).toBeGreaterThanOrEqual(mae.nen[1]);
+    expect(mae.hami).toBeLessThanOrEqual(0);
+    await page.selectOption('#kamiTsuki', '3');
+    await expect(page.locator('#tsukiJi')).toHaveText('3月');
+    for (const shu of ['uriY', 'soukouN']) {
+      await page.click(`#kamiSeg [data-shu="${shu}"]`);
+      await expect(page.locator('#tsukiHako')).toBeHidden();
+      expect((await hakaru()).fuda).toBe(mae.fuda);
+    }
+    await page.click('#kamiSeg [data-shu="uriM"]');
+    await expect(page.locator('#tsukiJi')).toHaveText('3月');
+    // 前半・後半の 計の 名前は 期間の 途中で 折れない
+    const ori = await page.evaluate(() =>
+      [...document.querySelectorAll('.g-han td:first-child span')].map((e) => [
+        e.textContent,
+        e.getClientRects().length,
+        e.getBoundingClientRect().right <= innerWidth,
+      ])
+    );
+    expect(ori).toHaveLength(4);
+    for (const o of ori) expect(o.slice(1), o[0]).toEqual([1, true]);
+  });

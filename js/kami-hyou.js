@@ -51,7 +51,7 @@
   function kaz(v) {
     return v === null || v === undefined || n(v) === 0
       ? '<span class="z">—</span>'
-      : String(Math.round(n(v)));
+      : Math.round(n(v)).toLocaleString('ja-JP');
   }
   // ★会社の 締めの 期間の 字★ 2026-10-24（20日締めの 10月 ⇒「2026年 10月（9/21 〜 10/20）」・末日の 会社は 今まで 通り）
   function ym(k) {

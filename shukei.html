@@ -639,15 +639,6 @@
         align-items: center;
       }
 
-      .kami-tsuki {
-        padding: 8px 10px;
-        border: 1.5px solid #cfe0ff;
-        border-radius: 8px;
-        font-size: 16px;
-        font-family: inherit;
-        background: #fff;
-      }
-
       /* ★★紙の 種類の 札は 1行の 分かれ札★★ 2026-10-23（司さん iPhone の 写真に 赤丸＝4つが 2段に 折れていた）
          ★前★ flex-wrap: wrap＋字 14px＝390px では「売上表（年）」が 下の 段へ 落ちた（webkit 測り：上の 位置 264/306）
          ★今★ 折り返さない・字を 12px に 詰め、札の 幅は 字に 合わせる（webkit 測り：390px で 札 4つ 約 300px／箱 328px・375px でも 入る）。
@@ -740,17 +731,52 @@
         border-radius: 0;
       }
 
-      .wrap #kamiTsuki {
-        max-width: 100%;
-        padding-right: 32px;
+      .nen-tsuki {
+        display: flex;
+        gap: 8px;
+      }
+
+      .nen-tsuki .monthbar {
+        flex: 1 1 0;
+        min-width: 0;
+      }
+
+      .tsuki-hako {
+        position: relative;
+        flex: none;
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 32px 0 12px;
         border: 1px solid #cbd5e1;
         border-radius: 9px;
-        appearance: none;
         background: #fff
           url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 10'%3E%3Cpath d='M0 0h12L6 10z' fill='%234f5866'/%3E%3C/svg%3E")
           right 11px center / 11px no-repeat;
         color: #2b2f36;
+        font-size: 16px;
         font-weight: 700;
+        white-space: nowrap;
+      }
+
+      .tsuki-hako[hidden] {
+        display: none;
+      }
+
+      .tsuki-hako:focus-within {
+        outline: 2px solid #0a5bd3;
+        outline-offset: 1px;
+      }
+
+      .tsuki-hako select {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        opacity: 0;
+        cursor: pointer;
+        font-size: 16px;
       }
 
       .wrap #kamiSeg {
@@ -967,9 +993,27 @@
         background: #fdeaea;
       }
 
-      /* 前半・後半の 計の 名前だけ 折る（期間が 付いて 長い） */
+      /* 前半・後半の 計の 名前（期間が 付いて 長い）＝狭い 時は 名前だけで 1行・広い 時は「（」の 前でだけ 折る */
       #kamiMado .gm .g-okane .g-han td:first-child {
+        grid-column: 1 / -1;
         white-space: normal;
+      }
+
+      #kamiMado .gm .g-okane .g-han td:first-child span {
+        display: inline-block;
+        white-space: nowrap;
+      }
+
+      #kamiMado .gm .g-okane .g-han td:nth-child(2) {
+        grid-area: 2 / 2;
+      }
+
+      #kamiMado .gm .g-okane .g-han td:nth-child(6) {
+        grid-area: 2 / 3;
+      }
+
+      #kamiMado .gm .g-okane .g-han td:nth-child(n + 3):nth-child(-n + 5) {
+        grid-row: 3;
       }
 
       @container (min-width: 560px) {
@@ -1118,10 +1162,18 @@
       <div class="sub noprint" id="sub">読み込み中…</div>
 
       <div class="card noprint" id="nenCard">
-        <div class="monthbar">
-          <button class="navb" id="prevY" aria-label="前の年"><span>‹</span></button>
-          <div class="m" id="yearLabel">—</div>
-          <button class="navb" id="nextY" aria-label="次の年"><span>›</span></button>
+        <!-- ★年と 月は 1行★ 2026-12-31 J9e（年の 紙で 月を 消しても 下の 札が 動かない・空きも 出ない） -->
+        <div class="nen-tsuki">
+          <div class="monthbar">
+            <button class="navb" id="prevY" aria-label="前の年"><span>‹</span></button>
+            <div class="m" id="yearLabel">—</div>
+            <button class="navb" id="nextY" aria-label="次の年"><span>›</span></button>
+          </div>
+          <!-- 見せる 字は 月だけ（選ぶ 一覧には 締めの 期間も 出る）。上に 重ねた 透明の select が 押される -->
+          <span class="tsuki-hako" id="tsukiHako" hidden>
+            <span id="tsukiJi" aria-hidden="true"></span>
+            <select id="kamiTsuki" class="kami-tsuki" aria-label="月を選ぶ"></select>
+          </span>
         </div>
         <!-- ★会社の 締め日★ 2026-10-24（末日で ない 会社だけ 出す＝各月の 日の 幅を 字で） -->
         <div
@@ -1139,7 +1191,6 @@
            ★今★ 2026-12-27 J9b・J9c：4つの 札とも 紙と 同じ 字を 行と 表で 出す（縮めた 紙は 出さない）。紙は 上の PDF の 釦だけ -->
       <div class="card noprint" id="kamiCard">
         <div class="kami-erabu">
-          <select id="kamiTsuki" class="kami-tsuki" aria-label="月を選ぶ"></select>
           <div class="seg kami-seg" id="kamiSeg">
             <button class="segb on" id="kamiMonth" type="button" data-shu="getsuji">
               月次集計
@@ -1168,7 +1219,7 @@
       <!-- ★★細かい 表は 畳む★★ 2026-10-05（司さん「何をくどくど訳わからんこと見せとんど」）
            画面の 主役は 上の 紙（PDF と 同じ）。表は 消さずに ここへ しまう（電子決済など 紙に 無い 数も 在る）。 -->
       <details id="motoHyou" class="moto-hyou">
-        <summary>細かい 表で 見る</summary>
+        <summary>細かい表で見る</summary>
         <div class="card">
           <div class="ttl">月ごと</div>
           <!-- ★★紙の 表★★ 2026-09-05（司さん「紙にして スクロールせんでええようにしろ」）
@@ -1363,7 +1414,7 @@
     <script src="js/kane-hi.js"></script>
     <!-- ★紙（A4のPDF）★ 2026-09-25 … 押した時だけ vendor を読む（js/kami-pdf.js の中） -->
     <script src="js/kami-kumu.js"></script>
-    <script src="js/kami-hyou.js?v=3366cddbd9"></script>
+    <script src="js/kami-hyou.js?v=9bd2c067f2"></script>
     <script src="js/kami-shukei.js"></script>
     <script src="js/pdf-okuru.js"></script>
     <script src="js/kami-pdf.js"></script>
@@ -1756,6 +1807,13 @@
           }
         }
         if ($('kamiPdf')) $('kamiPdf').onclick = kamiOshita;
+        // ★月の 箱★ 2026-12-31 J9e：年の 紙と、選べる 月が まだ 無い 時（読めない・読み込み中）は 出さない（空の 箱を 見せない）
+        function tsukiFuda() {
+          if (!$('kamiTsuki')) return;
+          var m = $('kamiTsuki').value;
+          $('tsukiJi').textContent = m ? m + '月' : '';
+          $('tsukiHako').hidden = !m || /N$|Y$/.test(KAMI_SHU);
+        }
         function kamiTsukiSel() {
           var sel = $('kamiTsuki');
           if (!sel) return;
@@ -1775,6 +1833,7 @@
           // ★今日の 月は 会社の 期間で★（20日締めで 10/24 ⇒ 11月）
           var kyou = KaishaKikan.kyou(kHi());
           sel.value = ima || (kyou.year === YEAR ? kyou.month : 1);
+          tsukiFuda();
         }
         // ★★どの 紙を 組むかは ここ 1か所★★ 2026-10-05（見せる 時も PDF に する 時も 同じ 物）
         var KAMI_SHU = 'getsuji';
@@ -1930,7 +1989,18 @@
               if (k.made === i + 1) gyou.push({ v: [k.na].concat(k.v), cls: 'g-goukei g-han' });
             });
           });
-          gHyou(gOkane(gSec(lr[1], '日ごと')), ['日付'].concat(OKANE), gyou);
+          var hiSec = gOkane(gSec(lr[1], '日ごと'));
+          gHyou(hiSec, ['日付'].concat(OKANE), gyou);
+          // 「前半の計」と「（12/1 〜 12/16）」の 間でだけ 折る（期間の 途中で 切らない）
+          Array.prototype.forEach.call(
+            hiSec.querySelectorAll('.g-han td:first-child'),
+            function (td) {
+              var ji = td.textContent.split('（');
+              td.textContent = '';
+              td.appendChild(gEl('span', '', ji[0]));
+              if (ji[1]) td.appendChild(gEl('span', '', '（' + ji[1]));
+            }
+          );
           return gm;
         }
         // 年の 札の 月ごと（12行＋合計）
@@ -1963,6 +2033,8 @@
           gOokii(ue, g.kei[0]);
           gGyou(ue, '現金', g.kei[1] + ' 円');
           gGyou(ue, '請求書', g.kei[2] + ' 円');
+          gGyou(ue, '電子決済', g.kei[3] + ' 円');
+          gGyou(ue, '経費', g.kei[4] + ' 円');
           gTsuki(gOkane(gSec(gm, '月ごと')), OKANE, g);
           return gm;
         }
@@ -2015,7 +2087,7 @@
           gHiku(no, '積立金' + g.ritsuJi, g.tsumitate);
           gGyou(no, '会社に残る分', gYen(g.nokori), 'g-kei');
 
-          gKuruma(migi, g, '');
+          gKuruma(migi, g, '車');
           return gm;
         }
         var GAMEN = {
@@ -2030,8 +2102,7 @@
             b.classList.toggle('on', b.getAttribute('data-shu') === KAMI_SHU);
           });
           // 年の 紙は 月を 使わない
-          if ($('kamiTsuki'))
-            $('kamiTsuki').style.visibility = /N$|Y$/.test(KAMI_SHU) ? 'hidden' : '';
+          tsukiFuda();
           if (KAMI.jou === 'yomi' || KAMI.jou === 'kaisha') return; // 読み込み中・会社の 訳は その まま
           if (!YR) return kae('dame', kamiTomeBun());
           try {
