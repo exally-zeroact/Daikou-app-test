@@ -29,7 +29,8 @@ test.setTimeout(120000);
 
 test('★在る 給料明細を そのまま 出す★', async ({ page }) => {
   await page.setViewportSize({ width: 1200, height: 900 });
-  await openKyuryo(page);
+  // ★12月に 止める★ 2027-01-01：月が 1桁だと 日付の 字が 13字 減り 下の「200字 超」を 割る（9月・1月＝198／12月＝211 実測）
+  await openKyuryo(page, null, { ima: new Date('2026-12-15T12:00:00+09:00') });
 
   // ★画面が 印刷/PDF に 使う その物を 組ませ、その 字を そのまま 取る★
   const kami = await page.evaluate(() => {

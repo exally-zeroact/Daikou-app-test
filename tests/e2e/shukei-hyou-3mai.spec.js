@@ -71,6 +71,8 @@ async function hiraku(page) {
     r.fulfill({ status: 200, contentType: 'application/json', body: '{"id":"u1"}' })
   );
   await page.setViewportSize({ width: 390, height: 844 });
+  // ★時計を 止める★ 2027-01-01：中身は 2026年・画面は 今日の 年で 開く ⇒ 年を またぐと 0円で 赤（空で 緑も）
+  await page.clock.setFixedTime(new Date('2026-12-15T12:00:00+09:00'));
   await page.goto('/shukei.html', { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(2200);
 }

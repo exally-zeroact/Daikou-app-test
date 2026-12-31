@@ -11,7 +11,7 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
-const { zurasu, TSUKI_ZURASU } = require('./kyuryo-harness');
+const { zurasu, tsukiZurasu } = require('./kyuryo-harness');
 const FIX = JSON.parse(
   fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'kyuryo-real.json'), 'utf8')
 );
@@ -32,7 +32,7 @@ const KESU = [{ device_id: D, deleted_on: '2026-12-01' }];
 // o＝{ labels, kesu, ima（見本の 日を 今月へ 写す＝明細の 1期目に 出る）, ura（開く 先）, dKiroku（D に 記録） }
 async function hiraku(page, mode, size, o) {
   o = o || {};
-  const F0 = o.ima ? zurasu(JSON.parse(JSON.stringify(FIX)), TSUKI_ZURASU) : FIX;
+  const F0 = o.ima ? zurasu(JSON.parse(JSON.stringify(FIX)), tsukiZurasu(new Date())) : FIX;
   const moto = fs.readFileSync(path.join(__dirname, '..', '..', 'js', 'dk-session.js'), 'utf8');
   const co = { company_id: CO, name: '見張り用' };
   const shifts = (F0.shifts || []).map((s, i) =>

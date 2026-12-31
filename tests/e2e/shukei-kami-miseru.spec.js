@@ -118,6 +118,8 @@ test('★月次集計＝紙を そのまま 見せる・はみ出さない・押
     })
   );
   await page.setViewportSize({ width: 390, height: 844 });
+  // ★時計を 止める★ 2027-01-01：中身は 2026年・画面は 今日の 年で 開く ⇒ 年を またぐと 0円で 赤（空で 緑も）
+  await page.clock.setFixedTime(new Date('2026-12-15T12:00:00+09:00'));
   await page.goto('/shukei.html', { waitUntil: 'domcontentloaded' });
   const gm = page.locator('#kamiMado .gm'); // 4つの 札とも 数字（J9b・J9c）
   await expect(gm, '★開いても 数字が 出ない★').toBeVisible({ timeout: 15000 });
@@ -268,6 +270,7 @@ test('売上の 直しが 読めない 時は 紙を 出さず、払い方の �
       body: tsukuru(__dirname),
     })
   );
+  await page.clock.setFixedTime(new Date('2026-12-15T12:00:00+09:00'));
   await page.goto('/shukei.html', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#kamiPdf')).toBeEnabled({ timeout: 15000 });
   await page.selectOption('#kamiTsuki', '1');
@@ -281,6 +284,7 @@ test('売上の 直しが 読めない 時は 紙を 出さず、払い方の �
     })
   );
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.setFixedTime(new Date('2026-12-15T12:00:00+09:00'));
   await page.goto('/shukei.html', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#err')).toContainText('売上の 直しが 読めない', { timeout: 15000 });
   await expect(page.locator('#err')).not.toContainText('払い方を 選び直して');

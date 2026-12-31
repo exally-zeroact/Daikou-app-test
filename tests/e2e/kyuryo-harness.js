@@ -31,14 +31,17 @@ const FIX = JSON.parse(
 //     ・金額・率・時間は ★1つも 触りません★（layout を 測る 試験なので）
 //     ・締めは period_start_day=21 の 3分割＝★日にちが 同じなら 同じ 位置★に 入ります
 //     ・月末の 繰り上がり（31日→短い月）は ★その月の 末日に 丸めます★
-const TSUKI_ZURASU = (() => {
-  const ima = new Date();
+//   ★★開く たびに 数える★★ 2027-01-01（実測）
+//     前は ★読み込んだ 時に 1回だけ★ 数えた ⇒ CI が 12/31 23:57 に 始まり 年を またぐと
+//     中身は 12月・画面は 1月 ＝ 0円で 赤（kyuryo-yomenai-kaisha・明けてから 走らせ直すと 緑）。
+//     opts.ima を 渡すと ★画面の 時計と 中身の 月を 同じ 時刻に★ そろえる（日付で 結果が 変わらない）。
+function tsukiZurasu(ima) {
   const [fy, fm] = String(FIX.ym || '')
     .split('-')
     .map(Number);
   if (!fy || !fm) return 0;
   return (ima.getFullYear() - fy) * 12 + (ima.getMonth() + 1 - fm);
-})();
+}
 
 function zurasuHi(iso, n) {
   if (typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(iso)) return iso;
@@ -71,11 +74,13 @@ function zurasu(o, n) {
   return typeof o === 'string' ? zurasuHi(o, n) : o;
 }
 
-// opts: { ura: '?henshu=1#set' 等 / matanai: true＝明細が 出るのを 待たない（止める 場合を 見る 為）}
+// opts: { ima: new Date('…+09:00')＝画面の 時計を その 時刻に 止める /
+//         ura: '?henshu=1#set' 等 / matanai: true＝明細が 出るのを 待たない（止める 場合を 見る 為）}
 async function openKyuryo(page, naosu, opts) {
   const o = opts || {};
   const moto = fs.readFileSync(path.join(__dirname, '..', '..', 'js', 'dk-session.js'), 'utf8');
-  const nakami = zurasu(JSON.parse(JSON.stringify(FIX)), TSUKI_ZURASU);
+  if (o.ima) await page.clock.setFixedTime(o.ima);
+  const nakami = zurasu(JSON.parse(JSON.stringify(FIX)), tsukiZurasu(o.ima || new Date()));
   const tsugi =
     moto +
     ';(function(){var F=' +
@@ -123,4 +128,4 @@ async function openKyuryo(page, naosu, opts) {
     timeout: 20000,
   });
 }
-module.exports = { FIX, TSUKI_ZURASU, zurasu, zurasuHi, openKyuryo };
+module.exports = { FIX, tsukiZurasu, zurasu, zurasuHi, openKyuryo };

@@ -7,7 +7,7 @@
 // ============================================================
 const fs = require('fs');
 const path = require('path');
-const { zurasu, TSUKI_ZURASU } = require('./kyuryo-harness.js');
+const { zurasu, tsukiZurasu } = require('./kyuryo-harness.js');
 
 const FIX = JSON.parse(
   fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'kyuryo-real.json'), 'utf8')
@@ -96,7 +96,7 @@ function kaku(r, S, t, u, co) {
 
 // o: { ura, settings, yaku, shime, hito, dame:{表:形}, block:[読めない 部品] }
 async function hirakuSouko(page, o) {
-  const F = zurasu(utsusu(FIX), TSUKI_ZURASU);
+  const F = zurasu(utsusu(FIX), tsukiZurasu(new Date()));
   const S = {
     DB: {
       dk_employees: F.emps,
