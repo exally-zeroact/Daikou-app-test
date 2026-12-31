@@ -133,10 +133,13 @@ const hakaru = (page) =>
 async function zenHaba(page, na) {
   for (const [width, height] of HABA) {
     await page.setViewportSize({ width, height });
-    const r = await hakaru(page);
-    expect(r.kazu, na + ' ' + width + 'px 升目が 出て いる').toBeGreaterThan(60);
-    expect(r.dame, na + ' ' + width + 'px 重なる 升目').toEqual([]);
-    expect(r.yoko, na + ' ' + width + 'px 画面の 横すべり').toBeLessThanOrEqual(0);
+    // 貼り付けの 位置は 幅が 変わった 次の 絵で 測り直す＝落ち着いた 後の 形を 見る（WebKit は 一瞬 前の 位置）
+    await expect(async () => {
+      const r = await hakaru(page);
+      expect(r.kazu, na + ' ' + width + 'px 升目が 出て いる').toBeGreaterThan(60);
+      expect(r.dame, na + ' ' + width + 'px 重なる 升目').toEqual([]);
+      expect(r.yoko, na + ' ' + width + 'px 画面の 横すべり').toBeLessThanOrEqual(0);
+    }).toPass({ timeout: 2000 });
   }
 }
 

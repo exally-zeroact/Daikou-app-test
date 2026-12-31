@@ -859,6 +859,7 @@
       }
 
       #motoHyou th:first-child {
+        padding-left: 0;
         text-align: left;
       }
 
@@ -1293,6 +1294,20 @@
 
         #motoHyou #kpis tr.hi > td:last-child {
           font-size: 16px;
+        }
+      }
+
+      /* 細かい 表の 先頭の 列（2026年・12月）は 細く・額の 列は 必ず それより 太く（字の 幅は 端末で 違う）
+         ★見張り★ tests/e2e/shukei-tsuki-no-hashira.spec.js */
+      @media (min-width: 376px) {
+        #motoHyou :is(#tbl, #tbl2, #tbl3, #uriTbl, #kyoriTbl) td:first-child {
+          padding-right: 1px;
+          padding-left: 0;
+          font-size: 12px;
+        }
+
+        #motoHyou :is(#tbl, #tbl2, #tbl3, #uriTbl, #kyoriTbl) :is(th, td) + :is(th, td) {
+          min-width: 48px;
         }
       }
 
