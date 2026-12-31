@@ -62,7 +62,11 @@ describe('★接続先は dk-config.js だけ★', () => {
     expect(/eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\./.test(HTML)).toBe(false);
   });
   it('通信は DKSession 経由（fetch を直に呼ばない）', () => {
-    expect(/[^.\w]fetch\s*\(/.test(HTML.replace(/DKSession\.rest/g, ''))).toBe(false);
+    // 許すのは 1本だけ＝自分の ページに つながるかを 見る HEAD（倉庫では ない・鍵の 部品が 届いて いない 時に 使う・2027-01-01 J9e4e）
+    const JIBUN = "fetch(location.href.split('#')[0], { method: 'HEAD', cache: 'no-store' })";
+    expect(HTML.split(JIBUN)).toHaveLength(2);
+    const hoka = HTML.replace(JIBUN, '').replace(/DKSession\.rest/g, '');
+    expect(/[^.\w]fetch\s*\(/.test(hoka)).toBe(false);
   });
 });
 

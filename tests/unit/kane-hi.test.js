@@ -433,9 +433,14 @@ describe('④shukei.html の 繋ぎ（正しい 物を 渡す・包みを 残さ
       'seikyuShirase();',
     ].forEach((w) => expect(body, w).toContain(w));
     // load と recalc の 頭で 無い 時は 止める・recalc の 中身は try/catch
-    expect(sk).toMatch(/function load\(\) \{\n\s+if \(!window\.KaneHi\) \{\n\s+kaneHiNai\(\);/);
+    // 「無い」は 部品の 一覧（BUHIN）で 見る＝KaneHi も その 1つ（2027-01-01 J9e4e）
+    expect(sk).toMatch(/var BUHIN = \[[^\]]*'KaneHi',[^\]]*\];/);
     expect(sk).toMatch(
-      /function recalc\(\) \{\n\s+if \(!window\.KaneHi\) \{\n\s+kaneHiNai\(\);\n\s+return;\n\s+\}\n\s+try \{/
+      /function tarinai\(\) \{\n\s+return BUHIN\.some\(function \(na\) \{\n\s+return !window\[na\];/
+    );
+    expect(sk).toMatch(/function load\(\) \{\n\s+if \(tarinai\(\)\) \{\n\s+kaneHiNai\(\);/);
+    expect(sk).toMatch(
+      /function recalc\(\) \{\n\s+if \(tarinai\(\)\) \{\n\s+kaneHiNai\(\);\n\s+return;\n\s+\}\n\s+try \{/
     );
     expect(sk).toMatch(/\} catch \(_\) \{\n\s+kaneHiDame\(\);/);
     // render は この 字を そのまま 出す（#err＝showErr の 頭の 分かれ・紙の 所＝kamiTomeBun の 頭・2026-12-27 J9a0）

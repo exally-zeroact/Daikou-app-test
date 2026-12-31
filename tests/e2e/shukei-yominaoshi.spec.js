@@ -440,21 +440,20 @@ test('f 前の 押しの 時計は 次の 押しに 効かない・遅い 返事
 });
 
 // ---- g 釦を 出さない 時 ------------------------------------------------
-test('g 計算の 部品が 無い→釦は 出ない', async ({ page }) => {
+//   2027-01-01 J9e4e：部品が 無い 時も 釦を 出す（押すと 画面を 開き直す）＝詳しくは shukei-buhin-nashi.spec.js
+test('g 会社が 読めない＋計算の 部品が 無い→会社の 訳・釦は 出る', async ({ page }) => {
   await hiraku(page, { kaisha: [DAME], kaneHiAbort: true });
   await expect(page.locator('#err')).toHaveText(KAISHA_E);
-  await expect(NAOSHI(page)).toBeHidden();
+  await expect(NAOSHI(page)).toBeVisible();
 });
 
-test('g 会社は 読めたが 計算の 部品が 無い→部品の 訳・釦は 出ない', async ({ page }) => {
+test('g 会社は 読めたが 計算の 部品が 無い→部品の 訳・釦は 出る', async ({ page }) => {
   await hiraku(page, { kaneHiAbort: true });
   await expect(page.locator('#err')).toHaveText(BUHIN_E);
-  await expect(NAOSHI(page)).toBeHidden();
+  await expect(NAOSHI(page)).toBeVisible();
 });
 
-test('g 釦が 出た 後で 部品が 消えた→押すと 部品の 訳・「読み込み中…」が 残らない', async ({
-  page,
-}) => {
+test('g 釦が 出た 後で 部品が 消えた→押すと 開き直して 数字が 出る', async ({ page }) => {
   const S = await hiraku(page, { kaisha: [DAME] });
   await kaishaDame(page);
   await page.evaluate(() => {
@@ -462,7 +461,7 @@ test('g 釦が 出た 後で 部品が 消えた→押すと 部品の 訳・「
   });
   S.kaisha = [HITOTSU];
   await NAOSHI(page).click();
-  await expect(page.locator('#err')).toHaveText(BUHIN_E);
+  await suuji(page, 2026, '5,000');
   await expect(NAOSHI(page)).toBeHidden();
   await expect(KOTO(page)).toBeHidden();
   const ji = await page.evaluate(() => document.querySelector('.wrap').innerText);

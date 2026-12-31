@@ -207,6 +207,7 @@
       "tests/e2e/kami-mise-makibou.spec.js",
       "tests/e2e/kyuryo-honnin-makibou.spec.js",
       "tests/e2e/kyuryo-jimusho-makibou.spec.js",
+      "tests/e2e/shukei-buhin-nashi.spec.js",
       "tests/e2e/shukei-tome-kotoba.spec.js",
       "tests/e2e/shukei-yominaoshi.spec.js",
       "tests/unit/honban-tome-kodomo.test.js"

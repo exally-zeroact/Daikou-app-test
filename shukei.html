@@ -1633,11 +1633,76 @@
         }
 
         // ---------- 起動 ----------
-        DKSession.ensure().then(function (s) {
-          if (!s) return DKSession.goLogin();
-          SESS = s;
-          loadCompany();
-        });
+        // ★★始めの 部品（js）が 届いて いない★★ 2027-01-01 J9e4e
+        //   数字を 1つも 出さず 訳と「もう一度 読む」を 出す。押すと 画面を 開き直す（js は 開き直さないと 取り直せない）
+        //   ★見張り★ tests/e2e/shukei-buhin-nashi.spec.js
+        var KANE_HI_E = '読み込みに失敗しました。通信を確認してください。';
+        var TSUNAGARAN = 'つながりません。通信を確認して もう一度 押してください';
+        var BUHIN = [
+          'DKConfig',
+          'CarName',
+          'UriageAgg',
+          'DaikoPayroll',
+          'KaishaKikan',
+          'PayrollPeriod',
+          'PayrollDaily',
+          'KyoriNen',
+          'JippiHozon',
+          'GetsujiAgg',
+          'KaneHi',
+          'KamiShukei',
+        ];
+        // その つど 見る（覚えて おかない）
+        function tarinai() {
+          return BUHIN.some(function (na) {
+            return !window[na];
+          });
+        }
+        // 紙だけの 部品＝明細の 表の 数字は 正しいので 止めない。釦だけ 出す
+        function kamiTarinai() {
+          return KAMI.jou === 'dame' && (!window.KamiKumu || !window.KamiHyou);
+        }
+        // 開き直す：つながると 分かってから（つながらない 時に 開き直すと 画面ごと 無くなる）
+        function hiraki() {
+          if (NAOSHI) return;
+          NAOSHI = true;
+          yomiIu('読み込み中…');
+          kagiri(function () {
+            return fetch(location.href.split('#')[0], { method: 'HEAD', cache: 'no-store' });
+          }, 10000)
+            .then(function (r) {
+              if (!r.ok) throw new Error('hiraki ' + r.status);
+              location.reload();
+            })
+            .catch(function (e) {
+              console.error(e);
+              NAOSHI = false;
+              yomiIu(TSUNAGARAN);
+            });
+        }
+        // 鍵の 部品が 無い＝この 先は 1行も 動けない。訳と 釦だけ 出して 終わる
+        if (!window.DKSession) {
+          showErr(KANE_HI_E);
+          $('kamiMsg').textContent = '';
+          $('sub').textContent = '';
+          $('motoHyou').hidden = true;
+          $('yomiNaoshi').hidden = false;
+          $('yomiNaoshi').onclick = hiraki;
+          return;
+        }
+        if (window.DKConfig) {
+          DKSession.ensure().then(function (s) {
+            if (!s) return DKSession.goLogin();
+            SESS = s;
+            loadCompany();
+          });
+        } else {
+          // つなぎ先が 無い 時に ensure() を 呼ぶと 鍵が 生きて いても ログインへ 飛ぶ＝呼ばない（残りの 釦は つなぐ）
+          Promise.resolve().then(function () {
+            $('sub').textContent = '';
+            kaneHiNai();
+          });
+        }
 
         $('btnLogout').onclick = function () {
           DKSession.logout();
@@ -1678,20 +1743,22 @@
         var KAISHA_NO = 0; // 会社の 読みの 番号（古い 返事は 捨てる）
         var KAISHA_TOME = false; // 会社で 止まって いる（年を 動かさない）
         var KAISHA_YOMENAI = false; // その うち 読めない 時（0件・2件以上は 押しても 直らない）
-        var TSUNAGARAN = 'つながりません。通信を確認して もう一度 押してください';
         function obiMieru() {
           var o = document.getElementById('dkUnknownBar'); // 帯は 共通の 部品が 足す（HTML に 無い）
           return !!o && o.style.display !== 'none';
         }
-        // 釦を 出すか：止まって いて・帯（同じ 釦が 在る）が 無く・部品が 揃って いる 時だけ
+        // 釦を 出すか：止まって いて・帯（同じ 釦が 在る）が 無い 時（部品が 届いて いない 時も 出す＝押すと 開き直す・J9e4e）
         function yomiKata() {
           var b = $('yomiNaoshi');
           if (!b) return;
           var tomari =
             KAMI.jou === 'kaisha'
               ? KAISHA_YOMENAI
-              : KAMI.jou === 'dame' && !YR && KAMI.bun !== KANE_HI_E && SHIME_DAME !== KANE_HI_E;
-          b.hidden = !(tomari && !obiMieru() && window.KaneHi && window.DKConfig);
+              : KAMI.jou === 'dame' &&
+                (tarinai() ||
+                  kamiTarinai() ||
+                  (!YR && KAMI.bun !== KANE_HI_E && SHIME_DAME !== KANE_HI_E));
+          b.hidden = !(tomari && !obiMieru());
           $('yomiKoto').textContent = '';
         }
         // 押した 釦の 所に 書く（帯は 下へ 送っても 見える）。どちらの 釦も 無ければ 書かない（数字の 上に 残さない）
@@ -1716,6 +1783,7 @@
           });
         }
         function yomiNaosu() {
+          if (tarinai() || kamiTarinai()) return hiraki(); // その場の 読み直しでは js は 届かない
           if (NAOSHI) return;
           NAOSHI = true;
           yomiIu('読み込み中…');
@@ -2627,8 +2695,8 @@
         //   実費の 箱を 読んで 止めが 外れる＝売上表で 踏んだ 形）＝読みごとに 箱を 作り、古い 返事は 捨てる
         var LOAD_NO = 0;
         function load() {
-          if (!window.KaneHi) {
-            kaneHiNai(); // ★js/kane-hi.js が 読めない＝お金を 出さない★
+          if (tarinai()) {
+            kaneHiNai(); // ★計算の 部品が 1つでも 届いて いない＝お金を 出さない★
             return;
           }
           kesuObi(); // 年を 読み直す＝前の 紙の 帯を 消す（送らない）
@@ -2895,7 +2963,6 @@
 
         // ★★お金の 日ごと（js/kane-hi.js）が 無い・作れない ⇒ 止める★★ 2026-12-20 U2a（紙 R3）
         //   前の 年の 額を 残さない＝PAYS・YR・知らせを 空に し、他の 止めの 印は 下ろして render が この 字を そのまま 出す
-        var KANE_HI_E = '読み込みに失敗しました。通信を確認してください。';
         function kaneHiDame() {
           SHIME_DAME = KANE_HI_E;
           SHIME_JIPPI = false;
@@ -2927,7 +2994,7 @@
         }
 
         function recalc() {
-          if (!window.KaneHi) {
+          if (tarinai()) {
             kaneHiNai();
             return;
           }
