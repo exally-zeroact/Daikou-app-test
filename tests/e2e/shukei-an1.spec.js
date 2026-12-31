@@ -751,8 +751,17 @@ const hakaru = (page) =>
       });
       const ji = r.cells[0].textContent;
       // 1行の 形＝6つとも 同じ 高さ／2行の 形＝日付・売上・経費 と 現金・請求書・電子決済
-      if (new Set(c).size === 1) dan.add(1);
-      else if (c[0] === c[1] && c[1] === c[5] && c[2] === c[3] && c[3] === c[4] && c[2] > c[1])
+      // 前半・後半の 計（2026-12-31 J9e）＝広い 時は 1行（名前は 包みの 丸めで 1px まで）／
+      //   狭い 時は 名前だけで 1行 → 売上・経費 → 現金・請求書・電子決済
+      const kei = r.className.includes('g-han');
+      const su1 = new Set(c.slice(1)).size === 1;
+      const naUe = c[1] - c[0]; // 名前の 行の 高さ（1行＝20〜35px・折れると 40 を 超える）
+      if (new Set(c).size === 1 || (kei && su1 && Math.abs(naUe) <= 1)) dan.add(1);
+      else if (kei) {
+        const ue = c[1] === c[5] && naUe >= 20 && naUe <= 35;
+        if (ue && c[2] === c[3] && c[3] === c[4] && c[2] > c[1]) dan.add(2);
+        else o.push('段が ずれた ' + ji + ' ' + c);
+      } else if (c[0] === c[1] && c[1] === c[5] && c[2] === c[3] && c[3] === c[4] && c[2] > c[1])
         dan.add(2);
       else o.push('段が ずれた ' + ji + ' ' + c);
       const s = getComputedStyle(r);
