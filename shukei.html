@@ -511,44 +511,6 @@
         z-index: 1;
       }
 
-      /* ★★「月」の 列だけ 詰める★★ 2026-09-25（司さん「月の列の余白を少なくして他に幅を与えろ」）
-         ★実測（本物の 画面・390px 幅・2026-09-25）★
-           今 …… 月 73px / 金額 73px（5列）・月 91px / 数字 91px（4列）
-                 ＝★「1月」だけの 列が 金額と 同じ 幅を 取っていた★
-           44px … 月 44px / 金額 80px（5列）・106px（4列）・★字の 切れ 0★
-         ★★前の 覚書は 間違っていた★★
-           「3通りとも 18px＝table.kami は もう 最小」と 書いて あったが、
-           ★別の 表を 測っていた★。本物の 画面で 測り直して 上の 数に なった。
-         ★width:1% は 使わない★＝4px に なり ★「12月」が 切れた★（実測 kire:1）
-           ⇒ ★割合では なく px で 置く★（table-layout:fixed は 最初の 行の 幅を 使う）
-         ★当てる 先を 名指し★＝先頭が 時の 列（年／月／日）の 表だけ。
-           車の 名前や 項目名の 表に 当てると ★字が 切れる★
-           （uriage の 日ごとは「12/31（水）」＝44px では 入らない）
-           ⇒ [[feedback_ateru_basho_wo_hitotsuzutsu_tamesu]]
-         ★置き場★ ここより 上に 置くと stylelint の no-descending-specificity が 赤に なる
-           （id の 方が 強いので 弱い `table.kami …` より 後ろに 書く）
-         ★見張り★ tests/e2e/shukei-tsuki-no-hashira.spec.js */
-      #thead > tr > th:first-child,
-      #thead2 > tr > th:first-child,
-      #thead3 > tr > th:first-child,
-      #uriHead > tr > th:first-child,
-      #kyoriHead > tr > th:first-child,
-      #dkHead > tr > th:first-child {
-        width: 44px;
-      }
-
-      /* ★★日ごとの 表だけ 左の 列を 字に 合わせる★★ 2026-10-23（司さん iPhone の 写真）
-         44px では 見出し「10月の 日」が 2段（電子決済は「2026年 10月の 日」が 3段）に 折れ、
-         電子決済の 日の 升目「10/27(火)」が 列から はみ出した（webkit 390px で 測った）。
-         ⇒ 日ごとの 時だけ 見出しに .hi を 付けて 62px・折らない（月・年の 表は 今まで通り 44px）
-         ★見張り★ tests/e2e/shukei-hi-midashi.spec.js */
-      #uriHead > tr > th.hi,
-      #kyoriHead > tr > th.hi,
-      #dkHead > tr > th.hi {
-        width: 62px;
-        white-space: nowrap;
-      }
-
       table.kami > tbody > tr.sum > td {
         font-weight: 800;
         background: #f7fbff;
@@ -587,11 +549,6 @@
       #kpis td.kk {
         text-align: left;
         white-space: normal;
-      }
-
-      #kpis tr.hi > td {
-        background: #eef5ff;
-        font-weight: 800;
       }
 
       /* ★★月ごと／日ごと の 切り替え★★ 2026-09-06（司さん「毎日 入れれるように」）
@@ -804,6 +761,199 @@
         opacity: 0;
         cursor: pointer;
         font-size: 16px;
+      }
+
+      /* ★★細かい 表の 見た目★★ 2027-01-01 J9d（紙の 絵と 同じ 線・字。数字・行・列は 1つも 変えない）
+         ★必ず #motoHyou の 中だけ★＝素の table / th / td に 書くと PDFの 紙（.dk-kami）まで 変わる
+         ★列の 幅は 中の 字で 決める（table-layout: auto）★＝同じ 幅に 割ると 340px 以下で 数字が 隣へ 重なる
+         ★td に 地の 色を 付けない★＝右に 続きが 在る 印（.migi-aru の 影）が 隠れる
+         ★見張り★ tests/e2e/shukei-hosoi-hyou.spec.js */
+      #motoHyou {
+        color: #2b2f36;
+      }
+
+      #motoHyou .card {
+        margin: 0;
+        padding: 16px 0;
+        border: 0;
+        border-top: 1px solid #e1e6ed;
+        border-radius: 0;
+        background: none;
+      }
+
+      #motoHyou .ttl {
+        margin-bottom: 8px;
+        font-size: 16px;
+        font-weight: 700;
+      }
+
+      #motoHyou .kami-ttl {
+        margin: 0 0 4px;
+        padding: 0;
+        border: 0;
+        color: #4f5866;
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      #motoHyou .note {
+        color: #4f5866;
+      }
+
+      #motoHyou .seg,
+      #motoHyou .oshi {
+        display: flex;
+        gap: 0;
+        margin: 0 0 10px;
+        padding: 3px;
+        border-radius: 9px;
+        background: #edf1f6;
+      }
+
+      #motoHyou .segb,
+      #motoHyou .oshi .btn {
+        flex: 1;
+        padding: 0 4px;
+        border: 0;
+        border-radius: 7px;
+        background: none;
+        color: #4f5866;
+        font-size: 14px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      #motoHyou .segb.on,
+      #motoHyou .oshi .btn:not(.sub2) {
+        background: #fff;
+        color: #0a5fd0;
+        box-shadow: 0 1px 2px #1428502e;
+      }
+
+      #motoHyou [data-tsuki] {
+        overflow-x: auto; /* 週払い等で 列が 多い 時だけ すべる（12ヶ月は 収まる） */
+      }
+
+      #motoHyou table {
+        table-layout: auto;
+        font-size: 13px;
+      }
+
+      #motoHyou th,
+      #motoHyou td {
+        padding: 7px 3px;
+        border: 0;
+        border-bottom: 1px solid #e1e6ed;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+
+      #motoHyou th {
+        padding: 6px 3px;
+        border-bottom-color: #cbd5e1;
+        background: #fff;
+        color: #4f5866;
+        font-size: 12px;
+        font-weight: 700;
+        text-align: right;
+      }
+
+      #motoHyou th:first-child {
+        text-align: left;
+      }
+
+      #motoHyou tr.sum td {
+        border-top: 2px solid #b8c4d3;
+        border-bottom: 0;
+        font-weight: 700;
+        background: none;
+      }
+
+      #btnPrint {
+        width: 100%;
+        border: 1px solid #c9d6e6;
+        background: #fff;
+        color: #0a5fd0;
+      }
+
+      @media (max-width: 375px) {
+        #motoHyou :is(#tbl, #tbl2, #tbl3, #uriTbl, #kyoriTbl) :is(th, td) {
+          padding-right: 2px;
+          padding-left: 2px;
+          font-size: 11.5px;
+          letter-spacing: -0.3px;
+        }
+      }
+
+      /* 280px＝8桁の 合計が 隣と くっついて 読めない（字と 字の 間 2px） */
+      @media (max-width: 310px) {
+        #motoHyou :is(#tbl, #tbl2, #tbl3, #uriTbl, #kyoriTbl) :is(th, td) {
+          font-size: 10.5px;
+        }
+      }
+
+      @media print {
+        #motoHyou .card {
+          padding: 0 0 14px;
+          border: 0;
+        }
+      }
+
+      /* ★★「月」の 列だけ 詰める★★ 2026-09-25（司さん「月の列の余白を少なくして他に幅を与えろ」）
+         ★実測（本物の 画面・390px 幅・2026-09-25）★
+           今 …… 月 73px / 金額 73px（5列）・月 91px / 数字 91px（4列）
+                 ＝★「1月」だけの 列が 金額と 同じ 幅を 取っていた★
+           44px … 月 44px / 金額 80px（5列）・106px（4列）・★字の 切れ 0★
+         ★★前の 覚書は 間違っていた★★
+           「3通りとも 18px＝table.kami は もう 最小」と 書いて あったが、
+           ★別の 表を 測っていた★。本物の 画面で 測り直して 上の 数に なった。
+         ★width:1% は 使わない★＝4px に なり ★「12月」が 切れた★（実測 kire:1）
+           ⇒ ★割合では なく px で 置く★（table-layout:fixed は 最初の 行の 幅を 使う）
+         ★当てる 先を 名指し★＝先頭が 時の 列（年／月／日）の 表だけ。
+           車の 名前や 項目名の 表に 当てると ★字が 切れる★
+           （uriage の 日ごとは「12/31（水）」＝44px では 入らない）
+           ⇒ [[feedback_ateru_basho_wo_hitotsuzutsu_tamesu]]
+         ★置き場★ ここより 上に 置くと stylelint の no-descending-specificity が 赤に なる
+           （id の 方が 強いので 弱い `table.kami …` より 後ろに 書く）
+         ★見張り★ tests/e2e/shukei-tsuki-no-hashira.spec.js */
+      #thead > tr > th:first-child,
+      #thead2 > tr > th:first-child,
+      #thead3 > tr > th:first-child,
+      #uriHead > tr > th:first-child,
+      #kyoriHead > tr > th:first-child,
+      #dkHead > tr > th:first-child {
+        width: 44px;
+      }
+
+      /* ★★日ごとの 表だけ 左の 列を 字に 合わせる★★ 2026-10-23（司さん iPhone の 写真）
+         44px では 見出し「10月の 日」が 2段（電子決済は「2026年 10月の 日」が 3段）に 折れ、
+         電子決済の 日の 升目「10/27(火)」が 列から はみ出した（webkit 390px で 測った）。
+         ⇒ 日ごとの 時だけ 見出しに .hi を 付けて 62px・折らない（月・年の 表は 今まで通り 44px）
+         ★見張り★ tests/e2e/shukei-hi-midashi.spec.js */
+      #uriHead > tr > th.hi,
+      #kyoriHead > tr > th.hi,
+      #dkHead > tr > th.hi {
+        width: 62px;
+        white-space: nowrap;
+      }
+
+      #kpis tr.hi > td {
+        background: #eef5ff;
+        font-weight: 800;
+      }
+
+      #uriBody tr:has(> td:first-child > b) td,
+      #kyoriBody tr:has(> td:first-child > b) td,
+      #chushaBody tr:has(> td:first-child > b) td {
+        border-top: 2px solid #b8c4d3;
+        border-bottom: 0;
+        font-weight: 700;
+      }
+
+      /* 日ごと（窓の 中で すべる）は 行を 詰める＝窓に 8行 見える */
+      #motoHyou .kyori-sc:not(.marugoto) td {
+        padding-top: 3px;
+        padding-bottom: 3px;
       }
 
       .wrap #kamiSeg {
@@ -1112,6 +1262,40 @@
         padding: 10px 4px;
       }
 
+      /* 細かい 表の 内訳（J9d）＝id が 2つで 一番 強いので 末に 置く */
+      #motoHyou #kpis td {
+        height: 52px;
+        padding: 4px 0;
+        font-size: 15px;
+        font-weight: 500;
+      }
+
+      /* 経費の 名前は 会社が 決める＝長い 時は 額の 手前で 折る */
+      #motoHyou #kpis td.kk {
+        padding-right: 8px;
+        word-break: normal;
+        overflow-wrap: anywhere;
+      }
+
+      #motoHyou #kpis tr.hi > td {
+        background: none;
+        font-weight: 700;
+      }
+
+      #motoHyou #kpis tr.hi > td:last-child {
+        font-size: 17px;
+      }
+
+      @media (max-width: 375px) {
+        #motoHyou #kpis td.kk {
+          font-size: 14px;
+        }
+
+        #motoHyou #kpis tr.hi > td:last-child {
+          font-size: 16px;
+        }
+      }
+
       /* ★★ボタン・入力枠の 見える 高さ＝字×2.75（13・14px→36・15px→40・16px→44／主ボタン data-takasa="shu" は 字×3＝16px→48）★★ 2026-12-13
          司さん 11-19「どのアプリでも 小さい ボタンで 縦幅と 文字の 大きさが 合ってない」（決まり feedback_botan_no_takasa_wa_ji_ni_awaseru）
          ★名前で 決めない★＝見える ボタン・入力枠 全部に 効かせる。外す 物は HTML の data-takasa-soto="訳" だけ。
@@ -1271,24 +1455,30 @@
             <button class="segb" id="segNokori" type="button">会社に残る分</button>
           </div>
           <div data-tsuki="uri">
-            <table id="tbl" class="kami">
-              <thead id="thead"></thead>
-              <tbody id="tbody"></tbody>
-            </table>
+            <div>
+              <table id="tbl" class="kami">
+                <thead id="thead"></thead>
+                <tbody id="tbody"></tbody>
+              </table>
+            </div>
           </div>
           <div data-tsuki="kyu" style="display: none">
-            <table id="tbl3" class="kami">
-              <thead id="thead3"></thead>
-              <tbody id="tbody3"></tbody>
-            </table>
+            <div>
+              <table id="tbl3" class="kami">
+                <thead id="thead3"></thead>
+                <tbody id="tbody3"></tbody>
+              </table>
+            </div>
             <div class="note" id="kyuryoNote" style="display: none"></div>
           </div>
           <div data-tsuki="nokori" style="display: none">
             <div class="kami-ttl">会社に残る分（売上 − 給料 − 積立金）</div>
-            <table id="tbl2" class="kami">
-              <thead id="thead2"></thead>
-              <tbody id="tbody2"></tbody>
-            </table>
+            <div>
+              <table id="tbl2" class="kami">
+                <thead id="thead2"></thead>
+                <tbody id="tbody2"></tbody>
+              </table>
+            </div>
           </div>
           <div class="note">
             <b>売上</b>＝メーターの合計から、売上表で選んだ実費を引いた分です。<b
@@ -1324,27 +1514,20 @@
            ★数え方は 元と 同じ★＝実費を 引いた後（js/getsuji-agg.js と 同じ 式） -->
         <div class="card">
           <div class="ttl">売上</div>
-          <div class="oshi noprint" style="display: flex; gap: 8px; flex-wrap: wrap">
+          <div class="oshi noprint">
             <button class="btn sub2" type="button" data-uri="year">年間</button>
             <button class="btn" type="button" data-uri="month">月ごと</button>
             <button class="btn sub2" type="button" data-uri="day">日ごと</button>
           </div>
-          <div
-            class="oshi noprint"
-            style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px"
-          >
+          <div class="oshi noprint">
             <button class="btn" type="button" data-uriwake="zentai">全体</button>
             <button class="btn sub2" type="button" data-uriwake="kuruma">車ごと</button>
           </div>
-          <div class="scroller kyori-sc" style="margin-top: 10px">
+          <div class="scroller kyori-sc">
             <table id="uriTbl" class="kami">
               <thead id="uriHead"></thead>
               <tbody id="uriBody"></tbody>
             </table>
-          </div>
-          <div class="note">
-            <b>売上</b>＝メーターの合計から、売上表で選んだ実費を引いた分です。<br />
-            <b>オーナーの車も入ります。</b>
           </div>
         </div>
 
@@ -1355,7 +1538,7 @@
            ★実物の Excel と 同じ 3つ★＝回数／実車距離／総距離 -->
         <div class="card">
           <div class="ttl">距離</div>
-          <div class="oshi noprint" style="display: flex; gap: 8px; flex-wrap: wrap">
+          <div class="oshi noprint">
             <button class="btn sub2" type="button" data-kyori="year">年間</button>
             <button class="btn" type="button" data-kyori="month">月ごと</button>
             <button class="btn sub2" type="button" data-kyori="day">日ごと</button>
@@ -1364,15 +1547,11 @@
              「それを 多いけん スクロールして 見せるようにしろ」
              ★ページを 伸ばさない★＝下の 帯や 他の 箱が 遠くへ 行かない
              ★見出しは 貼り付ける★（スクロールしても 何の 列か 分かる） -->
-          <div class="scroller kyori-sc" style="margin-top: 10px">
+          <div class="scroller kyori-sc">
             <table id="kyoriTbl" class="kami">
               <thead id="kyoriHead"></thead>
               <tbody id="kyoriBody"></tbody>
             </table>
-          </div>
-          <div class="note">
-            <b>回数</b>＝お客さんを 乗せた 回数。<b>実車距離</b>＝お客さんを 乗せて 走った 分。<br />
-            <b>総走行距離</b>＝迎えや 戻りも 入れた ぜんぶ（空車も 入ります）。
           </div>
         </div>
 
@@ -1405,13 +1584,6 @@
           </div>
           <!-- ★★打つ 所は 1か所★★ 2026-09-06（司さん「入力タブは」） -->
           <div class="note" id="dkMichi"></div>
-          <div class="note">
-            メーターは今「現金」と「請求書」しか分けていません。<b
-              >電子決済で受け取った分はここに入れてください。</b
-            ><br />
-            日ごとに 入れたい ときは <b>下の 帯の「入力」</b>で 打てます。<br />
-            請求書の分は、実車中に請求書ボタンで会社を選んだ代行から自動で集まります。
-          </div>
         </div>
 
         <!-- ★駐車場代（立替）★ 2026-12-14 6番 6b（司さん 12-14「立て替えて客に後から請求するから売上から引く必要はない」）
@@ -3427,16 +3599,19 @@
           if (!t) return;
           var box = t.closest('.kyori-sc');
           if (!box) return;
-          var h1 = t.querySelector('thead .kotei1');
-          if (h1)
-            box.style.setProperty('--kotei1w', Math.round(h1.getBoundingClientRect().width) + 'px');
           var miru = function () {
+            // ★幅が 変わる たびに 測り直す★（持ち替え・畳んだ まま 描いて 後で 開く）2027-01-01 J9d
+            //   描いた 時の 幅の まま だと「合計」の 列が 1台目の 額に 被る
+            var h1 = t.querySelector('thead .kotei1');
+            var w = h1 ? Math.round(h1.getBoundingClientRect().width) : 0;
+            if (w) box.style.setProperty('--kotei1w', w + 'px');
             var nokori = box.scrollWidth - box.clientWidth - box.scrollLeft;
             box.classList.toggle('migi-aru', nokori > 2);
           };
           if (!box.dataset.suberuBound) {
             box.addEventListener('scroll', miru);
             window.addEventListener('resize', miru);
+            if (window.ResizeObserver) new ResizeObserver(miru).observe(t);
             box.dataset.suberuBound = '1';
           }
           miru();
