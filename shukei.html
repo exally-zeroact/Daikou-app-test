@@ -2444,8 +2444,14 @@
           return true;
         }
         // 表の 升目は 折り返さない 決まり＝訳の 行だけ 折り返す（狭い 幅で 切れた）
-        function hyouWake(bun) {
-          return '<tr><td style="white-space: normal">' + esc(bun) + '</td></tr>';
+        function hyouWake(bun, retsu) {
+          return (
+            '<tr><td colspan="' +
+            (retsu || 1) +
+            '" style="white-space: normal">' +
+            esc(bun) +
+            '</td></tr>'
+          );
         }
 
         // ★読みの 番号★ 2026-10-22（年を 素早く 変えて 読みが 2本 重なると、前の 読みの 返事が 後の 読みの
@@ -3010,8 +3016,7 @@
           if (hyouTome('uri')) return;
           if (SHIME_JIPPI || KAISHA.dame) {
             head.innerHTML = '';
-            body.innerHTML =
-              '<tr><td>' + esc(SHIME_JIPPI ? jippiDameBun() : kaishaDameBun()) + '</td></tr>';
+            body.innerHTML = hyouWake(SHIME_JIPPI ? jippiDameBun() : kaishaDameBun());
             return;
           }
 
@@ -3228,8 +3233,7 @@
           if (hyouTome('kyori')) return;
           if (SHIME_JIPPI || KAISHA.dame) {
             head.innerHTML = '';
-            body.innerHTML =
-              '<tr><td>' + esc(SHIME_JIPPI ? jippiDameBun() : kaishaDameBun()) + '</td></tr>';
+            body.innerHTML = hyouWake(SHIME_JIPPI ? jippiDameBun() : kaishaDameBun());
             return;
           }
           var all = kyoriMoto().filter(function (x) {
@@ -3883,7 +3887,7 @@
             ji = '会社が 2つ 以上 あり、駐車場代が どの 会社の 物か 決められません。';
           else if (!CHUSHA_HI) ji = '駐車場代が 読めません（0円とは 出していません）。';
           if (ji) {
-            body.innerHTML = '<tr><td colspan="3">' + esc(ji) + '</td></tr>';
+            body.innerHTML = hyouWake(ji, 3);
             return;
           }
           var kk = kikanOf(tsuki);
@@ -3929,8 +3933,7 @@
           if (SHIME_JIPPI || KAISHA.dame) {
             $('dkHead').innerHTML = '';
             if ($('dkBody'))
-              $('dkBody').innerHTML =
-                '<tr><td>' + esc(SHIME_JIPPI ? jippiDameBun() : kaishaDameBun()) + '</td></tr>';
+              $('dkBody').innerHTML = hyouWake(SHIME_JIPPI ? jippiDameBun() : kaishaDameBun());
             return;
           }
           $('dkSegM').className = 'segb' + (DENSHI_MODE === 'm' ? ' on' : '');

@@ -338,6 +338,52 @@ test('★③ 締め日の 列が 読めない ⇒ 末日に 倒さず 止める�
   expect(err).toEqual([]);
 });
 
+test('★③の2 締め日が 読めない 時の 細かい 表の 訳は 狭い 幅でも 切れない（折り返す）★', async ({
+  page,
+}) => {
+  const T = souko({ shifts: [shift('b1', '2026-10-05', 20000)], sales: {} });
+  delete T.dk_sales_settings[0].kaisha_shime_hi;
+  const err = await hiraku(page, T, '2026-10-24T12:00:00+09:00');
+  await page.evaluate(() => {
+    document.getElementById('motoHyou').open = true;
+    document.querySelector('[data-uri="month"]').click();
+    document.querySelector('[data-kyori="month"]').click();
+    document.getElementById('dkSegM').click(); // 駐車場代の 表も ここで 描く
+  });
+  for (const width of [280, 320, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    // WebKit は 幅を 変えた 直後の 1回目だけ 前の 幅の 箱を 返す＝並べ直しを 待ち、1回 読み捨てる
+    await page.evaluate(
+      () =>
+        new Promise((k) =>
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+              document.getElementById('uriTbl').parentElement.getBoundingClientRect();
+              k();
+            })
+          )
+        )
+    );
+    const deta = await page.evaluate(() =>
+      ['uriBody', 'kyoriBody', 'dkBody', 'chushaBody'].map((id) => {
+        const td = document.querySelector('#' + id + ' td');
+        const ji = document.createRange();
+        ji.selectNodeContents(td);
+        const r = ji.getBoundingClientRect();
+        const hako = td.closest('table').parentElement.getBoundingClientRect();
+        return {
+          shime: td.textContent.includes('締め日'),
+          mieru: r.width > 100, // 隠れた 箱（幅 0）を 測って 緑に しない
+          kireta: r.right > hako.right + 0.5,
+        };
+      })
+    );
+    const yoi = { shime: true, mieru: true, kireta: false };
+    expect(deta, '★幅' + width + 'で 訳が 切れた★').toEqual([yoi, yoi, yoi, yoi]);
+  }
+  expect(err).toEqual([]);
+});
+
 test('★④ 末日の 会社（列が null）は 暦の 月の まま★', async ({ page }) => {
   const T = souko({
     shifts: T20.dk_shifts,
