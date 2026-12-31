@@ -190,9 +190,17 @@ async function tomaru(page, x) {
   await page.waitForTimeout(500);
   expect(await page.evaluate(ima), '★0.5秒 後に 変わった★').toEqual(matsu(x));
   // 1つ 押す たび
-  await page.locator('#motoHyou > summary').click();
+  // 会社が 読めない 時は「細かい 表で 見る」も 空の 月の 箱も 出さない・訳は 1つだけ（2026-12-31 J9e4a）
+  await expect(page.locator('#motoHyou')).toBeHidden();
+  await expect(page.locator('#tsukiHako')).toBeHidden();
+  await expect(page.locator('#kamiMsg')).toBeHidden();
+  const mieru = await page.evaluate(
+    () => ['err', 'msg'].filter((id) => document.getElementById(id).innerText.trim()).length
+  );
+  expect(mieru, '★見える 訳は 1つ★').toBe(1);
   for (const s of OSU) {
-    await page.locator(s).click();
+    // 隠れた 釦も 在る ＝ 指で なく DOM で 押す（押しても 何も 変わらない 事を 見る）
+    await page.evaluate((x) => document.querySelector(x).click(), s);
     expect(await page.evaluate(ima), '★' + s + ' を 押すと 変わった★').toEqual(matsu(x));
   }
   await page.waitForTimeout(300);
@@ -289,33 +297,4 @@ test('★1社＝名前・紙・表は 今まで通り★', async ({ page }) => {
   expect(err).toEqual([]);
 });
 
-test('★細かい 表の 訳の 行は 狭い 幅でも 切れない（折り返す）★', async ({ page }) => {
-  await hiraku(page, ok([ICHI[0], { company_id: CO2, name: '見張り用2' }])); // 一番 長い 訳＝C
-  await expect.poll(() => page.evaluate(ima).then((r) => r.hyou[3])).toEqual([C.bun]);
-  await page.locator('#motoHyou > summary').click();
-  for (const width of [280, 320, 390]) {
-    await page.setViewportSize({ width, height: 800 });
-    // WebKit は 幅を 変えた 直後の 1回目だけ 前の 幅の 箱を 返す（249 → 289）＝並べ直しを 待ち、1回 読み捨てる
-    await page.evaluate(
-      () =>
-        new Promise((k) =>
-          requestAnimationFrame(() =>
-            requestAnimationFrame(() => {
-              document.getElementById('uriTbl').parentElement.getBoundingClientRect();
-              k();
-            })
-          )
-        )
-    );
-    const deta = await page.evaluate(() =>
-      ['uriBody', 'kyoriBody', 'dkBody', 'chushaBody'].map((id) => {
-        const td = document.querySelector('#' + id + ' td');
-        const ji = document.createRange();
-        ji.selectNodeContents(td);
-        const hako = td.closest('table').parentElement.getBoundingClientRect();
-        return ji.getBoundingClientRect().right > hako.right + 0.5;
-      })
-    );
-    expect(deta, '★幅' + width + 'で 訳が 切れた★').toEqual([false, false, false, false]);
-  }
-});
+// 細かい 表の 訳の 折り返し ＝ shukei-kaisha-shime.spec.js の ③の2（会社が 読めない 時は 表ごと 出さない）

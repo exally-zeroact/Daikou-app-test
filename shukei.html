@@ -681,6 +681,7 @@
 
       .wrap #kamiPdf {
         flex: none;
+        margin-left: auto; /* 左の 訳が 隠れても 右の 端の まま */
         padding: 0 14px;
         border: 1px solid #c9d6e6;
         border-radius: 8px;
@@ -1630,8 +1631,21 @@
         //   紙の 箱と その 下の 字だけ（表・#err・#sub は 触らない）。出た 数字を 消さずに 入れ替える（kamiMiseru）
         //   ★見張り★ tests/e2e/shukei-joutai.spec.js
         var KAMI = { jou: 'yomi', bun: '読み込み中…' };
+        // ★同じ 訳を 2回 出さない★ 2026-12-31 J9e4a（上の #err・#msg に 訳が 出ている 止め ＝ 紙の 訳は 隠す）
+        //   年は 読めたのに 紙だけ 作れない（YR が 在る）時は、紙の 訳が ただ 1つの 訳 ＝ 隠さない
+        //   会社が 読めない・無い 時は「細かい 表で 見る」も 出さない（中は 同じ 訳だけ）
+        function wake1kai(jou) {
+          var ji = function (id) {
+            return !!($(id) && $(id).textContent);
+          };
+          var ue =
+            jou === 'kaisha' ? ji('err') || ji('msg') : jou === 'dame' && !YR ? ji('err') : false;
+          if ($('kamiMsg')) $('kamiMsg').hidden = ue;
+          if ($('motoHyou')) $('motoHyou').hidden = jou === 'kaisha';
+        }
         function kae(jou, bun) {
           KAMI = { jou: jou, bun: bun || '' };
+          wake1kai(jou);
           if (jou === 'junbi') return botan();
           if (jou === 'deta') {
             if (!tsukuriChu()) kamiMsg(bun); // 作って いる 間の 描き直し（横向き等）は「紙を 作っています…」の まま
@@ -2378,6 +2392,10 @@
         var SET_YOMI = { tried: 0, failed: 0 };
         function afterLoad(retry) {
           DKSession.showUnknownBar(LOAD, retry);
+          // この 画面は 1つでも 読めないと 年ごと 止める ＝「—」は 出ない（細かい 表の「—」は 売上 0）＝共通の 字を 替える
+          var obi = document.getElementById('dkUnknownBarMsg'); // 帯は 共通の 部品が 足す（HTML に 無い）
+          if (obi && LOAD.failed > 0)
+            obi.textContent = 'いま読めなかった物があります（' + LOAD.failed + '件）。';
         }
 
         function loadCompany() {

@@ -57,7 +57,7 @@ function gamen(kake) {
     na.map(kansuu).join('') +
     kiru('        var KAMI = {', '};\n') +
     'var BAN = 0, OSHI = null;\n' +
-    ['kae', 'tsukuriChu', 'botan', 'kesuObi'].map(kansuu).join('') +
+    ['wake1kai', 'kae', 'tsukuriChu', 'botan', 'kesuObi'].map(kansuu).join('') +
     kansuu('tsukiFuda') +
     kansuu('kamiMiseru') +
     kansuu('hyouWake') +

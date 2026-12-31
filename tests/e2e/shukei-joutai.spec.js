@@ -366,6 +366,13 @@ const shikomu = (page, t) =>
     },
     [t.bad || [], t.tome || null, t.nageru || '']
   );
+// 細かい 表の 外で 見える 訳＝1つだけ（2026-12-31 J9e4a）
+async function ikkai(page, id) {
+  for (const x of ['err', 'msg', 'kamiMsg'])
+    if (x === id) await expect(page.locator('#' + x), x).toBeVisible();
+    else await expect(page.locator('#' + x), x + ' にも 訳が 見える').toBeHidden();
+  await expect(page.locator('#motoHyou')).toBeVisible();
+}
 async function tomaru(page, t, mae) {
   const hazu = { err: t.err, msg: '', kami: t.kami, mado: 0, takasa: '', nen: '2025年' };
   await expect.poll(async () => (await ima(page)).nen, { timeout: 15000 }).toBe('2025年');
@@ -390,6 +397,7 @@ async function tomaru(page, t, mae) {
   if (t.kami === URI_KAMI)
     await expect(page.locator('[data-uri="year"]')).toHaveAttribute('aria-current', 'true');
   await kamiOsu(page, mite(t.hyou)); // 紙の 札・月は 表を 消さない
+  await ikkai(page, 'err'); // 訳は 上の 1つだけ
   expect(page.__err, mae).toEqual([]);
 }
 for (const na of Object.keys(TOME)) {
@@ -951,3 +959,60 @@ for (const fuda of ['uriM', 'soukouN', 'uriY'])
       await expect(page.locator('#kamiMsg')).toHaveText('出しました（1枚）');
     }
   );
+
+// ---- 2026-12-31 J9e4a 読めない 時の 訳は 1回だけ・帯の 字は 本当の 事だけ ----
+for (const [na, bad, obi] of [
+  ['実費', ['dk_shift_edits'], /^いま読めなかった物があります（1件）。$/],
+  ['締め日', ['dk_sales_settings'], /^いま読めなかった物があります（\d+件）。$/],
+  [
+    '会社の 後 ぜんぶ',
+    ['dk_shift_edits', 'dk_sales_settings', 'dk_payroll_settings', 'dk_shifts', 'dk_employees'],
+    /^いま読めなかった物があります（[2-9]件）。$/,
+  ],
+])
+  for (const width of [280, 390, 1280])
+    test('⑥ 訳は 1回だけ・読めたら 戻る：' + na + ' ' + width, async ({ page }) => {
+      await hiraku(page);
+      await page.setViewportSize({ width, height: 900 });
+      const pdf = page.locator('#kamiPdf');
+      await expect(pdf).toBeEnabled({ timeout: 15000 });
+      const migi = () =>
+        page.evaluate(() => {
+          const r = (s) => document.querySelector(s).getBoundingClientRect().right;
+          return Math.round(r('.kami-ue') - r('#kamiPdf'));
+        });
+      const mae = await migi();
+      await page.evaluate((b) => (window.__bad = b), bad);
+      await bE(page);
+      await expect(page.locator('#kamiMsg')).toContainText('紙は 出せません');
+      await ikkai(page, 'err');
+      await expect(page.locator('#dkUnknownBarMsg')).toHaveText(obi);
+      await expect(pdf).toBeDisabled();
+      expect(await migi(), 'PDF の 釦が 動いた').toBe(mae);
+      await page.evaluate(() => (window.__bad = []));
+      await page.locator('#dkUnknownBarBtn').click();
+      await expect(pdf).toBeEnabled();
+      await expect(page.locator('#err')).toBeEmpty();
+      await expect(page.locator('#motoHyou')).toBeVisible();
+      expect(await page.evaluate(() => document.getElementById('kamiMsg').hidden)).toBe(false);
+    });
+
+test('⑥ 年は 読めたのに 紙だけ 転んだ ⇒ 紙の 訳は 隠さない（ただ 1つの 訳）', async ({ page }) => {
+  await hiraku(page);
+  await expect(page.locator('#kamiPdf')).toBeEnabled({ timeout: 15000 });
+  await page.evaluate(() => {
+    const k = window.KamiHyou;
+    window.__moto = Object.assign({}, k);
+    for (const na of Object.keys(k))
+      if (typeof k[na] === 'function')
+        k[na] = () => {
+          throw new Error('boom kami');
+        };
+  });
+  await osu(page, '#kamiSeg [data-shu="uriM"]');
+  await expect(page.locator('#kamiMsg')).toHaveText(/./);
+  await ikkai(page, 'kamiMsg');
+  await page.evaluate(() => Object.assign(window.KamiHyou, window.__moto));
+  await osu(page, '#kamiSeg [data-shu="getsuji"]');
+  await expect(page.locator('#kamiPdf')).toBeEnabled();
+});
