@@ -1033,6 +1033,12 @@
           display: table-row;
         }
 
+        /* 計の 期間「（12/1 〜 12/16）」は 小さく＝日付の 列を 広げない（560 の 箱に 8桁が 5つ 入る・2026-12-31 J9e） */
+        #kamiMado .gm .g-okane .g-han td:first-child span + span {
+          font-size: 10.5px;
+          letter-spacing: -0.4px;
+        }
+
         /* nth-child を 2つ＝上の 2行目の 余白より 強く（弱いと 真ん中の 3列だけ 上へ ずれる） */
         #kamiMado .gm .g-okane :is(th, td):nth-child(n):nth-child(n) {
           padding: 7px 3px;
