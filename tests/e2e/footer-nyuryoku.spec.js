@@ -117,7 +117,10 @@ test('★★③ 売上表には もう 打つ 所が 無い（2か所に しな�
   expect(SRC.indexOf('dk_day_extras'), '★売上表が 電子決済 の 棚を 触っています★').toBe(-1);
   expect(SRC.indexOf('id="segIn"'), '★売上表に 入力の 札が 残っています★').toBe(-1);
   // ★道順は 残す★（探さなくて よい ように）
-  expect(SRC.indexOf('下の 帯'), '★どこで 打つかが 書いてありません★').toBeGreaterThan(0);
+  expect(
+    SRC.indexOf('「入力」で直してください'),
+    '★どこで 打つかが 書いてありません★'
+  ).toBeGreaterThan(0);
 });
 
 test('★★④ 実費の 決まりは 1か所（js/jippi-hozon.js）★★', async () => {

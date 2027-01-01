@@ -186,8 +186,7 @@ test('★事務所の 給料「紙を 押して PDF」：字体に 無い 字 �
   await expect(page.locator('#slips .kami-oseru').first()).toBeVisible({ timeout: 20000 });
   await page.waitForTimeout(1500);
   await page.locator('#slips .kami-oseru').first().click();
-  await expect(page.locator('#msg')).toContainText(BUN, { timeout: 30000 });
-  await expect(page.locator('#msg')).toContainText('𠮷）');
+  await expect(page.locator('#msg')).toHaveText(BUN + '𠮷', { timeout: 30000 });
 });
 
 // ============================================================

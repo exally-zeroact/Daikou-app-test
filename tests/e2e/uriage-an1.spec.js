@@ -493,7 +493,9 @@ test('★② 月を 替えて 読む 間・読みが 失敗した 後・描く �
     window.DKSession.rest = () => Promise.reject(new Error('x'));
   });
   await page.click('#prevM');
-  await expect(page.locator('#kamiMsg')).toContainText('読み込みに 失敗した');
+  await expect(page.locator('#kamiMsg')).toHaveText(
+    '読み込めませんでした。「もう一度読む」を押してください'
+  );
   await tomatta(expect, page);
 });
 
@@ -507,7 +509,9 @@ test('★② 描いた 後に 転んだ 時（一覧の 描き）も 数字を �
   });
   await page.click('#prevM');
   await page.click('#nextM');
-  await expect(page.locator('#kamiMsg')).toContainText('読み込みに 失敗した');
+  await expect(page.locator('#kamiMsg')).toHaveText(
+    '読み込めませんでした。「もう一度読む」を押してください'
+  );
   await tomatta(expect, page);
 });
 

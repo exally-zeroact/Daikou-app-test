@@ -162,7 +162,7 @@ async function hiraku(page, yomenai) {
   await page.goto('/uriage.html', { waitUntil: 'domcontentloaded' });
   await deta(expect, page);
   await page.locator('summary', { hasText: '一覧で見る' }).click();
-  await page.locator('button.rmore', { hasText: '実費を 入れる' }).first().click();
+  await page.locator('button.rmore', { hasText: '経費を入れる' }).first().click();
   await expect(page.locator('.dedit input.yen').first()).toBeVisible();
 }
 const oseru = (page) =>
@@ -194,7 +194,9 @@ test('★実費の 記録が 読めない 時は 表の 数字・紙・実費の
     await page.locator('#list .row').count(),
     '★読めないのに 表の 数字（引く 前の 額）が 出た★'
   ).toBe(0);
-  await expect(page.locator('#err'), '★止めた 訳が 出ていない★').toContainText('読めません');
+  await expect(page.locator('#err'), '★止めた 訳が 出ていない★').toHaveText(
+    '経費を読めないので、売上を出せません。「もう一度読む」を押してください'
+  );
   await expect(page.locator('#kamiMsg'), '★紙を 出さない 訳が 出ていない★').toContainText(
     '経費を読めない'
   );
@@ -253,7 +255,9 @@ test('★手で 入れた 日の 記録が 読めない 月は 紙・表を 出�
   expect(await kami(page), '★手で 入れた 日が 読めないのに 紙が 出た★').toBe(0);
   expect(await gyou(page), '★手で 入れた 日が 読めないのに 表の 数字が 出た★').toBe(0);
   await expect(page.locator('#kamiMsg')).toContainText('手で入れた記録を読めない');
-  await expect(page.locator('#err')).toContainText('手で入れた記録を読めません');
+  await expect(page.locator('#err')).toHaveText(
+    '手で入れた記録を読めないので、売上を出せません。「もう一度読む」を押してください'
+  );
 });
 
 // D-4：「もう一度読む」で 読めても 黄色い 帯が 残った（読みの 数を 1回 作った 箱の まま 足していた）
@@ -292,7 +296,9 @@ test('★次の 月の 読みが 失敗した 後に 表を 切り替えても �
   expect(await oseru(page), '★読みが 失敗した 月に 押せる 実費の 欄が 在る★').toBe(0);
   expect(await okutta(page), '★読みが 失敗した 月に 送った★').toEqual([]);
   // 出口：紙の 所は「読み込み中…」の まま に しない・もう一度読む が 出る（対立役 3回目 直す-1）
-  await expect(page.locator('#kamiMsg')).toContainText('読み込みに 失敗した');
+  await expect(page.locator('#kamiMsg')).toHaveText(
+    '読み込めませんでした。「もう一度読む」を押してください'
+  );
   await expect(page.locator('#dkUnknownBarBtn')).toBeVisible();
 });
 
@@ -324,8 +330,8 @@ test('★読めた 月から 次の 月の 読みが 失敗すると すぐ 紙�
   });
   await page.locator('#nextM').click();
   await expect(page.locator('#err')).toContainText('読み込みに失敗しました');
-  await expect(page.locator('#kamiMsg'), '★紙の 所が「読み込み中…」の まま★').toContainText(
-    '読み込みに 失敗した'
+  await expect(page.locator('#kamiMsg'), '★紙の 所が「読み込み中…」の まま★').toHaveText(
+    '読み込めませんでした。「もう一度読む」を押してください'
   );
   await expect(page.locator('#dkUnknownBarBtn'), '★もう一度読む が 出ない★').toBeVisible();
   // もう一度 読んで 読めたら 戻る

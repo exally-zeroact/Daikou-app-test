@@ -427,7 +427,10 @@ test('⑱ 売上表の 実費：崩れた 字は 送らない・「1,500」は 1
     // eslint-disable-next-line no-console
     console.log('★⑱★ ' + ji + ' 送った=' + o.length);
     expect(o.length, '★崩れた「' + ji + '」を 送った★').toBe(0);
-    expect(await page.locator('body').textContent()).toContain('0以上の 整数');
+    // 赤い 字の 箱だけを 見る（body の textContent は 画面の script の 字も 拾う＝知らせを 外しても 緑に なる）
+    await expect(page.locator('#err'), '★崩れた 字の 訳が 出ていない★').toHaveText(
+      '保存していません。1円単位で入れてください（マイナスは不可）'
+    );
   }
   await page.evaluate(() => {
     window.__okutta = [];

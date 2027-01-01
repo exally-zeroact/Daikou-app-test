@@ -16,7 +16,7 @@
 //   ★見る 数字★
 //     ・電子決済 ………… ＋打った額
 //     ・未収（請求書＋電子決済）… ＋打った額
-//     ・売上（実費を引いた後）… ★高速代を 打つと 減る★
+//     ・売上（経費を引いた後）… ★高速代を 打つと 減る★
 //     ・会社に残る分 ……… 実費を 打つと 減る
 //
 //   ★★実測（2026-09-08・この 見張りが 出した 数字）★★
@@ -27,7 +27,7 @@
 //         ＝司さん「PayPayいれたら現金が減るようにしろよ」の 通り
 //       売上 ……………… 50,000 のまま（動かない＝正しい）
 //     ★高速代 1,200 を 打つ★
-//       売上（実費を引いた後）50,000 → 48,800（★−1,200★）
+//       売上（経費を引いた後）50,000 → 48,800（★−1,200★）
 //       経費 ……………… 0 → 1,200（＋1,200）
 //       会社に残る分 …… 47,500 → 46,360
 //
@@ -153,6 +153,13 @@ async function uchiwake(page, souko) {
   });
 }
 
+// ★増減★＝行が 無い 時は 赤（行の 名前が 替わると 差0に 見えて、動いていないのか 名前違いか 分からない・2027-01-02）
+const sabun = (mae, ato) => (k) => {
+  expect(Object.keys(mae), '★内訳に「' + k + '」の 行が 無い（打つ 前）★').toContain(k);
+  expect(Object.keys(ato), '★内訳に「' + k + '」の 行が 無い（打った 後）★').toContain(k);
+  return ato[k] - mae[k];
+};
+
 // ★入力の 画面で 実際に 打って、送られた 中身を 受け取る★
 async function utsu(page, souko, tsukau) {
   await noseru(page, souko);
@@ -199,7 +206,7 @@ test('★★① 電子決済を 打つと 月次集計の 数字が その分 �
   // eslint-disable-next-line no-console
   console.log('★後★ ' + JSON.stringify(ato));
 
-  const sa = (k) => (ato[k] || 0) - (mae[k] || 0);
+  const sa = sabun(mae, ato);
   // eslint-disable-next-line no-console
   console.log(
     '★増減★ 電子決済=' +
@@ -212,7 +219,7 @@ test('★★① 電子決済を 打つと 月次集計の 数字が その分 �
   expect(sa('電子決済'), '★電子決済が 5,000 増えていません★').toBe(5000);
   expect(sa('あとで入るお金（請求書＋電子決済）'), '★未収が 5,000 増えていません★').toBe(5000);
   // ★売上や 現金は 動かない★（電子決済は メーターの 売上とは 別に 手で 入れる 分）
-  expect(sa('売上（実費を引いた後）'), '★売上まで 動いています★').toBe(0);
+  expect(sa('売上（経費を引いた後）'), '★売上まで 動いています★').toBe(0);
   // ★★電子決済を 入れたら 現金が 減る★★
   //   ★司さん★「PayPayいれたら現金が減るようにしろよ」
   //   メーターは 電子決済を 知らないので ★現金として 数えている★。
@@ -220,7 +227,7 @@ test('★★① 電子決済を 打つと 月次集計の 数字が その分 �
   expect(sa('現金'), '★電子決済を 入れたのに 現金が 減っていません★').toBe(-5000);
 });
 
-test('★★② 高速代を 打つと 売上（実費を引いた後）が その分 減る★★', async ({ page }) => {
+test('★★② 高速代を 打つと 売上（経費を引いた後）が その分 減る★★', async ({ page }) => {
   const souko = karaSouko();
 
   const mae = await uchiwake(page, souko);
@@ -244,7 +251,7 @@ test('★★② 高速代を 打つと 売上（実費を引いた後）が そ�
   // eslint-disable-next-line no-console
   console.log('★後★ ' + JSON.stringify(ato));
 
-  const sa = (k) => (ato[k] || 0) - (mae[k] || 0);
+  const sa = sabun(mae, ato);
   // ★経費の 行の 名前は 会社設定の 実費の 名前★ 2026-10-20（前は「経費（高速・橋など）」固定）＝「経費」で 始まる 行
   const keihi = (o) => {
     const k = Object.keys(o).filter((x) => x.indexOf('経費') === 0);
@@ -252,8 +259,8 @@ test('★★② 高速代を 打つと 売上（実費を引いた後）が そ�
     return o[k[0]] || 0;
   };
   // eslint-disable-next-line no-console
-  console.log('★増減★ 売上=' + sa('売上（実費を引いた後）') + ' 経費=' + (keihi(ato) - keihi(mae)));
-  expect(sa('売上（実費を引いた後）'), '★売上が 1,200 減っていません★').toBe(-1200);
+  console.log('★増減★ 売上=' + sa('売上（経費を引いた後）') + ' 経費=' + (keihi(ato) - keihi(mae)));
+  expect(sa('売上（経費を引いた後）'), '★売上が 1,200 減っていません★').toBe(-1200);
   expect(keihi(ato) - keihi(mae), '★経費が 1,200 増えていません★').toBe(1200);
 });
 
