@@ -364,7 +364,8 @@ for (const [w, h] of [
       const r = await kuraberu();
       expect(r.takasa, '帯が出ていない').toBeGreaterThan(10);
       expect(r.shita, '許可の釦に被る').toBeLessThanOrEqual(r.botan);
-      expect(r.botan, '帯で釦が動く').toBe(mae.botan);
+      // CI で 0.5px だけ揺れる事がある（丸め）。1px までは動いていないと数える
+      expect(Math.abs(r.botan - mae.botan), '帯で釦が動く').toBeLessThanOrEqual(1);
     }
   });
 }
