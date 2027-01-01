@@ -125,7 +125,7 @@ function tsukuru(o) {
     'S.ensure=function(){return Promise.resolve({token:"d"});};S.goLogin=function(){};S.logout=function(){};' +
     'S.rememberedCompanyId=function(){return co.company_id;};S.pickCompany=function(){return {mode:"one",company:co};};' +
     'S.myCompanies=function(){return Promise.resolve({ok:true,json:function(){return Promise.resolve([co]);}});};' +
-    'S.rest=function(s,p,o){if(String(p).indexOf("select=denshi_uchi_yen&limit=1")>=0)return Promise.resolve({ok:false,status:400,text:function(){return Promise.resolve("");},json:function(){return Promise.resolve({code:"42703"});}});var m=(o&&o.method)||"GET";if(m!=="GET"){var b=null;try{b=JSON.parse(o.body);}catch(_){}window.__okutta.push({p:String(p),m:m,b:b});return Promise.resolve({ok:true,status:200,json:function(){return Promise.resolve([{}]);}});}return Promise.resolve({ok:true,status:200,json:function(){return Promise.resolve(rows(p));}});};' +
+    'S.rest=function(s,p,o){if(String(p).indexOf("select=denshi_uchi_yen&limit=1")>=0)return Promise.resolve({ok:false,status:400,text:function(){return Promise.resolve("");},json:function(){return Promise.resolve({code:"42703"});}});var m=(o&&o.method)||"GET";if(m!=="GET"){var b=null;try{b=JSON.parse(o.body);}catch(_){}window.__okutta.push({p:String(p),m:m,b:b});if(b&&b.shift_id&&String(p).indexOf("dk_shift_edits")===0)T.dk_shift_edits=T.dk_shift_edits.map(function(x){return x.shift_id===b.shift_id?Object.assign({},x,b):x;});window.__souko=T;return Promise.resolve({ok:true,status:200,json:function(){return Promise.resolve([{}]);}});}return Promise.resolve({ok:true,status:200,json:function(){return Promise.resolve(rows(p));}});};' +
     'S.softList=function(s,p,st){if(st)st.tried++;return Promise.resolve(rows(p));};})();'
   );
 }
@@ -280,8 +280,12 @@ test('⑦ 売上表「日ごと」の 欄も「経費」だけ・打つと bridg
   expect(k[0].b, '★経費（bridge の 列）に 入っていない★').toMatchObject({
     shift_id: 's1',
     bridge_yen: 2500,
-    toll_yen: 0,
   });
+  expect(k[0].b.toll_yen, '★打っていない 高速代を 送った★').toBeUndefined();
+  expect(
+    await page.evaluate(() => window.__souko.dk_shift_edits[0]),
+    '★打っていない 列が 倉庫で 変わった★'
+  ).toMatchObject({ shift_id: 's1', bridge_yen: 2500, toll_yen: 0, other_yen: 0, hours: 8 });
   expect(err).toEqual([]);
 });
 

@@ -70,6 +70,12 @@ function tsukuru(yomenai) {
           b = null;
         }
         window.__okutta.push({ p: String(p), m: m, b: b });
+        // 倉庫の 行へ 送った 列だけを 重ねる（送らない 列は 残る＝本物の merge-duplicates と 同じ・T1 2027-01-02）
+        if (b && b.shift_id && String(p).indexOf('dk_shift_edits') === 0)
+          T.dk_shift_edits = T.dk_shift_edits.map((x) =>
+            x.shift_id === b.shift_id ? Object.assign({}, x, b) : x
+          );
+        window.__souko = T;
         // 書きの 返事を 遅らせる（送っている 途中に 月を 替える 形を 作る）
         if (window.__kakiOsoku)
           return new Promise((r) => setTimeout(() => r(kotae([b])), window.__kakiOsoku));
@@ -205,7 +211,7 @@ test('★実費の 記録が 読めない 時は 表の 数字・紙・実費の
     '★読めないのに 倉庫へ 送った（高速代 などを 0 で 上書きする）★'
   ).toEqual([]);
 });
-test('★読めた 時は 今まで 通り 打てて、高速代・電子決済は 前の 額の まま 送る★', async ({
+test('★読めた 時は 今まで 通り 打てて、高速代・電子決済は 送らず 倉庫に 前の 額の まま 残る★', async ({
   page,
 }) => {
   await hiraku(page, []);
@@ -213,7 +219,11 @@ test('★読めた 時は 今まで 通り 打てて、高速代・電子決済�
   await utsuMuri(page, 'bridge', '500');
   const o = await okutta(page);
   expect(o.length, '★読めたのに 送らない★').toBe(1);
-  expect(o[0].b, '★前の 額を 0 で 上書きした★').toMatchObject({
+  expect(o[0].b.bridge_yen).toBe(500);
+  expect(o[0].b.toll_yen, '★打っていない 高速代を 送った★').toBeUndefined();
+  expect(o[0].b.denshi_yen, '★打っていない 電子決済を 送った★').toBeUndefined();
+  const g = await page.evaluate(() => window.__souko.dk_shift_edits[0]);
+  expect(g, '★前の 額を 上書きした★').toMatchObject({
     toll_yen: 1000,
     bridge_yen: 500,
     denshi_yen: 300,

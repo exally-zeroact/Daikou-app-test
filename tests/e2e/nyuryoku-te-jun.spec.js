@@ -20,6 +20,15 @@ const okuri = (page) =>
       .filter((c) => c.m === 'POST' && /^dk_manual_days/.test(c.p))
       .map((c) => [c.b.work_date, c.b.device_id, c.b.denshi_yen, c.b.sales_yen, c.b.hours])
   );
+// 倉庫の 手の 行（送るのは 打った 欄だけ＝T1 2027-01-02。打っていない 欄の 額は ここに 残る）
+const souko = (page, hi, dev) =>
+  page.evaluate(
+    (a) =>
+      window.__F.manualDays
+        .filter((m) => m.work_date === a.hi && m.device_id === a.dev)
+        .map((m) => [m.work_date, m.device_id, m.denshi_yen, m.sales_yen, m.hours]),
+    { hi, dev }
+  );
 const teKazu = (page, n) =>
   expect.poll(() => page.evaluate(() => (window.__te || []).length)).toBe(n);
 const kaesu = (page, i) => page.evaluate((n) => window.__te[n](), i);
@@ -136,7 +145,9 @@ test('読み直しが 返る 前に 日を 変える＝次の 保存に 前の �
   await kaesu(page, 0);
   await K.akeru(page, Z.A);
   await K.utsu(ran(page, 'hours'), '5');
-  await expect.poll(() => okuri(page)).toEqual([['2026-08-02', Z.A, 700, 0, 5]]);
+  await expect.poll(() => okuri(page)).toEqual([['2026-08-02', Z.A, undefined, undefined, 5]]);
+  await expect.poll(() => souko(page, '2026-08-02', Z.A)).toEqual([['2026-08-02', Z.A, 700, 0, 5]]);
+  expect(await souko(page, '2026-08-01', Z.A)).toEqual([['2026-08-01', Z.A, 3000, 0, 0]]);
 });
 
 test('車A の 読み直し中に 車B の 売上を 保存＝次の 保存に 古い 売上なし', async ({ page }) => {
@@ -156,9 +167,12 @@ test('車A の 読み直し中に 車B の 売上を 保存＝次の 保存に �
   await expect
     .poll(() => okuri(page))
     .toEqual([
-      ['2026-08-01', B, 50, 9000, 0],
-      ['2026-08-01', B, 50, 9000, 4],
+      ['2026-08-01', B, undefined, 9000, undefined],
+      ['2026-08-01', B, undefined, undefined, 4],
     ]);
+  // 売上は 打った 9,000 の まま（前の 1,111 に 戻らない）・電子決済 50 は 残る・車A は 動かない
+  await expect.poll(() => souko(page, '2026-08-01', B)).toEqual([['2026-08-01', B, 50, 9000, 4]]);
+  expect(await souko(page, '2026-08-01', Z.A)).toEqual([['2026-08-01', Z.A, 3000, 0, 0]]);
 });
 
 test('続けて 2回 保存し 1本目の 返事が 後に 来る＝2本目の 姿', async ({ page }) => {

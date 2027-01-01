@@ -153,6 +153,25 @@ async function uchiwake(page, souko) {
   });
 }
 
+// ★倉庫の 行★＝送った 列だけが 入り、送らない 列は 倉庫の 既定（T1 2027-01-02・1つの 欄の 保存は その 欄だけ 送る）
+const soukoNoGyou = (okutta) =>
+  Object.assign(
+    {
+      toll_yen: 0,
+      bridge_yen: 0,
+      other_yen: 0,
+      hours: null,
+      expenses: null,
+      denshi_yen: null,
+      seikyu_yen: null,
+      uriage_yen: null,
+      uriage_at: null,
+      denshi_uchi_yen: null,
+      denshi_uchi_kieta: null,
+    },
+    okutta
+  );
+
 // ★増減★＝行が 無い 時は 赤（行の 名前が 替わると 差0に 見えて、動いていないのか 名前違いか 分からない・2027-01-02）
 const sabun = (mae, ato) => (k) => {
   expect(Object.keys(mae), '★内訳に「' + k + '」の 行が 無い（打つ 前）★').toContain(k);
@@ -202,7 +221,10 @@ test('★★① 電子決済を 打つと 月次集計の 数字が その分 �
   console.log('★送られた 中身★ ' + JSON.stringify(gyou));
 
   // ★★送られた 物を そのまま 倉庫に 入れる★★（写しを 作らない）
-  const ato = await uchiwake(page, Object.assign({}, souko, { dk_shift_edits: [gyou] }));
+  const ato = await uchiwake(
+    page,
+    Object.assign({}, souko, { dk_shift_edits: [soukoNoGyou(gyou)] })
+  );
   // eslint-disable-next-line no-console
   console.log('★後★ ' + JSON.stringify(ato));
 
@@ -247,7 +269,10 @@ test('★★② 高速代を 打つと 売上（経費を引いた後）が そ�
   console.log('★送られた 中身★ ' + JSON.stringify(gyou));
   expect(gyou.toll_yen, '★高速代が 入っていません★').toBe(1200);
 
-  const ato = await uchiwake(page, Object.assign({}, souko, { dk_shift_edits: [gyou] }));
+  const ato = await uchiwake(
+    page,
+    Object.assign({}, souko, { dk_shift_edits: [soukoNoGyou(gyou)] })
+  );
   // eslint-disable-next-line no-console
   console.log('★後★ ' + JSON.stringify(ato));
 

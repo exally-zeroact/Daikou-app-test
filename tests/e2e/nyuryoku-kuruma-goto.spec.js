@@ -93,6 +93,8 @@ async function hiraku(page, edits, kyoriNai) {
     'S.myCompanies=function(){return Promise.resolve({ok:true,json:function(){' +
     ' return Promise.resolve([D.co]);}});};' +
     'S.rest=function(s,p,o){if(String(p).indexOf("select=denshi_uchi_yen&limit=1")>=0)return Promise.resolve({ok:false,status:400,text:function(){return Promise.resolve("");},json:function(){return Promise.resolve({code:"42703"});}}); if(o&&o.method)window.__okutta.push({saki:p,body:o.body});' +
+    // 倉庫の 手の 行＝送った 列だけを 重ねる（送らない 列は 残る＝本物の merge-duplicates と 同じ・T1 2027-01-02）
+    ' if(o&&o.method==="POST"&&String(p).indexOf("dk_manual_days")===0){var mb=JSON.parse(o.body);window.__souko=window.__souko||{};window.__souko[mb.device_id]=Object.assign({},window.__souko[mb.device_id],mb);}' +
     // 足した 経費を 鍵1つだけ 直す 関数（2027-01-02 T2）＝書けた 返り
     ' if(String(p).indexOf("rpc/dk_keihi_")===0)return Promise.resolve({ok:true,status:200,json:function(){return Promise.resolve({ok:true});}});' +
     // ★請求書は 関数で 書く（2027-01-02 M2b2c）★＝見た 物どおりに 書けた 返り（判じの 食い違いは nyuryoku-seikyu-uchi.spec.js）
@@ -286,15 +288,23 @@ test('★★⑥ 回数・実車距離・総走行距離は 車の 鍵で メー�
     expect(r[r.length - 1].saki, '★送り先が 違います★').toContain('dk_manual_days');
     return JSON.parse(r[r.length - 1].body);
   };
+  const souko = () =>
+    page.evaluate(() => {
+      const g = window.__souko.d2;
+      return [g.trip_count, g.actual_total_m, g.total_distance_m];
+    });
   const a = await utsu('trip_count', '7');
   expect(a.device_id, '★どの 車か 違います★').toBe('d2');
   expect(a.trip_count, '★回数が 入っていません★').toBe(7);
   const b = await utsu('actual_total_km', '12.3');
   expect(b.actual_total_m, '★実車距離が メートルに なっていません★').toBe(12300);
-  expect(b.trip_count, '★前に 打った 回数が 消えました★').toBe(7);
+  expect(b.trip_count, '★打っていない 回数を 送りました★').toBeUndefined();
+  expect(await souko(), '★前に 打った 回数が 消えました★').toEqual([7, 12300, undefined]);
   const c = await utsu('total_distance_km', '45.6');
   expect(c.total_distance_m, '★総走行距離が メートルに なっていません★').toBe(45600);
-  expect(c.actual_total_m, '★前に 打った 実車距離が 消えました★').toBe(12300);
+  expect(c.trip_count, '★打っていない 回数を 送りました★').toBeUndefined();
+  expect(c.actual_total_m, '★打っていない 実車距離を 送りました★').toBeUndefined();
+  expect(await souko(), '★前に 打った 回数・実車距離が 消えました★').toEqual([7, 12300, 45600]);
   // ★読めた 車には 距離の 欄が 無い★
   const n = await page
     .locator('.sha', { hasText: '4987' })

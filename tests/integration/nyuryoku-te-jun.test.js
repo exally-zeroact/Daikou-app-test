@@ -118,6 +118,10 @@ describe('倉庫に 入った 物で 決める（決め1）', () => {
 describe('読み直しの 返事の 競り合い（決め5）＝次の 保存で 送る 中身まで', () => {
   const B = K.CAR1;
   const hitomatome = (b) => [b.work_date, b.device_id, b.denshi_yen, b.sales_yen, b.hours];
+  // ★送るのは 打った 欄だけ★（T1 2027-01-02）＝打っていない 欄は undefined。額が 残る 事は 倉庫の 行で 見る
+  const NAI = undefined;
+  const souko = (g, hi, dev) =>
+    g.F.manualDays.filter((x) => x.work_date === hi && x.device_id === dev).map(hitomatome);
 
   it('返る 前に 日を 変える＝返事は 捨てる・次の 保存に 前の 日の 額なし', async () => {
     const F = todoita();
@@ -132,8 +136,14 @@ describe('読み直しの 返事の 競り合い（決め5）＝次の 保存で
     g.utsu(g.ran('hours'), '5');
     await matsu();
     const b = g.okuri('dk_manual_days');
-    expect(b.map(hitomatome)).toEqual([['2026-08-02', Z.A, 700, 0, 5]]);
-    expect(b[0].seikyu_yen).toBe(40);
+    expect(b.map(hitomatome)).toEqual([['2026-08-02', Z.A, NAI, NAI, 5]]);
+    expect(b[0].seikyu_yen).toBe(NAI);
+    // 倉庫：8/2 の 額は 残り、8/1 の 3,000 は 8/2 へ 来ない・8/1 は 動かない
+    expect(souko(g, '2026-08-02', Z.A)).toEqual([['2026-08-02', Z.A, 700, 0, 5]]);
+    expect(g.F.manualDays.find((x) => x.work_date === '2026-08-02').seikyu_yen).toBe(40);
+    expect(souko(g, '2026-08-01', Z.A)).toEqual([['2026-08-01', Z.A, 3000, 0, 0]]);
+    // 画面の 手元の 行も 8/2 の 額
+    expect(hitomatome(g.w.__T.kiroku().te[Z.A])).toEqual(['2026-08-02', Z.A, 700, 0, 5]);
   });
   it('返る 前に 手の 行が 無い 日へ＝次の 保存は 0円', async () => {
     const g = await hiraku(todoita(), { teTome: true });
@@ -145,7 +155,11 @@ describe('読み直しの 返事の 競り合い（決め5）＝次の 保存で
     await matsu();
     g.utsu(g.ran('hours'), '5');
     await matsu();
-    expect(g.okuri('dk_manual_days').map(hitomatome)).toEqual([['2026-08-02', Z.A, 0, 0, 5]]);
+    expect(g.okuri('dk_manual_days').map(hitomatome)).toEqual([['2026-08-02', Z.A, NAI, NAI, 5]]);
+    // 倉庫の 新しい 行に 電子決済の 額は 無い（前の 日の 3,000 が 来ない）・手元の 行も 空（null＝0円）
+    expect(souko(g, '2026-08-02', Z.A)).toEqual([['2026-08-02', Z.A, NAI, 0, 5]]);
+    expect(souko(g, '2026-08-01', Z.A)).toEqual([['2026-08-01', Z.A, 3000, 0, 0]]);
+    expect(hitomatome(g.w.__T.kiroku().te[Z.A])).toEqual(['2026-08-02', Z.A, null, 0, 5]);
   });
   it('日を 行って 戻る（load が 2回）＝前の 返事は 捨てる', async () => {
     const g = await hiraku(todoita(), { teTome: true });
@@ -173,9 +187,14 @@ describe('読み直しの 返事の 競り合い（決め5）＝次の 保存で
     g.utsu(g.ran('hours', B), '4');
     await matsu();
     expect(g.okuri('dk_manual_days').map(hitomatome)).toEqual([
-      ['2026-08-01', B, 50, 9000, 0],
-      ['2026-08-01', B, 50, 9000, 4],
+      ['2026-08-01', B, NAI, 9000, NAI],
+      ['2026-08-01', B, NAI, NAI, 4],
     ]);
+    // 倉庫も 画面も：B の 売上は 打った 9,000（前の 1,111 に 戻らない）・電子決済 50 は 残る・A は 3,000 の まま
+    expect(souko(g, '2026-08-01', B)).toEqual([['2026-08-01', B, 50, 9000, 4]]);
+    expect(souko(g, '2026-08-01', Z.A)).toEqual([['2026-08-01', Z.A, 3000, 0, 0]]);
+    expect(hitomatome(g.w.__T.kiroku().te[B])).toEqual(['2026-08-01', B, 50, 9000, 4]);
+    expect(g.ran('sales_yen', B).value).toBe('9000');
     expect(g.sugata()).toEqual(TSUKATTA);
   });
   // Y1×M1c-c：手の 行の 順番（teJunban）で 前の 保存が 転んでも、後の 字を 送り、どの 字も「返事待ち」の まま 残さない
@@ -188,9 +207,12 @@ describe('読み直しの 返事の 競り合い（決め5）＝次の 保存で
     await matsu();
     const okutta = () => g.okuri('dk_manual_days').map((b) => [b.sales_yen, b.hours]);
     expect(okutta()).toEqual([
-      [9000, 0],
-      [1111, 4],
+      [9000, NAI],
+      [NAI, 4],
     ]);
+    // 転んだ 額は 倉庫に 入らず（1,111・時間 0 の まま）、打った 字は 欄に 残る
+    expect(souko(g, '2026-08-01', B)).toEqual([['2026-08-01', B, 0, 1111, 0]]);
+    expect([g.ran('sales_yen', B).value, g.ran('hours', B).value]).toEqual(['9000', '4']);
     const err = () => g.document.getElementById('err').textContent;
     expect(err()).toContain('保存できませんでした');
     g.utsu(g.ran('sales_yen', B), '9000');
@@ -235,9 +257,12 @@ describe('読み直しの 返事の 競り合い（決め5）＝次の 保存で
     g.w.__T.saveTebiki(Z.A, 'sales_yen', '100', UKETE);
     await matsu();
     expect(g.okuri('dk_manual_days').map(hitomatome)).toEqual([
-      ['2026-08-01', Z.A, 3000, 0, 6],
-      ['2026-08-01', Z.A, 3000, 100, 6],
+      ['2026-08-01', Z.A, NAI, NAI, 6],
+      ['2026-08-01', Z.A, NAI, 100, NAI],
     ]);
+    // 倉庫も 手元の 行も：保存した 時間 6 が 0 に 戻らない・電子決済 3,000 は 残る
+    expect(souko(g, '2026-08-01', Z.A)).toEqual([['2026-08-01', Z.A, 3000, 100, 6]]);
+    expect(hitomatome(g.w.__T.kiroku().te[Z.A])).toEqual(['2026-08-01', Z.A, 3000, 100, 6]);
     expect(g.sugata()).toEqual({
       ...SAISHO,
       nokori: [Z.D3, '手入力の時間 6は使っていません'], // 2027-01-02 Y2 決め8

@@ -227,7 +227,9 @@ test('★★③-2 打つと dk_manual_days へ 行く（売上は 0 の まま�
   const body = JSON.parse(md[0].body);
   expect(body.work_date, '★日が 違います★').toBe('2026-09-03');
   expect(body.toll_yen, '★打った 額が 入っていません★').toBe(1500);
-  expect(body.sales_yen, '★売上を 立てています★').toBe(0);
+  // 売上は 送らない（T1 2027-01-02）＝新しい 行は 倉庫の 既定 0 の まま
+  expect(body.sales_yen, '★打っていない 売上を 送っています★').toBeUndefined();
+  expect(Object.assign({ sales_yen: 0 }, body).sales_yen, '★売上を 立てています★').toBe(0);
   expect(
     okutta.filter((x) => /dk_shifts|dk_trips/.test(x.saki)).length,
     '★元データに 書いています★'
