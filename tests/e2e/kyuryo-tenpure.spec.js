@@ -50,8 +50,23 @@ test('① テンプレの タブ・種類ごとの 5枚の 札・今の 払い�
     };
   });
   expect(r.n, '★札の 数★').toBe(5);
-  expect(r.retsu, '★2列で ない★').toBe(2);
+  // PC は 空いた 半分も 使って 5枚を 1段に（2027-01-01）・タブレットと スマホは 2列の まま
+  expect(r.retsu, '★PC で 5枚が 1段で ない★').toBe(5);
   expect(r.on, '★今の 払い方（月3回）に ✓ が 無い★').toEqual(['月3回（10日・20日・末日締め）']);
+  for (const w of [820, 390]) {
+    await page.setViewportSize({ width: w, height: 844 });
+    await expect
+      .poll(
+        () =>
+          page.evaluate(
+            () =>
+              getComputedStyle(document.getElementById('tplGrid')).gridTemplateColumns.split(' ')
+                .length
+          ),
+        { message: `★幅 ${w} で 2列で ない★` }
+      )
+      .toBe(2);
+  }
 });
 
 test('② 見本は 本物の 紙・月1回は 縦の 紙・10日ごとは 横の 紙', async ({ page }) => {
