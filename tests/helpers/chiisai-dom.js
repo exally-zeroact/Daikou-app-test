@@ -81,6 +81,9 @@ class Yoso {
   get firstChild() {
     return this.ko[0] || null;
   }
+  get lastChild() {
+    return this.ko[this.ko.length - 1] || null;
+  }
   get lastElementChild() {
     return this.children.pop() || null;
   }
@@ -195,6 +198,9 @@ class Yoso {
   contains(x) {
     for (let p = x; p; p = p.parentNode) if (p === this) return true;
     return false;
+  }
+  get isConnected() {
+    return this.ownerDocument.documentElement.contains(this);
   }
   matches(s) {
     return erabi(s)(this);

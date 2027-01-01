@@ -93,6 +93,7 @@ const TSUKATTA = {
   kai: [],
   nokori: [Z.D3X],
 };
+const UKETE = { ok() {}, ng() {} }; // 返事の 受け手（画面では kotaeOf）
 const todoita = (o) => Z.zai({ te: [Z.te({ denshi_yen: 3000, ...Z.GAKU, ...o })] });
 
 describe('出来事の 表（開いた 時の 姿）', () => {
@@ -251,6 +252,29 @@ describe('読み直しの 返事の 競り合い（決め5）＝次の 保存で
     ]);
     expect(g.sugata()).toEqual(TSUKATTA);
   });
+  // Y1×M1c-c：手の 行の 順番（teJunban）で 前の 保存が 転んでも、後の 字を 送り、どの 字も「返事待ち」の まま 残さない
+  it('手の 行の 保存が 続けて 転ぶ＝どちらも 送る・知らせが 残る・同じ 字の 打ち直しも 送る', async () => {
+    const F = todoita();
+    F.manualDays.push(Z.te({ device_id: B, sales_yen: 1111, ...Z.GAKU }));
+    const g = await hiraku(F, { dame: ['dk_manual_days'] });
+    g.utsu(g.ran('sales_yen', B), '9000');
+    g.utsu(g.ran('hours', B), '4');
+    await matsu();
+    const okutta = () => g.okuri('dk_manual_days').map((b) => [b.sales_yen, b.hours]);
+    expect(okutta()).toEqual([
+      [9000, 0],
+      [1111, 4],
+    ]);
+    const err = () => g.document.getElementById('err').textContent;
+    expect(err()).toContain('保存できませんでした');
+    g.utsu(g.ran('sales_yen', B), '9000');
+    await matsu();
+    expect(okutta().length, '返事待ちの まま＝打ち直しを 送らない').toBe(3);
+    g.hi('2026-08-02');
+    await matsu();
+    expect(err()).toContain('「9000」は保存していません');
+    expect(err()).toContain('「4」は保存していません');
+  });
   it('続けて 2回 保存し 1本目の 返事が 後に 来る＝2本目の 姿', async () => {
     const g = await hiraku(todoita({ seikyu_yen: 2000 }), { teTome: true });
     g.F.manualDays[0].seikyu_jun = 'ochi'; // 1本目が 読む 姿＝請求は 読めない
@@ -275,14 +299,14 @@ describe('読み直しの 返事の 競り合い（決め5）＝次の 保存で
   it('その 車の 手の 行を 保存中＝返事は 捨て、終わったら 読み直す（保存した 時間を 戻さない）', async () => {
     const g = await hiraku(todoita(), { teTome: true });
     const a = g.w.__T.teYominaosu(Z.A); // 保存 前の 写し（時間 0）
-    g.w.__T.saveTebiki(Z.A, 'hours', '6');
+    g.w.__T.saveTebiki(Z.A, 'hours', '6', UKETE);
     g.w.__te[0](); // 保存の 途中で 返る
     await a;
     await matsu();
     expect(g.w.__te.length, '終わったら もう 1回 読む').toBe(2);
     g.w.__te[1]();
     await matsu();
-    g.w.__T.saveTebiki(Z.A, 'sales_yen', '100');
+    g.w.__T.saveTebiki(Z.A, 'sales_yen', '100', UKETE);
     await matsu();
     expect(g.okuri('dk_manual_days').map(hitomatome)).toEqual([
       ['2026-08-01', Z.A, 3000, 0, 6],

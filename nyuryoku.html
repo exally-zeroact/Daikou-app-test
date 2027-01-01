@@ -3350,6 +3350,7 @@
           sh.runs.forEach(function (s, i) {
             var e = EDITS[s.shift_id] || {};
             var dameKai = UriageAgg.uriageOf(s, e) === null;
+            var naoshi = e.uriage_yen !== null && e.uriage_yen !== undefined;
             var kai = sh.runs.length > 1 ? i + 1 + '回目' : 'この仕事';
             var ji = hhmm(s.started_at);
             h +=
@@ -4704,9 +4705,7 @@
             // 中身は 順番が 来た 時の 記録で 作る（前の 返事を 重ねた 後）。TEBIKI が 別の 日の 表なら 送らない
             //   今の 作り（返事を 待って 読み直す）では 通らない 道。通ったら 黙って 捨てずに 訳を 出す（対立役 7回目 叩く点 3）
             if (TEBIKI_HI !== hi0) {
-              k.ng(
-                '日付が変わったので保存していません。もう一度入れてください'
-              );
+              k.ng('日付が変わったので保存していません。もう一度入れてください');
               return;
             }
             return JippiHozon.saveTebiki(
