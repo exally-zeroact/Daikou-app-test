@@ -414,10 +414,7 @@ describe('読めない・失敗・返事が来ない', () => {
     const g = await gamen(K);
     g.YOMENAI = true;
     await g.tasu('60', '2026-11-01');
-    expect([err(g), K.kaki]).toEqual([
-      '給料の 設定を 読めませんでした（開き直してください）。',
-      [],
-    ]);
+    expect([err(g), K.kaki]).toEqual(['給料の設定を読めませんでした。開き直してください', []]);
   });
   it('足すのに失敗（500）⇒ 止めの字より後に失敗の字が残る・打った率も残る', async () => {
     const K = souko();
@@ -462,11 +459,11 @@ describe('読めない・失敗・返事が来ない', () => {
       g.kyuDameBun(g.CTX) !== '',
       g.hako.l.length > 0 && g.hako.l.every((e) => e.disabled),
     ];
-    expect(g.kyuDameBun(g.CTX)).toBe('保存しています。終わるまで給料の明細・紙は止めています。');
+    expect(g.kyuDameBun(g.CTX)).toBe('保存中です。終わるまで給料の明細は出ません');
     expect(tomari()).toEqual([true, true]);
     await sukoshi(80);
     expect(tomari()).toEqual([true, true]);
-    expect(err(g)).toMatch(/^保存の返事が来ません/);
+    expect(err(g)).toMatch(/^保存できたか分かりません（1件）/);
     expect(K.kaki.length).toBe(1);
     // 書けた後、率の読み直しが返るまでも止まったまま
     const y = matsuOki();
@@ -564,7 +561,7 @@ describe('読み直しの番号・見本の控え・箱だけの描き直し', (
     await g.naosu('a', '40');
     expect([g.KEISAN_NG, err(g)]).toEqual([
       true,
-      '画面の計算で問題が出ました。画面を読み込み直してください。',
+      '計算できませんでした。画面を読み込み直してください',
     ]);
     expect(g.hako.l.some((e) => e.disabled)).toBe(false);
   });

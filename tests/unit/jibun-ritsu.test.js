@@ -385,6 +385,18 @@ function zenbu(S, r, hi) {
 const YOMI = { '率 在り': R50, '0件': [], '読めない（500・404・null）': null, 渡し忘れ: undefined };
 const MAZARI = { '両方 新しい': [0, 0], 'daiko だけ古い': [1, 0], 'daily だけ古い': [0, 1] };
 
+// 止めの訳の字は 2027-01-02 に普通の言葉へ言い換えた（KOTOBA 給料）＝字だけ分けて見る。
+//   止まる・止まらない（字が在る・無い）と額は 直す前と同じ。字は 自分の車の率の訳が混ざらない事を見る
+const JI_KAGI = ['riyuu', 'yakuDameRiyuu'];
+const jiWakeru = (x, deta) =>
+  JSON.parse(
+    JSON.stringify(x, (k, v) => {
+      if (!JI_KAGI.includes(k) || typeof v !== 'string' || !v) return v;
+      deta.push(v);
+      return '止めの字';
+    })
+  );
+
 describe('others_total・all_total は直す前（a40ffd6ff）と全項目同じ', () => {
   for (const mode of ['others_total', 'all_total', undefined])
     for (const m of Object.keys(MAZARI))
@@ -399,7 +411,10 @@ describe('others_total・all_total は直す前（a40ffd6ff）と全項目同じ
             const r = { ...b.raw, honnin: seed % 2 === 1 };
             if (YOMI[y] !== undefined) r.jibunRitsu = YOMI[y];
             const ato = zenbu(S, r, b.hi);
-            expect(ato, y + ' 種' + seed).toEqual(mae);
+            const deta = [];
+            expect(jiWakeru(ato, deta), y + ' 種' + seed).toEqual(jiWakeru(mae, []));
+            deta.forEach((d) => expect([J_RITSU, J_YOMENAI], d).not.toContain(d));
+            deta.forEach((d) => expect(d, '自分の車の率の訳が混ざった').not.toContain('自分の車'));
           });
         }
       });
