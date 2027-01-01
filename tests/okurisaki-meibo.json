@@ -887,6 +887,7 @@
       "tests/unit/fare-config-store.test.js",
       "tests/lib/jusho-tanmatsu.js",
       "tests/unit/jusho-tsunagu-a2a.test.js",
+      "tests/unit/jusho-tsunagu-a2b.test.js",
       "tests/unit/jusho-tsunagu-j4c.test.js"
     ]
   },

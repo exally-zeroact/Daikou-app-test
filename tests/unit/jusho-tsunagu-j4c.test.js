@@ -224,6 +224,7 @@ function rig(o = {}) {
       return Promise.resolve(true);
     },
     dev: () => 'd'.repeat(16),
+    rnd16: () => 'e'.repeat(16),
     run: o.run === undefined ? RUN : o.run,
     os: 'ios',
   };

@@ -42,6 +42,7 @@ function tanmatsu(o = {}) {
     st: { ban: 200, sets: 200 }, // 200／番号／'down'／'hang'
     vis: true,
     shift: { start: null, active: false },
+    pages: 0,
     gets: [],
     signals: [],
     metas: [],
@@ -95,7 +96,7 @@ function tanmatsu(o = {}) {
       shift: () => d.shift,
       today: () => null,
       os: 'android',
-      rnd16: () => '0123456789abcdef',
+      rnd16: () => String(++d.pages).padStart(16, '0'),
       send: async () => true,
       run: o.run || RUN,
     };

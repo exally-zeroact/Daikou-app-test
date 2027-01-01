@@ -108,8 +108,15 @@
       for (const x of Object.keys(m || {})) if (x.slice(-day.length - 1) === '|' + day) keep[x] = 1;
       return keep;
     };
+    const fuda = function (k, day) {
+      mem = nokosu(mem, day);
+      mem[k] = 1;
+      const m = nokosu(o.get(o.key), day);
+      m[k] = 1;
+      o.set(o.key, m);
+    };
     // pub＝公開（set|at）
-    return function (w, pub, send) {
+    const gate = function (w, pub, send) {
       const now = o.now();
       const day = dayOf(now);
       const k = w + '|' + pub + '|' + day;
@@ -117,14 +124,15 @@
       if (tooSoon(now, last[k], OKURI_MA)) return;
       last[k] = now;
       send().then(function (ok) {
-        if (ok !== true) return;
-        mem = nokosu(mem, day);
-        mem[k] = 1;
-        const m = nokosu(o.get(o.key), day);
-        m[k] = 1;
-        o.set(o.key, m);
+        if (ok === true) fuda(k, day);
       });
     };
+    // 別の 道（記録の pend）で もう 受かった → その 日の 分は 済み
+    gate.sumi = function (w, pub, now) {
+      const day = dayOf(now);
+      fuda(w + '|' + pub + '|' + day, day);
+    };
+    return gate;
   }
 
   function create(env) {
@@ -748,7 +756,8 @@
   const KIROKU_LS = 'jusho-kazu'; // 公開ごとの 記録 [{k, run, dev, start, pend, seen, no, sum}]
   const CNT_LS = 'jusho-shadow-cnt'; // 前の 形（引き継いだら 消す・N5）
   const DAN_LS = 'jusho-shadow-dan';
-  const IKI_LS = 'jusho-iki'; // 裏の 比べが 動いて いる 印 {k}
+  const IKI_LS = 'jusho-iki'; // 裏の 比べが 動いて いる 印 {k, run, t, p}（p＝書いた 頁・前の 形は {k} だけ）
+  const TAMESHI_LS = 'jusho-tameshi'; // 箱に 書けるかの 試し（すぐ 消す）
   const STOP_LS = 'jusho-stop'; // この 公開は この端末で 止めた {k, why}
   const SENT_LS = 'jusho-sent';
   const PWHY_LS = 'jusho-why-page';
@@ -985,9 +994,10 @@
     return { send: send, okuru: okuru, _dev: dev };
   }
 
-  // env＝{fetch, caches, ls, now, setTimeout, clearTimeout, subtle, host, visible(), idle(), today(sp), run, os, send(msg,tags,base)＝sender の okuru, dev(k), io}
+  // env＝{fetch, caches, ls, now, setTimeout, clearTimeout, subtle, host, visible(), idle(), today(sp), run, os, send(msg,tags,base)＝sender の okuru, dev(k), rnd16()＝16桁の でたらめ, io}
   //   P2a（12-25・定め＝C:/Users/zeroa/reports/daikome_shadow_p2a1_tomaru_v6／p2a2_shirase_v6）裏は 自分で 止まる：
-  //     見えて いる 間 印 jusho-iki を 持つ。印が 残ったまま 開いた＝落ちた → この 公開（set|at）は この端末で もう しない。投げた 時も 同じ
+  //     見えて 比べて いる 間だけ 印 jusho-iki を 持つ。印が 残ったまま 開いた＝落ちた → その 公開（set|at）は この端末で もう しない。投げた 時も 同じ
+  //     落ちた・投げた は 公開ごとの 記録の pend から 送る（A2b・2027-01-01・定め＝reports/daikome_kengai_A2b_v12_2027-01-01.md）
   //     裏は ios・android だけ・箱に 書けない 端末では しない。on の 道には 何も 足さない
   //   host＝<線の 倉庫>/storage/v1/object/public/jusho/ ・ idle()＝Business.jushoIdle()・today(sp)＝今の 道の 止まりの 字（無い＝null）
   function page(env) {
@@ -1004,7 +1014,9 @@
       timer: null,
       stopped: true,
       kage: false, // 読んだ ban が shadow
-      held: null, // 持って いる 印の 公開
+      p: env.rnd16 ? env.rnd16() : '', // この頁の 名。印に 書いて 自分の 物かを 見る（覚えず 毎回 箱を 読む）
+      mitsuketa: false, // 前の 頁の 印を もう 見た
+      nokori: false, // 落ちた 事を 書けなかった＝この頁は 比べない・印は 次の 起動まで 残す
       satta: false, // pagehide の 後
       stop: null, // 止めた 公開（箱が 書けない 時も 効く）
       kirokuMem: null, // 箱に 書けなかった 記録（頁の 間 これを 使う）
@@ -1053,7 +1065,7 @@
       kage: function () {
         return ps.kage;
       },
-      motsu: motsu,
+      motsu: shirushi,
       tomeru: tomeru,
     });
     function lsGet(k) {
@@ -1072,7 +1084,8 @@
     }
     // ---------- 公開ごとの 記録（A2a N1・N2・N5）----------
     //   k＝set|at。run と dev は 作った 時の 物を ずっと 使う（1つの 公開＝1つの 版・1つの 端末番号）
-    //   start＝none／need（地図の 用意を 始めた）／sent・sum.acked＝倉庫が 受けた n・pend と seen は A2b が 使う
+    //   start＝none／need（地図の 用意を 始めた）／sent・sum.acked＝倉庫が 受けた n
+    //   pend＝まだ 送って いない 落ちた・投げた・seen＝数えた 印の t（A2b）
     function kazuYoi(s) {
       return (
         !!s &&
@@ -1139,6 +1152,29 @@
       f(r, l);
       nokosu(l);
     }
+    // l に 1件 足す（書くのは 呼んだ 所）。k か run の 形が 違う → null
+    function tasu(l, k, run, sum) {
+      if (!totonoeru({ k: k, run: run, dev: '0'.repeat(16) })) return null; // 端末番号を 作る 前に 見る
+      const r = totonoeru({
+        k: k,
+        run: run,
+        dev: env.dev(k),
+        start: (lsGet(SENT_LS) || {})['jusho-prepare-start|' + k] ? 'sent' : 'none',
+        sum: sum,
+      });
+      if (!r) return null;
+      l.push(r);
+      while (l.length > KIROKU_MAX) {
+        const furui = l.filter(function (x) {
+          return x.k !== k;
+        });
+        const nai = furui.find(function (x) {
+          return !Object.keys(x.pend).length;
+        });
+        l.splice(l.indexOf(nai || furui[0]), 1);
+      }
+      return r;
+    }
     // pair を 置いた 時（無ければ 作る）。前の 形の 数は 同じ 公開の 物だけ 移す（N5）
     function tsukuru() {
       try {
@@ -1157,24 +1193,8 @@
           ['n', 'throw', 'diff', 'town'].forEach(function (x) {
             sum[x] = c[x];
           });
-        const r = totonoeru({
-          k: k,
-          run: ps.runTag, // 一式の run と 同じ（setYomu が 比べた 後だけ ここへ 来る）
-          dev: env.dev(k),
-          start: (lsGet(SENT_LS) || {})['jusho-prepare-start|' + k] ? 'sent' : 'none',
-          sum: sum,
-        });
-        if (!r) return;
-        l.push(r);
-        while (l.length > KIROKU_MAX) {
-          const furui = l.filter(function (x) {
-            return x.k !== k;
-          });
-          const nai = furui.find(function (x) {
-            return !Object.keys(x.pend).length;
-          });
-          l.splice(l.indexOf(nai || furui[0]), 1);
-        }
+        // 一式の run と 同じ（setYomu が 比べた 後だけ ここへ 来る）
+        if (!tasu(l, k, ps.runTag, sum)) return;
         ps.maeKesu = true;
         nokosu(l);
       } catch (e) {
@@ -1243,6 +1263,7 @@
         if (!r || !r.pend[w] || tooSoon(now, ps.pendAt[k + '|' + w], OKURI_MA)) continue;
         ps.pendAt[k + '|' + w] = now;
         if (!uketa(r, await dasu('jusho-why', { 'jusho.why': w }, baseOf(r)))) return;
+        whyFuda.sumi(w, k, now); // 1日 1通の 今日の 分は これで 済み
         naosu(r, function (x) {
           delete x.pend[w];
         });
@@ -1290,37 +1311,102 @@
       const v = lsGet(STOP_LS);
       return v && v.k === k ? v : null;
     }
-    // 持って いる 時だけ 消す（まだ 見て いない 前の 印は 残す）
-    function hanasu() {
-      if (!ps.held) return;
-      ps.held = null;
+    // 箱の 印（無い・公開の 形で ない → null）
+    function shirushiYomu() {
+      const m = lsGet(IKI_LS);
+      return m && typeof m.k === 'string' && /^[0-9a-f]{16}\|./.test(m.k) ? m : null;
+    }
+    // この頁が 書いた 印か。前の 形（p が 無い）は 誰の 物でも ない
+    function jibun(m) {
+      return !!m && typeof m.p === 'string' && m.p !== '' && m.p === ps.p;
+    }
+    function kesuShirushi() {
       try {
         env.ls.removeItem(IKI_LS);
       } catch (e) {
         /* 残る → 次の 起動で 止まる 側 */
       }
     }
-    function motsu() {
+    // この頁の 印だけ 消す（前の 頁・他の 窓の 印は 残す）
+    function hanasu() {
+      if (jibun(shirushiYomu())) kesuShirushi();
+    }
+    // K2 前の 頁の 印が 残って いる＝落ちた。頁で 1回・見えて いる 時だけ・この頁が 印を 書く 前
+    function mitsukeru() {
+      if (ps.mitsuketa || !env.visible()) return;
+      ps.mitsuketa = true;
+      const m = shirushiYomu();
+      if (!m) return;
+      const l = kiroku();
+      // 記録が 無い → 印から 作る。前の 形（run が 無い）は 作れない＝今まで 通り 1日 1通の 道
+      const r = sagasu(m.k, l) || tasu(l, m.k, m.run, kazu0());
+      if (r) {
+        const t = m.run && Number.isFinite(m.t) ? m.t : 0;
+        if (r.seen !== t) {
+          r.pend.killed = true;
+          r.seen = t;
+        }
+        nokosu(l); // 書けない → memory から 送る
+      }
+      const ima = koukai();
+      const s = lsGet(STOP_LS);
+      let ok = !!s && (s.k === m.k || (!!ima && s.k === ima));
+      if (!ok) {
+        ps.stop = { k: m.k, why: 'killed' };
+        lsSet(STOP_LS, ps.stop);
+        const y = lsGet(STOP_LS);
+        ok = !!y && y.k === m.k;
+      }
+      if (ok && !ps.kirokuMem) kesuShirushi();
+      else ps.nokori = true;
+    }
+    // K1 読んで 比べて よいか（印には 触らない）
+    function kakeru() {
       const k = koukai();
-      if (!k || tomari(k)) return false;
-      if (ps.satta || !env.visible()) return false;
-      if (ps.held === k) return true;
-      const m = lsGet(IKI_LS);
-      if (m && m.k === k) {
-        tomeru('killed');
+      if (!k || tomari(k) || ps.nokori || ps.satta || !env.visible()) return false;
+      // 箱に 書けない＝落ちた 事を 覚えられない → しない
+      try {
+        env.ls.setItem(TAMESHI_LS, '1');
+        const ok = env.ls.getItem(TAMESHI_LS) === '1';
+        env.ls.removeItem(TAMESHI_LS);
+        return ok;
+      } catch (e) {
         return false;
       }
-      lsSet(IKI_LS, { k: k });
-      const y = lsGet(IKI_LS);
-      if (!y || y.k !== k) return false; // 箱が 書けない＝落ちた 事を 覚えられない → しない
-      ps.held = k;
-      return true;
     }
+    // K1 今 比べて よい 時だけ 印を 持つ。返し＝今の 公開の 印が この頁の 物か
+    function shirushi() {
+      if (!env.visible()) {
+        hanasu();
+        return false;
+      }
+      mitsukeru();
+      const k = koukai();
+      const b = ps.pair && !ps.sute ? ps.pair.ban : null;
+      const iru = !!ps.p && ps.kage && !ps.satta && !ps.nokori && !!b && b.set + '|' + b.at === k;
+      if (!iru || tomari(k) || !fresh()) {
+        hanasu();
+        return false;
+      }
+      const m = shirushiYomu();
+      if (m && !jibun(m)) return false; // 他の 窓の 印。止まりに しない・次の 読みで また 見る
+      if (m && m.k === k) return true;
+      lsSet(IKI_LS, { k: k, run: ps.runTag, t: env.now(), p: ps.p });
+      const y = shirushiYomu();
+      return jibun(y) && y.k === k;
+    }
+    // 投げた → この 公開を 止めて 記録に 残す（送るのは 次の 良い 読み）
     function tomeru(w) {
       const k = koukai();
       if (!k) return;
       ps.stop = { k: k, why: w };
       lsSet(STOP_LS, ps.stop);
+      const l = kiroku();
+      const r = sagasu(k, l);
+      if (r) {
+        r.pend[w] = true;
+        nokosu(l);
+      }
       goOff(null);
     }
     function setKage(v) {
@@ -1331,6 +1417,8 @@
     function why(w) {
       const k = koukai();
       if (!k) return;
+      const r = PEND.indexOf(w) >= 0 ? sagasu(k) : null;
+      if (r && r.pend[w]) return; // 記録から 送る（okuru1）
       const b = whyBase(w);
       whyFuda(w, k, function () {
         return Promise.resolve(env.send('jusho-why', { 'jusho.why': w }, b));
@@ -1499,7 +1587,7 @@
       }
       setKage(b.state === 'shadow');
       if (ps.satta || !env.visible()) return;
-      if (ps.kage && !motsu()) {
+      if (ps.kage && !shirushi()) {
         goOff(null);
         if (shiraseru) tomariWhy(); // 網で 読めた 時だけ（1日 1通）
         return;
@@ -1614,7 +1702,7 @@
         kesuHako();
       }
       setKage(ura);
-      if (ura && !ps.satta && env.visible() && !motsu()) {
+      if (ura && !ps.satta && env.visible() && !kakeru()) {
         goOff(null);
         // 落ちて 休む 間は 札だけ 残す（A1 S5）。印が 書けない 端末は 何も しない
         if (!tomari(koukai())) return;
@@ -1655,6 +1743,7 @@
       tsukau(!sumi);
     }
     function read() {
+      mitsukeru();
       if (ps.reading) return ps.reading;
       ps.readAt = env.now();
       const g = ++ps.yomi;
@@ -1704,7 +1793,7 @@
         const k = koukai();
         env.setTimeout(function () {
           // 積んだ 後に 公開が 替わった・隠れた・止まった → 捨てる
-          if (koukai() !== k || ps.state !== 'shadow' || !motsu()) return;
+          if (koukai() !== k || ps.state !== 'shadow' || !shirushi()) return;
           let a0 = null;
           let t0 = false;
           try {
@@ -1730,7 +1819,7 @@
     function tick() {
       if (ps.stopped) return;
       try {
-        if (ps.kage) motsu(); // 取り直す だけ。持てなくても ban の 読み直しは 止めない
+        if (ps.kage) shirushi(); // 取り直す だけ。持てなくても ban の 読み直しは 止めない
       } catch (e) {
         /* 黙る */
       }
@@ -1773,7 +1862,7 @@
     function onVisible(v) {
       if (v) {
         ps.satta = false;
-        if (ps.kage) motsu(); // 仕事が 始まる 前に 同期で
+        if (ps.kage) shirushi(); // 仕事が 始まる 前に 同期で
         inner.start();
         if (ps.pair && !ps.sute) tsukau(); // 隠れて いる 間に 読めた 札を 使い始める
         if (furui()) read();
@@ -1789,7 +1878,7 @@
     }
     function onPageshow() {
       ps.satta = false;
-      if (ps.kage) motsu();
+      if (ps.kage) shirushi();
     }
     // つながった：返らない 読みと 地図の 待ちを 捨てて すぐ 読む（A1 S6）
     function onOnline() {
@@ -1889,6 +1978,9 @@
         os: osOf(g.navigator),
         send: snd.okuru,
         dev: snd._dev,
+        rnd16: function () {
+          return rnd16(g);
+        },
       });
       pageOne = p;
       if (typeof g.addEventListener === 'function') {
