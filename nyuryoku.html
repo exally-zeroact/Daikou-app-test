@@ -2404,11 +2404,16 @@
           URA_TANOMI = false;
           var u = (URA = { y: yomu(), res: null, owatta: false });
           var kita = function (res) {
-            if (URA !== u) return; // 捨てた 読み
+            clearTimeout(kiri);
+            if (URA !== u || u.owatta) return; // 捨てた 読み・遅れた 返事
             u.res = res;
             u.owatta = true;
             uraMiru();
           };
+          // 返事が 来ない まま＝転んだ のと 同じ（直した 車を 黙って 閉じ 続けない）
+          var kiri = setTimeout(function () {
+            kita(null);
+          }, 20000);
           u.y.p.then(kita, function () {
             kita(null);
           });

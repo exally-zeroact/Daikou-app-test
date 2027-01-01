@@ -478,6 +478,23 @@ describe('決め', () => {
     expect(g.hitotsu('#tomeJi').textContent).toContain('この日の記録を読めないので');
     expect(g.uri().disabled).toBe(true);
   });
+  it('9 返事が 来ない まま 20秒＝転んだ のと 同じ（閉じた 車を 黙って 閉じ 続けない）・遅れた 返事は 塗らない', async () => {
+    const moto = globalThis.setTimeout;
+    globalThis.setTimeout = (f, ms) => moto(f, ms === 20000 ? 800 : ms);
+    try {
+      const g = await aku();
+      g.w.__yomiTome = true;
+      await g.enter(g.mei(), '2500');
+      expect(g.gray()).toBe(false);
+      await new Promise((ok) => moto(ok, 1000));
+      expect(g.hitotsu('#tomeJi').textContent).toContain('この日の記録を読めないので');
+      await g.yomiKaesu(0);
+      expect(g.hitotsu('#tomeJi').textContent).toContain('この日の記録を読めないので');
+      expect(g.uri().disabled).toBe(true);
+    } finally {
+      globalThis.setTimeout = moto;
+    }
+  });
   it('9 転んだ 時に 忙しければ 捨てて 後で 読む', async () => {
     const g = await aku();
     g.w.__yomiDame = true;
