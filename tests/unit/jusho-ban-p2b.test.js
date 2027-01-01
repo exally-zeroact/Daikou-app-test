@@ -192,12 +192,24 @@ describe('P2b-2 見る 線', () => {
 // ---------- 命令を 子プロセスで 本当に 走らせる（外は 全部 偽＝jusho-kazu-nise.mjs）----------
 const NISE = pathToFileURL(path.join(REPO, 'tests/fixtures/jusho-kazu-nise.mjs')).href;
 function hashiru(rows, over = {}) {
-  const { h = 30, args = [], off, kou, kouNashi, banHen, ...w } = over;
+  const { h = 30, args = [], off, kou, kouNashi, banHen, furui = [], ...w } = over;
   // 本当の 時計で 走る＝at を 今から h時間 前に 置き 行も 合わせる
   const a = new Date(Date.now() - h * H).toISOString();
   const ts = new Date(Date.now() - (h - 0.5) * H).toISOString();
   const row = (state, x) => ({ set: SET, state, head: 'a'.repeat(40), at: x });
   const last = off ? new Date().toISOString() : a;
+  // A2c：前の 公開（h＝何時間 前・rows・kou: null＝受け付ける 公開が もう 無い・rirekiNashi＝履歴に 無い・rirekiSet＝履歴では 別の 一式）
+  const F = furui.map((f) => ({
+    set: SET,
+    run: TAG,
+    state: 'shadow',
+    ...f,
+    at: new Date(Date.now() - f.h * H).toISOString(),
+  }));
+  const mae = F.filter((f) => !f.rirekiNashi).map((f) => ({
+    ...row(f.state, f.at),
+    set: f.rirekiSet || f.set,
+  }));
   const nise = {
     ban: (banHen || ((b) => b))({
       v: 4,
@@ -206,11 +218,17 @@ function hashiru(rows, over = {}) {
       metaSha: 'm',
       head: 'a'.repeat(40),
       at: last,
-      rireki: off ? [row('shadow', a), row('off', last)] : [row('shadow', a)],
+      rireki: [...mae, row('shadow', a), ...(off ? [row('off', last)] : [])],
     }),
     sets: B.metaBytes(META).toString('utf8'),
-    rows: rows.map((r) => ({ ...r, at: a, hajime: r.hajime && ts })),
-    kou: [{ set: SET, at: a, run: TAG, afure: 0, ...kou }].slice(kouNashi ? 1 : 0),
+    rows: [
+      ...rows.map((r) => ({ ...r, at: a, hajime: r.hajime && ts })),
+      ...F.flatMap((f) => f.rows.map((r) => ({ run: f.run, ...r, set: f.set, at: f.at }))),
+    ],
+    kou: [
+      ...[{ set: SET, at: a, run: TAG, afure: 0, ...kou }].slice(kouNashi ? 1 : 0),
+      ...F.filter((f) => f.kou !== null).map(({ set, at, run }) => ({ set, at, run, afure: 0 })),
+    ],
     ...w,
   };
   const p = spawnSync(
@@ -230,7 +248,7 @@ function hashiru(rows, over = {}) {
   const all = p.stdout + p.stderr;
   expect(all).not.toContain(KAGI);
   expect(all).not.toContain('naka-no-ji'); // 倉庫の 返しの 本文
-  return { st: p.status, all };
+  return { st: p.status, all, at: a, furui: F.map((f) => f.at) };
 }
 describe('P2b-2 終わりの 番号（子プロセス）', () => {
   const V = (n) => Array.from({ length: n }, (_, i) => why('ios', `v${i}`, 'run', OLD));
@@ -481,5 +499,190 @@ describe('20 より 少ない 数は どの 線にも 効かない・出す 合�
   });
   it('n=1 でも 投げて いれば 止める 線', () => {
     expect(kekka([...YOI, sum('ios', 'i9', 1, 0, 0, 1)], 25).tome).toEqual(['throw 1台']);
+  });
+});
+
+// A2c（2027-01-01・定め＝reports/daikome_kengai_A2c_v1_2027-01-01.md K7）
+describe('前の 公開に 後から 届いた 止める 線も 見る（子プロセス）', () => {
+  const SET2 = '0123456789abcdef';
+  const RUN2 = 'e'.repeat(64);
+  // 行の run は 公開の 物（hashiru が 入れる）
+  const g = (...rows) => rows.map(({ run: _, ...r }) => r);
+  const KORO = g(why('ios', 'f1', 'killed'), why('android', 'f2', 'killed'));
+  const NAGE = g(why('ios', 'f1', 'throw'));
+  const SEN = g(...Array.from({ length: 1001 }, (_, i) => start('ios', `d${i}`)));
+  const WARU = g({ ...start('ios', 'f3'), os: 'naisho-no-ji' });
+  const P2 = { kageSt: 500, kageOff: 1000 }; // 2頁目だけ 500＝1000行を 越える 公開だけ 読めない
+  const TOME = [...YOI, why('ios', 'i1', 'throw')];
+  // want＝[終わりの 番号, 前の 公開の 字（F0＝1つ目の at…）]
+  const cases = [
+    ['killed 2台', YOI, { furui: [{ h: 50, rows: KORO }] }, 5, ['F0: killed 2台']],
+    ['throw 1台', YOI, { furui: [{ h: 50, rows: NAGE }] }, 5, ['F0: throw 1台']],
+    [
+      '線 2本',
+      YOI,
+      { furui: [{ h: 50, rows: [...KORO, ...NAGE] }] },
+      5,
+      ['F0: throw 1台／killed 2台'],
+    ],
+    ['killed 1台＝線の 下', YOI, { furui: [{ h: 50, rows: KORO.slice(1) }] }, 0, []],
+    [
+      '2つの 公開で 1台ずつの killed は 足さない',
+      YOI,
+      { furui: [60, 50].map((h, i) => ({ h, rows: [KORO[i]] })) },
+      0,
+      [],
+    ],
+    [
+      '別の 一式・別の run＝その 公開の run で 数える',
+      YOI,
+      { furui: [{ h: 50, rows: KORO, set: SET2, run: RUN2 }] },
+      5,
+      ['F0: killed 2台'],
+    ],
+    [
+      'run の 違う 行は 数えない',
+      YOI,
+      { furui: [{ h: 50, rows: NAGE.map((r) => ({ ...r, run: RUN2 })) }] },
+      0,
+      [],
+    ],
+    ['今の 行も 止め＝4', TOME, { furui: [{ h: 50, rows: KORO }] }, 4, ['F0: killed 2台']],
+    [
+      '今の 行が 見る＝5の まま',
+      [...YOI, why('ios', 'i1', 'killed')],
+      { furui: [{ h: 50, rows: KORO }] },
+      5,
+      ['F0: killed 2台'],
+    ],
+    [
+      '今の 行が 読めない＝3・前の 線は 出る',
+      YOI,
+      { kouNashi: true, furui: [{ h: 50, rows: KORO }] },
+      3,
+      ['F0: killed 2台'],
+    ],
+    [
+      '前が 読めない（2頁目 500）',
+      YOI,
+      { ...P2, furui: [{ h: 50, rows: SEN }] },
+      3,
+      ['F0: 読めない'],
+    ],
+    ['前に 形の 違う 行', YOI, { furui: [{ h: 50, rows: WARU }] }, 3, ['F0: 読めない']],
+    [
+      '前の kou の run が 無い',
+      YOI,
+      { furui: [{ h: 50, rows: [], run: null }] },
+      3,
+      ['F0: 読めない'],
+    ],
+    [
+      '前が 読めなくても 今の 行の 止めは 先',
+      TOME,
+      { ...P2, furui: [{ h: 50, rows: SEN }] },
+      4,
+      ['F0: 読めない'],
+    ],
+    [
+      '読めた 所までの 線は 出して 3',
+      YOI,
+      { furui: [{ h: 50, rows: [...WARU, ...NAGE] }] },
+      3,
+      ['F0: throw 1台', 'F0: 読めない'],
+    ],
+    ['kou が もう 無い＝線 無し', YOI, { furui: [{ h: 50, rows: KORO, kou: null }] }, 0, []],
+    [
+      '履歴に 無い kou は 見ない',
+      YOI,
+      { furui: [{ h: 50, rows: KORO, rirekiNashi: true }] },
+      0,
+      [],
+    ],
+    [
+      '時刻だけ 同じ 別の 一式の kou は 見ない',
+      YOI,
+      { furui: [{ h: 50, rows: KORO, rirekiSet: SET2 }] },
+      0,
+      [],
+    ],
+    [
+      '今の 行が 履歴に 2つ＝前に 数えない',
+      TOME,
+      { furui: [], banHen: (b) => ({ ...b, rireki: [...b.rireki, ...b.rireki] }) },
+      4,
+      [],
+    ],
+    ['shadow で ない 行は 見ない', YOI, { furui: [{ h: 50, rows: KORO, state: 'off' }] }, 0, []],
+    [
+      '--at は 前を 読まない',
+      YOI,
+      { args: ['--at', 'KONO-AT'], furui: [{ h: 50, rows: [...WARU, ...KORO] }] },
+      0,
+      [],
+    ],
+    [
+      'kesu の 後も 前の 公開を 見る',
+      YOI,
+      { off: true, furui: [{ h: 50, rows: KORO }] },
+      5,
+      ['F0: killed 2台'],
+    ],
+    [
+      '前が 2つ＝両方 出る',
+      YOI,
+      {
+        furui: [
+          { h: 60, rows: NAGE },
+          { h: 50, rows: KORO },
+        ],
+      },
+      5,
+      ['F0: throw 1台', 'F1: killed 2台'],
+    ],
+    [
+      '前が 3つ・真ん中が 読めない＝後も 読んで 3',
+      YOI,
+      {
+        furui: [
+          { h: 70, rows: NAGE },
+          { h: 60, rows: WARU },
+          { h: 50, rows: KORO },
+        ],
+      },
+      3,
+      ['F0: throw 1台', 'F1: 読めない', 'F2: killed 2台'],
+    ],
+    [
+      '20 より 少ない 数（small）だけ＝効かない',
+      YOI,
+      { furui: [{ h: 50, rows: g(sum('ios', 'f1', 5, 0, 0)) }] },
+      0,
+      [],
+    ],
+    [
+      'small でも 投げて いれば 線',
+      YOI,
+      { furui: [{ h: 50, rows: g(sum('ios', 'f1', 5, 0, 0, 1)) }] },
+      5,
+      ['F0: throw 1台'],
+    ],
+  ];
+  for (const [name, rows, over, want, ji] of cases)
+    it(`${name}→${want}`, () => {
+      const r = hashiru(rows, over);
+      const mae = r.all.split(/\r?\n/).filter((x) => x.startsWith('前の 公開 '));
+      expect(mae).toEqual(ji.map((x) => `前の 公開 ${x.replace(/^F(\d)/, (_, i) => r.furui[i])}`));
+      expect(r.st).toBe(want);
+      // 端末の 番号・行の 中身は 出さない
+      expect(r.all).not.toContain('naisho-no-ji');
+      for (const f of over.furui.flatMap((x) => x.rows)) expect(r.all).not.toContain(f.dev);
+    }, 30000);
+  it('前の 公開が 良い 時・無い 時は 同じ 字と 番号', () => {
+    const kesu = (r) => r.all.replace(/20\d\d-[-\d:.TZ]+/g, 'T');
+    const nashi = hashiru(YOI);
+    const yoi = hashiru(YOI, { furui: [{ h: 50, rows: g(...YOI) }] });
+    expect([kesu(yoi), yoi.st]).toEqual([kesu(nashi), nashi.st]);
+    expect([nashi.st, nashi.all.includes('前の 公開')]).toEqual([0, false]);
   });
 });
