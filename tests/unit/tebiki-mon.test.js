@@ -198,12 +198,9 @@ describe('入力の 画面の 字（決め 4・5）', () => {
       'HI',
       'TEBIKI_HI',
       'TEBIKI',
-      'katachiDame',
       'teJunban',
       'SESS',
       'JippiHozon',
-      'hozonDekita',
-      'hozonDekinai',
       'shirushiNuru',
       'load',
       'esc',
@@ -214,34 +211,30 @@ describe('入力の 画面の 字（決め 4・5）', () => {
       '2026-03-05',
       '2026-03-05',
       { A: { hours: 5 } },
-      () => false,
       (dev, k, t) => Promise.resolve().then(t),
       {},
       Object.assign({}, J, { saveTebiki: () => Promise.reject(r) }),
       () => {},
-      (k, m) => (ERR[k] = m),
-      () => {},
       () => yonda++,
       String
     );
-    await f('A', field, value);
+    // 返事の 受け手（本物＝kotaeOf）。mon＝門の 字（日・車名つき）で 出す 印
+    await f('A', field, value, {
+      ok: () => {},
+      ng: (m, _r, mon) => Object.assign(ERR, { ji: m, mon: !!mon }),
+    });
     return { ERR, yonda };
   }
   const henji = (status, j) => ({ ok: false, status, json: () => Promise.resolve(j) });
-  it('4：門（DK001）＝読み直して 打った 額の 字', async () => {
+  it('4：門（DK001）＝読み直して 門の 印（字は errNuru が tebikiMonJi で 出す）', async () => {
     expect(await hozon(henji(400, { code: 'DK001' }), 'denshi_yen', '5000')).toEqual({
-      ERR: {
-        'd:2026-03-05:A:denshi_yen':
-          '電子決済 5,000円は保存していません。メーターの欄に打ち直してください',
-      },
+      ERR: { ji: '保存できませんでした。通信を確認してください。', mon: true },
       yonda: 1,
     });
   });
   it('4：他の 失敗＝今の 字・読み直さない（字の 無い 返事・通信の 失敗も）', async () => {
     const IMA = {
-      ERR: {
-        'd:2026-03-05:A:seikyu_yen': '保存できませんでした。通信を確認してください。',
-      },
+      ERR: { ji: '保存できませんでした。通信を確認してください。', mon: false },
       yonda: 0,
     };
     expect(await hozon(henji(400, { code: 'P0001' }), 'seikyu_yen', '3000')).toEqual(IMA);
@@ -256,12 +249,13 @@ describe('入力の 画面の 字（決め 4・5）', () => {
   });
   it('4：時間だけの 保存が 門に 当たった（古い 写し）＝今の 字で 読み直す', async () => {
     expect(await hozon(henji(400, { code: 'DK001' }), 'hours', '6')).toEqual({
-      ERR: { 'd:2026-03-05:A:hours': '保存できませんでした。通信を確認してください。' },
+      ERR: { ji: '保存できませんでした。通信を確認してください。', mon: false },
       yonda: 1,
     });
   });
   it('4：メーターの 欄に 打ち直せたら その 種類の 字を 消す', () => {
-    expect(kiru('saveJippi')).toContain('hozonDekita(monKagi + field);');
-    expect(kiru('saveDenshiUchi')).toContain("hozonDekita(monKagi + 'denshi_yen');");
+    // 同じ 日・車・項目 だけ（動きは e2e nyuryoku-mada-no-ji の 11）
+    expect(kiru('kotaeOf')).toContain('return e.mon && e.meta.hi === r.hi');
+    expect(kiru('errNuru')).toContain('tebikiMonJi(m.f, e.ji)');
   });
 });

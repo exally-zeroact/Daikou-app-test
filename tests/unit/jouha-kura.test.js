@@ -12,6 +12,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+// 塗る字の 決まり（欄の 額）は 本物の js/jippi-hozon.js を 使う（2027-01-02 Y1）
+beforeAll(async () => {
+  globalThis.window = globalThis;
+  await import('../../js/jippi-hozon.js');
+});
+
 const ROOT = path.resolve(__dirname, '..', '..');
 const yomu = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\r\n/g, '\n');
 const SQL = yomu('supabase/apply-jouha-naoshi.sql');
@@ -247,7 +253,7 @@ describe('③ 入力の 画面', () => {
     (o.joutai || '') +
     "';\nvar JOUHA_KEKKA = null; var JOUHA_AKETA = {}; var HI = '2099-12-01'; var YOMENAI = '';\nvar RAW = { shifts: " +
     JSON.stringify(o.shifts || [{ shift_id: 's1', fare_total_yen: 7300 }]) +
-    ' };\nvar JST_MS = 9 * 3600 * 1000;\n' +
+    ' };\nvar JST_MS = 9 * 3600 * 1000;\nvar NJ = globalThis.MadaNoJi.nuru;\n' +
     kiri('esc') +
     kiri('hhmm') +
     kiri('jouhaKiiteru');
@@ -382,6 +388,7 @@ describe('③ 入力の 画面', () => {
       'function yomenaiNara() { return false; } function errNuru() {} function akeru() {}\n' +
       'var document = { querySelector: function () { return null; } }; var CSS = { escape: String };\n' +
       'function junbanSubete(k, ids, f) { return f(); }\n' +
+      'var MADA = { gyouMachi: function () {} }; var JOUHA_TASHA = [];\n' +
       'function hozonDekita() {} function hozonDekinai(k, ji) { __st.err.push(ji); }\n' +
       'function load() { __st.load++; __st.kekka = JOUHA_KEKKA; }\n' +
       'var DKSession = { rest: function (s, p, o) { __st.okuri.push({ p: p, body: JSON.parse(o.body) }); return new Promise(function (res) { __st.kaesu = function () { res({ ok: true, status: 200, json: function () { return Promise.resolve(__henji); } }); }; }); } };\n' +
@@ -392,6 +399,14 @@ describe('③ 入力の 画面', () => {
       st,
       henji
     );
+    // 返事の 受け手（本物＝kotaeOf・2027-01-02 Y1）
+    const k = {
+      okuru() {},
+      ok() {},
+      dasu() {},
+      dame() {},
+      ng: (ji) => st.err.push(ji),
+    };
     const inp = (v) => {
       const at = {
         'data-jouha-sid': 's1',
@@ -401,7 +416,7 @@ describe('③ 入力の 画面', () => {
       };
       return { value: v, getAttribute: (k) => at[k] };
     };
-    return { f, st, inp };
+    return { f: (i) => f(i, k), st, inp };
   }
   it('確かめ3 同じ 欄を 2回 押し→送りは 1回・送る 物は shift_id・seq・額・控え', async () => {
     const k = saveKankyou({ ok: true, uriage_hazushita: 0 });
@@ -446,7 +461,7 @@ describe('③ 入力の 画面', () => {
     expect(k.st.okuri.length).toBe(1);
   });
   it('繋ぎ：data-jouha-sid の 欄の change で saveJouha', () => {
-    expect(ny).toContain("document.querySelectorAll('#shaList [data-jouha-sid]'),");
-    expect(ny).toContain('saveJouha(i);');
+    expect(ny).toContain("else if (at('data-jouha-sid') !== null)");
+    expect(ny).toContain("if (r.syu === 'jouha') return saveJouha(i, k);");
   });
 });

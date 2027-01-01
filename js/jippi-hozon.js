@@ -381,3 +381,210 @@
     saveDenshi: saveDenshi,
   };
 })(window);
+
+// ============================================================
+// ★★まだの字（打った 字は 保存が 通るまで 消さない）★★ 2027-01-02 Y1
+//   打った 瞬間に 表へ 入れ、保存が 通るまで 出さない。ここは 表と 比べだけ（画面・通信は 知らない）
+//   鍵＝日|欄の 種類|行。姿＝utta（まだ 送っていない）／machi（返事待ち）／dame（読めない 字・転び・門）
+//   ★別の js に しない★＝事務所の 配信は 別の repo の 名簿（1本ずつ）＝新しい js は 名簿に 載るまで 404
+// ============================================================
+(function (global) {
+  // ★塗る字★＝塗る 口が その 欄に 書く 字（画面の HTML を 作る 口も 比べも ここから 取る＝写しの 式を 作らない）
+  const en = function (v) {
+    return String(global.JippiHozon.seisuu(v) || ''); // 倉庫の 0 は 空に 描く 欄
+  };
+  const kmJi = function (m) {
+    return String(Math.round(m / 100) / 10);
+  };
+  const nuru = {
+    // メーターの 車の 実費・電子決済・請求書（打った 0 は「0」）
+    s: function (e, f) {
+      const J = global.JippiHozon;
+      if (f === 'denshi_uchi_yen') return J.denshiUtta(e) ? String(e.denshi_uchi_yen) : '';
+      if (f === 'seikyu_yen') return J.seikyuUtta(e) ? String(e.seikyu_yen) : '';
+      if (f === 'denshi_yen') return en(e && e.denshi_yen);
+      return String(J.ima(e, f) || '');
+    },
+    // 手で 入れた 日（dk_manual_days の 1行）
+    d: function (t, f) {
+      t = t || {};
+      if (f === 'sales_yen' || f === 'denshi_yen' || f === 'seikyu_yen') return en(t[f]);
+      if (f === 'trip_count') return t.trip_count ? String(t.trip_count) : '';
+      if (f === 'hours') return Number(t.hours) > 0 ? String(t.hours) : '';
+      if (f === 'actual_total_km' || f === 'total_distance_km') {
+        const m = Number(t[f.replace('_km', '_m')]);
+        return isFinite(m) && m > 0 ? kmJi(m) : '';
+      }
+      return String(global.JippiHozon.ima(t, f) || '');
+    },
+    // メーターの 売上の 直し（読めない 直しは 空）
+    uri: function (s, e) {
+      const aru = !!e && e.uriage_yen !== null && e.uriage_yen !== undefined;
+      return aru && global.UriageAgg.uriageOf(s, e) !== null ? String(e.uriage_yen) : '';
+    },
+    // メーターの 車の 時数（0 は「0」）
+    jikan: function (e) {
+      const v = global.JisuuHozon.yomuCarJikan(e && e.hours);
+      return v === null || v === undefined ? '' : String(v);
+    },
+    // メーターの 車の 回数・距離の 直し（0 は「0」）
+    kazu: function (e, col) {
+      const v = e && e[col];
+      if (!(typeof v === 'number' && Number.isInteger(v) && v >= 0)) return '';
+      return col === 'trip_count_naoshi' ? String(v) : kmJi(v);
+    },
+    // 乗った人の 時数
+    hito: function (w) {
+      return w && Number(w.hours) > 0 ? String(w.hours) : '';
+    },
+    // 明細・乗車の 額
+    gaku: function (v) {
+      return String(Number(v) || 0);
+    },
+  };
+
+  // ★同じ 字か★＝両方 空か、同じ 数（空と 0 は 違う・「3,000」「３０００」は 3000 と 同じ）
+  function onaji(a, b, shousuu) {
+    const soroe = function (v) {
+      return global.JippiHozon.seiri(
+        String(v === null || v === undefined ? '' : v).replace(/km|回/gi, ''),
+        shousuu
+      );
+    };
+    const x = soroe(a);
+    const y = soroe(b);
+    if (x === '' || y === '') return x === y;
+    return Number(x) === Number(y);
+  }
+
+  function tsukuru() {
+    const hyou = {}; // 鍵 → { kagi, ji, sugata, no, ban, wake, korobi, mon, meta }
+    const okuri = {}; // 鍵 → 返事を 待つ 送り [{ no, ji }]（古い 順）
+    const korobi = {}; // 鍵 → true（転んだ 後・通るか 読み直すまで 必ず 送る）
+    const gyouMachi = {}; // 行 → 消す・直す 釦の 返事待ちの 数
+    const gyouKorobi = {}; // 行 → 日（釦が 転んだ＝倉庫の 行が 分からない・読み直すまで）
+    let NO = 0;
+    let BAN = 0;
+
+    // 打った（また 打てば「打った」に 戻る）
+    function uchi(kagi, ji, meta) {
+      const e = hyou[kagi] || { kagi: kagi, no: 0 };
+      e.ji = ji;
+      e.sugata = 'utta';
+      e.ban = ++BAN;
+      e.meta = meta || e.meta || {};
+      e.wake = '';
+      e.korobi = e.mon = false;
+      hyou[kagi] = e;
+      return e;
+    }
+    function dame(kagi, wake) {
+      const e = hyou[kagi];
+      if (!e) return;
+      e.sugata = 'dame';
+      e.wake = wake;
+    }
+    // 送る＝番号を 進めて 返事待ち（返り＝番号）
+    function okuru(kagi) {
+      const no = ++NO;
+      const e = hyou[kagi];
+      (okuri[kagi] = okuri[kagi] || []).push({ no: no, ji: e ? e.ji : '' });
+      if (e) {
+        e.sugata = 'machi';
+        e.no = no;
+      }
+      return no;
+    }
+    // ★欄を 離れた・Enter★ 上から 順に 決める。返り＝{ te: nashi|dame|machi|dasu|okuru, no }
+    //   o.yomenai＝読めない 字の 訳／o.nuru＝塗る字／o.gyou＝行／o.shousuu＝小数の 欄／o.mon()＝送る 前の 門の 訳
+    function hanareru(kagi, o) {
+      const e = hyou[kagi];
+      if (!e || e.sugata !== 'utta') return { te: 'nashi' };
+      if (o.yomenai) {
+        dame(kagi, o.yomenai);
+        return { te: 'dame' };
+      }
+      if (!korobi[kagi] && !gyouMachi[o.gyou] && !gyouKorobi[o.gyou]) {
+        const q = okuri[kagi] || [];
+        const saigo = q[q.length - 1];
+        if (saigo && onaji(saigo.ji, e.ji, o.shousuu)) {
+          e.sugata = 'machi';
+          e.no = saigo.no;
+          return { te: 'machi' };
+        }
+        if (!saigo && onaji(o.nuru, e.ji, o.shousuu)) {
+          delete hyou[kagi];
+          return { te: 'dasu' };
+        }
+      }
+      const mon = o.mon ? o.mon() : '';
+      if (mon) {
+        dame(kagi, mon);
+        return { te: 'dame' };
+      }
+      return { te: 'okuru', no: okuru(kagi) };
+    }
+    // ★返事★ 一番 新しい 番号で 姿が 返事待ちの 時だけ 姿を 変える（返り＝変えたか）
+    function henji(kagi, no, ok, o) {
+      okuri[kagi] = (okuri[kagi] || []).filter(function (x) {
+        return x.no !== no;
+      });
+      if (ok) delete korobi[kagi];
+      else korobi[kagi] = true;
+      const e = hyou[kagi];
+      if (!e || e.no !== no || e.sugata !== 'machi') return false;
+      if (ok) delete hyou[kagi];
+      else {
+        dame(kagi, (o && o.wake) || '');
+        e.korobi = true;
+        e.mon = !!(o && o.mon);
+      }
+      return true;
+    }
+    // 合う 物を 表から 出す（made＝この 番までに 打った 字だけ）
+    function kesu(au, made) {
+      Object.keys(hyou).forEach(function (k) {
+        if ((made === undefined || hyou[k].ban <= made) && au(hyou[k])) delete hyou[k];
+      });
+    }
+    return {
+      uchi: uchi,
+      dame: dame,
+      okuru: okuru,
+      hanareru: hanareru,
+      henji: henji,
+      kesu: kesu,
+      dasu: function (kagi) {
+        delete hyou[kagi];
+      },
+      miru: function (kagi) {
+        return hyou[kagi] || null;
+      },
+      ban: function () {
+        return BAN;
+      },
+      ichiran: function () {
+        return Object.keys(hyou).map(function (k) {
+          return hyou[k];
+        });
+      },
+      gyouMachi: function (gyou, n) {
+        gyouMachi[gyou] = Math.max(0, (gyouMachi[gyou] || 0) + n);
+      },
+      gyouKorobi: function (gyou, hi) {
+        gyouKorobi[gyou] = hi;
+      },
+      // その 日を 読み直せた＝手元は 倉庫の 姿（転んだ 印を 消す。★字は 出さない★）
+      yominaoshi: function (hi) {
+        Object.keys(korobi).forEach(function (k) {
+          if (k.split('|')[0] === hi) delete korobi[k];
+        });
+        Object.keys(gyouKorobi).forEach(function (g) {
+          if (gyouKorobi[g] === hi) delete gyouKorobi[g];
+        });
+      },
+    };
+  }
+
+  global.MadaNoJi = { nuru: nuru, onaji: onaji, tsukuru: tsukuru };
+})(window);

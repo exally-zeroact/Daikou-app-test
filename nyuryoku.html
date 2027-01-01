@@ -516,7 +516,8 @@
       }
 
       /* 押せる 所は 横も 44（縦は 下の 共通の ::after） */
-      .crewrow .xbtn::after {
+      .crewrow .xbtn::after,
+      .err-mada .xbtn::after {
         left: -5px;
         right: -5px;
       }
@@ -854,6 +855,19 @@
         box-shadow: 0 2px 8px #8c1d1826;
       }
 
+      /* 保存していない 字（別の 日・欄が 無い・打てない 間）＝字と ✕ の 1行 2027-01-02 Y1 */
+      .err-mada {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .err-mada > span {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+
       /* ★★ボタン・入力枠の 見える 高さ＝字×2.75（13・14px→36・15px→40・16px→44／主ボタン data-takasa="shu" は 字×3＝16px→48）★★ 2026-12-13
          司さん 11-19「どのアプリでも 小さい ボタンで 縦幅と 文字の 大きさが 合ってない」（決まり feedback_botan_no_takasa_wa_ji_ni_awaseru）
          ★名前で 決めない★＝見える ボタン・入力枠 全部に 効かせる。外す 物は HTML の data-takasa-soto="訳" だけ。
@@ -1082,7 +1096,229 @@
             if (YOMENAI && /:kire$/.test(k)) return;
             if (ji.indexOf(ERR_KAGI[k]) < 0) ji.push(ERR_KAGI[k]);
           });
-          showErr(ji.join(String.fromCharCode(10)));
+          // ★まだの字★ 2027-01-02 Y1（紙 sadame_y1_nokosu_v8 決め4・6）
+          var gyou = [];
+          var ranNashi = [];
+          MADA.ichiran().forEach(function (e) {
+            if (e.sugata === 'machi') return;
+            var m = e.meta;
+            var hiNa = +m.hi.slice(5, 7) + '月' + +m.hi.slice(8) + '日 ' + (m.na ? m.na + ' ' : '');
+            if (e.mon) {
+              gyou.push({ kagi: e.kagi, ji: hiNa + tebikiMonJi(m.f, e.ji) });
+              return;
+            }
+            var i = madaRan(e.kagi);
+            if (!i || i.disabled)
+              gyou.push({ kagi: e.kagi, ji: hiNa + m.ran + '「' + e.ji + '」は保存していません' });
+            else if (e.sugata === 'dame') {
+              if (ji.indexOf(e.wake) < 0) ji.push(e.wake);
+            } else if (document.activeElement !== i) ranNashi.push(i);
+          });
+          madaRanNuru(ranNashi);
+          showErr(ji.join(String.fromCharCode(10)), gyou);
+        }
+
+        // ★★まだの字（打った 字は 保存が 通るまで 消さない）★★ 2027-01-02 Y1
+        //   表と 比べの 決まりは js/jippi-hozon.js の MadaNoJi（ここは 欄・倉庫の 写し・保存の 口を 繋ぐ だけ）
+        var MADA = MadaNoJi.tsukuru();
+        var NJ = MadaNoJi.nuru;
+        var NURI = false; // 描き直している 間（外す 欄の blur・change で 送らない）
+        // 欄 → 鍵など。★打てない 合計の 欄（最後の 回と 同じ 印）は 欄と 数えない★
+        function ranOf(i) {
+          if (!i || i.tagName !== 'INPUT' || i.closest('.ran-ue[data-matome="1"]')) return null;
+          var at = function (k) {
+            return i.getAttribute(k);
+          };
+          var r = null;
+          if (at('data-sid') !== null) r = { syu: 's', id: at('data-sid'), f: at('data-f') };
+          else if (at('data-uri-sid') !== null) r = { syu: 'uri', id: at('data-uri-sid') };
+          else if (at('data-hours-sid') !== null) r = { syu: 'jikan', id: at('data-hours-sid') };
+          else if (at('data-kazu-sid') !== null)
+            r = { syu: 'kazu', id: at('data-kazu-sid'), f: at('data-kz') };
+          else if (at('data-dev') !== null) r = { syu: 'd', id: at('data-dev'), f: at('data-f') };
+          else if (at('data-wh-emp') !== null) r = { syu: 'hito', id: at('data-wh-emp') };
+          else if (at('data-meisai-id') !== null) r = { syu: 'meisai', id: at('data-meisai-id') };
+          else if (at('data-jouha-sid') !== null)
+            r = { syu: 'jouha', id: at('data-jouha-sid') + ':' + at('data-jouha-seq') };
+          if (!r) return null;
+          r.hi = TEBIKI_HI; // 今 描いて ある 日
+          var car = i.closest('.sha[data-car]');
+          r.dev = car ? car.getAttribute('data-car') : '';
+          r.gyou =
+            r.syu === 'd' || r.syu === 'hito'
+              ? (r.syu === 'd' ? 'd:' : 'w:') + r.hi + ':' + r.id
+              : 's:' + r.id;
+          r.shousuu =
+            r.syu === 'jikan' ||
+            r.syu === 'hito' ||
+            r.f === 'hours' ||
+            /_km$|_m_naoshi$/.test(r.f || '');
+          r.kagi = [r.hi, r.syu + (r.f ? ':' + r.f : ''), r.id].join('|');
+          return r;
+        }
+        function madaRan(kagi) {
+          var hit = null;
+          Array.prototype.forEach.call(document.querySelectorAll('#shaList input'), function (i) {
+            var r = ranOf(i);
+            if (r && r.kagi === kagi) hit = i;
+          });
+          return hit;
+        }
+        // 塗る字＝今の 手元で 塗る 口が その 欄に 書く 字
+        function ranJi(r) {
+          if (r.syu === 's') return NJ.s(EDITS[r.id] || {}, r.f);
+          if (r.syu === 'd') return NJ.d(TEBIKI[r.id], r.f);
+          if (r.syu === 'jikan') return NJ.jikan(EDITS[r.id]);
+          if (r.syu === 'kazu') return NJ.kazu(EDITS[r.id], r.f);
+          var hit = null;
+          if (r.syu === 'uri') {
+            RAW.shifts.forEach(function (x) {
+              if (x && x.shift_id === r.id) hit = x;
+            });
+            return NJ.uri(hit, EDITS[r.id]);
+          }
+          if (r.syu === 'hito') {
+            WH.forEach(function (w) {
+              if (w.employee_id === r.id) hit = w;
+            });
+            return NJ.hito(hit);
+          }
+          var tana = r.syu === 'meisai' ? MEISAI_GYOU : JOUHA;
+          Object.keys(tana).forEach(function (sid) {
+            tana[sid].forEach(function (x) {
+              if (r.syu === 'meisai' ? x.id === r.id : sid + ':' + x.seq === r.id) hit = x;
+            });
+          });
+          return NJ.gaku(hit && (r.syu === 'meisai' ? hit.amount : hit.fare_yen));
+        }
+        // 欄に 字を 書く（表に 在る 欄には 表の 字）
+        function ranKaku(i, ji) {
+          var r = ranOf(i);
+          var e = r && MADA.miru(r.kagi);
+          i.value = e ? e.ji : ji;
+        }
+        // 作り直した 後に 表の 字を 戻す
+        function madaModosu(box) {
+          if (!MADA.ichiran().length) return;
+          Array.prototype.forEach.call(box.querySelectorAll('input'), function (i) {
+            var r = ranOf(i);
+            var e = r && MADA.miru(r.kagi);
+            if (e) i.value = e.ji;
+          });
+        }
+        // 焦点が 無いのに 打った ままの 欄の 下に「保存していません」
+        function madaRanNuru(rans) {
+          Array.prototype.forEach.call(
+            document.querySelectorAll('#shaList [data-mada]'),
+            function (x) {
+              x.parentNode.removeChild(x);
+            }
+          );
+          rans.forEach(function (i) {
+            var d = document.createElement('span');
+            d.className = 'hint';
+            d.setAttribute('data-mada', '1');
+            d.style.color = '#b3261e';
+            d.style.fontWeight = '700';
+            d.textContent = '保存していません';
+            var crew = i.closest('.crewrow');
+            if (crew) crew.parentNode.insertBefore(d, crew.nextSibling);
+            else i.closest('.frow').appendChild(d);
+          });
+        }
+        // 知らせに 出す 欄の 名前（欄の 左の 字・乗った人は 人の 名前も）
+        function ranNa(i) {
+          var hajime = function (el) {
+            return el && el.firstChild ? String(el.firstChild.textContent).trim() : '';
+          };
+          var na = hajime(i.closest('.frow') && i.closest('.frow').querySelector('.flabel'));
+          var crew = i.closest('.crewrow');
+          return crew ? na + ' ' + hajime(crew.querySelector('.nm')) : na;
+        }
+        function madaUchi(i) {
+          var r = ranOf(i);
+          if (!r) return;
+          var mae = MADA.miru(r.kagi);
+          var dame = !!mae && mae.sugata === 'dame';
+          MADA.uchi(r.kagi, i.value, {
+            hi: r.hi,
+            dev: r.dev,
+            na: NAMAE[r.dev] || '',
+            ran: ranNa(i),
+            syu: r.syu,
+            id: r.id,
+            f: r.f,
+          });
+          if (dame) errNuru();
+        }
+        // 保存の 口に 渡す 返事の 受け手
+        function kotaeOf(r) {
+          var k = {
+            no: 0,
+            okuru: function () {
+              k.no = MADA.okuru(r.kagi);
+              errNuru();
+            },
+            dasu: function () {
+              MADA.dasu(r.kagi);
+              errNuru();
+            },
+            dame: function (wake) {
+              MADA.dame(r.kagi, wake);
+              akeru(r.dev, true);
+              errNuru();
+            },
+            ok: function () {
+              // 返事の 前に 表から 出て いた（✕）＝欄を 今の 手元に 合わせる（打って いる 欄は 触らない）
+              if (!MADA.henji(r.kagi, k.no, true) && !MADA.miru(r.kagi)) {
+                var i = madaRan(r.kagi);
+                if (i && document.activeElement !== i) i.value = ranJi(r);
+              }
+              // 門に 断られた 手入力の 字は 同じ 日・車・項目が メーターの 欄で 通れば 出す
+              var f = r.f === 'denshi_uchi_yen' ? 'denshi_yen' : r.f;
+              if (r.syu === 's')
+                MADA.kesu(function (e) {
+                  return e.mon && e.meta.hi === r.hi && e.meta.dev === r.dev && e.meta.f === f;
+                });
+              errNuru();
+            },
+            ng: function (msg, res, mon) {
+              if (MADA.henji(r.kagi, k.no, false, { wake: saveErrJi(msg, res), mon: mon }))
+                akeru(r.dev, true);
+              errNuru();
+            },
+          };
+          return k;
+        }
+        // ★欄を 離れた・Enter・change★＝「打った」なら 決めて 送る（change が 来なくても）
+        function hanareta(i) {
+          if (NURI || YOMENAI || !COMPANY || !i.isConnected || i.disabled) return;
+          var r = ranOf(i);
+          var e = r && MADA.miru(r.kagi);
+          if (!e || e.sugata !== 'utta') return;
+          var k = kotaeOf(r);
+          if (r.syu === 'meisai') return saveMeisaiGyou(i, k);
+          if (r.syu === 'jouha') return saveJouha(i, k);
+          var v = e.ji;
+          var x = MADA.hanareru(r.kagi, {
+            yomenai: yomenaiRan(r, v),
+            nuru: ranJi(r),
+            gyou: r.gyou,
+            shousuu: r.shousuu,
+            mon: function () {
+              return r.syu === 'jikan' ? jikanZeroMon(r.id, v) : '';
+            },
+          });
+          if (x.te === 'dame') akeru(r.dev, true);
+          errNuru();
+          if (x.te !== 'okuru') return;
+          k.no = x.no;
+          if (r.syu === 's') return saveJippi(r.id, r.f, v, k);
+          if (r.syu === 'd') return saveTebiki(r.id, r.f, v, k);
+          if (r.syu === 'uri') return saveUriage(i, r.id, v, k);
+          if (r.syu === 'jikan') return saveHours(r.id, v, k);
+          if (r.syu === 'kazu') return saveKazuRan(i, r.id, r.f, v, k);
+          return saveNori(r.hi, r.id, i.getAttribute('data-wh-dev'), v, k);
         }
         function junban(kagi, tsukuru) {
           HOZON_KAZU++;
@@ -1258,9 +1494,44 @@
             return { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c];
           });
         }
-        function showErr(m) {
-          $('err').textContent = m;
-          $('err').style.display = m ? 'block' : 'none';
+        //   gyou＝保存していない 字の 行 [{ kagi, ji }]（✕ つき）。★在る 行は 作り直さない★（押して いる 途中の ✕ を 消さない）
+        function showErr(m, gyou) {
+          var hako = $('err');
+          var ji = hako.querySelector('.err-ji');
+          if (!ji) {
+            ji = document.createElement('div');
+            ji.className = 'err-ji';
+            hako.appendChild(ji);
+          }
+          if (ji.textContent !== m) ji.textContent = m;
+          var nokoru = {};
+          gyou.forEach(function (g) {
+            nokoru[g.kagi + '|' + g.ji] = true;
+          });
+          Array.prototype.forEach.call(hako.querySelectorAll('.err-mada'), function (d) {
+            var k = d.getAttribute('data-mada-kagi') + '|' + d.firstChild.textContent;
+            if (nokoru[k]) delete nokoru[k];
+            else hako.removeChild(d);
+          });
+          gyou.forEach(function (g) {
+            if (!nokoru[g.kagi + '|' + g.ji]) return;
+            var d = document.createElement('div');
+            d.className = 'err-mada';
+            d.setAttribute('data-mada-kagi', g.kagi);
+            d.innerHTML =
+              '<span>' +
+              esc(g.ji) +
+              '</span><button class="xbtn" type="button" aria-label="閉じる">✕</button>';
+            d.lastChild.onclick = function () {
+              MADA.dasu(g.kagi);
+              var i = madaRan(g.kagi);
+              if (i) i.value = ranJi(ranOf(i));
+              errNuru();
+              keihiKeikokuZenbu();
+            };
+            hako.insertBefore(d, ji.nextSibling);
+          });
+          hako.style.display = m || gyou.length ? 'block' : 'none';
           nigasu();
           // 箱が 出た・高く なった 瞬間に 今 打って いる 欄を 覆わない（対立役 10回目 直す-1：最初の 箱が 出た 時に 打って いる 欄を 覆った）
           //   欄が 今 画面に 見えて いる 時だけ（上へ 戻って 見て いる 時に 打った 欄まで 6,700px 飛んだ・対立役 11回目 直す-1）
@@ -1606,13 +1877,10 @@
         function load() {
           if (!COMPANY) return;
           var no = ++LOADNO;
-          // 打ち方の 間違いの 字は 描き直すと 欄の 字が 消える ので 一緒に 消す
-          Object.keys(ERR_KAGI).forEach(function (k) {
-            if (/:[sh]?katachi$/.test(k)) delete ERR_KAGI[k]; // 請求書の 打ち方の 字（:skatachi）・時数（:hkatachi）も
-          });
-          errNuru();
+          delete ERR_KAGI['n:katachi']; // 新しい 車の 名前の 間違いの 字（欄の 字は まだの字の 表が 守る）
           YOMENAI = '読み込み中';
           tomeruRan('読み込み中です');
+          errNuru();
           // 保存の 返事待ちが 残る 間は 読まない（読むと 保存 前の 写しで 記録を 置き換える）＝済んだら 読む
           if (HOZON_KAZU > 0) {
             LOAD_MACHI = true;
@@ -1992,7 +2260,9 @@
               HANTEI_NG = hn.length
                 ? hn.join('・') + 'を読めないので、入れ忘れを調べていません'
                 : '';
+              if (!YOMENAI && !NORI_NG) MADA.yominaoshi(HI);
               render();
+              errNuru();
               DKSession.showUnknownBar(LOAD, load);
             })
             .catch(function () {
@@ -2120,7 +2390,9 @@
             });
           }
           if (!zenbu.length && !kara) {
+            NURI = true;
             $('shaList').innerHTML = '';
+            NURI = false;
             $('newCarBox').style.display = ''; // 車が 0台でも 新しい 車は 足せる
             // 車が 0台なのに「下に 会社の 車を 出しています」と 出さない（対立役 直4）
             if ((RAW.hazushi || []).length) $('shaList').innerHTML = hazushiDanHtml();
@@ -2134,9 +2406,12 @@
           });
           if (kara) html += shaHitotsu('');
           html += hazushiDanHtml();
+          NURI = true;
           $('shaList').innerHTML = html;
+          NURI = false;
           $('newCarBox').style.display = '';
           bindYen();
+          madaModosu($('shaList'));
           keihiKeikokuZenbu();
         }
 
@@ -2493,8 +2768,7 @@
               if (!mi || !mi.denshi) return;
               i.setAttribute('placeholder', mi.denshi.ph);
               // 口が 他の 回を 空に した 時も 欄を 合わせる（打っている 最中の 欄は 触らない）
-              if (document.activeElement !== i)
-                i.value = JippiHozon.denshiUtta(e) ? String(e.denshi_uchi_yen) : '';
+              if (document.activeElement !== i) ranKaku(i, NJ.s(e, 'denshi_uchi_yen'));
               var h = i.closest('.frow') && i.closest('.frow').querySelector('[data-denshi-hint]');
               if (h) h.outerHTML = denshiHintHtml(mi.denshi);
             }
@@ -2763,7 +3037,7 @@
               h += mise('合計の記録が無いので直せません');
               return;
             }
-            var v = String(Number(t.fare_yen) || 0);
+            var v = NJ.gaku(t.fare_yen);
             h +=
               '<div class="frow" data-jouha-gyou="1"><span class="flabel">' +
               label +
@@ -2842,11 +3116,11 @@
               ' data-meisai-id="' +
               esc(x.id) +
               '" data-meisai-hikae="' +
-              esc(String(Number(x.amount) || 0)) +
+              esc(NJ.gaku(x.amount)) +
               '" data-meisai-dev="' +
               esc(dev) +
               '" value="' +
-              esc(String(Number(x.amount) || 0)) +
+              esc(NJ.gaku(x.amount)) +
               '"><span class="en">円</span></div></div>';
           });
           return h + '</div>';
@@ -3061,7 +3335,6 @@
           var h = '';
           sh.runs.forEach(function (s, i) {
             var e = EDITS[s.shift_id] || {};
-            var naoshi = e.uriage_yen !== null && e.uriage_yen !== undefined;
             var dameKai = UriageAgg.uriageOf(s, e) === null;
             var kai = sh.runs.length > 1 ? i + 1 + '回目' : 'この仕事';
             var ji = hhmm(s.started_at);
@@ -3077,7 +3350,7 @@
               '）</span><div class="fen"><input class="finput fnum" inputmode="numeric" data-uri-sid="' +
               esc(s.shift_id) +
               '" value="' +
-              (naoshi && !dameKai ? esc(String(e.uriage_yen)) : '') +
+              esc(NJ.uri(s, e)) +
               '" placeholder="' +
               JippiHozon.seisuu(s.fare_total_yen) +
               '" data-yomitori="1"' +
@@ -3107,8 +3380,7 @@
           var e = EDITS[s.shift_id] || {};
           var auto = PayrollDaily.carHoursOf(s, null);
           // ★0 は「0」と 出す★ 2026-12-04 K1（読み直しても 0 の まま・空＝自動 と 見分ける）
-          var te = JisuuHozon.yomuCarJikan(e.hours);
-          var ima = te === null || te === undefined ? '' : String(te);
+          var ima = NJ.jikan(e);
           return (
             '<div class="frow"><span class="flabel">' +
             esc(label) +
@@ -3160,7 +3432,6 @@
             var meter = Number(s[f[1]]) || 0;
             var meterJi = f[6] ? kmJi(meter) : String(meter);
             var v = e[f[2]];
-            var naoshi = typeof v === 'number' && Number.isInteger(v) && v >= 0;
             h +=
               '<div class="frow"><span class="flabel">' +
               f[0] +
@@ -3172,7 +3443,7 @@
               '" data-kz="' +
               f[2] +
               '" value="' +
-              (naoshi ? esc(f[6] ? kmJi(v) : String(v)) : '') +
+              esc(NJ.kazu(e, f[2])) +
               '" placeholder="' +
               esc(meterJi) +
               '" data-yomitori="1"><span class="en">' +
@@ -3251,7 +3522,7 @@
             '<div class="frow"><span class="flabel">この車の時間</span><div class="fen"><input class="finput fnum fjikan" inputmode="decimal" data-dev="' +
             esc(dev) +
             '" data-f="hours" value="' +
-            (Number(t && t.hours) > 0 ? esc(String(t.hours)) : '') +
+            esc(NJ.d(t, 'hours')) +
             '"><span class="en">時間</span></div></div>'
           );
         }
@@ -3286,7 +3557,7 @@
               '" data-wh-dev="' +
               esc(dev) +
               '" value="' +
-              (jibun ? esc(String(w.hours)) : '') +
+              esc(NJ.hito(w)) +
               // ★空の 人の 欄にも 車の 時数を 出す★ 2026-10-19（司さん「車の時数入れてから乗った人選んだら
               //   自動で反映されるようにしとけよ、各々修正できるのは今の仕様でええけど」）＝placeholder（触っても 保存されない）
               '" placeholder="' +
@@ -3392,8 +3663,11 @@
               if (sr) sr.innerHTML = shirushiHtml(dev);
               var nori = el.querySelector('.nori[data-nori-dev]');
               if (nori && !(a && a.tagName === 'INPUT' && nori.contains(a))) {
+                NURI = true;
                 nori.innerHTML = noriNaka(dev);
+                NURI = false;
                 bindNori(nori);
+                madaModosu(nori);
               }
               var kesu = el.querySelector('[data-man-del]');
               if (kesu) kesu.style.display = TEBIKI[dev] ? '' : 'none';
@@ -3405,6 +3679,7 @@
           );
           keihiKeikokuZenbu(); // 見出しの 印を 描き直した ので 売上なしの 印も
           if (YOMENAI) tomeruRan(yomenaiJi());
+          errNuru();
         }
 
         // ★開く・畳む★（覚えるのは その 画面の 間だけ）
@@ -3507,7 +3782,7 @@
               '<div class="fen"><input class="finput fnum" inputmode="numeric" data-uri-sid="' +
               esc(key) +
               '" value="' +
-              (naoshi ? esc(String(e.uriage_yen)) : '') +
+              esc(NJ.uri({ fare_total_yen: hashitta.meter }, e)) +
               '" placeholder="' +
               JippiHozon.seisuu(hashitta.meter) +
               '" data-yomitori="1"><span class="en">円</span></div>' +
@@ -3536,7 +3811,7 @@
               '="' +
               esc(key) +
               '" data-f="sales_yen" value="' +
-              (JippiHozon.seisuu(uriage) || '') +
+              esc(NJ.d(e, 'sales_yen')) +
               '"><span class="en">円</span></div>' +
               // 2026-10-14 司さん「なんで読み込んでないんど 訳分からんことすんなや」
               //   前は「読み取れていません」＝壊れて 読めない 様に 見えた。本当は その日 この 車の
@@ -3547,28 +3822,10 @@
               '</div>';
             // ★★回数・実車距離・総走行距離★★ 2026-10-05（司さん「車ごとに回数や実車距離や総走行距離を入れる欄」）
             //   ★読み取れていない 車だけ★（走った 車は メーターの 数を 使う）。距離は km で 打つ（しまうのは m）
-            var kmOf = function (m) {
-              var v = Number(m);
-              return isFinite(v) && v > 0 ? String(Math.round(v / 100) / 10) : '';
-            };
             [
-              [
-                '回数',
-                'trip_count',
-                e && e.trip_count ? String(e.trip_count) : '',
-                '回',
-                'numeric',
-                '1',
-              ],
-              ['実車距離', 'actual_total_km', kmOf(e && e.actual_total_m), 'km', 'decimal', '0.1'],
-              [
-                '総走行距離',
-                'total_distance_km',
-                kmOf(e && e.total_distance_m),
-                'km',
-                'decimal',
-                '0.1',
-              ],
+              ['回数', 'trip_count', '回', 'numeric', '1'],
+              ['実車距離', 'actual_total_km', 'km', 'decimal', '0.1'],
+              ['総走行距離', 'total_distance_km', 'km', 'decimal', '0.1'],
             ]
               // ★距離の 列が 倉庫に 無い 線では 距離の 欄を 出さない★（打っても 保存できない 為）
               .filter(function (f) {
@@ -3579,9 +3836,9 @@
                   '<div class="frow"><span class="flabel">' +
                   f[0] +
                   '</span><div class="fen"><input class="finput fnum" inputmode="' +
-                  f[4] +
+                  f[3] +
                   '" min="0" step="' +
-                  f[5] +
+                  f[4] +
                   '" ' +
                   keyAttr +
                   '="' +
@@ -3589,9 +3846,9 @@
                   '" data-f="' +
                   f[1] +
                   '" value="' +
-                  f[2] +
+                  esc(NJ.d(e, f[1])) +
                   '"><span class="en">' +
-                  f[3] +
+                  f[2] +
                   '</span></div></div>';
               });
           }
@@ -3603,6 +3860,9 @@
         //   mi … メーターの 車の 請求書の 見本と 下の 字（seikyuMi）。手で 入れた 日の 車は 無し（メーターが 無い）
         function jippiHtml(key, keyAttr, e, dis, mi, kaiGoto) {
           var h = '';
+          var nuru = function (f) {
+            return mi ? NJ.s(e, f) : NJ.d(e, f);
+          };
           // ★★電子決済★★（どちらの 車でも 打てる）
           // ★DENSHI1 在る 線（読めない 線も）の メーターの 車＝「電子決済」1つ（請求書の 欄の 写し）★
           if (mi && mi.denshi) {
@@ -3617,7 +3877,7 @@
               '="' +
               esc(key) +
               '" data-f="denshi_uchi_yen" value="' +
-              (JippiHozon.denshiUtta(e) ? String(e.denshi_uchi_yen) : '') +
+              esc(nuru('denshi_uchi_yen')) +
               '" placeholder="' +
               esc(mi.denshi.ph) +
               '"><span class="en">円</span></div>' +
@@ -3636,7 +3896,7 @@
               '="' +
               esc(key) +
               '" data-f="denshi_yen" value="' +
-              (JippiHozon.seisuu(e && e.denshi_yen) || '') +
+              esc(nuru('denshi_yen')) +
               '"><span class="en">円</span></div>' +
               '</div>';
           }
@@ -3654,11 +3914,7 @@
               esc(key) +
               '" data-f="seikyu_yen" value="' +
               // メーターの 車＝0 も「0」と 描く（0＝請求書 なし・空＝メーターの 額）。手で 入れた 日は 今まで 通り
-              (mi
-                ? JippiHozon.seikyuUtta(e)
-                  ? String(e.seikyu_yen)
-                  : ''
-                : JippiHozon.seisuu(e && e.seikyu_yen) || '') +
+              esc(nuru('seikyu_yen')) +
               '"' +
               (mi ? ' placeholder="' + esc(mi.ph) + '"' : '') +
               '><span class="en">円</span></div>' +
@@ -3681,7 +3937,7 @@
                 '" data-f="' +
                 esc(k.kind_id) +
                 '" value="' +
-                (JippiHozon.ima(e, k.kind_id) || '') +
+                esc(nuru(k.kind_id)) +
                 '"><span class="en">円</span></div></div>'
               );
             })
@@ -3783,6 +4039,42 @@
           };
           $('shaList').addEventListener('input', kiku);
           $('shaList').addEventListener('change', kiku);
+          // ★★まだの字★★ 2027-01-02 Y1：打った 瞬間に 表へ・離れた 時と Enter（change の 後）に 送る
+          //   灰色の 間・描き直しの 間・打てない 欄の 出来事は 何も しない
+          var ugoku = function (i) {
+            return !NURI && !YOMENAI && i.tagName === 'INPUT' && !i.disabled && i.isConnected;
+          };
+          $('shaList').addEventListener(
+            'input',
+            function (ev) {
+              if (ugoku(ev.target)) madaUchi(ev.target);
+            },
+            true
+          );
+          $('shaList').addEventListener(
+            'change',
+            function (ev) {
+              var i = ev.target;
+              if (!ugoku(i)) return;
+              var r = ranOf(i);
+              var e = r && MADA.miru(r.kagi);
+              if (!e || e.ji !== i.value) madaUchi(i);
+              hanareta(i);
+            },
+            true
+          );
+          $('shaList').addEventListener('focusout', function (ev) {
+            hanareta(ev.target);
+          });
+          $('shaList').addEventListener('keydown', function (ev) {
+            if (ev.key !== 'Enter' || ev.isComposing || ev.keyCode === 229) return; // 変換の 決定は 数えない
+            setTimeout(function () {
+              hanareta(ev.target);
+            }, 0);
+          });
+          $('shaList').addEventListener('focusin', function () {
+            if (MADA.ichiran().length) errNuru();
+          });
           // ［この回を外す］／［戻す］ 2026-12-04 K2（1か所で 聞く＝車が 0台の 描き方でも 効く）
           $('shaList').addEventListener('click', function (ev) {
             var b =
@@ -3907,6 +4199,7 @@
               b.disabled = true;
             }
           );
+          MADA.gyouMachi('s:' + sid, 1);
           return junban('s:' + sid, function () {
             return DKSession.rest(SESS, 'rpc/dk_shift_hazusu', {
               method: 'POST',
@@ -3934,6 +4227,7 @@
             })
             .then(function (x) {
               HAZUSU_MACHI = false;
+              MADA.gyouMachi('s:' + sid, -1);
               if (x && x.ok) hozonDekita(kagi);
               else hozonDekinai(kagi, (x && x.ji) || HAZUSU_WAKARAN, null, s.device_id);
               load(); // 倉庫の 姿を 読み直す
@@ -3941,70 +4235,8 @@
         }
 
         function bindYen() {
-          Array.prototype.forEach.call(
-            document.querySelectorAll('#shaList [data-sid]'),
-            function (i) {
-              // ★欄は 字の 欄（type=number を やめた）2026-10-30★＝崩れた 字（3-000・1-2）も その まま 届き change も 来る
-              //   前は 数の 欄＝崩れた 字は value が 空・空の 欄では change が 来ず・Safari は「1-2」を 12 に した（対立役 止1・止1′・任意）
-              i.onchange = function () {
-                saveJippi(i.getAttribute('data-sid'), i.getAttribute('data-f'), i.value);
-              };
-            }
-          );
-          // メーターの 売上の 直し 2026-10-14
-          Array.prototype.forEach.call(
-            document.querySelectorAll('#shaList [data-uri-sid]'),
-            function (i) {
-              i.onchange = function () {
-                saveUriage(i, i.getAttribute('data-uri-sid'), i.value);
-              };
-            }
-          );
-          // ★★走った 記録が 無い 日の 分★★ 2026-09-08（手で 入れた 1日ぶん）
-          Array.prototype.forEach.call(
-            document.querySelectorAll('#shaList [data-dev]'),
-            function (i) {
-              i.onchange = function () {
-                saveTebiki(i.getAttribute('data-dev'), i.getAttribute('data-f'), i.value);
-              };
-            }
-          );
-          // ★★時数・乗った人・畳む★★ 2026-10-23
-          Array.prototype.forEach.call(
-            document.querySelectorAll('#shaList [data-hours-sid]'),
-            function (i) {
-              i.onchange = function () {
-                saveHours(i, i.getAttribute('data-hours-sid'), i.value);
-              };
-            }
-          );
-          // ★★メーターの 車の 回数・距離の 直し★★ 2026-10-25
-          Array.prototype.forEach.call(
-            document.querySelectorAll('#shaList [data-kazu-sid]'),
-            function (i) {
-              i.onchange = function () {
-                saveKazuRan(i, i.getAttribute('data-kazu-sid'), i.getAttribute('data-kz'), i.value);
-              };
-            }
-          );
-          // ★★請求書アプリの 明細の 行★★ 2026-11-14 件⑧b
-          Array.prototype.forEach.call(
-            document.querySelectorAll('#shaList [data-meisai-id]'),
-            function (i) {
-              i.onchange = function () {
-                saveMeisaiGyou(i);
-              };
-            }
-          );
-          // ★★乗車の 履歴の 額★★ 2026-12-21 JOUHA
-          Array.prototype.forEach.call(
-            document.querySelectorAll('#shaList [data-jouha-sid]'),
-            function (i) {
-              i.onchange = function () {
-                saveJouha(i);
-              };
-            }
-          );
+          // ★額・数の 欄は ここで 結ばない★ 2027-01-02 Y1＝$('shaList') の 1か所（hanareta）が 聞く
+          //   ★欄は 字の 欄（type=number を やめた）2026-10-30★＝崩れた 字（3-000・1-2）も その まま 届く
           Array.prototype.forEach.call(document.querySelectorAll('#shaList .nori'), bindNori);
           Array.prototype.forEach.call(
             document.querySelectorAll('#shaList [data-man-del]'),
@@ -4047,14 +4279,19 @@
         }
         // 乗った人の 欄（描き直す 度に 結ぶ）
         function bindNori(box) {
-          Array.prototype.forEach.call(box.querySelectorAll('[data-wh-emp]'), function (i) {
-            i.onchange = function () {
-              saveNori(HI, i.getAttribute('data-wh-emp'), i.getAttribute('data-wh-dev'), i.value);
-            };
-          });
           Array.prototype.forEach.call(box.querySelectorAll('[data-chip-emp]'), function (b) {
             b.onclick = function () {
-              saveNori(HI, b.getAttribute('data-chip-emp'), b.getAttribute('data-chip-dev'), '');
+              var emp = b.getAttribute('data-chip-emp');
+              var dev = b.getAttribute('data-chip-dev');
+              var kagi = 'w:' + HI + ':' + emp;
+              saveNori(HI, emp, dev, '', {
+                ok: function () {
+                  hozonDekita(kagi);
+                },
+                ng: function (msg, r) {
+                  hozonDekinai(kagi, msg, r, dev);
+                },
+              });
             };
           });
           Array.prototype.forEach.call(box.querySelectorAll('[data-del-emp]'), function (b) {
@@ -4090,6 +4327,8 @@
           no_user: 'ログインが切れました。ログインし直してください',
           bad_amount: '直せませんでした。金額を1円単位で入れてください（マイナスは不可）',
         };
+        // 他で 直された・消された（打った 字を 欄に 戻さない）
+        var MEISAI_TASHA = [MEISAI_WAKE.chigau, MEISAI_WAKE.no_row, MEISAI_WAKE.deleted];
         var MEISAI_WAKARAN = '直せたか分かりません。今の額を確かめてください';
         function meisaiNaosuJi(r, j) {
           var st = r && r.status;
@@ -4127,7 +4366,8 @@
           if (st >= 400 && st < 500) return { ok: false, ji: MEISAI_WAKE.not_yours };
           return { ok: false, ji: MEISAI_WAKARAN };
         }
-        function saveMeisaiGyou(inp) {
+        // k＝返事の 受け手（kotaeOf）。空・元と 同じ 額＝送らず 表から 出す
+        function saveMeisaiGyou(inp, k) {
           if (!COMPANY) return;
           if (yomenaiNara()) return;
           var id = inp.getAttribute('data-meisai-id');
@@ -4135,29 +4375,29 @@
           var dev = inp.getAttribute('data-meisai-dev');
           var hikae = Number(inp.getAttribute('data-meisai-hikae'));
           var kagi = 'm:' + id;
-          delete ERR_KAGI[kagi + ':katachi'];
           var t = JippiHozon.seiri(inp.value);
           // 空は 書かない（0円に する 時は 0 を 打つ）＝元の 額に 戻す
           if (t === '') {
             inp.value = String(hikae);
-            errNuru();
+            k.dasu();
             return;
           }
           var v = JippiHozon.yomuEn(t);
           if (v === undefined || v > MEISAI_MAX) {
-            ERR_KAGI[kagi + ':katachi'] =
-              '保存していません。金額を1円単位で入れてください（マイナスは不可）';
-            akeru(dev, true);
-            errNuru();
+            k.dame('保存していません。金額を1円単位で入れてください（マイナスは不可）');
             return;
           }
-          errNuru();
           if (v === hikae) {
             inp.value = String(v); // 同じ 額は 呼ばない（手打ちを 黙って 外さない）
+            k.dasu();
             return;
           }
           var sh = DETA[dev];
           if (!sh) return;
+          k.okuru();
+          sh.ids.forEach(function (id) {
+            MADA.gyouMachi('s:' + id, 1);
+          });
           MEISAI_KEKKA = null;
           MEISAI_MACHI[id] = true; // 欄を 止める 前に 立てる（止めた 時の blur の change が 先に 来る）
           // 呼ぶ 前に その 車の 欄を 止める（返事の 前に 同じ 車へ 打たせない）＝返事の 後は 読み直しが 描き直す
@@ -4192,10 +4432,19 @@
             })
             .then(function (x) {
               delete MEISAI_MACHI[id];
+              sh.ids.forEach(function (id) {
+                MADA.gyouMachi('s:' + id, -1);
+              });
+              hozonDekita(kagi); // 前の 直しの 訳
               if (x.ok) {
-                hozonDekita(kagi);
+                k.ok();
                 MEISAI_KEKKA = { dev: dev, hi: hi0, ji: x.ji };
-              } else hozonDekinai(kagi, x.ji, null, dev);
+              } else if (x.ji === MEISAI_WAKARAN || MEISAI_TASHA.indexOf(x.ji) >= 0) {
+                // 届いたか 分からない・他で 直された＝字は 戻さず 今の 訳だけ
+                k.dasu();
+                k.ng(x.ji);
+                hozonDekinai(kagi, x.ji, null, dev);
+              } else k.ng(x.ji);
               load(); // 倉庫の 姿（全部 入った か 何も 入っていない か）を 読み直す
             });
         }
@@ -4213,6 +4462,7 @@
           no_user: 'ログインが切れました。ログインし直してください',
           bad_amount: '直せませんでした。金額を1円単位で入れてください（マイナスは不可）',
         };
+        var JOUHA_TASHA = [JOUHA_WAKE.chigau]; // 他で 直された（打った 字を 欄に 戻さない）
         function jouhaNaosuJi(r, j) {
           var st = r && r.status;
           if (r && r.ok && j && j.ok === true) {
@@ -4233,7 +4483,8 @@
           if (st >= 400 && st < 500) return { ok: false, ji: JOUHA_WAKE.not_yours };
           return { ok: false, ji: MEISAI_WAKARAN };
         }
-        function saveJouha(inp) {
+        // k＝返事の 受け手（kotaeOf）。空・元と 同じ 額＝送らず 表から 出す
+        function saveJouha(inp, k) {
           if (inp && inp.getAttribute('data-jouha-dev') !== null)
             JOUHA_AKETA[inp.getAttribute('data-jouha-dev')] = true;
           if (!COMPANY) return;
@@ -4245,29 +4496,29 @@
           var dev = inp.getAttribute('data-jouha-dev');
           var hikae = Number(inp.getAttribute('data-jouha-hikae'));
           var kagi = 'j:' + mk;
-          delete ERR_KAGI[kagi + ':katachi'];
           var t = JippiHozon.seiri(inp.value);
           // 空は 書かない（0円に する 時は 0 を 打つ）＝元の 額に 戻す
           if (t === '') {
             inp.value = String(hikae);
-            errNuru();
+            k.dasu();
             return;
           }
           var v = JippiHozon.yomuEn(t);
           if (v === undefined || v > MEISAI_MAX) {
-            ERR_KAGI[kagi + ':katachi'] =
-              '保存していません。金額を1円単位で入れてください（マイナスは不可）';
-            akeru(dev, true);
-            errNuru();
+            k.dame('保存していません。金額を1円単位で入れてください（マイナスは不可）');
             return;
           }
-          errNuru();
           if (v === hikae) {
             inp.value = String(v); // 同じ 額は 呼ばない（手打ちを 黙って 外さない）
+            k.dasu();
             return;
           }
           var sh = DETA[dev];
           if (!sh) return;
+          k.okuru();
+          sh.ids.forEach(function (id) {
+            MADA.gyouMachi('s:' + id, 1);
+          });
           JOUHA_KEKKA = null;
           JOUHA_MACHI[mk] = true; // 欄を 止める 前に 立てる（止めた 時の blur の change が 先に 来る）
           var car = document.querySelector(
@@ -4301,31 +4552,30 @@
             })
             .then(function (x) {
               delete JOUHA_MACHI[mk];
+              sh.ids.forEach(function (id) {
+                MADA.gyouMachi('s:' + id, -1);
+              });
+              hozonDekita(kagi); // 前の 直しの 訳
               if (x.ok) {
-                hozonDekita(kagi);
+                k.ok();
                 JOUHA_KEKKA = { dev: dev, hi: hi0, ji: x.ji };
-              } else hozonDekinai(kagi, x.ji, null, dev);
+              } else if (x.ji === MEISAI_WAKARAN || JOUHA_TASHA.indexOf(x.ji) >= 0) {
+                // 届いたか 分からない・他で 直された＝字は 戻さず 今の 訳だけ
+                k.dasu();
+                k.ng(x.ji);
+                hozonDekinai(kagi, x.ji, null, dev);
+              } else k.ng(x.ji);
               load(); // 倉庫の 姿（全部 入った か 何も 入っていない か）を 読み直す
             });
         }
 
         // メーターの 車の 売上を 事務所が 直す（dk_shift_edits.uriage_yen・給料の 画面と 同じ）2026-10-14
         //   送るのは この 2列だけ。請求書の 一覧で 後から 直すと dk-fix-fare が 空に 戻す＝後から 直した 方が 勝つ
-        function saveUriage(inp, shiftId, value) {
+        function saveUriage(inp, shiftId, value, k) {
           if (!COMPANY) return;
           if (yomenaiNara()) return;
           var v = UriageAgg.yomuUriage(value);
           var kagi = 's:' + shiftId;
-          if (v === undefined) {
-            // 打ち方の 間違いも 同じ 欄の 次の 成功で 消す（対立役 4回目 直す-C：直して 書けても 残った）
-            //   日を 動かすと 打った 字は 消える ので その 時も 消す（対立役 5回目 直す-3）
-            delete ERR_KAGI[kagi + ':katachi'];
-            ERR_KAGI[kagi + ':katachi'] =
-              '保存していません。売上を1円単位で入れてください（マイナスは不可）';
-            akeru(kagiNoKuruma(kagi), true);
-            errNuru();
-            return;
-          }
           inp.disabled = true;
           // ★保存の 決まりは js/jippi-hozon.js の 1か所★（ここは 呼ぶだけ）
           // EDITS は 業務（shift_id）ごと・日で 絞らず 読む＝日を 変えた 後の 返事も 重ねて よい（捨てると 次の 1打で 前の 額に 戻った・対立役 止B）
@@ -4333,20 +4583,15 @@
             return JippiHozon.saveUriage(SESS, shiftId, COMPANY.company_id, v)
               .then(function (body) {
                 inp.disabled = !!YOMENAI; // 読み込み中・読めない 日は 押せない まま（対立役 4回目 直す-C）
-                hozonDekita(kagi + ':katachi');
-                hozonDekita(kagi + ':uriage');
                 EDITS[shiftId] = Object.assign({}, EDITS[shiftId] || {}, body);
-                inp.value = v === null ? '' : String(v);
+                k.ok();
+                ranKaku(inp, v === null ? '' : String(v));
                 inp.removeAttribute('data-uri-dame'); // 書けた＝もう 読めない 直しでは ない
                 shirushiNuru(); // 売上が 変わる＝入れ漏れの 印・合計
               })
               .catch(function (r) {
                 inp.disabled = !!YOMENAI;
-                hozonDekinai(
-                  kagi + ':uriage',
-                  '売上を保存できませんでした。通信を確認してください。',
-                  r
-                );
+                k.ng('売上を保存できませんでした。通信を確認してください。', r);
               });
           });
         }
@@ -4355,28 +4600,57 @@
         //   前は 数の 欄（type=number）が 崩れた 字を 空と して 渡し、送る 側が 0 に して 黙って 保存した
         //   （「1,000」は 欄が 読めず 0円・Safari は「1-2」を 12 に した）。今は 欄は 字の 欄＝打った 字を そのまま 読む
         //   空は 今まで 通り（金額・回数＝0・距離＝空）。読めない 時は 赤い 字を 出して true（呼ぶ 側は 送らない）
-        function katachiDame(kagi, field, value) {
-          var k = kagi + ':' + field + ':katachi';
-          delete ERR_KAGI[k];
-          var dame;
-          if (field === 'actual_total_km' || field === 'total_distance_km') {
-            dame = JippiHozon.yomuKm(value) === undefined;
-            if (dame) ERR_KAGI[k] = '保存していません。距離を0以上の数で入れてください';
-          } else if (field === 'hours') {
-            dame = JippiHozon.yomuKm(value) === undefined;
-            if (dame) ERR_KAGI[k] = '保存していません。時間を0以上の数で入れてください';
-          } else {
-            dame = JippiHozon.yomuEn(value) === undefined;
-            if (dame)
-              ERR_KAGI[k] =
-                '保存していません。' +
-                (field === 'trip_count'
-                  ? '回数を小数なしで入れてください（マイナスは不可）'
-                  : '金額を1円単位で入れてください（マイナスは不可）');
+        //   2027-01-02 Y1：全部の 欄の 読めない 字を ここで 決める（返り＝訳・読めれば ''）。字は まだの字の 表が 守る
+        function yomenaiRan(r, value) {
+          var NO = '保存していません。';
+          var kara = JippiHozon.seiri(value, r.shousuu) === '';
+          if (r.syu === 'uri')
+            return UriageAgg.yomuUriage(value) === undefined
+              ? NO + '売上を1円単位で入れてください（マイナスは不可）'
+              : '';
+          if (r.syu === 'kazu')
+            return yomuKazu(r.f, value) === undefined
+              ? NO +
+                  (r.f === 'trip_count_naoshi'
+                    ? '回数を小数なしで入れてください（マイナスは不可）'
+                    : '距離を0以上の数で入れてください（小数は1桁まで）')
+              : '';
+          // 2026-12-04 K1：0 は 0時間（司さん 12-03）。負・崩れた 字だけ 止める
+          if (r.syu === 'jikan')
+            return !kara && JippiHozon.yomuKm(value) === undefined
+              ? NO + '時間を0以上の数で入れてください'
+              : '';
+          if (r.syu === 'hito') {
+            var h = JippiHozon.yomuKm(value);
+            return !kara && (h === undefined || (JisuuHozon.yomuJikan(h) === null && h !== 0))
+              ? NO + '時間を0より大きい数で入れてください'
+              : '';
           }
-          if (dame) akeru(kagiNoKuruma(kagi), true);
-          errNuru();
-          return dame;
+          // ★メーターの 車の 読めない 字（-5・1.5・1e3 等）は 送らない★ 2026-10-30（対立役 止1）
+          //   送ると 空（null＝メーターの 額）で 保存され、欄には 打った 字が 残った まま 月次は メーターの 額に なる
+          //   （越え・売上を 読めないは 知らせだけ＝送りは 止めない・空／0／下げるも 必ず 通す）
+          if (r.syu === 's' && r.f === 'denshi_uchi_yen')
+            return !kara && JippiHozon.yomuDenshi(value) === null
+              ? NO + '電子決済を1円単位で入れてください（マイナスは不可）'
+              : '';
+          if (r.syu === 's' && r.f === 'seikyu_yen')
+            return !kara && JippiHozon.yomuSeikyu(value) === null
+              ? NO + '請求書を1円単位で入れてください（マイナスは不可）'
+              : '';
+          if (r.f === 'actual_total_km' || r.f === 'total_distance_km')
+            return JippiHozon.yomuKm(value) === undefined
+              ? NO + '距離を0以上の数で入れてください'
+              : '';
+          if (r.f === 'hours')
+            return JippiHozon.yomuKm(value) === undefined
+              ? NO + '時間を0以上の数で入れてください'
+              : '';
+          return JippiHozon.yomuEn(value) === undefined
+            ? NO +
+                (r.f === 'trip_count'
+                  ? '回数を小数なしで入れてください（マイナスは不可）'
+                  : '金額を1円単位で入れてください（マイナスは不可）')
+            : '';
         }
 
         // ★★倉庫の 門★★ 2027-01-02 M1（supabase/apply-tebiki-mon.sql）＝メーターが 届いた 後は 手入力の 電子決済・請求書を 変えられない
@@ -4405,18 +4679,16 @@
         }
 
         // ★保存の 決まりは js/jippi-hozon.js の 1か所★（ここは 呼ぶだけ）
-        function saveTebiki(deviceId, field, value) {
+        function saveTebiki(deviceId, field, value, k) {
           if (!COMPANY) return;
           if (yomenaiNara()) return;
           var hi0 = HI;
           var kagi = 'd:' + hi0 + ':' + deviceId;
-          if (katachiDame(kagi, field, value)) return;
           return teJunban(deviceId, kagi, function () {
             // 中身は 順番が 来た 時の 記録で 作る（前の 返事を 重ねた 後）。TEBIKI が 別の 日の 表なら 送らない
             //   今の 作り（返事を 待って 読み直す）では 通らない 道。通ったら 黙って 捨てずに 訳を 出す（対立役 7回目 叩く点 3）
             if (TEBIKI_HI !== hi0) {
-              hozonDekinai(
-                kagi + ':' + field,
+              k.ng(
                 '日付が変わったので保存していません。もう一度入れてください'
               );
               return;
@@ -4431,21 +4703,19 @@
               value
             )
               .then(function (body) {
-                // 書けた＝失敗の 字は 日を 変えて いても 消す（対立役 5回目 直す-3：日を 変えた 後に 書けても 残った）
-                hozonDekita(kagi + ':' + field);
                 // TEBIKI は 日の 表＝別の 日の 表に なって いたら 入れない（入れると 前の 日の 額を 今の 日へ 送った・対立役）
+                if (TEBIKI_HI === hi0) TEBIKI[deviceId] = body;
+                // 書けた＝失敗の 字は 日を 変えて いても 消す（対立役 5回目 直す-3：日を 変えた 後に 書けても 残った）
+                k.ok();
                 if (TEBIKI_HI !== hi0) return;
-                TEBIKI[deviceId] = body;
                 shirushiNuru(); // 売上・時数が 変わる＝入れ漏れの 印・乗った人の 薄い 字
               })
               .catch(function (r) {
                 return tebikiMonKa(r).then(function (mon) {
-                  hozonDekinai(
-                    kagi + ':' + field,
-                    (mon && tebikiMonJi(field, value)) ||
-                      '保存できませんでした。通信を確認してください。',
+                  k.ng(
+                    '保存できませんでした。通信を確認してください。',
                     r,
-                    deviceId
+                    mon && !!tebikiMonJi(field, value)
                   );
                   if (mon) load(); // メーターが 届いて いる＝メーターの 欄で 描き直す
                 });
@@ -4454,38 +4724,12 @@
         }
 
         // ★保存の 決まりは js/jippi-hozon.js の 1か所★（ここは 呼ぶだけ）
-        function saveJippi(shiftId, field, value) {
+        function saveJippi(shiftId, field, value, k) {
           if (!COMPANY) return;
           if (yomenaiNara()) return;
           // EDITS は 業務（shift_id）ごと＝返事は いつでも 重ねる（捨てると 次の 1打で 前の 額に 戻った・対立役 止B）
           var kagi = 's:' + shiftId;
-          var monKagi = 'd:' + HI + ':' + kagiNoKuruma(kagi) + ':'; // 門に 拒まれた 手入力の 字の 鍵（打ち直せたら 消す）
-          // ★請求書の 読めない 字（-5・1.5・1e3 等）は 送らない★ 2026-10-30（対立役 止1）
-          //   送ると 空（null＝メーターの 額）で 保存され、欄には 打った 字が 残った まま 月次は メーターの 額に なる
-          if (field === 'denshi_uchi_yen') {
-            delete ERR_KAGI[kagi + ':dkatachi'];
-            // ★変な 字は 送らない★（越え・売上を 読めないは 知らせだけ＝送りは 止めない・空／0／下げるも 必ず 通す）
-            if (JippiHozon.seiri(value) !== '' && JippiHozon.yomuDenshi(value) === null) {
-              ERR_KAGI[kagi + ':dkatachi'] =
-                '保存していません。電子決済を1円単位で入れてください（マイナスは不可）';
-              akeru(kagiNoKuruma(kagi), true);
-              errNuru();
-              return;
-            }
-            errNuru();
-            return saveDenshiUchi(kagi, shiftId, value);
-          }
-          if (field === 'seikyu_yen') {
-            delete ERR_KAGI[kagi + ':skatachi'];
-            if (JippiHozon.seiri(value) !== '' && JippiHozon.yomuSeikyu(value) === null) {
-              ERR_KAGI[kagi + ':skatachi'] =
-                '保存していません。請求書を1円単位で入れてください（マイナスは不可）';
-              akeru(kagiNoKuruma(kagi), true);
-              errNuru();
-              return;
-            }
-            errNuru();
-          } else if (katachiDame(kagi, field, value)) return;
+          if (field === 'denshi_uchi_yen') return saveDenshiUchi(kagi, shiftId, value, k);
           return junban(kagi, function () {
             // 中身は 順番が 来た 時の 記録で 作る（前の 返事を 重ねた 後＝前の 額に 戻さない）
             return JippiHozon.saveJippi(
@@ -4497,10 +4741,9 @@
               value
             )
               .then(function (body) {
-                hozonDekita(kagi + ':' + field);
-                hozonDekita(monKagi + field);
                 // 前の 行に 重ねる（置き換えると 売上の 直し などが 読み直すまで 画面から 消える）
                 EDITS[shiftId] = Object.assign({}, EDITS[shiftId] || {}, body);
+                k.ok();
                 // 請求書＝同じ 車の 他の 欄の 意味が 変わる（打った 回が 在ると 空の 回は 0円）2026-10-30
                 if (field === 'seikyu_yen') {
                   Object.keys(DETA).forEach(function (dev) {
@@ -4513,11 +4756,7 @@
                 }
               })
               .catch(function (r) {
-                hozonDekinai(
-                  kagi + ':' + field,
-                  '保存できませんでした。通信を確認してください。',
-                  r
-                );
+                k.ng('保存できませんでした。通信を確認してください。', r);
               });
           });
         }
@@ -4525,7 +4764,7 @@
         // ★★DENSHI1 電子決済の 打った 額を 保存★★ 2026-12-19（紙 reports/daikome_denshi1d_v6.md）
         //   車日の 鍵（外した 回も）で 全部の 順番を 待つ＝番が 来た 時の EDITS で 作る（続けて 2回 打つ）
         //   通った 後は 毎回 口 dk_denshi_uchi_mita（印・kieta を 車日の 全部の 回で 消す・転べば ①の 赤の まま）
-        function saveDenshiUchi(kagi, shiftId, value) {
+        function saveDenshiUchi(kagi, shiftId, value, k) {
           var me = null;
           (RAW.zen || []).forEach(function (x) {
             if (x && x.shift_id === shiftId) me = x;
@@ -4533,7 +4772,6 @@
           var dev = me && me.device_id;
           var zen = dev ? denshiZenIds(dev) : [shiftId];
           if (zen.indexOf(shiftId) < 0) zen.push(shiftId);
-          var monKagi = 'd:' + HI + ':' + dev + ':'; // 門に 拒まれた 手入力の 字の 鍵（打ち直せたら 消す）
           return junbanSubete(kagi, zen, function () {
             return JippiHozon.saveJippi(
               SESS,
@@ -4544,9 +4782,8 @@
               value
             ).then(
               function (body) {
-                hozonDekita(kagi + ':denshi_uchi_yen');
-                hozonDekita(monKagi + 'denshi_yen');
                 EDITS[shiftId] = Object.assign({}, EDITS[shiftId] || {}, body);
+                k.ok();
                 return DKSession.rest(SESS, 'rpc/dk_denshi_uchi_mita', {
                   method: 'POST',
                   body: JSON.stringify({ p_shift_id: shiftId }),
@@ -4580,11 +4817,7 @@
                   });
               },
               function (r) {
-                hozonDekinai(
-                  kagi + ':denshi_uchi_yen',
-                  '保存できませんでした。通信を確認してください。',
-                  r
-                );
+                k.ng('保存できませんでした。通信を確認してください。', r);
               }
             );
           });
@@ -4618,82 +4851,48 @@
           });
           return wa === 0 && aru;
         }
-        function saveHours(inp, shiftId, value) {
+        // ★車の この 日の 時間が 全部 0 に なり 売上・回数・距離が 在る 時は 止める★（taiketsu 止め S1 の 考え直し）
+        //   0 に すると その 車に 乗った 人の 行が 作られず 歩合・日給まで 消える（payroll-daily の 人の 時間＝車の 時間）
+        function jikanZeroMon(shiftId, value) {
+          return JisuuHozon.yomuCarJikan(JippiHozon.seiri(value, true)) === 0 &&
+            kurumaZeroNaraTomeru(shiftId)
+            ? '保存していません。この車の時間が0になります。働いた時間を入れてください'
+            : '';
+        }
+        function saveHours(shiftId, value, k) {
           if (!COMPANY) return;
           if (yomenaiNara()) return;
           var kagi = 's:' + shiftId;
           // 字を 揃えて から 読む・「1-2」等の 崩れた 字を parseFloat で 1 に しない 2026-10-30
           var t = JippiHozon.seiri(value, true); // 小数の 欄＝「1,5」を 15 に しない
-          // 2026-12-04 K1：0 は 0時間（司さん 12-03）。負・崩れた 字だけ 止める
-          if (
-            t !== '' &&
-            (JippiHozon.yomuKm(t) === undefined || JisuuHozon.yomuCarJikan(t) === undefined)
-          ) {
-            delete ERR_KAGI[kagi + ':hkatachi'];
-            ERR_KAGI[kagi + ':hkatachi'] = '保存していません。時間を0以上の数で入れてください';
-            akeru(kagiNoKuruma(kagi), true);
-            errNuru();
-            return;
-          }
-          // ★車の この 日の 時間が 全部 0 に なり 売上・回数・距離が 在る 時は 止める★（taiketsu 止め S1 の 考え直し）
-          //   0 に すると その 車に 乗った 人の 行が 作られず 歩合・日給まで 消える（payroll-daily の 人の 時間＝車の 時間）
-          if (t !== '' && JisuuHozon.yomuCarJikan(t) === 0 && kurumaZeroNaraTomeru(shiftId)) {
-            delete ERR_KAGI[kagi + ':hkatachi'];
-            ERR_KAGI[kagi + ':hkatachi'] =
-              '保存していません。この車の時間が0になります。働いた時間を入れてください';
-            akeru(kagiNoKuruma(kagi), true);
-            errNuru();
-            return;
-          }
           return junban(kagi, function () {
             return JisuuHozon.saveCarHours(SESS, shiftId, COMPANY.company_id, t)
               .then(function (body) {
-                hozonDekita(kagi + ':hkatachi');
-                hozonDekita(kagi + ':hours');
                 EDITS[shiftId] = Object.assign({}, EDITS[shiftId] || {}, body);
+                k.ok();
                 shirushiNuru();
               })
               .catch(function (r) {
-                hozonDekinai(
-                  kagi + ':hours',
-                  '時間を保存できませんでした。通信を確認してください。',
-                  r
-                );
+                k.ng('時間を保存できませんでした。通信を確認してください。', r);
               });
           });
         }
 
         // ★★メーターの 車の 回数・実車距離・総走行距離を 直す★★ 2026-10-25（dk_shift_edits の その 1列だけ）
         //   鍵は 実費・売上・時数の 直しと 同じ 業務（同じ 行を 順に 送る）
-        function saveKazuRan(inp, shiftId, col, value) {
+        function saveKazuRan(inp, shiftId, col, value, k) {
           if (!COMPANY) return;
           if (yomenaiNara()) return;
           var kagi = 's:' + shiftId;
           var v = yomuKazu(col, value);
-          if (v === undefined) {
-            delete ERR_KAGI[kagi + ':' + col + ':katachi'];
-            ERR_KAGI[kagi + ':' + col + ':katachi'] =
-              col === 'trip_count_naoshi'
-                ? '保存していません。回数を小数なしで入れてください（マイナスは不可）'
-                : '保存していません。距離を0以上の数で入れてください（小数は1桁まで）';
-            akeru(kagiNoKuruma(kagi), true);
-            errNuru();
-            return;
-          }
           inp.disabled = true;
           return junban(kagi, function () {
             return JippiHozon.saveKazu(SESS, shiftId, COMPANY.company_id, col, v)
               .then(function (body) {
                 inp.disabled = !!YOMENAI;
-                hozonDekita(kagi + ':' + col + ':katachi');
-                hozonDekita(kagi + ':' + col);
                 EDITS[shiftId] = Object.assign({}, EDITS[shiftId] || {}, body);
-                inp.value =
-                  v === null
-                    ? ''
-                    : col === 'trip_count_naoshi'
-                      ? String(v)
-                      : String(Math.round(v / 100) / 10);
+                k.ok();
+                ranKaku(inp, NJ.kazu(body, col));
                 // 欄の 下の 字（直した 数・注意）を 入った 数で 描き直す（kazuHintHtml の 1か所）
                 var row = inp.closest ? inp.closest('.frow') : null;
                 var hint = row && row.querySelector('[data-kazu-hint]');
@@ -4712,8 +4911,7 @@
               })
               .catch(function (r) {
                 inp.disabled = !!YOMENAI;
-                hozonDekinai(
-                  kagi + ':' + col,
+                k.ng(
                   (col === 'trip_count_naoshi' ? '回数' : '距離') +
                     'を保存できませんでした。通信を確認してください。',
                   r
@@ -4735,27 +4933,15 @@
           );
         }
         // ★★乗った人（足す・その人の 時数）★★ dk_work_hours（会社×日×人）
-        function saveNori(date, empId, dev, value) {
+        function saveNori(date, empId, dev, value, k) {
           if (!COMPANY) return;
           if (yomenaiNara()) return;
           var kagi = 'w:' + date + ':' + empId;
           if (NORI_NG) {
-            hozonDekinai(kagi, NORI_NG, null, dev);
+            k.ng(NORI_NG, null);
             return;
           }
-          // 字を 揃えて から 読む・「1-2」等の 崩れた 字を parseFloat で 1 に しない 2026-10-30
           var t = JippiHozon.seiri(value, true); // 小数の 欄＝「1,5」を 15 に しない
-          if (
-            t !== '' &&
-            (JippiHozon.yomuKm(t) === undefined ||
-              (JisuuHozon.yomuJikan(t) === null && parseFloat(t) !== 0))
-          ) {
-            delete ERR_KAGI[kagi + ':katachi'];
-            ERR_KAGI[kagi + ':katachi'] = '保存していません。時間を0より大きい数で入れてください';
-            akeru(dev, true);
-            errNuru();
-            return;
-          }
           noriTomeru(1);
           var owari = function () {
             noriTomeru(-1);
@@ -4764,10 +4950,11 @@
           return junban(kagi, function () {
             return JisuuHozon.saveWorkHour(SESS, COMPANY.company_id, date, empId, dev, t)
               .then(function (body) {
-                hozonDekita(kagi + ':katachi');
-                hozonDekita(kagi);
                 // WH は 読んだ 日の 表＝別の 日の 表に なって いたら 入れない
-                if (WH_HI !== date) return;
+                if (WH_HI !== date) {
+                  k.ok();
+                  return;
+                }
                 var aru = false;
                 WH = WH.map(function (w) {
                   if (w.employee_id === empId) {
@@ -4777,14 +4964,10 @@
                   return w;
                 });
                 if (!aru) WH.push(body);
+                k.ok();
               })
               .catch(function (r) {
-                hozonDekinai(
-                  kagi,
-                  '乗った人を保存できませんでした。通信を確認してください。',
-                  r,
-                  dev
-                );
+                k.ng('乗った人を保存できませんでした。通信を確認してください。', r);
               });
           }).then(owari, owari);
         }
@@ -4801,17 +4984,24 @@
             noriTomeru(-1);
             if (NORI_HOZON === 0) shirushiNuru();
           };
+          var made = MADA.ban(); // 押す 前に 打った 字（通れば 表から 出す）
+          MADA.gyouMachi(kagi, 1);
           return junban(kagi, function () {
             return JisuuHozon.delWorkHour(SESS, COMPANY.company_id, date, empId)
               .then(function () {
-                hozonDekita(kagi + ':katachi');
+                MADA.gyouMachi(kagi, -1);
                 hozonDekita(kagi);
+                MADA.kesu(function (e) {
+                  return e.meta.syu === 'hito' && e.meta.hi === date && e.meta.id === empId;
+                }, made);
                 if (WH_HI !== date) return;
                 WH = WH.filter(function (w) {
                   return w.employee_id !== empId;
                 });
               })
               .catch(function (r) {
+                MADA.gyouMachi(kagi, -1);
+                MADA.gyouKorobi(kagi, date);
                 hozonDekinai(kagi, '外せませんでした。通信を確認してください。', r, dev);
               });
           }).then(owari, owari);
@@ -4829,8 +5019,11 @@
           if (!window.confirm(msg)) return;
           var hi0 = HI;
           var kagi = 'd:' + hi0 + ':' + dev;
+          var made = MADA.ban(); // 押す 前に 打った 字（通れば 表から 出す）
+          MADA.gyouMachi(kagi, 1);
           return teJunban(dev, kagi, function () {
             if (TEBIKI_HI !== hi0) {
+              MADA.gyouMachi(kagi, -1);
               hozonDekinai(
                 kagi + ':kesu',
                 '日付が変わったので消していません。もう一度押してください'
@@ -4839,12 +5032,19 @@
             }
             return JippiHozon.delTebiki(SESS, COMPANY.company_id, hi0, dev)
               .then(function () {
+                MADA.gyouMachi(kagi, -1);
                 hozonDekita(kagi + ':kesu');
+                MADA.kesu(function (e) {
+                  return e.meta.syu === 'd' && e.meta.hi === hi0 && e.meta.id === dev;
+                }, made);
+                errNuru();
                 if (TEBIKI_HI !== hi0) return;
                 delete TEBIKI[dev];
                 kakiNaosu(dev);
               })
               .catch(function (r) {
+                MADA.gyouMachi(kagi, -1);
+                MADA.gyouKorobi(kagi, hi0);
                 hozonDekinai(kagi + ':kesu', '消せませんでした。通信を確認してください。', r);
               });
           });
@@ -4860,9 +5060,12 @@
           );
           CTX = ctxWoTsukuru();
           var html = shaHitotsu(dev);
+          NURI = true;
           if (el) el.outerHTML = html;
           else $('shaList').insertAdjacentHTML('beforeend', html);
+          NURI = false;
           bindYen();
+          madaModosu($('shaList'));
           shirushiNuru();
         }
 

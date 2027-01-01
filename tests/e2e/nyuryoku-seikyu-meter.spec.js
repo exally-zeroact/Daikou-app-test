@@ -224,7 +224,7 @@ test('★★③-2 読めない 字（-5・1.5・1e3）は 送らず 赤い 字�
   expect(await errJi(), '★直した 後も 赤い 字が 残る★').not.toContain('マイナスは不可');
 });
 
-test('★★③-3 空の 欄に 崩れた 字（3-000）＝change が 来ない＝離れた 時に 赤い 字・空に 戻すと 送る・正しい 字は 1回だけ★★', async ({
+test('★★③-3 空の 欄に 崩れた 字（3-000）＝change が 来ない＝離れた 時に 赤い 字・空に 戻すと 消える・正しい 字は 1回だけ★★', async ({
   page,
 }) => {
   await hiraku(page, []);
@@ -248,7 +248,8 @@ test('★★③-3 空の 欄に 崩れた 字（3-000）＝change が 来ない�
   expect(await errJi(), '★空の 欄に 崩れた 字を 打っても 赤い 字が 出ない★').toContain(
     'マイナスは不可'
   );
-  // 赤い 字の 後に 欄を 空に して 離れる（change は 来ない）＝空（null）で 送り 赤い 字は 消える
+  // 赤い 字の 後に 欄を 空に して 離れる（change は 来ない）＝赤い 字は 消える
+  //   2027-01-02 Y1：塗る字（空）と 同じ＝送らない（他の 端末の 直しを null で 消さない）
   await kara();
   await d2.i.click();
   await d2.i.press('Control+A');
@@ -256,8 +257,7 @@ test('★★③-3 空の 欄に 崩れた 字（3-000）＝change が 来ない�
   await d2.i.press('Tab');
   await page.waitForTimeout(600);
   const r1 = await okutta();
-  expect(r1.length, '★空に 戻しても 送らない（赤い 字が 残る）★').toBe(1);
-  expect(JSON.parse(r1[0].body).seikyu_yen).toBe(null);
+  expect(r1.length, '★元の 空に 戻しただけで 送った★').toBe(0);
   expect(await errJi(), '★空に 戻した 後も 赤い 字が 残る★').not.toContain('マイナスは不可');
   // 正しい 字は change で 1回だけ（離れた 時に 二重に 送らない）
   await kara();

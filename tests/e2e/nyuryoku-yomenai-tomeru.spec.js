@@ -197,6 +197,7 @@ async function utsuMuri(page, sel, v) {
     (a) => {
       const i = document.querySelector(a.sel);
       i.value = a.v;
+      i.dispatchEvent(new Event('input', { bubbles: true })); // 客が 打つと 必ず 先に 来る（2027-01-02 Y1）
       i.dispatchEvent(new Event('change'));
     },
     { sel, v }
@@ -305,7 +306,8 @@ test('★読めた 時は 今まで 通り 打てて、高速代は 前の 額�
 });
 
 // ★保存の 失敗は 日を 送って 読み直しても 消えない★（読み込みが #err を 消して 保存の 失敗を 黙らせた・対立役 止A）
-test('★保存に 失敗した 後で 日を 送っても「保存できませんでした」が 残る★', async ({ page }) => {
+// 2027-01-02 Y1：別の 日では「◯月◯日 車名 欄名「字」は保存していません」に 替わる（紙 決め4）
+test('★保存に 失敗した 後で 日を 送っても 保存していない 知らせが 残る★', async ({ page }) => {
   await hiraku(page, [], '2026-09-03');
   const toll = '#shaList [data-dev][data-f="toll"]';
   expect(await page.locator(toll).count(), '★高速代の 欄が 無い＝この 形を 測っていない★').toBe(1);
@@ -316,7 +318,7 @@ test('★保存に 失敗した 後で 日を 送っても「保存できませ�
   await expect(page.locator('#err')).toContainText('保存できませんでした');
   await hiErabu(page, '2026-09-04');
   await expect(page.locator('#err'), '★保存の 失敗が 読み込みで 消えた★').toContainText(
-    '保存できませんでした'
+    '9月3日 1466 高速代「2500」は保存していません'
   );
 });
 
@@ -729,7 +731,8 @@ test('★読み込み中に 欄へ 字が 入っても 送らず 字は「読み
 
 // ★★断りの 字・上の 字・字の 消え方★★ 2026-10-21（対立役 6回目 直す-1・直す-2・直す-3）
 // 直す-1：403 の「◯◯ には保存できません」が、日を 変えると 会社名の 無い 字に 置き換わった（95d3f3e で 入った 後退）
-test('★403 で 断られた 会社名つきの 字は 日を 変えても 残る★', async ({ page }) => {
+// 2027-01-02 Y1：別の 日では「◯月◯日 車名 欄名「字」は保存していません」・戻れば 会社名つきの 字（紙 決め4）
+test('★403 で 断られた 会社名つきの 字は 日を 往復しても 残る★', async ({ page }) => {
   await hiraku(page, [], '2026-09-02');
   await page.evaluate(() => {
     window.__hozonDame = true;
@@ -741,6 +744,8 @@ test('★403 で 断られた 会社名つきの 字は 日を 変えても 残�
     window.__hozonDame = false;
   });
   await hiErabu(page, '2026-09-03');
+  expect(await errJi(page)).toContain('9月2日 1466 高速代「2000」は保存していません');
+  await hiErabu(page, '2026-09-02');
   expect(await errJi(page), '★日を 変えたら 会社名の 手がかりが 消えた★').toContain(
     'には保存できません'
   );
@@ -774,16 +779,16 @@ test('★返事待ちで 止まって いる 間は 車の 上の 字に 時間�
   expect(r.bottom, '★上の 字が 画面の 外★').toBeLessThanOrEqual(r.vh);
 });
 
-// 直す-3（n2）：売上の 打ち方の 間違いの 字は 描き直す 時に 消す（日を 往復すると 欄の -5 は 消えるのに 字が 残った）
-test('★売上の 打ち方の 間違いの 字は 日を 往復したら 消える★', async ({ page }) => {
+// 直す-3（n2）：欄の 字と 間違いの 字は 一緒（前は 日を 往復すると 欄の -5 は 消えるのに 字が 残った）
+//   2027-01-02 Y1：打った 字は 保存が 通るまで 消さない＝欄の -5 も 間違いの 字も 残る
+test('★売上の 打ち方の 間違いの 字は 日を 往復しても 欄の 字と 一緒に 残る★', async ({ page }) => {
   await hiraku(page, [], '2026-09-02');
   await utsuMuri(page, '#shaList [data-uri-sid]', '-5');
   expect(await errJi(page)).toContain('マイナスは不可');
   await hiErabu(page, '2026-09-03');
   await hiErabu(page, '2026-09-02');
-  expect(await errJi(page), '★欄の 字は 消えたのに 間違いの 字が 残る★').not.toContain(
-    'マイナスは不可'
-  );
+  await expect(page.locator('#shaList [data-uri-sid]')).toHaveValue('-5');
+  expect(await errJi(page), '★間違いの 字が 消えた★').toContain('マイナスは不可');
 });
 
 // 直す-3（n3）：手で 入れた 日の 失敗の 字は、日を 変えた 後に 書けても 消える
