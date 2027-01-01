@@ -12,6 +12,7 @@ import { pathToFileURL } from 'node:url';
 globalThis.window = globalThis;
 require('../../js/jippi-hozon.js');
 const J = globalThis.JippiHozon;
+const NJ = globalThis.MadaNoJi.nuru;
 const ROOT = path.resolve(__dirname, '..', '..');
 const yomu = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\r\n/g, '\n');
 const imp = (f) => import(pathToFileURL(path.join(ROOT, f)).href);
@@ -146,11 +147,22 @@ describe('入力の 画面の 字（決め 4・5）', () => {
   };
   const tsukuru = (na, TEBIKI) =>
     // eslint-disable-next-line no-new-func
-    new Function('teHantei', 'JippiHozon', 'esc', kiru(na) + '\nreturn ' + na + ';')(
-      teHantei(TEBIKI || {}),
-      J,
-      (x) => String(x)
-    );
+    new Function(
+      'teHantei',
+      'TEBIKI',
+      'RAW',
+      'NJ',
+      'JippiHozon',
+      'esc',
+      kiru(na) + '\nreturn ' + na + ';'
+    )(teHantei(TEBIKI || {}), TEBIKI || {}, RAW, NJ, J, (x) => String(x));
+  // 会社の 経費の 名前（消した 名前も）
+  const RAW = {
+    kindsZen: [
+      { kind_id: 'toll', label: '高速代' },
+      { kind_id: 'k1', label: '洗車', deleted_at: '2026-01-01' },
+    ],
+  };
   const ji = (h) => h.replace(/<[^>]*>/g, '');
 
   it('5：使っていない 額だけ 出す・両方 0 なら 出さない・釦は 無い', () => {
@@ -159,12 +171,28 @@ describe('入力の 画面の 字（決め 4・5）', () => {
       B: { denshi_yen: 0, seikyu_yen: 3000 },
       C: { denshi_yen: 5000, seikyu_yen: null },
       D: { denshi_yen: 0, seikyu_yen: 0, hours: 5 },
+      E: { denshi_yen: 0, seikyu_yen: 0, sales_yen: 0, hours: 0, toll_yen: 0, expenses: { k1: 0 } },
+      F: {
+        denshi_yen: 5000,
+        sales_yen: 12000,
+        trip_count: 3,
+        actual_total_m: 12500,
+        total_distance_m: 30000,
+        hours: 4.5,
+        toll_yen: 800,
+        expenses: { k1: 1000, k9: 200 },
+      },
     });
-    expect(ji(f('A'))).toBe('手入力の 電子決済 5,000円・請求書 3,000円 は使っていません');
-    expect(ji(f('B'))).toBe('手入力の 請求書 3,000円 は使っていません');
-    expect(ji(f('C'))).toBe('手入力の 電子決済 5,000円 は使っていません');
-    expect(f('D')).toBe('');
+    expect(ji(f('A'))).toBe('手入力の電子決済 5,000円・請求書 3,000円は使っていません');
+    expect(ji(f('B'))).toBe('手入力の請求書 3,000円は使っていません');
+    expect(ji(f('C'))).toBe('手入力の電子決済 5,000円は使っていません');
+    // 2027-01-02 Y2 決め8：倉庫に 在る 物を 全部（0 と 空は 出さない）
+    expect(ji(f('D'))).toBe('手入力の時間 5は使っていません');
+    expect(ji(f('F'))).toBe(
+      '手入力の電子決済 5,000円・売上 12,000円・回数 3回・実車距離 12.5km・総走行距離 30km・時間 4.5・高速代 800円・洗車 1,000円・その他 200円は使っていません'
+    );
     expect(f('E')).toBe('');
+    expect(f('Z')).toBe('');
     expect(f('A')).not.toMatch(/<button|data-man-del/);
   });
   it('5：メーターの 車の 中だけに 出す', () => {
@@ -202,7 +230,7 @@ describe('入力の 画面の 字（決め 4・5）', () => {
       'SESS',
       'JippiHozon',
       'shirushiNuru',
-      'load',
+      'uraTanomu',
       'esc',
       kiru('tebikiMonJi') + kiru('tebikiMonKa') + kiru('saveTebiki') + '\nreturn saveTebiki;'
     )(

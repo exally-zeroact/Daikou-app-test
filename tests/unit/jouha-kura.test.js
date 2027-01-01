@@ -214,7 +214,7 @@ describe('③ 入力の 画面', () => {
     const a = ny.indexOf("'dk_shifts?select=shift_id,denshi_uchi_ochi_at");
     const b = ny.indexOf("'dk_trips?select=shift_id,seq,");
     const c = ny.indexOf("'dk_jouha_naoshi?select=");
-    const d = ny.indexOf('          ])\n            .then(function (res) {');
+    const d = ny.indexOf('          ]);\n          return {\n            co: COMPANY.company_id,');
     expect(a < b && b < c && c < d).toBe(true);
     expect(ny).toContain('[stE, stK, stX, stM, stEmp, stW, stP, stG].forEach(function (st) {');
     // 書くのは rpc 1本だけ
@@ -390,7 +390,8 @@ describe('③ 入力の 画面', () => {
       'function junbanSubete(k, ids, f) { return f(); }\n' +
       'var MADA = { gyouMachi: function () {} }; var JOUHA_TASHA = []; function okuruHikae(i, ima) { return ima; }\n' +
       'function hozonDekita() {} function hozonDekinai(k, ji) { __st.err.push(ji); }\n' +
-      'function load() { __st.load++; __st.kekka = JOUHA_KEKKA; }\n' +
+      'function tojiru() {} function tojiHenji() {}\n' +
+      'function uraTanomu() { __st.load++; __st.kekka = JOUHA_KEKKA; }\n' +
       'var DKSession = { rest: function (s, p, o) { __st.okuri.push({ p: p, body: JSON.parse(o.body) }); return new Promise(function (res) { __st.kaesu = function () { res({ ok: true, status: 200, json: function () { return Promise.resolve(__henji); } }); }; }); } };\n' +
       kakusu('JOUHA_WAKE') +
       kiri('jouhaNaosuJi');
@@ -414,7 +415,7 @@ describe('③ 入力の 画面', () => {
         'data-jouha-hikae': '1800',
         'data-jouha-dev': 'd1',
       };
-      return { value: v, getAttribute: (k) => at[k] };
+      return { value: v, getAttribute: (k) => at[k], closest: () => null };
     };
     return { f: (i) => f(i, k), st, inp };
   }

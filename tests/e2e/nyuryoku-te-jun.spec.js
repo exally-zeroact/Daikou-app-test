@@ -122,7 +122,7 @@ test('読み直しが 転んだ＝手の 額の 在る 項目だけ 読めませ
     .toEqual({
       ue: { denshi: Z.DAME, seikyu: Z.META0 },
       kai: [],
-      nokori: ['手入力の 電子決済 は読めません'],
+      nokori: ['手入力の電子決済は読めません'],
     });
 });
 
@@ -173,7 +173,7 @@ test('続けて 2回 保存し 1本目の 返事が 後に 来る＝2本目の �
   const NIHON = {
     ue: { denshi: ['', '空にすると 0円'], seikyu: ['2000', '空＝手入力 2,000円'] },
     kai: [],
-    nokori: [Z.D3X, '手入力の 請求書 2,000円'],
+    nokori: [Z.D3X, '手入力の請求書 2,000円'],
   };
   await kaesu(page, 1);
   await expect.poll(() => sugata(page)).toEqual(NIHON);

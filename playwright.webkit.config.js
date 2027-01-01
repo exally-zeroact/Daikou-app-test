@@ -44,6 +44,8 @@ export const WEBKIT_KUMI = [
   'nyuryoku-jouha-tatamu.spec.js',
   // 入力で 打った 字は 保存が 通るまで 消えない（change・blur・Enter・焦点の 出方が Safari で 違う・2027-01-02 Y1）
   'nyuryoku-mada-no-ji.spec.js',
+  // 入力で 打っている 途中に 描き直さない（焦点・選び・click の 順が Safari で 違う・2027-01-02 Y2）
+  'nyuryoku-ura.spec.js',
   // 住所の 置き場を 画面に 繋ぐ（webdriver は 送らない・送りの 形・shadow の 住所＝off・12-21 J4c）
   'jusho-tsunagu-j4c.spec.js',
   // 不具合の 知らせに 人・会社を たどれる物が 載らない（誤りと 記録の 形が Safari で 違う・12-25 SENTRY-HERASU）

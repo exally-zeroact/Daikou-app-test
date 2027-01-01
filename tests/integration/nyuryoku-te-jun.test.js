@@ -4,89 +4,11 @@
 //   ★画面の 中の 台本を そのまま 動かす★（作り物の 倉庫は e2e と 同じ・DOM だけ 小さい 自前）。見切れ・本物の 押し心地は e2e
 // ============================================================
 import { describe, it, expect } from 'vitest';
-import fs from 'node:fs';
-import path from 'node:path';
-import vm from 'node:vm';
 
 const K = require('../e2e/nyuryoku-souko.js');
 const Z = require('../e2e/nyuryoku-te-jun-zairyou.js');
-const { bunsho } = require('../helpers/chiisai-dom.js');
-const ROOT = path.resolve(__dirname, '..', '..');
-const html = fs.readFileSync(path.join(ROOT, 'nyuryoku.html'), 'utf8').replace(/\r\n/g, '\n');
+const { hiraku, matsu } = require('../helpers/nyuryoku-hiraku.js');
 
-const matsu = async () => {
-  for (let i = 0; i < 6; i++) await new Promise((ok) => setTimeout(ok, 0));
-};
-
-// 画面を 開く（html の <script src> を 書いて ある 順に 読む）
-async function hiraku(F, o) {
-  const document = bunsho(html);
-  const nashi = (o && o.nashi) || [];
-  const w = {
-    document,
-    console,
-    setTimeout,
-    clearTimeout,
-    setInterval: () => 0,
-    clearInterval: () => {},
-    URLSearchParams,
-    URL,
-    location: { search: '?hi=' + Z.HI, href: 'file:///nyuryoku.html', hostname: '' },
-    navigator: {},
-    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
-    sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
-    addEventListener() {},
-    matchMedia: () => ({ matches: false }),
-    getComputedStyle: () => ({}),
-    CSS: { escape: (x) => x },
-    innerHeight: 900,
-    scrollBy() {},
-    confirm: () => true,
-  };
-  w.window = w;
-  w.self = w;
-  vm.createContext(w);
-  for (const m of html.matchAll(/<script(?: src="([^"]+)"[^>]*)?>([\s\S]*?)<\/script>/g)) {
-    if (m[1]) {
-      const f = m[1].split('?')[0];
-      if (nashi.includes(f) || /dk-env-badge|jimusho-footer/.test(f)) continue;
-      let js = fs.readFileSync(path.join(ROOT, f), 'utf8');
-      if (f === 'js/dk-session.js') js += K.soukoJs(F, Object.assign({ denshiSen: 'aru' }, o));
-      vm.runInContext(js, w, { filename: f });
-    } else if (m[2].includes('DKSession.ensure()')) {
-      const shimai = m[2].lastIndexOf('})();');
-      // 画面からは 押せない 道（手の 行の 保存と 読み直しが 重なる）だけ 直に 呼ぶ
-      const js =
-        m[2].slice(0, shimai) +
-        ';window.__T = { teYominaosu: typeof teYominaosu === "function" && teYominaosu, saveTebiki: saveTebiki, load: load };\n' +
-        m[2].slice(shimai);
-      vm.runInContext(js, w, { filename: 'nyuryoku.html' });
-    }
-  }
-  await matsu();
-  const sha = (dev) => document.querySelector('#shaList .sha[data-car="' + dev + '"]');
-  expect(sha(Z.A), '画面が 描けた').toBeTruthy();
-  // 上の 欄（同じ 欄が 回ごとにも 在る 日は 先に 並ぶ 上の 欄）
-  const ran = (f, dev) => sha(dev || Z.A).querySelector('input[data-f="' + f + '"]');
-  return {
-    w,
-    F: w.__F,
-    ran,
-    sugata: () => Z.yomu(Z.A, document),
-    utsu: (i, v) => {
-      expect(i.disabled, '押せる 欄').toBe(false);
-      i.value = v;
-      i.okosu('input');
-      i.okosu('change');
-    },
-    okuri: (t) => w.__calls.filter((c) => c.m === 'POST' && c.p.indexOf(t) === 0).map((c) => c.b),
-    hi: (v) => {
-      document.getElementById('hiSel').value = v;
-      document.getElementById('hiSel').okosu('change');
-    },
-    document,
-  };
-}
 const SAISHO = { ue: { denshi: Z.TE8, seikyu: Z.META0 }, kai: [], nokori: [Z.D3] };
 const TSUKATTA = {
   ue: { denshi: ['', '空にすると 0円'], seikyu: Z.META0 },
@@ -161,7 +83,7 @@ describe('倉庫に 入った 物で 決める（決め1）', () => {
     expect(g.sugata()).toEqual({
       ue: { denshi: Z.TE8, seikyu: ['', '空にすると 0円'] },
       kai: [],
-      nokori: [Z.D3, '手入力の 請求書 2,000円 は使っていません'],
+      nokori: [Z.D3, '手入力の請求書 2,000円は使っていません'],
     });
   });
   it('手の 額が 無い 車は 読み直さず すぐ 今の 字', async () => {
@@ -178,7 +100,7 @@ describe('倉庫に 入った 物で 決める（決め1）', () => {
     expect(g.sugata()).toEqual({
       ue: { denshi: Z.DAME, seikyu: Z.META0 },
       kai: [],
-      nokori: ['手入力の 電子決済 は読めません'],
+      nokori: ['手入力の電子決済は読めません'],
     });
     expect(g.ran('denshi_uchi_yen').value).toBe('1000');
   });
@@ -232,7 +154,7 @@ describe('読み直しの 返事の 競り合い（決め5）＝次の 保存で
     await matsu();
     g.w.__te[0](); // 3,000 の 頃の 返事
     await matsu();
-    expect(g.sugata().nokori).toEqual(['手入力の 電子決済 2,222円 は使っていません']);
+    expect(g.sugata().nokori).toEqual(['手入力の電子決済 2,222円は使っていません']);
   });
   it('車A の 読み直し中に 車B の 売上を 保存＝B は 変わらない・次の 保存に 古い 売上なし', async () => {
     const F = todoita();
@@ -287,7 +209,7 @@ describe('読み直しの 返事の 競り合い（決め5）＝次の 保存で
     const NIHON = {
       ue: { denshi: ['', '空にすると 0円'], seikyu: ['2000', '空＝手入力 2,000円'] },
       kai: [],
-      nokori: [Z.D3X, '手入力の 請求書 2,000円'],
+      nokori: [Z.D3X, '手入力の請求書 2,000円'],
     };
     g.w.__te[1]();
     await matsu();
@@ -312,6 +234,9 @@ describe('読み直しの 返事の 競り合い（決め5）＝次の 保存で
       ['2026-08-01', Z.A, 3000, 0, 6],
       ['2026-08-01', Z.A, 3000, 100, 6],
     ]);
-    expect(g.sugata()).toEqual(SAISHO);
+    expect(g.sugata()).toEqual({
+      ...SAISHO,
+      nokori: [Z.D3, '手入力の時間 6は使っていません'], // 2027-01-02 Y2 決め8
+    });
   });
 });

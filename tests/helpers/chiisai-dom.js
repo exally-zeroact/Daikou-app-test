@@ -144,14 +144,21 @@ class Yoso {
     return this.at.has('disabled');
   }
   set disabled(v) {
-    if (v) this.at.set('disabled', '');
-    else this.at.delete('disabled');
+    if (v) {
+      this.at.set('disabled', '');
+      this.blur(); // 焦点の 在る 欄を 止めると 離れる
+    } else this.at.delete('disabled');
   }
   get value() {
     return this._v === undefined ? this.getAttribute('value') || '' : this._v;
   }
   set value(v) {
     this._v = String(v == null ? '' : v);
+    this.selectionStart = this.selectionEnd = this._v.length;
+  }
+  setSelectionRange(s, e) {
+    this.selectionStart = s;
+    this.selectionEnd = e;
   }
   get textContent() {
     return this.ko.map((x) => x.textContent).join('');
@@ -163,6 +170,7 @@ class Yoso {
     return this.ko.map((x) => x.moji).join('');
   }
   set innerHTML(h) {
+    this.ko.forEach((x) => (x.parentNode = null)); // 前の 中身は 木から 外れる
     this.ko = yomu(h, this.ownerDocument);
     this.ko.forEach((x) => (x.parentNode = this));
   }
@@ -224,26 +232,40 @@ class Yoso {
   querySelector(s) {
     return this.querySelectorAll(s)[0] || null;
   }
-  addEventListener(k, f) {
-    (this.kiku[k] = this.kiku[k] || []).push(f);
+  addEventListener(k, f, saki) {
+    (this.kiku[k] = this.kiku[k] || []).push([f, saki === true]);
   }
   removeEventListener() {}
-  // 出来事（上へ 伝わる）。on* も 呼ぶ
-  okosu(type) {
-    const ev = { type, target: this, preventDefault() {}, stopPropagation() {} };
-    for (let p = this; p; p = p.parentNode) {
+  // 出来事（上から 降りて 上へ 伝わる）。on* も 呼ぶ。o＝鍵の 字（key）など
+  okosu(type, o) {
+    const ev = Object.assign({ type, target: this, preventDefault() {}, stopPropagation() {} }, o);
+    const michi = [];
+    for (let p = this; p; p = p.parentNode) michi.push(p);
+    const yobu = (p, saki) => ((p.kiku || {})[type] || []).forEach(([f, s]) => s === saki && f(ev));
+    [...michi].reverse().forEach((p) => yobu(p, true));
+    michi.forEach((p) => {
       if (typeof p['on' + type] === 'function') p['on' + type](ev);
-      ((p.kiku || {})[type] || []).forEach((f) => f(ev));
-    }
+      yobu(p, false);
+    });
   }
   click() {
-    this.okosu('click');
+    if (!this.disabled) this.okosu('click');
   }
+  // 焦点＝動く 時に 前の 欄の change（字が 変わって いれば）・focusout・focusin
   focus() {
-    this.ownerDocument.activeElement = this;
+    const doc = this.ownerDocument;
+    if (this.disabled || doc.activeElement === this) return;
+    if (doc.activeElement) doc.activeElement.blur();
+    doc.shouten = this;
+    this.maeNoJi = this.value;
+    this.okosu('focusin');
   }
   blur() {
-    this.ownerDocument.activeElement = null;
+    const doc = this.ownerDocument;
+    if (doc.activeElement !== this) return;
+    doc.shouten = null;
+    if (this.maeNoJi !== this.value) this.okosu('change');
+    this.okosu('focusout');
   }
   getBoundingClientRect() {
     return { top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 };
@@ -278,7 +300,15 @@ function yomu(html, doc) {
 }
 
 function bunsho(html) {
-  const doc = { activeElement: null, kiku: {}, visibilityState: 'visible' };
+  const doc = {
+    shouten: null,
+    // 木から 外れた 欄は 焦点を 失う（ブラウザと 同じ）
+    get activeElement() {
+      return this.shouten && this.shouten.isConnected ? this.shouten : null;
+    },
+    kiku: {},
+    visibilityState: 'visible',
+  };
   const ne = new Yoso('html', doc);
   ne.innerHTML = html;
   ne.parentNode = doc;
@@ -288,7 +318,7 @@ function bunsho(html) {
   doc.querySelectorAll = (s) => ne.querySelectorAll(s);
   doc.getElementById = (id) => ne.querySelector('#' + id);
   doc.createElement = (t) => new Yoso(t, doc);
-  doc.addEventListener = (k, f) => (doc.kiku[k] = doc.kiku[k] || []).push(f);
+  doc.addEventListener = (k, f, saki) => (doc.kiku[k] = doc.kiku[k] || []).push([f, saki === true]);
   return doc;
 }
 

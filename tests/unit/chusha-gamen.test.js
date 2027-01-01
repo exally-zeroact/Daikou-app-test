@@ -41,7 +41,7 @@ describe('6b 入力の 画面の 駐車場代', () => {
     expect(ny).toContain('CHUSHA = chushaYomu(stChusha.failed > 0, res[15]);');
     const a = ny.indexOf('stKesu\n            ),');
     const b = ny.indexOf("'dk_meisai_hi_goukei?select=date,chusha,chusha_kensuu&date=eq.'");
-    const c = ny.indexOf('          ])\n            .then(function (res) {');
+    const c = ny.indexOf('          ]);\n          return {\n            co: COMPANY.company_id,');
     expect(a).toBeGreaterThan(0);
     expect(b).toBeGreaterThan(a);
     expect(c).toBeGreaterThan(b);

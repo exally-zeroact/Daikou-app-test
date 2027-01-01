@@ -145,7 +145,7 @@ describe('④ 入力の 画面', () => {
     );
     const a = ny.indexOf("'dk_meisai_hi_goukei?select=date,chusha,chusha_kensuu&date=eq.'");
     const b = ny.indexOf("'dk_torikeshi_mado?select=");
-    const c = ny.indexOf('          ])\n            .then(function (res) {');
+    const c = ny.indexOf('          ]);\n          return {\n            co: COMPANY.company_id,');
     expect(b).toBeGreaterThan(a);
     expect(c).toBeGreaterThan(b);
     expect(ny).toContain('var tk = torikeshiYomu(stT.failed > 0, res[16]);');

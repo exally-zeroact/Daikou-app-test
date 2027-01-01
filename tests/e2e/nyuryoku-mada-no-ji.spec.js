@@ -165,7 +165,8 @@ for (const [na, f] of [
     expect(await okutta(page)).toEqual([]);
   });
 
-test('2 車Aの 明細を Enter→車Bに 4100→返事で 灰色→塗り＝4100 と 知らせ・保存0→触って 離れると 1回 送る', async ({
+// 2027-01-02 Y2：打っている 間は 塗らない（前は 灰色に して 塗り「保存していません」を 出した）
+test('2 車Aの 明細を Enter→車Bに 4100→返事＝4100 の まま・保存0→離れると 1回 送る', async ({
   page,
 }) => {
   await hiraku(page, (G) => {
@@ -175,12 +176,12 @@ test('2 車Aの 明細を Enter→車Bに 4100→返事で 灰色→塗り＝410
   await utsu(page.locator('[data-meisai-id="m1"]'), '2500', 'Enter');
   await utsu(uriage(page), '4100');
   await kaesu(page, 0);
-  await yomiowari(page);
   await expect(page.locator('[data-meisai-id="m1"]')).toHaveValue('2500');
   await expect(uriage(page)).toHaveValue('4100');
-  expect(await ranNoJi(uriage(page))).toBe(JI);
+  await expect(uriage(page)).toBeFocused();
+  expect(await ranNoJi(uriage(page)), '打っている 間は 知らせない').toBe('');
   expect((await okutta(page)).length, '★打ちかけを 送った★').toBe(1);
-  await sawaru(uriage(page));
+  await uriage(page).blur();
   await kaesu(page, 1);
   const o = await okutta(page);
   expect(o.length).toBe(2);

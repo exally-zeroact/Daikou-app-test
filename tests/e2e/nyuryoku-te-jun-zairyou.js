@@ -75,10 +75,10 @@ const FUTATSU = [kai(R1, '01', { fare_total_yen: 12000 }), kai(R2, '05', { fare_
 const TE8 = ['3000', '空＝手入力 3,000円'];
 const DAME = ['', '読めません'];
 const META0 = ['0', ''];
-const D3 = '手入力の 電子決済 3,000円';
-const D3X = '手入力の 電子決済 3,000円 は使っていません';
-const S3 = '手入力の 請求書 3,000円';
-const S3X = '手入力の 請求書 3,000円 は使っていません';
+const D3 = '手入力の電子決済 3,000円';
+const D3X = '手入力の電子決済 3,000円は使っていません';
+const S3 = '手入力の請求書 3,000円';
+const S3X = '手入力の請求書 3,000円は使っていません';
 const KOE = '売上（20,000円）より多くなっています';
 
 // 開いた 時の 姿（出来事の 表の 行）。utsu が 在る 行は 打って 保存した 後も 見る
@@ -192,7 +192,7 @@ const SUGATA = [
       { denshi: DAME, seikyu: META0 },
       { denshi: DAME, seikyu: META0 },
     ],
-    nokori: ['手入力の 電子決済 は読めません'],
+    nokori: ['手入力の電子決済は読めません'],
   },
   {
     na: '請求の 欄に 18,000（電子は 手 3,000）',
@@ -228,7 +228,7 @@ const SUGATA = [
     na: 'ochi',
     x: { te: [te({ denshi_yen: 3000, ...OCHI })] },
     ue: { denshi: DAME, seikyu: META0 },
-    nokori: ['手入力の 電子決済 は読めません'],
+    nokori: ['手入力の電子決済は読めません'],
   },
   {
     na: '電子 ochi・請求の 欄に 25,000（越えは 比べない）',
@@ -237,19 +237,19 @@ const SUGATA = [
       te: [te({ denshi_yen: 3000, ...OCHI })],
     },
     ue: { denshi: DAME, seikyu: ['', 'メーター 0円'] },
-    nokori: ['手入力の 電子決済 は読めません'],
+    nokori: ['手入力の電子決済は読めません'],
   },
   {
     na: '列が 無い 窓（古い 倉庫）＝順6',
     x: { te: [te({ denshi_yen: 3000, seikyu_yen: 1000 })] },
     ue: { denshi: DAME, seikyu: DAME },
-    nokori: ['手入力の 電子決済・請求書 は読めません'],
+    nokori: ['手入力の電子決済・請求書は読めません'],
   },
   {
     na: '後の 額が 無い（順7）',
     x: { te: [te({ denshi_yen: 3000, ...GAKU, denshi_ato: null })] },
     ue: { denshi: DAME, seikyu: META0 },
-    nokori: ['手入力の 電子決済 は読めません'],
+    nokori: ['手入力の電子決済は読めません'],
   },
   {
     na: '電子と 請求で 順が 違う＝手入力の 行は 2つ',
@@ -264,7 +264,7 @@ const SUGATA = [
     na: '両方 手の 額を 使う＝1行・使う 額の 越えも 出す（手 18,000＋3,000）',
     x: { te: [te({ denshi_yen: 18000, seikyu_yen: 3000, ...GAKU })] },
     ue: { denshi: ['18000', '空＝手入力 18,000円。' + KOE], seikyu: TE8 },
-    nokori: ['手入力の 電子決済 18,000円・請求書 3,000円'],
+    nokori: ['手入力の電子決済 18,000円・請求書 3,000円'],
   },
   {
     na: '回が 2つの 越え＝合計の 欄だけ',
@@ -284,7 +284,7 @@ const SUGATA = [
     na: '手の 額なし（空）',
     x: { te: [te({ hours: 5 })] },
     ue: { denshi: META0, seikyu: META0 },
-    nokori: [],
+    nokori: ['手入力の時間 5は使っていません'], // 2027-01-02 Y2 決め8（額の 他も 出す）
   },
   {
     na: '手の 額なし（打った 1,000・手の 行も 無い）＝今の 字',
