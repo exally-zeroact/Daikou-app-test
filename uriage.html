@@ -2325,11 +2325,17 @@
               kakiOkErrKesu();
               // ★手元の 行は 前の 行＋返り★ 2026-12-20（返りに 無い 列を 落とさない＝保存の 後に お金の 日ごとが「読めない」に ならない）
               //   行が まだ 無かった 業務は 倉庫の 行と 同じく 空の 列を null で 持つ（無い 列＝読めない に しない）
-              var naka = Object.assign({}, cur, body);
-              if (!cur.shift_id)
-                NULL_KAGI.forEach(function (x) {
-                  if (!(x in naka)) naka[x] = null;
-                });
+              //   ★返事が 来た 時の 今の 行へ 送った 物だけ★ 2027-01-02 T1（JippiHozon.kasaneru）。下は 古い js の 道
+              var naka;
+              if (JippiHozon.kasaneru) {
+                naka = JippiHozon.kasaneru(window.__editsById[shiftId], body);
+              } else {
+                naka = Object.assign({}, cur, body);
+                if (!cur.shift_id)
+                  NULL_KAGI.forEach(function (x) {
+                    if (!(x in naka)) naka[x] = null;
+                  });
+              }
               window.__editsById[shiftId] = naka;
               recalc(); // 売上（差引後）と合計に即反映
               render();

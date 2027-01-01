@@ -176,7 +176,10 @@ describe('出来事の 表', () => {
         await g.tab(g.ran('hours', B), '4');
         const o = g.w.__q.slice(1).map((x) => x.body);
         expect(o.map((b) => b.work_date)).toEqual([U.TSUGI, U.TSUGI]);
-        expect([o[1].sales_yen, o[1].toll_yen, o[1].hours]).toEqual([5000, 700, 4]);
+        // 2027-01-02 T1：送るのは 打った 時間だけ。売上・高速代は 倉庫の 行に 残る
+        expect([o[1].sales_yen, o[1].toll_yen, o[1].hours]).toEqual([undefined, undefined, 4]);
+        const r = g.F.manualDays.filter((x) => x.work_date === U.TSUGI && x.device_id === B)[0];
+        expect([r.sales_yen, r.toll_yen, r.hours]).toEqual([5000, 700, 4]);
       }
     );
 

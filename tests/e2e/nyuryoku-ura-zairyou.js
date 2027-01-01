@@ -134,7 +134,10 @@ function tsunagu(w) {
       x.kaesu = (dou) => {
         x.kaeshita = true;
         const jikkou = () =>
-          p.indexOf('rpc/') === 0 && p !== 'rpc/dk_denshi_uchi_mita' && p !== 'rpc/dk_seikyu_uchi'
+          p.indexOf('rpc/') === 0 &&
+          p !== 'rpc/dk_denshi_uchi_mita' &&
+          p !== 'rpc/dk_seikyu_uchi' &&
+          p.indexOf('rpc/dk_keihi_') !== 0
             ? rpc(p, x.body)
             : moto(s, p, o);
         if (dou === 'korobi') ok(henji(false, 500, {}));

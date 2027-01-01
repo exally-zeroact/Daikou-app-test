@@ -164,7 +164,20 @@ for (const saki of [true, false])
       await page.waitForTimeout(150);
       const o = (await okutta(page)).slice(1).map((x) => x.b);
       expect(o.map((b) => b.work_date)).toEqual([U.TSUGI, U.TSUGI]);
-      expect([o[1].sales_yen, o[1].toll_yen, o[1].hours]).toEqual([5000, 700, 4]);
+      // 2027-01-02 T1：送るのは 打った 時間だけ。売上・高速代は 倉庫の 行に 残る
+      expect(Object.keys(o[1]).sort()).toEqual([
+        'company_id',
+        'device_id',
+        'hours',
+        'updated_at',
+        'work_date',
+      ]);
+      const r = await page.evaluate(
+        (a) =>
+          window.__F.manualDays.filter((x) => x.work_date === a.hi && x.device_id === a.dev)[0],
+        { hi: U.TSUGI, dev: B }
+      );
+      expect([r.sales_yen, r.toll_yen, r.hours]).toEqual([5000, 700, 4]);
     }
   );
 

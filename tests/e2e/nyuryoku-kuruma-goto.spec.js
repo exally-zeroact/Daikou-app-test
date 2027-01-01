@@ -93,6 +93,8 @@ async function hiraku(page, edits, kyoriNai) {
     'S.myCompanies=function(){return Promise.resolve({ok:true,json:function(){' +
     ' return Promise.resolve([D.co]);}});};' +
     'S.rest=function(s,p,o){if(String(p).indexOf("select=denshi_uchi_yen&limit=1")>=0)return Promise.resolve({ok:false,status:400,text:function(){return Promise.resolve("");},json:function(){return Promise.resolve({code:"42703"});}}); if(o&&o.method)window.__okutta.push({saki:p,body:o.body});' +
+    // 足した 経費を 鍵1つだけ 直す 関数（2027-01-02 T2）＝書けた 返り
+    ' if(String(p).indexOf("rpc/dk_keihi_")===0)return Promise.resolve({ok:true,status:200,json:function(){return Promise.resolve({ok:true});}});' +
     // ★請求書は 関数で 書く（2027-01-02 M2b2c）★＝見た 物どおりに 書けた 返り（判じの 食い違いは nyuryoku-seikyu-uchi.spec.js）
     ' if(String(p).indexOf("rpc/dk_seikyu_uchi")===0){var ub=JSON.parse(o.body),um=ub.p_mita;return Promise.resolve({ok:true,status:200,' +
     ' json:function(){return Promise.resolve({ok:true,gyou:um.gyou.map(function(g){if(g.id!==ub.p_shift)return g;' +

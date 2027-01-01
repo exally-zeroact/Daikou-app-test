@@ -89,7 +89,11 @@ async function hiraku(page, tweak, hi) {
           else if (dou) ok(henji(false, 400, { code: dou }));
           else
             ok(
-              p.indexOf('rpc/') === 0 && p !== 'rpc/dk_seikyu_uchi' ? rpc(p, x.body) : moto(s, p, o)
+              p.indexOf('rpc/') === 0 &&
+                p !== 'rpc/dk_seikyu_uchi' &&
+                p.indexOf('rpc/dk_keihi_') !== 0
+                ? rpc(p, x.body)
+                : moto(s, p, o)
             );
         };
         if (!window.__tomeru) x.kaesu();

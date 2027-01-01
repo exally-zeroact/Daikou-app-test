@@ -192,8 +192,13 @@ test('★★③ 打つと 車ごとの 棚へ 行く（元データは 触らな
   expect(body.shift_id, '★どの 業務か 入っていません★').toBe('s1');
   expect(body.denshi_yen, '★打った 額が 違います★').toBe(4500);
   expect(body.company_id, '★会社が 入っていません★').toBe('c1');
-  // ★★他の 欄が 0 に 戻っていない★★（upsert は 行を 置き換える）
-  expect(body.toll_yen, '★高速代が 0 に 戻りました★').toBe(1200);
+  // ★★他の 欄は 送らない★★ 2027-01-02 T1（送らない 列は 倉庫の 1,200 の まま＝古い 額で 戻さない）
+  expect(Object.keys(body).sort(), '★打って いない 欄を 送った★').toEqual([
+    'company_id',
+    'denshi_yen',
+    'shift_id',
+    'updated_at',
+  ]);
   expect(
     okutta.filter((x) => /dk_shifts|dk_trips|dk_work_hours|dk_employees/.test(x.saki)).length,
     '★元データに 書いています★'

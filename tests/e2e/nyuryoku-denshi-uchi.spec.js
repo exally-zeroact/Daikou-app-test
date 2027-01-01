@@ -91,7 +91,13 @@ test('③ 打つ→送る→口→開き直しても 残る・空で null・0 �
   expect(b.length).toBe(1);
   expect(b[0].shift_id).toBe(S2);
   expect(b[0].denshi_uchi_yen).toBe(2500);
-  expect(b[0].denshi_yen, '★それ以外が 消えた★').toBe(0);
+  // 2027-01-02 T1：打った 欄だけ 送る
+  expect(Object.keys(b[0]).sort(), '★打って いない 欄を 送った★').toEqual([
+    'company_id',
+    'denshi_uchi_yen',
+    'shift_id',
+    'updated_at',
+  ]);
   expect(await hint(car2(page))).toBe('メーター 2,000円');
   const F2 = await page.evaluate(() => window.__F);
   expect(ed(F2, S2).denshi_uchi_yen).toBe(2500);
@@ -167,7 +173,10 @@ test('Y＞0＝前の それ以外は 別に 足す（打った 日も）', async
   await expect
     .poll(() => hint(car2(page)))
     .toBe('メーター 2,000円。前に入れた電子決済700円は別に足します（ここには入れない）');
-  expect((await okuri(page))[0].denshi_yen, '★それ以外が 消えた★').toBe(700);
+  // 2027-01-02 T1：送らない・倉庫の 行に 残る
+  expect('denshi_yen' in (await okuri(page))[0], '★それ以外を 送った★').toBe(false);
+  const F2 = await page.evaluate(() => window.__F);
+  expect(ed(F2, S2).denshi_yen, '★それ以外が 消えた★').toBe(700);
 });
 
 test('続けて 2回 打つ＝2回目は 1回目の 後の 中身（遅い 返事でも）', async ({ page }) => {
@@ -182,8 +191,9 @@ test('続けて 2回 打つ＝2回目は 1回目の 後の 中身（遅い 返�
   await expect.poll(async () => (await kuchi(page)).length, { timeout: 5000 }).toBe(2);
   const b = await okuri(page);
   expect(b.map((x) => x.denshi_uchi_yen)).toEqual([3000, 3100]);
-  expect(b[1].toll_yen, '★高速代が 0 に 戻った★').toBe(1200);
+  expect('toll_yen' in b[1], '★打って いない 高速代を 送った★').toBe(false);
   const F2 = await page.evaluate(() => window.__F);
+  expect(ed(F2, S2).toll_yen, '★高速代が 0 に 戻った★').toBe(1200);
   expect(ed(F2, S2).denshi_uchi_yen).toBe(3100);
 });
 

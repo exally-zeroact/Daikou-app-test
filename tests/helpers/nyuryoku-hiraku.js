@@ -61,7 +61,7 @@ async function hiraku(F, o) {
       // 画面からは 押せない 道（手の 行の 保存と 読み直しが 重なる）だけ 直に 呼ぶ
       const js =
         m[2].slice(0, shimai) +
-        ';window.__T = { teYominaosu: typeof teYominaosu === "function" && teYominaosu, saveTebiki: saveTebiki, load: load, uraTanomu: typeof uraTanomu === "function" ? uraTanomu : load };\n' +
+        ';window.__T = { teYominaosu: typeof teYominaosu === "function" && teYominaosu, saveTebiki: saveTebiki, load: load, kiroku: function () { return { te: TEBIKI, kai: EDITS }; }, uraTanomu: typeof uraTanomu === "function" ? uraTanomu : load };\n' +
         m[2].slice(shimai);
       vm.runInContext(js, w, { filename: 'nyuryoku.html' });
     }

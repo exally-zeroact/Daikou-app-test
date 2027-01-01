@@ -87,20 +87,41 @@ describe('読む・打ったか', () => {
   });
 });
 
-describe('送る 中身（karada）', () => {
+describe('送る 中身（saveJippi）', () => {
   const has = (b, k) => Object.prototype.hasOwnProperty.call(b, k);
-  it('打った 時は denshi_uchi_yen だけ 足し・空は null・0 は 0', () => {
-    expect(J.karada('s1', 'c1', {}, 'denshi_uchi_yen', '2500').denshi_uchi_yen).toBe(2500);
-    expect(J.karada('s1', 'c1', {}, 'denshi_uchi_yen', '').denshi_uchi_yen).toBe(null);
-    expect(J.karada('s1', 'c1', {}, 'denshi_uchi_yen', '0').denshi_uchi_yen).toBe(0);
-    const b = J.karada('s1', 'c1', { seikyu_yen: 9000, denshi_yen: 300 }, 'denshi_uchi_yen', '10');
-    expect(has(b, 'seikyu_yen'), '★請求書を 送った★').toBe(false);
-    expect(b.denshi_yen, '★古い それ以外 が 消えた★').toBe(300);
-    expect(b.expenses).toEqual({});
+  const okuru = async (cur, f, v) => {
+    let b = null;
+    globalThis.DKSession = {
+      rest(s, p, o) {
+        b = JSON.parse(o.body);
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ ok: true }) });
+      },
+    };
+    const kaeri = await J.saveJippi({}, 's1', 'c1', cur, f, v);
+    return { b, kaeri };
+  };
+  it('打った 時は denshi_uchi_yen だけ 送り・空は null・0 は 0', async () => {
+    expect((await okuru({}, 'denshi_uchi_yen', '2500')).b.denshi_uchi_yen).toBe(2500);
+    expect((await okuru({}, 'denshi_uchi_yen', '')).b.denshi_uchi_yen).toBe(null);
+    expect((await okuru({}, 'denshi_uchi_yen', '0')).b.denshi_uchi_yen).toBe(0);
+    const { b, kaeri } = await okuru(
+      { shift_id: 's1', seikyu_yen: 9000, denshi_yen: 300 },
+      'denshi_uchi_yen',
+      '10'
+    );
+    // 2027-01-02 T1：打った 欄だけ
+    expect(Object.keys(b).sort()).toEqual([
+      'company_id',
+      'denshi_uchi_yen',
+      'shift_id',
+      'updated_at',
+    ]);
+    expect(kaeri.denshi_yen, '★古い それ以外 が 消えた★').toBe(300);
+    expect(kaeri.seikyu_yen).toBe(9000);
   });
-  it('他の 欄の 保存では denshi_uchi_yen を 送らない（列が 無い 線・古い 写しで 戻さない）', () => {
+  it('他の 欄の 保存では denshi_uchi_yen を 送らない（列が 無い 線・古い 写しで 戻さない）', async () => {
     for (const f of ['toll', 'bridge', 'other', 'denshi_yen', 'seikyu_yen', 'kind_x']) {
-      const b = J.karada('s1', 'c1', { denshi_uchi_yen: 4000 }, f, '100');
+      const { b } = await okuru({ shift_id: 's1', denshi_uchi_yen: 4000 }, f, '100');
       expect(has(b, 'denshi_uchi_yen'), f).toBe(false);
     }
   });

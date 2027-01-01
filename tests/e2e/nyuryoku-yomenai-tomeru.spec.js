@@ -36,12 +36,19 @@ const MD = [
   { company_id: 'c1', work_date: '2026-09-04', device_id: 'd1', sales_yen: 9000, toll_yen: 7000 },
 ];
 
+// 倉庫の 行（回＝s1／手の 日）
+const kaiGyou = (page) =>
+  page.evaluate(() => window.__souko.ED.filter((x) => x.shift_id === 's1')[0]);
+const hiGyou = (page, hi) =>
+  page.evaluate((h) => window.__souko.MD.filter((x) => x.work_date === h)[0], hi);
+
 // 偽の 倉庫（窓の 中で 動く 字）。日付は 頼みの 字から 拾う
 function stub(yomenai) {
   const moto = fs.readFileSync(path.join(__dirname, '..', '..', 'js', 'dk-session.js'), 'utf8');
   const co = { company_id: 'c1', name: 'ZERO代行' };
   const nakami = function (co, L, SH, ED, MD, yomenai) {
     window.__calls = [];
+    window.__souko = { ED: ED, MD: MD }; // 倉庫の 今の 行（2027-01-02 T1＝打って いない 欄は 送らず ここに 残る）
     window.__yomenai = yomenai;
     window.__shiftsDame = false;
     window.__osoi = 0;
@@ -244,7 +251,8 @@ for (const [na, yomenai] of [
     await utsuMuri(page, den, '500');
     const c = await page.evaluate(() => window.__calls);
     expect(c.length, '★打てるのに 送らない★').toBeGreaterThan(0);
-    expect(c[c.length - 1].b.toll_yen, '★前の 高速代 1000 を 0 で 上書きした★').toBe(1000);
+    expect(c[c.length - 1].b.toll_yen, '★打って いない 高速代を 送った★').toBeUndefined();
+    expect((await kaiGyou(page)).toll_yen, '★前の 高速代 1000 を 上書きした★').toBe(1000);
   });
 }
 
@@ -302,7 +310,8 @@ test('★読めた 時は 今まで 通り 打てて、高速代は 前の 額�
   await utsuMuri(page, den, '500');
   const c = await page.evaluate(() => window.__calls);
   expect(c.length, '★読めたのに 送らない★').toBeGreaterThan(0);
-  expect(c[c.length - 1].b.toll_yen, '★前の 高速代 1000 を 0 で 上書きした★').toBe(1000);
+  expect(c[c.length - 1].b.toll_yen, '★打って いない 高速代を 送った★').toBeUndefined();
+  expect((await kaiGyou(page)).toll_yen, '★前の 高速代 1000 を 上書きした★').toBe(1000);
 });
 
 // ★保存の 失敗は 日を 送って 読み直しても 消えない★（読み込みが #err を 消して 保存の 失敗を 黙らせた・対立役 止A）
@@ -341,7 +350,8 @@ test('★同じ 日を 読み直した 後に 保存が 返っても、次の 1�
   });
   await utsuMuri(page, '#shaList [data-sid][data-f="denshi_yen"]', '500');
   const c = await page.evaluate(() => window.__calls);
-  expect(c[c.length - 1].b.toll_yen, '★打った 高速代 2000 が 前の 1000 に 戻った★').toBe(2000);
+  expect(c[c.length - 1].b.toll_yen, '★打って いない 高速代を 送った★').toBeUndefined();
+  expect((await kaiGyou(page)).toll_yen, '★打った 高速代 2000 が 前の 1000 に 戻った★').toBe(2000);
 });
 
 // ★古い 日の 読みが 後から 返っても、今の 日の 画面・送る 額に 入れない★（対立役 直す-1）
@@ -359,9 +369,15 @@ test('★前の 日の 読みが 遅れて 返っても 今の 日の 額で 送
   const c = await page.evaluate(() => window.__calls);
   expect(c.length, '★9/04 で 打てない★').toBeGreaterThan(0);
   const b = c[c.length - 1].b;
-  expect([b.work_date, b.sales_yen, b.toll_yen], '★前の 日（9/03）の 額を 9/04 に 送った★').toEqual(
-    ['2026-09-04', 9000, 7000]
-  );
+  expect([b.work_date, b.sales_yen, b.toll_yen], '★打って いない 額を 送った★').toEqual([
+    '2026-09-04',
+    undefined,
+    undefined,
+  ]);
+  const r = await hiGyou(page, '2026-09-04');
+  expect([r.sales_yen, r.toll_yen], '★前の 日（9/03）の 額が 9/04 に 入った★').toEqual([
+    9000, 7000,
+  ]);
 });
 
 // ★前の 日の 保存の 返事が 日を 送った 後に 返っても、今の 日の 表に 入れない★（対立役 直す-1）
@@ -379,9 +395,15 @@ test('★前の 日の 保存が 遅れて 返っても 今の 日の 額で 送
   await utsuMuri(page, '#shaList [data-dev][data-f="denshi_yen"]', '300');
   const c = await page.evaluate(() => window.__calls);
   const b = c[c.length - 1].b;
-  expect([b.work_date, b.sales_yen, b.toll_yen], '★前の 日（9/03）の 額を 9/04 に 送った★').toEqual(
-    ['2026-09-04', 9000, 7000]
-  );
+  expect([b.work_date, b.sales_yen, b.toll_yen], '★打って いない 額を 送った★').toEqual([
+    '2026-09-04',
+    undefined,
+    undefined,
+  ]);
+  const r = await hiGyou(page, '2026-09-04');
+  expect([r.sales_yen, r.toll_yen], '★前の 日（9/03）の 額が 9/04 に 入った★').toEqual([
+    9000, 7000,
+  ]);
 });
 
 // ★★同じ 行の 保存は 1本ずつ 順に（対立役 3回目 直す-1・直す-2・直す-3・直す-4）★★ 2026-10-21
@@ -397,9 +419,9 @@ test('★続けて 2つの 欄を 打っても、2つ目は 1つ目の 額を �
   await page.waitForTimeout(2500);
   const c = await page.evaluate(() => window.__calls);
   expect(c.length, '★2回 送っていない★').toBe(2);
-  expect([c[1].b.toll_yen, c[1].b.denshi_yen], '★2つ目が 高速代を 前の 1000 に 戻した★').toEqual([
-    2000, 300,
-  ]);
+  expect([c[1].b.toll_yen, c[1].b.denshi_yen]).toEqual([undefined, 300]);
+  const r = await kaiGyou(page);
+  expect([r.toll_yen, r.denshi_yen], '★2つ目が 高速代を 前の 1000 に 戻した★').toEqual([2000, 300]);
 });
 
 // 直す-1：保存の 返事待ちの 間に 同じ 日を 読み直すと、保存 前の 写しで 読んだ 返事が 打った 額を 消した
@@ -423,7 +445,8 @@ test('★保存の 返事待ちの 間に 読み直しても、打った 額が 
   ).toHaveValue('2000');
   await utsuMuri(page, '#shaList [data-sid][data-f="denshi_yen"]', '500');
   const c = await page.evaluate(() => window.__calls);
-  expect(c[c.length - 1].b.toll_yen, '★打った 高速代 2000 が 前の 1000 に 戻った★').toBe(2000);
+  expect(c[c.length - 1].b.toll_yen, '★打って いない 高速代を 送った★').toBeUndefined();
+  expect((await kaiGyou(page)).toll_yen, '★打った 高速代 2000 が 前の 1000 に 戻った★').toBe(2000);
 });
 
 // 直す-3：保存の 失敗の 字が 別の 欄の 保存の 成功で 消えた（欄には 打った 額・倉庫は 前の 額＝客に 黙る）
@@ -622,7 +645,11 @@ test('★手で 入れた 日：続けて 2つ 打っても 2つ目は 1つ目�
   const c = await page.evaluate(() =>
     window.__calls.map((x) => [x.b.work_date, x.b.sales_yen, x.b.toll_yen, x.b.denshi_yen])
   );
-  expect(c[1], '★2つ目が 高速代を 前の 額に 戻した★').toEqual(['2026-09-03', 5000, 2500, 300]);
+  expect(c[1]).toEqual(['2026-09-03', undefined, undefined, 300]);
+  const r = await hiGyou(page, '2026-09-03');
+  expect([r.sales_yen, r.toll_yen, r.denshi_yen], '★2つ目が 高速代を 前の 額に 戻した★').toEqual([
+    5000, 2500, 300,
+  ]);
 });
 
 // ★★時間切れの 後に 遅れて 返事が 来ても 打った 額を 戻さない・消さない★★ 2026-10-21（対立役 5回目 止め-1・止め-2）
@@ -646,7 +673,7 @@ test('★時間切れの 後に 同じ 業務の 次を 打っても 1つ目の 
   await utsuMuri(page, '#shaList [data-sid][data-f="denshi_yen"]', '300');
   await page.waitForTimeout(4000);
   const c = await page.evaluate(() => window.__calls.map((x) => [x.b.toll_yen, x.b.denshi_yen]));
-  expect(c[1], '★2つ目が 高速代を 1000 に 戻して 送った★').toEqual([2000, 300]);
+  expect(c[1], '★2つ目が 高速代を 送った★').toEqual([undefined, 300]);
   await hiErabu(page, '2026-09-03');
   await hiErabu(page, '2026-09-02');
   expect(
@@ -678,7 +705,8 @@ test('★時間切れの 後も 返事の 前に 読み直さない（保存 前
   expect(await tollVal(page), '★画面の 高速代が 前の 1000 に 戻った★').toBe('2000');
   await utsuMuri(page, '#shaList [data-sid][data-f="denshi_yen"]', '500');
   const c = await page.evaluate(() => window.__calls.map((x) => [x.b.toll_yen, x.b.denshi_yen]));
-  expect(c[c.length - 1][0], '★次の 1打で 高速代 2000 を 1000 に 戻した★').toBe(2000);
+  expect(c[c.length - 1][0], '★打って いない 高速代を 送った★').toBeUndefined();
+  expect((await kaiGyou(page)).toll_yen, '★次の 1打で 高速代 2000 を 1000 に 戻した★').toBe(2000);
 });
 
 test('★手で 入れた 日：時間切れの 後 次の 保存も 1つ目の 額を 戻さない・日を 変えて 書けたら 字が 消える★', async ({

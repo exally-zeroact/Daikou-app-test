@@ -69,16 +69,6 @@
     return g;
   }
 
-  // ★★請求書の 額（seikyu_yen）は 在る 時だけ 持ち越す★★ 2026-10-06
-  //   ★denshi_yen の ように 毎回 0 を 送らない★＝倉庫に 列が まだ 無い 線（本番に SQL を 当てる 前）で
-  //   送ると 列が 無いと 弾かれ ★実費の 保存が 全部 落ちる★（対立役 10-06）。
-  //   打った 時は 下の「_yen」の 道で 入る。merge-duplicates は 送らない 列を 消さない。
-  function motikosuSeikyu(body, cur) {
-    if (cur && cur.seikyu_yen !== undefined && cur.seikyu_yen !== null) {
-      body.seikyu_yen = cur.seikyu_yen;
-    }
-  }
-
   // ★★メーターの 車の 請求書の 欄の 字を 読む★★ 2026-10-30
   //   司さん 10-29「メーターの方で請求書押してるんやから請求書も自動で反映されるようにしろ」
   //   空＝null（メーターで 請求書を 押した 額＝請求書アプリの 明細を 使う）／0以上の 整数＝打った 額（0＝この 車は 請求書 なし）
@@ -113,56 +103,122 @@
     );
   }
 
-  // ★打った 1つを 入れた 形にする★（送る 中身を 作るだけ＝通信は しない）
-  //   cur … 今 倉庫に 在る 1行（無ければ {}）
-  function karada(shiftId, companyId, cur, field, value) {
-    const v = seisuu(value);
-    cur = cur || {};
-    const body = {
-      shift_id: shiftId,
-      company_id: companyId,
-      toll_yen: cur.toll_yen || 0,
-      bridge_yen: cur.bridge_yen || 0,
-      other_yen: cur.other_yen || 0,
-      // ★★電子決済を 車ごとに 持つ★★ 2026-09-11（司さん「車毎に 出す」）
-      //   ★持ち越さないと 別の 欄を 打った 時に 0 に 戻る★（upsert は 行を 置き換える）
-      denshi_yen: cur.denshi_yen || 0,
-      expenses: cur.expenses || {},
-      updated_at: new Date().toISOString(),
-    };
-    // ★★請求書の 額は 請求書の 欄を 打った 時だけ 送る（持ち越さない）★★ 2026-11-14 件⑧
-    //   請求書アプリで 額を 直すと dk-fix-fare が seikyu_yen を 空に 戻す（後から 直した 方が 勝つ）。
-    //   開いた ままの 画面の 古い 写し（cur.seikyu_yen）を 別の 欄の 保存で 送ると、空に した 額が 黙って 戻る（対立役 11-14 止め1）。
-    //   送らない 列は merge-duplicates が 倉庫の 値の まま 残す（uriage_yen・時数と 同じ 形）。
-    //   ★手で 入れた 日（saveTebiki・dk_manual_days）は 今まで 通り 持ち越す★（明細と 結ばない＝空に する 者が 居ない）
-    // ★DENSHI1：電子決済の 打った 額も 打った 時だけ 送る（請求書と 同じ・持ち越さない＝引き金が 空に した 額を 戻さない）★
-    if (field === 'denshi_uchi_yen') {
-      body.denshi_uchi_yen = yomuDenshi(value); // ★空＝null（メーターの 額）・0＝なし★
-    } else if (field === 'seikyu_yen') {
-      body.seikyu_yen = yomuSeikyu(value); // ★空＝null（メーターの 額）・0＝請求書 なし★
-    } else if (FURUI[field]) {
-      body[FURUI[field]] = v;
-    } else if (field.indexOf('_yen') > 0) {
-      body[field] = v; // ★前からの 呼び方（toll_yen 等）も そのまま 通す★
-    } else {
-      const x = {};
-      for (const k in body.expenses) x[k] = body.expenses[k];
-      x[field] = v;
-      body.expenses = x;
+  // ★★打った 1つの 欄だけを 送る★★ 2027-01-02 T1（紙 reports/daikome_kotoba_2027-01-01/sadame_tebiki_1ran_v3_T1.md）
+  //   前は 手元の 他の 欄も 一緒に 送った＝別の 端末が 後から 直した 額を、開いた ままの 画面の 古い 額に 戻した。
+  //   送らない 列は merge-duplicates が 倉庫の 値の まま 残す ⇒ 最後に 直した 物が 正
+  //   列の 欄＝{ retsu:{ 列: 値 } }／会社が 足した 物＝{ keihi:{ 鍵: 額 } }（倉庫の 関数が 鍵1つだけ 直す）
+  function retsuKeihi(field, v) {
+    const o = {};
+    if (FURUI[field]) o[FURUI[field]] = v;
+    else if (field.indexOf('_yen') > 0)
+      o[field] = v; // ★前からの 呼び方（toll_yen 等）も そのまま 通す★
+    else {
+      o[field] = v;
+      return { keihi: o };
     }
-    return body;
+    return { retsu: o };
+  }
+  // メーターの 回（dk_shift_edits）の 1欄
+  function uchiKai(field, value) {
+    // ★DENSHI1：電子決済も 請求書も 空＝null（メーターの 額）・0＝なし★
+    if (field === 'denshi_uchi_yen') return { retsu: { denshi_uchi_yen: yomuDenshi(value) } };
+    if (field === 'seikyu_yen') return { retsu: { seikyu_yen: yomuSeikyu(value) } };
+    return retsuKeihi(field, seisuu(value));
   }
 
-  // ★実費を 保存する★（ok なら 入れた 中身を 返す）
-  function saveJippi(sess, shiftId, companyId, cur, field, value) {
-    const body = karada(shiftId, companyId, cur, field, value);
-    return global.DKSession.rest(sess, 'dk_shift_edits?on_conflict=shift_id', {
+  // ★行が まだ 無い 時に 出来る 行★＝倉庫の 既定値（送らない 列は この 値に なる）
+  const KARA_KAI = {
+    toll_yen: 0,
+    bridge_yen: 0,
+    other_yen: 0,
+    other_label: '',
+    note: '',
+    hours: null,
+    expenses: null,
+    denshi_yen: null,
+    seikyu_yen: null,
+    uriage_yen: null,
+    uriage_at: null,
+    trip_count_naoshi: null,
+    actual_total_m_naoshi: null,
+    total_distance_m_naoshi: null,
+    denshi_uchi_yen: null,
+    denshi_uchi_kieta: null,
+    seikyu_mita: null,
+  };
+  const KARA_HI = {
+    sales_yen: 0,
+    hours: 0,
+    toll_yen: 0,
+    bridge_yen: 0,
+    other_yen: 0,
+    trip_count: 0,
+    note: '',
+    expenses: {},
+    denshi_yen: null,
+    actual_total_m: null,
+    total_distance_m: null,
+    seikyu_yen: null,
+  };
+
+  // 行に 打った 物だけを 重ねた 写し（元の 行は 触らない）
+  function noseru(gyou, uchi) {
+    const g = Object.assign({}, gyou, uchi.retsu);
+    if (uchi.keihi) g.expenses = Object.assign({}, g.expenses, uchi.keihi);
+    return g;
+  }
+  // ★保存の 返り★＝行の 形（手元の 行＋打った 物）。見えない 持ち物 okutta＝送った 物だけ（kasaneru が 使う）
+  function kaeriTsukuru(gyou, uchi) {
+    const g = noseru(gyou, uchi);
+    g.updated_at = new Date().toISOString();
+    Object.defineProperty(g, 'okutta', { value: uchi });
+    return g;
+  }
+  // ★★返事を 受ける★★＝返事が 来た 時の 今の 行（ima）へ 送った 物だけを 写す（返事が 逆順でも 他の 欄を 戻さない）
+  //   今の 行が 無ければ 返りごと。okutta が 無い 返り（売上の 直し 等）は 今まで 通り 重ねる
+  function kasaneru(ima, kaeri) {
+    if (!ima) return Object.assign({}, kaeri);
+    return kaeri.okutta ? noseru(ima, kaeri.okutta) : Object.assign({}, ima, kaeri);
+  }
+
+  // 1行を 送る（鍵＋打った 列 1つ＋updated_at）
+  function okuruRetsu(sess, saki, kagi, retsu) {
+    return global.DKSession.rest(sess, saki, {
       method: 'POST',
       headers: { Prefer: 'resolution=merge-duplicates' },
-      body: JSON.stringify(body),
+      body: JSON.stringify(
+        Object.assign({}, kagi, retsu, { updated_at: new Date().toISOString() })
+      ),
     }).then(function (r) {
       if (!r.ok) throw r;
-      return body;
+    });
+  }
+  // ★足した 経費を 鍵1つだけ 直す★（supabase/apply-keihi-1kagi.sql）。{ok:true} で なければ 保存の 失敗
+  //   ★古い 丸ごとの 保存へ 落とさない★（関数が 無い 線でも 失敗の 字）
+  function okuruKeihi(sess, kansuu, kagi, keihi) {
+    const k = Object.keys(keihi)[0];
+    return global.DKSession.rest(sess, 'rpc/' + kansuu, {
+      method: 'POST',
+      body: JSON.stringify(Object.assign({}, kagi, { p_kagi: k, p_yen: keihi[k] })),
+    }).then(function (r) {
+      if (!r.ok) throw r;
+      return r.json().then(function (j) {
+        if (!j || j.ok !== true) throw r;
+      });
+    });
+  }
+
+  // ★実費を 保存する★（ok なら 行の 形を 返す＝kaeriTsukuru）
+  //   cur … 今 手元に 在る 1行（無ければ {}）。★送る 中身には 使わない★
+  function saveJippi(sess, shiftId, companyId, cur, field, value) {
+    const uchi = uchiKai(field, value);
+    const kagi = { shift_id: shiftId, company_id: companyId };
+    const okuri = uchi.retsu
+      ? okuruRetsu(sess, 'dk_shift_edits?on_conflict=shift_id', kagi, uchi.retsu)
+      : okuruKeihi(sess, 'dk_keihi_kai', { p_company: companyId, p_shift: shiftId }, uchi.keihi);
+    return okuri.then(function () {
+      const moto = cur && cur.shift_id ? cur : Object.assign({}, KARA_KAI, cur, kagi);
+      return kaeriTsukuru(moto, uchi);
     });
   }
 
@@ -217,65 +273,43 @@
   // ★★走った 記録が 無い 日の 実費★★ 2026-09-08（司さん「入力するとこ出しとけや」）
   //   ★入れる 棚★ daikome.dk_manual_days（会社×日×車）＝「手で 入れた 1日ぶん」
   //   ★売上は 0 の まま★（実費だけ 入れる）＝走っていない 日に 売上は 立たない
-  //   ★決まりは 上の karada と 同じ★（古い 3つは 列／足した 物は expenses）
-  function saveTebiki(sess, companyId, hi, deviceId, cur, field, value) {
-    const v = seisuu(value);
-    cur = cur || {};
-    const body = {
-      company_id: companyId,
-      work_date: hi,
-      device_id: deviceId,
-      sales_yen: cur.sales_yen || 0,
-      hours: cur.hours || 0,
-      trip_count: cur.trip_count || 0,
-      toll_yen: cur.toll_yen || 0,
-      bridge_yen: cur.bridge_yen || 0,
-      other_yen: cur.other_yen || 0,
-      // ★電子決済を 車ごとに 持つ★ 2026-09-11
-      denshi_yen: cur.denshi_yen || 0,
-      expenses: cur.expenses || {},
-      updated_at: new Date().toISOString(),
-    };
+  //   ★決まりは 上と 同じ★（打った 1つだけ 送る・古い 3つは 列／足した 物は 鍵1つ）
+  function uchiHi(field, value) {
+    // ★★車の 時間（時数）★★ 2026-10-23（司さん「入力の各車ごとに経費の下に時数」）
+    //   ★小数（0.25 刻み 等）★＝整数に 丸めない。空・0・読めない ⇒ 0（乗った人が 居ても 給料は 出ない＝入れ漏れの 印が 出る）
+    if (field === 'hours') {
+      const h = parseFloat(seiri(value, true));
+      return { retsu: { hours: isFinite(h) && h > 0 ? h : 0 } };
+    }
     // ★★回数・実車距離・総走行距離★★ 2026-10-05（司さん「車ごとに回数や実車距離や総走行距離を入れる欄」）
     //   距離は ★画面では km★・しまうのは ★メートル★（メーターの dk_shifts と 同じ 単位）。
-    //   ★距離の 列は 打った 時か 既に 値が 在る 時だけ 送る★
-    //     （倉庫に 列が まだ 無い 線で 保存ごと 落ちない 為・merge-duplicates は 送った 列だけ 直す）
-    motikosuSeikyu(body, cur);
-    ['actual_total_m', 'total_distance_m'].forEach(function (k) {
-      if (cur[k] !== undefined && cur[k] !== null) body[k] = cur[k];
-    });
-    if (field === 'trip_count') {
-      body.trip_count = v;
-    } else if (field === 'hours') {
-      // ★★車の 時間（時数）★★ 2026-10-23（司さん「入力の各車ごとに経費の下に時数」）
-      //   ★小数（0.25 刻み 等）★＝整数に 丸めない。空・0・読めない ⇒ 0（乗った人が 居ても 給料は 出ない＝入れ漏れの 印が 出る）
-      //   ★時間は この 写しで 書く★（別の 写しで 書くと 次の 保存が cur.hours＝古い 値で 上書きする・対立役 A-3）
-      const h = parseFloat(seiri(value, true));
-      body.hours = isFinite(h) && h > 0 ? h : 0;
-    } else if (field === 'actual_total_km' || field === 'total_distance_km') {
+    if (field === 'actual_total_km' || field === 'total_distance_km') {
       const km = parseFloat(seiri(value, true));
-      body[field.replace('_km', '_m')] = isFinite(km) && km > 0 ? Math.round(km * 1000) : null;
-    } else if (FURUI[field]) {
-      body[FURUI[field]] = v;
-    } else if (field.indexOf('_yen') > 0) {
-      body[field] = v;
-    } else {
-      const x = {};
-      for (const k in body.expenses) x[k] = body.expenses[k];
-      x[field] = v;
-      body.expenses = x;
+      const o = {};
+      o[field.replace('_km', '_m')] = isFinite(km) && km > 0 ? Math.round(km * 1000) : null;
+      return { retsu: o };
     }
-    return global.DKSession.rest(
-      sess,
-      'dk_manual_days?on_conflict=company_id,work_date,device_id',
-      {
-        method: 'POST',
-        headers: { Prefer: 'resolution=merge-duplicates' },
-        body: JSON.stringify(body),
-      }
-    ).then(function (r) {
-      if (!r.ok) throw r;
-      return body;
+    if (field === 'trip_count') return { retsu: { trip_count: seisuu(value) } };
+    return retsuKeihi(field, seisuu(value));
+  }
+  function saveTebiki(sess, companyId, hi, deviceId, cur, field, value) {
+    const uchi = uchiHi(field, value);
+    const kagi = { company_id: companyId, work_date: hi, device_id: deviceId };
+    const okuri = uchi.retsu
+      ? okuruRetsu(
+          sess,
+          'dk_manual_days?on_conflict=company_id,work_date,device_id',
+          kagi,
+          uchi.retsu
+        )
+      : okuruKeihi(
+          sess,
+          'dk_keihi_kuruma',
+          { p_company: companyId, p_hi: hi, p_device: deviceId },
+          uchi.keihi
+        );
+    return okuri.then(function () {
+      return kaeriTsukuru(cur || Object.assign({}, KARA_HI, kagi), uchi);
     });
   }
 
@@ -368,7 +402,7 @@
     yomuKm: yomuKm,
     ima: ima,
     goukei: goukei,
-    karada: karada,
+    kasaneru: kasaneru,
     yomuSeikyu: yomuSeikyu,
     seikyuUtta: seikyuUtta,
     yomuDenshi: yomuDenshi,

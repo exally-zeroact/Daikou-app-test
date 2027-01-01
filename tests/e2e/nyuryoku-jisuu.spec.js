@@ -143,11 +143,13 @@ test('★③ 手で 入れた 車：時数を 入れた 後に 電子決済を �
   expect(m[0].denshi_yen).toBe(300);
   expect(m[0].sales_yen).toBe(8000);
   expect(m[0].expenses || {}, '時数を 実費に 入れない').not.toHaveProperty('hours');
-  // 送った 全部の 行が 時数を 持ち越している（同じ 写し・同じ 鍵 d:日:車）
+  // 2027-01-02 T1：時数を 送るのは 時数を 打った 時だけ（倉庫の 5 は 上で 見た）
   const okuri = await page.evaluate(() =>
-    window.__calls.filter((c) => /^dk_manual_days\?on_conflict/.test(c.p)).map((c) => c.b.hours)
+    window.__calls
+      .filter((c) => /^dk_manual_days\?on_conflict/.test(c.p))
+      .map((c) => ('hours' in c.b ? c.b.hours : 'なし'))
   );
-  expect(okuri).toEqual([5, 5, 5]);
+  expect(okuri).toEqual([5, 'なし', 'なし']);
 });
 
 // わざと壊す（2026-10-23 実測）：shirushiHtml の noriNashi の 印を 出さない ⇒ ★赤★

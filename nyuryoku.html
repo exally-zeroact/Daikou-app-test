@@ -5152,7 +5152,11 @@
             )
               .then(function (body) {
                 // TEBIKI は 日の 表＝別の 日の 表に なって いたら 入れない（入れると 前の 日の 額を 今の 日へ 送った・対立役）
-                if (TEBIKI_HI === hi0) TEBIKI[deviceId] = body;
+                //   入れるのは ★今の 行へ 送った 物だけ★（T1・JippiHozon.kasaneru。古い js＝返りごと）
+                if (TEBIKI_HI === hi0)
+                  TEBIKI[deviceId] = JippiHozon.kasaneru
+                    ? JippiHozon.kasaneru(TEBIKI[deviceId], body)
+                    : body;
                 // 書けた＝失敗の 字は 日を 変えて いても 消す（対立役 5回目 直す-3：日を 変えた 後に 書けても 残った）
                 k.ok();
                 if (TEBIKI_HI !== hi0) return;
@@ -5191,7 +5195,9 @@
             )
               .then(function (body) {
                 // 前の 行に 重ねる（置き換えると 売上の 直し などが 読み直すまで 画面から 消える）
-                EDITS[shiftId] = Object.assign({}, EDITS[shiftId] || {}, body);
+                EDITS[shiftId] = JippiHozon.kasaneru
+                  ? JippiHozon.kasaneru(EDITS[shiftId], body) // 送った 物だけ（T1）
+                  : Object.assign({}, EDITS[shiftId] || {}, body);
                 k.ok();
               })
               .catch(function (r) {
@@ -5347,7 +5353,9 @@
               value
             ).then(
               function (body) {
-                EDITS[shiftId] = Object.assign({}, EDITS[shiftId] || {}, body);
+                EDITS[shiftId] = JippiHozon.kasaneru
+                  ? JippiHozon.kasaneru(EDITS[shiftId], body) // 送った 物だけ（T1）
+                  : Object.assign({}, EDITS[shiftId] || {}, body);
                 k.ok();
                 return DKSession.rest(SESS, 'rpc/dk_denshi_uchi_mita', {
                   method: 'POST',
