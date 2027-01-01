@@ -223,6 +223,7 @@ function rig(o = {}) {
       sent.push([m, t, b]);
       return Promise.resolve(true);
     },
+    dev: () => 'd'.repeat(16),
     run: o.run === undefined ? RUN : o.run,
     os: 'ios',
   };
@@ -366,42 +367,48 @@ describe('J4c 要件1 shadow（null を 返し 後で 数える）', () => {
     r.p._inner.answer = () => ({ ok: false, why: 'throw' }); // 最後（投げたら 止まる＝P2a）
     r.p.pick(SP);
     r.flush();
-    const c = JSON.parse(r.env.ls.getItem('jusho-shadow-cnt'));
+    const c = JSON.parse(r.env.ls.getItem('jusho-kazu'))[0].sum;
     expect(c).toMatchObject({ n: 4, town: 2, diff: 1, throw: 1 });
     expect(r.sent.filter((s) => s[0] === 'jusho-shadow-sum').length).toBe(0);
   });
-  it('20 回目で sum（数は 札・set/at/run つき）', async () => {
+  it('数は 30分 後の 良い 読みで 1通（札・set/at/run/dev つき・A2a）', async () => {
     const r = rig({ ban: banOf(metaOf(), { state: 'shadow' }) });
     await r.p.setRun(RUN);
     await r.p.read();
     r.p._inner.answer = ok('架空市見本台');
     for (let i = 0; i < 20; i++) r.p.pick(SP);
     r.flush();
+    r.clock.t += 30 * 60000;
+    await r.p.read();
+    await new Promise((d) => setImmediate(d));
     const s = r.sent.filter((x) => x[0] === 'jusho-shadow-sum');
     expect(s.length).toBe(1);
     expect(s[0][1]).toEqual({ 'jusho.n': 20, 'jusho.throw': 0, 'jusho.diff': 0, 'jusho.town': 20 });
-    expect(s[0][2]).toEqual({ set: SET, at: AT, run: r.p._ps.runTag });
+    expect(s[0][2]).toEqual({ set: SET, at: AT, run: r.p._ps.runTag, dev: 'd'.repeat(16) });
   });
   it('数えは 読み直しを 越えて 続く（ls）・別の at で 0 から', async () => {
     const r = rig({ ban: banOf(metaOf(), { state: 'shadow' }) });
+    await r.p.setRun(RUN);
     await r.p.read();
     r.p._inner.answer = ok(null);
     r.p.pick(SP);
     r.flush();
     const r2 = rig({ ban: banOf(metaOf(), { state: 'shadow' }) });
-    r2.env.ls.setItem('jusho-shadow-cnt', r.env.ls.getItem('jusho-shadow-cnt'));
+    r2.env.ls.setItem('jusho-kazu', r.env.ls.getItem('jusho-kazu'));
+    await r2.p.setRun(RUN);
     await r2.p.read();
     r2.p._inner.answer = ok(null);
     r2.p.pick(SP);
     r2.flush();
-    expect(JSON.parse(r2.env.ls.getItem('jusho-shadow-cnt')).n).toBe(2);
+    expect(JSON.parse(r2.env.ls.getItem('jusho-kazu')).map((x) => x.sum.n)).toEqual([2]);
     const r3 = rig({ ban: banOf(metaOf(), { state: 'shadow', at: '2026-12-22T00:00:00.000Z' }) });
-    r3.env.ls.setItem('jusho-shadow-cnt', r.env.ls.getItem('jusho-shadow-cnt'));
+    r3.env.ls.setItem('jusho-kazu', r.env.ls.getItem('jusho-kazu'));
+    await r3.p.setRun(RUN);
     await r3.p.read();
     r3.p._inner.answer = ok(null);
     r3.p.pick(SP);
     r3.flush();
-    expect(JSON.parse(r3.env.ls.getItem('jusho-shadow-cnt')).n).toBe(1);
+    expect(JSON.parse(r3.env.ls.getItem('jusho-kazu')).map((x) => x.sum.n)).toEqual([1, 1]);
   });
 });
 
@@ -746,14 +753,28 @@ describe('P1a 要件6 受からなかった 時の 次（画面の 側）', () =
     expect(await yomu(120000)).toBe(2);
     expect(await yomu(24 * 3600 * 1000)).toBe(3);
   });
-  it('sum：受からない → 次の 押しで また 送る', async () => {
+  it('sum：受からない → 30分 後に また・受かったら 増えるまで 送らない（A2a）', async () => {
     const r = rig({ ban: banOf(metaOf(), { state: 'shadow' }) });
+    let kotae = false;
+    r.env.send = async (m, t, b) => {
+      r.sent.push([m, t, b]);
+      return kotae;
+    };
     await r.p.setRun(RUN);
     await r.p.read();
     r.p._inner.answer = ok('架空市見本台');
     for (let i = 0; i < 21; i++) r.p.pick(SP);
     r.flush();
-    expect(r.sent.map((x) => x[1]['jusho.n'])).toEqual([20, 21]);
+    const yomu = async () => {
+      r.clock.t += 30 * 60000;
+      await r.p.read();
+      await new Promise((d) => setImmediate(d));
+      return r.sent.map((x) => x[1]['jusho.n']);
+    };
+    expect(await yomu()).toEqual([21]);
+    kotae = true;
+    expect(await yomu()).toEqual([21, 21]);
+    expect(await yomu()).toEqual([21, 21]);
   });
 });
 

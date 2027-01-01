@@ -739,9 +739,14 @@
   const YOMI_KIRU = 10000; // ban／sets の 網と 箱の 読みの 切れ
   const PAIR_KAKU = 10 * 60000; // 同じ 札の t を 箱へ 書き直す 間（寿命は 短い 側へ だけ ずれる）
   const PAGE_TICK = 5000;
-  const SUM_DAN = [20, 60, 200]; // 数の 送り＝越えた 一番 上の 段で 1通（値は 累計）
+  // A2a（2027-01-01）数は 公開ごとの 記録に 持ち、つながった 時に 送る。定め＝reports/daikome_kengai_A2a_v11_2027-01-01.md
+  const OKURI_KAN = 30 * 60000; // start と 数を 送る 間（最初の 良い 読み・online の 後は すぐ）
+  const KIROKU_MAX = 4; // 今の 公開＋古い 3つ
+  const KOTOWARI = 3; // 古い 記録は 倉庫に 3回 断られたら 捨てる
+  const PEND = ['killed', 'throw'];
   const RUN6 = ['business', 'registry', 'kotae', 'tile', 'sochi', 'io'];
-  const CNT_LS = 'jusho-shadow-cnt';
+  const KIROKU_LS = 'jusho-kazu'; // 公開ごとの 記録 [{k, run, dev, start, pend, seen, no, sum}]
+  const CNT_LS = 'jusho-shadow-cnt'; // 前の 形（引き継いだら 消す・N5）
   const DAN_LS = 'jusho-shadow-dan';
   const IKI_LS = 'jusho-iki'; // 裏の 比べが 動いて いる 印 {k}
   const STOP_LS = 'jusho-stop'; // この 公開は この端末で 止めた {k, why}
@@ -756,6 +761,7 @@
   };
   const OKURI_KAZU = ['jusho.n', 'jusho.throw', 'jusho.diff', 'jusho.town'];
   const ONCE = { 'jusho-prepare-start': 1 };
+  const ATO = 'ato'; // 送りの 返し「後で また」
 
   function canon(v) {
     if (Array.isArray(v)) return '[' + v.map(canon).join(',') + ']';
@@ -837,6 +843,7 @@
   //   送る 物＝いつも 11個（要らない 数も null で）。★ログインの 札は 付けない★＝誰の 数かを 倉庫に 残さない
   //   send は いつも Promise・投げない。true＝200 で 中身が true（1回だけの 札は「もう 受かっている」も true）
   //   ★200 の false を 成功に しない★（倉庫が 断った 数が 黙って 消える）
+  //   okuru＝send の 元（A2a N4）：true＝受かった／false＝倉庫が 断った（200 の false）／ATO＝後で（届かない・他の 番号・送って いる 間 など）
   function sender(env) {
     const g = env.root;
     const busy = {}; // 送っている 間の 重なり止め
@@ -906,7 +913,7 @@
               return null;
             }
             return r.json().then(function (v) {
-              owari({ status: 200, ok: v === true });
+              owari({ status: 200, v: v });
             });
           })
           .then(null, function () {
@@ -914,27 +921,27 @@
           });
       });
     }
-    // msg＋札。base＝{set, at, run}
-    async function send(msg, tags, base) {
+    // msg＋札。base＝{set, at, run}＋記録の 在る 公開は dev（無ければ dev(k)）
+    async function okuru(msg, tags, base) {
       let key = null;
       try {
-        if (g.navigator && g.navigator.webdriver === true) return false;
+        if (g.navigator && g.navigator.webdriver === true) return ATO;
         const m = Object.prototype.hasOwnProperty.call(OKURI_MSG, msg) ? OKURI_MSG[msg] : null;
-        if (!m) return false;
-        if (!base || !base.set || !base.at || !base.run) return false;
+        if (!m) return ATO;
+        if (!base || !base.set || !base.at || !base.run) return ATO;
         const k = base.set + '|' + base.at;
         const once = ONCE[msg] ? msg + '|' + k : null;
         if (once && (mem[once] || (lsGet(SENT_LS) || {})[once])) return true;
         const now = env.now();
-        if (mate && now >= mate.at && now - mate.at < mate.ms) return false;
+        if (mate && now >= mate.at && now - mate.at < mate.ms) return ATO;
         const s = saki();
-        if (!s) return false;
+        if (!s) return ATO;
         const kazu = OKURI_KAZU.map(function (x) {
           return m === 'sum' ? tags && tags[x] : null;
         });
-        if (m === 'sum' && !kazu.every(Number.isInteger)) return false; // 数の 箱が 壊れて いる
+        if (m === 'sum' && !kazu.every(Number.isInteger)) return ATO; // 数の 箱が 壊れて いる
         const b = msg + '|' + k + '|' + ((tags && tags['jusho.why']) || '');
-        if (busy[b]) return false;
+        if (busy[b]) return ATO;
         busy[b] = 1;
         key = b;
         const r = await post(
@@ -943,7 +950,7 @@
             p_set: base.set,
             p_at: base.at,
             p_run: base.run,
-            p_dev: dev(k),
+            p_dev: base.dev || dev(k),
             p_os: osOf(g.navigator),
             p_msg: m,
             p_why: (m === 'why' && tags && tags['jusho.why']) || '',
@@ -957,7 +964,8 @@
           const byou = Number(r.retry);
           mate = { at: env.now(), ms: byou > 0 && isFinite(byou) ? byou * 1000 : OKURI_MA };
         }
-        if (!r || r.ok !== true) return false;
+        if (!r || r.status !== 200 || typeof r.v !== 'boolean') return ATO;
+        if (!r.v) return false;
         if (once) {
           mem[once] = 1;
           const sent = lsGet(SENT_LS) || {};
@@ -966,15 +974,18 @@
         }
         return true;
       } catch (e) {
-        return false;
+        return ATO;
       } finally {
         if (key) delete busy[key];
       }
     }
-    return { send: send, _dev: dev };
+    async function send(msg, tags, base) {
+      return (await okuru(msg, tags, base)) === true;
+    }
+    return { send: send, okuru: okuru, _dev: dev };
   }
 
-  // env＝{fetch, caches, ls, now, setTimeout, clearTimeout, subtle, host, visible(), idle(), today(sp), run, os, send(msg,tags,base), io}
+  // env＝{fetch, caches, ls, now, setTimeout, clearTimeout, subtle, host, visible(), idle(), today(sp), run, os, send(msg,tags,base)＝sender の okuru, dev(k), io}
   //   P2a（12-25・定め＝C:/Users/zeroa/reports/daikome_shadow_p2a1_tomaru_v6／p2a2_shirase_v6）裏は 自分で 止まる：
   //     見えて いる 間 印 jusho-iki を 持つ。印が 残ったまま 開いた＝落ちた → この 公開（set|at）は この端末で もう しない。投げた 時も 同じ
   //     裏は ios・android だけ・箱に 書けない 端末では しない。on の 道には 何も 足さない
@@ -996,7 +1007,13 @@
       held: null, // 持って いる 印の 公開
       satta: false, // pagehide の 後
       stop: null, // 止めた 公開（箱が 書けない 時も 効く）
-      dan: null, // 受かった 数の 段
+      kirokuMem: null, // 箱に 書けなかった 記録（頁の 間 これを 使う）
+      maeKesu: false, // 前の 形の 鍵を 引き継いだ（記録が 書けたら 消す）
+      okuriAt: null, // 最後に start と 数を 送った 時（null＝次の 良い 読みで 送る）
+      okuriNaka: false, // 送りが 走って いる
+      okuriMata: false, // 走って いる 間に 頼まれた
+      pendAt: {}, // pend を 最後に 試した 時
+      startNaka: {}, // 送って いる start
       pair: null, // 最後に 良く 読めた 札と 一式 {ban, banS, setS, meta, t}（1つだけ）
       sute: false, // 新しい 公開を 見た＝今の pair は もう 戻る 先に しない
       mita: null, // この頁で 最後に 見た 札（これと 違う 箱の pair は 使わない）
@@ -1021,7 +1038,9 @@
       base: env.host + 'f/',
       io: env.io,
       report: function (msg, tags) {
-        return env.send(msg, tags, base());
+        // 地図の 用意を 始めた＝この 公開の start が 要る。受かるまで 記録が 覚える
+        const r = msg === 'jusho-prepare-start' ? sagasu(koukai()) : null;
+        return r ? okuruStart(r) : env.send(msg, tags, whyBase(tags && tags['jusho.why']));
       },
       visible: env.visible,
       pos: function () {
@@ -1049,6 +1068,217 @@
         if (env.ls) env.ls.setItem(k, JSON.stringify(v));
       } catch (e) {
         /* 黙る */
+      }
+    }
+    // ---------- 公開ごとの 記録（A2a N1・N2・N5）----------
+    //   k＝set|at。run と dev は 作った 時の 物を ずっと 使う（1つの 公開＝1つの 版・1つの 端末番号）
+    //   start＝none／need（地図の 用意を 始めた）／sent・sum.acked＝倉庫が 受けた n・pend と seen は A2b が 使う
+    function kazuYoi(s) {
+      return (
+        !!s &&
+        [s.n, s.throw, s.diff, s.town].every(function (v) {
+          return Number.isInteger(v) && v >= 0 && v <= s.n;
+        })
+      );
+    }
+    function kazu0() {
+      return { n: 0, throw: 0, diff: 0, town: 0, acked: 0 };
+    }
+    // 形が 違う → null。数だけ 壊れて いる → 数だけ 0 から
+    function totonoeru(r) {
+      if (!r || typeof r.k !== 'string' || !/^[0-9a-f]{16}\|./.test(r.k)) return null;
+      if (!/^[0-9a-f]{64}$/.test(r.run) || !/^[0-9a-f]{16}$/.test(r.dev)) return null;
+      const s = r.sum;
+      const yoi = kazuYoi(s);
+      const a = yoi && Number.isInteger(s.acked) && s.acked >= 0 && s.acked <= s.n ? s.acked : 0;
+      return {
+        k: r.k,
+        run: r.run,
+        dev: r.dev,
+        start: r.start === 'need' || r.start === 'sent' ? r.start : 'none',
+        pend: r.pend && typeof r.pend === 'object' ? r.pend : {},
+        seen: r.seen === undefined ? null : r.seen,
+        no: Number.isInteger(r.no) && r.no > 0 ? r.no : 0,
+        sum: yoi ? { n: s.n, throw: s.throw, diff: s.diff, town: s.town, acked: a } : kazu0(),
+      };
+    }
+    function kiroku() {
+      if (ps.kirokuMem) return ps.kirokuMem;
+      const v = lsGet(KIROKU_LS);
+      return Array.isArray(v) ? v.map(totonoeru).filter(Boolean) : [];
+    }
+    // 書いて 読み戻す。書けない → 頁の 間 memory で 数える
+    function nokosu(l) {
+      const s = JSON.stringify(l);
+      let ok = false;
+      try {
+        env.ls.setItem(KIROKU_LS, s);
+        ok = env.ls.getItem(KIROKU_LS) === s;
+        if (ok && ps.maeKesu) {
+          env.ls.removeItem(CNT_LS);
+          env.ls.removeItem(DAN_LS);
+          ps.maeKesu = false;
+        }
+      } catch (e) {
+        /* 下で memory へ */
+      }
+      ps.kirokuMem = ok ? null : l;
+    }
+    function sagasu(k, l) {
+      return (
+        (l || kiroku()).find(function (r) {
+          return r.k === k;
+        }) || null
+      );
+    }
+    // 送りの 返事の 後：読み直して その 1件だけ 直す。消えた・作り直された → 何も 書かない
+    function naosu(r0, f) {
+      const l = kiroku();
+      const r = sagasu(r0.k, l);
+      if (!r || r.dev !== r0.dev) return;
+      f(r, l);
+      nokosu(l);
+    }
+    // pair を 置いた 時（無ければ 作る）。前の 形の 数は 同じ 公開の 物だけ 移す（N5）
+    function tsukuru() {
+      try {
+        const b = ps.pair.ban;
+        const k = b.set + '|' + b.at;
+        const l = kiroku();
+        if (sagasu(k, l)) return;
+        const c = lsGet(CNT_LS);
+        const d = lsGet(DAN_LS);
+        const v = lsGet(DEV_LS); // env.dev が 書き換える 前に 読む
+        const onaji = !!v && v.k === k;
+        const dashita = !!d && d.k === k && d.d > 0;
+        const sum = kazu0();
+        // 段を 送った 後で 端末番号が 替わって いる → 移すと 2台分に なる
+        if (c && c.k === k && kazuYoi(c) && (onaji || !dashita))
+          ['n', 'throw', 'diff', 'town'].forEach(function (x) {
+            sum[x] = c[x];
+          });
+        const r = totonoeru({
+          k: k,
+          run: ps.runTag, // 一式の run と 同じ（setYomu が 比べた 後だけ ここへ 来る）
+          dev: env.dev(k),
+          start: (lsGet(SENT_LS) || {})['jusho-prepare-start|' + k] ? 'sent' : 'none',
+          sum: sum,
+        });
+        if (!r) return;
+        l.push(r);
+        while (l.length > KIROKU_MAX) {
+          const furui = l.filter(function (x) {
+            return x.k !== k;
+          });
+          const nai = furui.find(function (x) {
+            return !Object.keys(x.pend).length;
+          });
+          l.splice(l.indexOf(nai || furui[0]), 1);
+        }
+        ps.maeKesu = true;
+        nokosu(l);
+      } catch (e) {
+        /* 数えられない だけ。住所は 止めない */
+      }
+    }
+    function baseOf(r) {
+      return { set: r.k.slice(0, 16), at: r.k.slice(17), run: r.run, dev: r.dev };
+    }
+    // why の 送り主：記録が 在れば その 端末番号。killed・throw は 4つ とも 記録の 物（N1）
+    function whyBase(w) {
+      const b = base();
+      const r = b && sagasu(koukai());
+      if (!r) return b;
+      return PEND.indexOf(w) >= 0 ? baseOf(r) : Object.assign(b, { dev: r.dev });
+    }
+    // ---------- 記録の 送り（A2a N3・N4）----------
+    function dasu(msg, tags, b) {
+      try {
+        return Promise.resolve(env.send(msg, tags, b)).catch(function () {
+          return ATO;
+        });
+      } catch (e) {
+        return Promise.resolve(ATO);
+      }
+    }
+    function okuruStart(r) {
+      if (r.start === 'sent') return Promise.resolve(true);
+      if (r.start === 'none')
+        naosu(r, function (x) {
+          x.start = 'need';
+        });
+      if (ps.startNaka[r.k]) return ps.startNaka[r.k];
+      const p = dasu('jusho-prepare-start', { 'jusho.set': r.k.slice(0, 16) }, baseOf(r)).then(
+        function (v) {
+          delete ps.startNaka[r.k];
+          if (v === true)
+            naosu(r, function (x) {
+              x.start = 'sent';
+            });
+          return v;
+        }
+      );
+      ps.startNaka[r.k] = p;
+      return p;
+    }
+    // 今の 公開＝最後に 見た 札（無ければ 使って いる 札）。断られても 捨てない
+    function imaK() {
+      return ps.mita ? ps.mita.set + '|' + ps.mita.at : koukai();
+    }
+    // 1件。受からなければ そこで 次の 記録へ。zen＝start と 数も 送る
+    async function okuru1(k, zen) {
+      const uketa = function (r, v) {
+        if (v === false && k !== imaK())
+          naosu(r, function (x, l) {
+            x.no++;
+            if (x.no >= KOTOWARI) l.splice(l.indexOf(x), 1);
+          });
+        return v === true;
+      };
+      let r = sagasu(k);
+      if (zen && r && r.start === 'need' && !uketa(r, await okuruStart(r))) return;
+      for (const w of PEND) {
+        r = sagasu(k);
+        const now = env.now();
+        if (!r || !r.pend[w] || tooSoon(now, ps.pendAt[k + '|' + w], OKURI_MA)) continue;
+        ps.pendAt[k + '|' + w] = now;
+        if (!uketa(r, await dasu('jusho-why', { 'jusho.why': w }, baseOf(r)))) return;
+        naosu(r, function (x) {
+          delete x.pend[w];
+        });
+      }
+      r = sagasu(k);
+      if (!zen || !r || r.sum.n <= r.sum.acked) return;
+      const s = r.sum;
+      const n = s.n; // 待つ 間に 増えても 受かったのは この 数
+      const kazu = { 'jusho.n': n, 'jusho.throw': s.throw, 'jusho.diff': s.diff };
+      kazu['jusho.town'] = s.town;
+      if (uketa(r, await dasu('jusho-shadow-sum', kazu, baseOf(r))))
+        naosu(r, function (x) {
+          if (n <= x.sum.n && n > x.sum.acked) x.sum.acked = n;
+        });
+    }
+    // 良い 読みの 度に 呼ぶ。待たない・投げない・1度に 1本（走って いれば 後で もう 1回）
+    async function okuru() {
+      ps.okuriMata = true;
+      if (ps.okuriNaka) return;
+      ps.okuriNaka = true;
+      try {
+        while (ps.okuriMata) {
+          ps.okuriMata = false;
+          const now = env.now();
+          const a = ps.okuriAt;
+          const zen = a === null || now < a || now - a >= OKURI_KAN;
+          if (zen) ps.okuriAt = now;
+          const ks = kiroku().map(function (r) {
+            return r.k;
+          });
+          for (const k of ks) await okuru1(k, zen);
+        }
+      } catch (e) {
+        /* 次の 読みで また */
+      } finally {
+        ps.okuriNaka = false;
       }
     }
     // ---------- 裏の 印と 止まり（P2a-1）----------
@@ -1101,7 +1331,7 @@
     function why(w) {
       const k = koukai();
       if (!k) return;
-      const b = base();
+      const b = whyBase(w);
       whyFuda(w, k, function () {
         return Promise.resolve(env.send('jusho-why', { 'jusho.why': w }, b));
       });
@@ -1232,6 +1462,7 @@
       if (!y.meta) return wasureru();
       ps.pair = { ban: ban, banS: o.ban, setS: o.set, meta: y.meta, t: o.t };
       ps.kaitaAt = o.t;
+      tsukuru();
     }
     // A1 S3 寿命。裏 72時間／表 48時間。表は 切れる 前に 始めた 業務の 間だけ あと 24時間まで
     function fresh() {
@@ -1340,6 +1571,7 @@
         return;
       }
       const ban = r.st === 200 ? banYomu(new TextDecoder().decode(r.bytes)) : null;
+      if (ban) okuru(); // 読めた 度に（off・版違い・休みでも）。返事は 待たない
       if (!ban || ban.state === 'off' || pcUra(ban)) {
         setKage(false);
         if (r.st !== 200) {
@@ -1416,6 +1648,7 @@
         meta: y.meta,
         t: t,
       };
+      tsukuru();
       ps.sute = false;
       ps.modoshita = true;
       kaku(true);
@@ -1433,9 +1666,12 @@
     }
     function count(sp, a, threw) {
       try {
-        const k = ps.set + '|' + ps.at;
-        let c = lsGet(CNT_LS);
-        if (!c || c.k !== k) c = { k: k, n: 0, throw: 0, diff: 0, town: 0 };
+        const k = koukai();
+        if (!sagasu(k)) tsukuru(); // 箱が 消された → 0 から
+        const l = kiroku();
+        const r = sagasu(k, l);
+        if (!r) return;
+        const c = r.sum;
         c.n++;
         if (threw || (a && a.ok === false && a.why === 'throw')) c.throw++;
         const town = a && a.ok === true && typeof a.town === 'string' && a.town ? a.town : null;
@@ -1452,37 +1688,10 @@
             if (today !== town) c.diff++;
           }
         }
-        lsSet(CNT_LS, c);
-        sumOkuru(k, c);
+        nokosu(l);
       } catch (e) {
         /* 数えが 落ちても 黙る */
       }
-    }
-    function danOf(k) {
-      if (ps.dan && ps.dan.k === k) return ps.dan.d;
-      const v = lsGet(DAN_LS);
-      return v && v.k === k && typeof v.d === 'number' ? v.d : 0;
-    }
-    function sumOkuru(k, c) {
-      let d = 0;
-      for (const x of SUM_DAN) if (c.n >= x) d = x;
-      if (d <= danOf(k)) return;
-      Promise.resolve(
-        env.send(
-          'jusho-shadow-sum',
-          { 'jusho.n': c.n, 'jusho.throw': c.throw, 'jusho.diff': c.diff, 'jusho.town': c.town },
-          base()
-        )
-      ).then(
-        function (ok) {
-          if (ok !== true || koukai() !== k || d <= danOf(k)) return;
-          ps.dan = { k: k, d: d };
-          lsSet(DAN_LS, ps.dan);
-        },
-        function () {
-          /* 次の 押しで また 送る */
-        }
-      );
     }
     function pick(sp) {
       if (!sp) return null;
@@ -1585,6 +1794,7 @@
     // つながった：返らない 読みと 地図の 待ちを 捨てて すぐ 読む（A1 S6）
     function onOnline() {
       if (ps.stopped) return null;
+      ps.okuriAt = null;
       ps.yomi++;
       if (ps.kiru) ps.kiru();
       ps.reading = null;
@@ -1677,7 +1887,8 @@
           return r && typeof r.s === 'string' ? r.s : null;
         },
         os: osOf(g.navigator),
-        send: snd.send,
+        send: snd.okuru,
+        dev: snd._dev,
       });
       pageOne = p;
       if (typeof g.addEventListener === 'function') {
@@ -1732,7 +1943,7 @@
     IKI_OMOTE: IKI_OMOTE,
     IKI_NOBI: IKI_NOBI,
     BAN_EVERY: BAN_EVERY,
-    SUM_DAN: SUM_DAN,
+    OKURI_KAN: OKURI_KAN,
     _reset: function () {
       pageOne = null;
     },

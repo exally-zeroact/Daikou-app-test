@@ -491,7 +491,8 @@ const tsOf = (v) =>
   str(v) ? Date.parse(/(Z|[+-]\d\d:?\d\d)$/.test(v) ? v : `${v.replace(' ', 'T')}Z`) : NaN;
 // 行ごとに 形を 見直す（違う 行は 数えず katachi に 足す）・端末は dev で 1台・on の 門（deviceGate）は ios/android だけ 見る
 //   etc＝ios/android で ない 端末（来ない はず・止める 線には 入れる）／hokaRun＝run だけ 違う 端末（版違いの 元）
-//   数は 端末の 中の 積み上げ（20・60・200 で 同じ 端末が 何回も 送る）＝倉庫が 大きい 方を 1行で 持つ
+//   数は 端末の 中の 積み上げ（同じ 端末が 何回も 送る）＝倉庫が 大きい 方を 1行で 持つ
+//   small＝SUM_N_MIN より 少なく 投げて いない 数（A2a N4b）：端末は 1押しでも 送る。どの 線・門にも「来て いない」と 同じ＝出す 合計だけに 足す
 const OSES = ['ios', 'android', 'etc'];
 const HEX16 = /^[0-9a-f]{16}$/;
 const kazuOk = (r) =>
@@ -507,7 +508,8 @@ function katachiOk(r, { id, at }) {
 }
 export function countDevices(rows, { id, at, run }) {
   const c = { ignored: 0, other: 0, katachi: 0, hokaRun: new Set() };
-  for (const os of OSES) c[os] = { started: new Map(), sums: new Map(), whys: new Map() };
+  for (const os of OSES)
+    c[os] = { started: new Map(), sums: new Map(), small: new Map(), whys: new Map() };
   for (const r of rows) {
     if (!katachiOk(r, { id, at })) {
       c.katachi++;
@@ -522,7 +524,12 @@ export function countDevices(rows, { id, at, run }) {
     const hako = c[r.os === 'other' ? 'etc' : r.os];
     if (r.msg === MSG_START) hako.started.set(r.dev, tsOf(r.hajime));
     else if (r.msg === MSG_SUM)
-      hako.sums.set(r.dev, { n: r.n, throw: r.throw, diff: r.diff, town: r.town });
+      (r.n < SUM_N_MIN && r.throw === 0 ? hako.small : hako.sums).set(r.dev, {
+        n: r.n,
+        throw: r.throw,
+        diff: r.diff,
+        town: r.town,
+      });
     else {
       if (!hako.whys.has(r.why)) hako.whys.set(r.why, new Set());
       hako.whys.get(r.why).add(r.dev);
@@ -650,7 +657,7 @@ export function zairyou(c, { ban, set, at, now, runSame, afure }) {
 export function kazuHyou(c) {
   const o = {};
   for (const os of OSES) {
-    const sums = [...c[os].sums.values()];
+    const sums = [...c[os].sums.values(), ...c[os].small.values()];
     const tasu = (k) => sums.reduce((n, s) => n + s[k], 0);
     o[os === 'etc' ? 'other' : os] = {
       hajimeta: devsOf(c, os).size,

@@ -8,12 +8,14 @@
 //   ②webdriver で ない 画面→ 本物の SDK に user_id・console・会社の 番号入りの 通信を 覚えさせた 後でも、住所の 送り 3種の 本文は 手書きの 鍵だけ
 //     ②b SDK が 無くても 送れる
 //   ③shadow の 住所 ＝ off の 住所（parity の 点・バイト 同じ）・shadow に 本当に なって いる（ban → sets → RUN6 一致）
+//   ④A2a（2027-01-01）圏外で 数えた 数が つながった 時に 届く（地図は 本物の 形の 作り物 1枚・2回 開く）
 //   倉庫（supabase）は 全部 止める・ban.json／sets/ と 数の 受け口だけ 自前で 返す。repo の ファイルは 触らない
 // ============================================================
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { test, expect } = require('@playwright/test');
+const { chizu } = require('../lib/jusho-tanmatsu.js');
 
 const ROOT = path.join(__dirname, '..', '..');
 const PTS = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'parity', 'points.json'), 'utf8'))
@@ -71,6 +73,8 @@ async function hiraku(page, jotai, webdriver) {
   });
   await page.route(/supabase\.co\//, async (r) => {
     const u = r.request().url();
+    (jotai.tometa = jotai.tometa || []).push(u);
+    if (jotai.down) return r.abort('internetdisconnected'); // ④ 圏外
     if (u.includes('/rpc/dk_jusho_kage_ireru')) {
       // 下見（OPTIONS）は 数えない。本物の 受け口と 同じ 形＝200 で 中身が true
       if (r.request().method() !== 'OPTIONS')
@@ -93,6 +97,19 @@ async function hiraku(page, jotai, webdriver) {
     const m = u.match(/\/storage\/v1\/object\/public\/jusho\/([^?]+)/);
     if (!m) return r.abort();
     jotai.gets.push(m[1]);
+    // ④ 地図の 中身（kaku＝丸ごと・タイル＝Range）
+    const f = jotai.files && m[1].startsWith('f/') ? jotai.files[m[1].slice(2)] : null;
+    if (f) {
+      const headers = {
+        'access-control-allow-origin': '*',
+        'access-control-allow-headers': 'range',
+      };
+      if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 200, headers });
+      const h = /bytes=(\d+)-(\d+)/.exec(r.request().headers().range || '');
+      if (!h) return r.fulfill({ status: 200, body: Buffer.from(f), headers });
+      headers['content-range'] = `bytes ${h[1]}-${h[2]}/${f.length}`;
+      return r.fulfill({ status: 206, body: Buffer.from(f.slice(+h[1], +h[2] + 1)), headers });
+    }
     const b = m[1] === 'ban.json' ? jotai.ban : m[1] === `sets/${SET}.json` ? jotai.meta : null;
     if (!b) return r.fulfill({ status: 404, body: 'nai' });
     return r.fulfill({ status: 200, body: b, contentType: 'application/json' });
@@ -121,6 +138,10 @@ async function hiraku(page, jotai, webdriver) {
     }
   }, webdriver);
   await page.goto('/', { waitUntil: 'load' });
+  await hajimaru(page);
+}
+// 住所の 比べが 始まる（版が 数えられる）まで
+async function hajimaru(page) {
   await page.waitForFunction(
     () =>
       typeof Business !== 'undefined' &&
@@ -134,11 +155,17 @@ async function hiraku(page, jotai, webdriver) {
 }
 
 // 画面の RUN6 で meta を 作り、ban（state）を 返す 様に する → 読み直させる
-async function shadowNi(page, jotai, state) {
+async function shadowNi(page, jotai, state, chizuMeta) {
   const run = await page.evaluate(() => JushoTsunagu._one()._ps.run);
   expect(run && Object.keys(run).length).toBe(6);
   const mb = Buffer.from(
-    JSON.stringify({ v: 3, files: { 'kaku.bin': '1'.repeat(64) }, hdr: {}, run })
+    JSON.stringify({
+      v: 3,
+      files: { 'kaku.bin': '1'.repeat(64) },
+      hdr: {},
+      ...(chizuMeta || {}),
+      run,
+    })
   );
   jotai.meta = mb;
   jotai.ban = Buffer.from(
@@ -304,4 +331,110 @@ test('③shadow の 住所 ＝ off の 住所（parity の 点・バイト 同�
   const sh = await osu(page);
   expect(JSON.stringify(sh)).toBe(JSON.stringify(off));
   expect(jotai.gets).toContain(`sets/${SET}.json`);
+});
+
+// ---------- ④ A2a T1（定め＝reports/daikome_kengai_A2a_v11_2027-01-01.md）----------
+//   圏外＝倉庫の 住所だけ 全部 切る（この 試験は SW を 止めて いるので、本当に 切ると 画面を 開き直せない）
+//   Chromium は 最後に 本物の 圏外 → 圏内（online の 事）。WebKit は setOffline の 後が 崩れる（設定の 注釈）＝事だけ 起こす
+const TEN = [3385000, 13277000]; // 1e-5 度・町は 作り物
+// 町の 束（今の 道の 字）を 置き、地図が 答えられる まで 待つ
+async function junbi(page) {
+  await page.waitForFunction(
+    async ([la, lo]) => {
+      const d = 400;
+      const bbox = [la - d, lo - d, la + d, lo + d];
+      const ring = [
+        [la - d, lo - d],
+        [la - d, lo + d],
+        [la + d, lo + d],
+        [la + d, lo - d],
+        [la - d, lo - d],
+      ];
+      window.TOWN_POLYGONS_KAKUU = {
+        v: 1,
+        precision: 100000,
+        bbox,
+        items: [{ n: '見本台', c: '架空市', rings: [ring], bbox }],
+      };
+      const p = { lat: la / 1e5, lng: lo / 1e5, n: 3 };
+      Business.notifyRawGps(p.lat, p.lng, 5, false);
+      const one = JushoTsunagu._one();
+      if (one._ps.state !== 'shadow' || !Business.__addressFormatter.chimeiAt(p.lat, p.lng))
+        return false;
+      await one._inner.tick();
+      const a = one._inner.answer(p);
+      return !!(a && a.ok && a.town);
+    },
+    TEN,
+    { timeout: 30000, polling: 200 }
+  );
+}
+// 1便＝出発と 到着の 2押し（止まって いる 本物の 点を 4つ 入れて から 押す）
+async function noru(page, bin) {
+  await page.evaluate(
+    async ([la, lo, n]) => {
+      const lat = la / 1e5;
+      const lng = lo / 1e5;
+      const tomaru = async () => {
+        for (let i = 0; i < 4; i++) {
+          Business.notifyRawGps(lat, lng, 5, false);
+          await new Promise((r) => setTimeout(r, 15));
+        }
+      };
+      for (let i = 0; i < n; i++) {
+        await tomaru();
+        Business.onTripStart(lat, lng, 5);
+        await tomaru();
+        Business.setEndAddress(lat, lng, 5);
+        Business.onTripEnd(1000, 1000, Date.now());
+      }
+      await new Promise((r) => setTimeout(r, 50));
+    },
+    [...TEN, bin]
+  );
+}
+const kazuYomu = (page) =>
+  page.evaluate(() => JSON.parse(localStorage.getItem('jusho-kazu') || '[]').map((r) => r.sum));
+
+test('④圏外で 10便（20押し）→ 圏外で 開き直して 1便 → つながる → 22・22 が 届く', async ({
+  page,
+  context,
+  browserName,
+}) => {
+  test.setTimeout(120000);
+  const c = chizu(...TEN, '架空市見本台');
+  const jotai = { ban: null, meta: null, gets: [], ingest: [], okuri: [], files: c.files };
+  const deta = [];
+  page.on('request', (r) => /supabase\.co\//.test(r.url()) && deta.push(r.url()));
+  await hiraku(page, jotai, false);
+  // 倉庫の 住所が 偽物に 替わって いなければ ここで 赤（本番の repo では 向き先が 本番）
+  expect(jotai.gets).toContain('ban.json');
+  await shadowNi(page, jotai, 'shadow', c.meta);
+  await junbi(page);
+  await expect
+    .poll(() => jotai.okuri.map((o) => JSON.parse(o.body).p_msg), { timeout: 20000 })
+    .toEqual(['start']);
+
+  jotai.down = true;
+  await page.evaluate(() => Business.start());
+  await noru(page, 10);
+  expect(await kazuYomu(page)).toEqual([{ n: 20, throw: 0, diff: 0, town: 20, acked: 0 }]);
+  await page.reload({ waitUntil: 'load' });
+  await hajimaru(page);
+  await junbi(page); // 箱の 札と 地図だけで 続く
+  if (browserName === 'chromium') await context.setOffline(true);
+  await noru(page, 1);
+  expect(await kazuYomu(page)).toEqual([{ n: 22, throw: 0, diff: 0, town: 22, acked: 0 }]);
+  expect(jotai.okuri.length).toBe(1);
+
+  jotai.down = false;
+  if (browserName === 'chromium') await context.setOffline(false);
+  else await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect.poll(() => jotai.okuri.length, { timeout: 20000 }).toBe(2);
+  const [a, b] = jotai.okuri.map((o) => JSON.parse(o.body));
+  expect(b).toEqual({ ...a, p_msg: 'sum', p_n: 22, p_throw: 0, p_diff: 0, p_town: 22 });
+  await expect.poll(async () => (await kazuYomu(page))[0].acked).toBe(22);
+  for (const o of jotai.okuri) expect(o.url).toBe(OKURI);
+  // 出た 呼びは 全部 この 試験が 受けた（1本も 素通り して いない）
+  expect(deta.filter((u) => !jotai.tometa.includes(u))).toEqual([]);
 });

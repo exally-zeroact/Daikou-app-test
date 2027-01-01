@@ -61,6 +61,7 @@
       "scripts/auth-redirect-allow.mjs",
       "scripts/check-hosts.mjs",
       "scripts/zeroact-test-commons/observability/sentry-config.js",
+      "tests/db-tameshi/jusho-a2a-kazu.mjs",
       "tests/db-tameshi/jusho-kage-kigen.mjs",
       "tests/db-tameshi/jusho-kage-ourai.mjs",
       "tests/e2e/jusho-tsunagu-j4c.spec.js",
@@ -201,6 +202,7 @@
     "riyuu": "倉庫の 住所を 組み立てる・見分ける ための 欠片",
     "file": [
       "playwright.config.js",
+      "tests/db-tameshi/jusho-a2a-kazu.mjs",
       "tests/db-tameshi/jusho-kage-kigen.mjs",
       "tests/db-tameshi/jusho-kage-ourai.mjs",
       "tests/e2e/jusho-tsunagu-j4c.spec.js",
@@ -881,12 +883,15 @@
     "file": [
       "tests/unit/fare-config-itsuno.test.js",
       "tests/unit/fare-config-store.test.js",
+      "tests/lib/jusho-tanmatsu.js",
+      "tests/unit/jusho-tsunagu-a2a.test.js",
       "tests/unit/jusho-tsunagu-j4c.test.js"
     ]
   },
   "st.example": {
     "riyuu": "見本・試験の 作り物の 住所（つながない）",
     "file": [
+      "tests/lib/jusho-tanmatsu.js",
       "tests/unit/jusho-tsunagu-j4b2.test.js",
       "tests/unit/jusho-tsunagu-j4c.test.js",
       "tests/unit/jusho-tsunagu-kengai.test.js",

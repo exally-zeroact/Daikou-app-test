@@ -429,3 +429,57 @@ describe('K1c-2 材料の 1行（子プロセス・終わりの 番号は 変わ
       expect(r.st).toBe(want);
     }, 30000);
 });
+
+// A2a N4b（2027-01-01・定め＝reports/daikome_kengai_A2a_v11_2027-01-01.md T10）
+describe('20 より 少ない 数は どの 線にも 効かない・出す 合計だけに 入る', () => {
+  const kekka = (rows, h) => {
+    const c = count(rows);
+    let mon = null;
+    try {
+      B.deviceGate(B.summaryOf(c));
+    } catch (e) {
+      mon = e.message;
+    }
+    const q = { ban: { state: 'shadow', set: SET, at: AT }, set: SET, at: AT, now: at(h) };
+    return {
+      miru: miru(rows, h),
+      tome: B.tomeSen(c),
+      zai: B.zairyou(c, { ...q, runSame: true, afure: 0 }),
+      mon,
+      summary: B.summaryOf(c),
+      hajimeta: B.hajimeta(c),
+      han: B.hanChigai(c),
+    };
+  };
+  const IOS = YOI.filter((r) => r.os === 'ios');
+  for (const [n, town] of [
+    [5, 5],
+    [19, 19],
+    [1, 0],
+  ])
+    it(`n=${n} town=${town} → 数が 無い 時と 同じ`, () => {
+      const s = sum('ios', 'i9', n, town, 0);
+      for (const h of [25, 73, 24 * 8]) {
+        // ウ・門（始めたのに 数が 来ない）
+        const a = [...YOI, start('ios', 'i9')];
+        expect(kekka([...a, s], h)).toEqual(kekka(a, h));
+        // エ（android が 0台）＝小さい 数だけでは 来た 事に ならない
+        const b = [...IOS, sum('android', 'a9', n, town, 0)];
+        expect(kekka(b, h)).toEqual(kekka(IOS, h));
+        // イ・材料
+        expect(kekka([...YOI, s], h)).toEqual(kekka(YOI, h));
+      }
+      expect(miru([...YOI, start('ios', 'i9'), s], 73).join()).toMatch(/ウ .*1台/);
+      // 出す 合計には 入る
+      const k = B.kazuHyou(count([...YOI, s])).ios;
+      expect([k.hajimeta, k.sum, k.n, k.town]).toEqual([2, 3, 40 + n, 38 + town]);
+    });
+  it('n=20 town=0 → 今まで 通り イ と 材料に 立つ', () => {
+    const r = kekka([...YOI, sum('ios', 'i9', 20, 0, 0)], 25);
+    expect(r.miru).toEqual(['イ 比べが 1回も 出来て いない 端末 1台']);
+    expect(r.zai).toContain('町が 1回も 出ない 箱が 在る');
+  });
+  it('n=1 でも 投げて いれば 止める 線', () => {
+    expect(kekka([...YOI, sum('ios', 'i9', 1, 0, 0, 1)], 25).tome).toEqual(['throw 1台']);
+  });
+});

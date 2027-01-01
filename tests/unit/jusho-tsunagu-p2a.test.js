@@ -125,7 +125,11 @@ function tanmatsu(o = {}) {
   d.sums = () => d.sent.filter((s) => s[0] === 'jusho-shadow-sum').map((s) => s[1]);
   d.iki = () => (box['jusho-iki'] ? JSON.parse(box['jusho-iki']).k : null);
   d.tomari = () => (box['jusho-stop'] ? JSON.parse(box['jusho-stop']) : null);
-  d.kazu = () => (box['jusho-shadow-cnt'] ? JSON.parse(box['jusho-shadow-cnt']) : null);
+  // 押した 事の 在る 一番 新しい 公開の 数（A2a：公開ごとの 記録 jusho-kazu）
+  d.kazu = () => {
+    const l = JSON.parse(box['jusho-kazu'] || '[]').filter((r) => r.sum.n > 0);
+    return l.length ? { k: l[l.length - 1].k, ...l[l.length - 1].sum } : null;
+  };
   // 頁を 開く（start と 同じ：RUN → 読む）。前の 頁は 触らない＝落ちた 形
   d.hiraku = async (po = {}) => {
     const pg = { vis: true, zero: [], today: MACHI, pos: () => ({ ...SP, t: d.clock.t }), ...po };
@@ -171,6 +175,7 @@ function tanmatsu(o = {}) {
         d.sent.push([m, t, b]);
         return d.uke;
       },
+      dev: T.sender({ root: {}, ls: d.ls, now: () => 0, rnd16: () => 'd'.repeat(16) })._dev,
       os: d.os,
       io: pg.io || {
         inflate: async (u) => new Uint8Array(zlib.inflateRawSync(u)),
@@ -605,32 +610,46 @@ describe('P2a-2 止まりの 知らせ・数の 段', () => {
     await b.yomu();
     expect(d.whys().length).toBe(3);
   });
-  it('段 20・60・200 で 1通ずつ・値は 累計', async () => {
+  it('数は 段で なく 30分ごと・増えた 時だけ 1通・値は 累計（A2a）', async () => {
     const d = tanmatsu();
     const a = await d.hiraku();
     await a.junbi();
     a.p._inner.answer = () => ({ ok: true, town: MACHI });
+    const han = async () => {
+      d.clock.t += 29 * 60000;
+      await a.yomu();
+    };
     await a.osu(19);
+    await a.yomu();
     expect(d.sums()).toEqual([]);
+    await han();
+    await han();
     await a.osu(230);
+    await han();
     expect(d.sums().map((s) => [s['jusho.n'], s['jusho.town']])).toEqual([
-      [20, 20],
-      [60, 60],
-      [200, 200],
+      [19, 19],
+      [249, 249],
     ]);
   });
-  it('受からなかった 段は 次の 押しで 出る・開き直しても 段を 覚えて いる', async () => {
+  it('受からなかった 数は 後で 出る・開き直しても 受かった 数を 覚えて いる（A2a）', async () => {
     const d = tanmatsu();
     const a = await d.hiraku();
     d.uke = false;
     await a.osu(21);
+    d.clock.t += 29 * 60000;
+    await a.yomu();
     d.uke = true;
     await a.osu(2);
-    expect(d.sums().map((s) => s['jusho.n'])).toEqual([20, 21, 22]);
+    d.clock.t += 29 * 60000;
+    await a.yomu();
+    expect(d.sums().map((s) => s['jusho.n'])).toEqual([21, 23]);
     a.kakusu();
     const b = await d.hiraku();
+    expect(d.sums().length).toBe(2);
     await b.osu(3);
-    expect(d.sums().length).toBe(3);
+    d.clock.t += 29 * 60000;
+    await b.yomu();
+    expect(d.sums().map((s) => s['jusho.n'])).toEqual([21, 23, 26]);
   });
   it('今の 道の 字が 無い → town も diff も 増えない・違う 字 → 両方 増える', async () => {
     const d = tanmatsu();
