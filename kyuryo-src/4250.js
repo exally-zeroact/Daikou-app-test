@@ -69,7 +69,7 @@
     var hi = msHi(
       ' ms-mida',
       '日付',
-      ['金額', '時間', '時間（全台）'],
+      ['金額', '時間', '時間<br>（全台）'],
       cars.map(function (x) {
         return '<span class="ms-car"><b>' + esc(x.car.label) + '</b></span>';
       })

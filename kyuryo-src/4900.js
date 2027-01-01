@@ -57,10 +57,6 @@
     }
     var hs = haraiSetsumei(r.kata);
     var bun = hs ? hs.bun : '';
-    if (r.kata.kind === 'thirds')
-      bun +=
-        '実物の「月別」シートの バ1〜10 / バ11〜20 / バ21〜31 が この3回で、バ21〜31 は' +
-        '給料明細（21日〜末日）の 人数ぶんの 合計と 一致します。';
     // ★記録と 合わせた 区切り★（何日から 2026-10-19＝選んだ 日から この 形に した 時の 本当の 区切り・切り替わりの 短い 期も 出る）
     var zen = shimeMitoshi(y.kata);
     if (zen && zen.dame) {

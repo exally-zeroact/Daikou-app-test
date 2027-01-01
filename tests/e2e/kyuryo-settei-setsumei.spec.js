@@ -47,7 +47,7 @@ test('② 保存の 下の 説明は 選んだ 払い方に その場で 変わ�
   await expect(s, '★保存の 下の 説明（#pSetsumei）が 無い★').toHaveCount(1);
   await expect(s).toContainText('月3回');
   await expect(s).toContainText('1日〜10日／11日〜20日／21日〜末日');
-  await expect(s).toContainText('月別');
+  await expect(s, '★中の 言葉（月別シート）が 出た★').not.toContainText('月別');
   await page.selectOption('#pMode', 'tsuki2');
   await expect(s).toContainText(
     '月2回（15日・末日締め）：1日〜15日／16日〜末日の2回で明細を出します'
@@ -55,7 +55,7 @@ test('② 保存の 下の 説明は 選んだ 払い方に その場で 変わ�
   await expect(s, '★月2回なのに 月3回の 字が 残った★').not.toContainText('月別');
   await page.selectOption('#pMode', 'thirds');
   await expect(s).toContainText('1日〜10日／11日〜20日／21日〜末日');
-  await expect(s).toContainText('月別');
+  await expect(s, '★中の 言葉（月別シート）が 出た★').not.toContainText('月別');
   await page.selectOption('#pMode', 'tsuki1');
   await page.fill('#pShimeHi', '20');
   await page.dispatchEvent('#pShimeHi', 'input');

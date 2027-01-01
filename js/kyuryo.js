@@ -1662,14 +1662,16 @@
     if (furui) furui.parentNode.removeChild(furui);
     // ★窓の 短い方に 合わせる★（はみ出さない・小さすぎない）
     var mijikai = Math.min(window.innerWidth, window.innerHeight);
-    var haba = Math.max(240, Math.min(560, Math.round(mijikai * 0.72)));
+    //   ★高さからも 引く★ 2027-01-01（1280×800 で 名前と 一番下の 字が 画面の 外に 出ていた＝QR の 他に 約275px 要る）
+    //   低い 画面では 中を 送れる（safe center＝入り切らない 時に 上を 切らない）
+    var haba = Math.max(240, Math.min(560, Math.round(mijikai * 0.72), window.innerHeight - 300));
     var d = document.createElement('div');
     d.id = 'haifuMise';
     d.className = 'noprint';
     d.setAttribute(
       'style',
-      'position:fixed;inset:0;z-index:9999;background:#fff;' +
-        'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;cursor:pointer'
+      'position:fixed;inset:0;z-index:9999;background:#fff;overflow:auto;' +
+        'display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:14px;cursor:pointer'
     );
     d.setAttribute('data-eid', String(eid));
     // ★★止まった 人・作り直しも この 窓で★★ 2026-10-24（給料の 設定の 配る 一覧を 外した＝司さん「配るは明細からできるからのけろ」）
@@ -2178,7 +2180,7 @@
       '><option value="teate">手当（足す）</option><option value="koujo"' +
       (a.kind === 'koujo' ? ' selected' : '') +
       '>控除（引く）</option></select>' +
-      '<input type="text" data-adj-f="label" placeholder="名前（ガソリン代・前借り など）" value="' +
+      '<input type="text" data-adj-f="label" placeholder="名前（ガソリン代など）" value="' +
       esc(a.label) +
       '"' +
       tojiru +
@@ -2547,6 +2549,9 @@
           if (sc) sc.addEventListener('change', noseruDakeHozon);
         }
         if (b2) {
+          // ★会社設定の チップから 来た 車・従業員は 題も「会社設定」★ 2027-01-01（隣の 会社・料金と 同じ 題に）
+          var dai = document.querySelector('#topBar .tag');
+          if (dai) dai.textContent = '会社設定';
           TAB = doko;
           Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (x) {
             x.className = 'tab' + (x === b2 ? ' on' : '');
@@ -5183,7 +5188,7 @@
     var hi = msHi(
       ' ms-mida',
       '日付',
-      ['金額', '時間', '時間（全台）'],
+      ['金額', '時間', '時間<br>（全台）'],
       cars.map(function (x) {
         return '<span class="ms-car"><b>' + esc(x.car.label) + '</b></span>';
       })
@@ -7098,10 +7103,6 @@
     }
     var hs = haraiSetsumei(r.kata);
     var bun = hs ? hs.bun : '';
-    if (r.kata.kind === 'thirds')
-      bun +=
-        '実物の「月別」シートの バ1〜10 / バ11〜20 / バ21〜31 が この3回で、バ21〜31 は' +
-        '給料明細（21日〜末日）の 人数ぶんの 合計と 一致します。';
     // ★記録と 合わせた 区切り★（何日から 2026-10-19＝選んだ 日から この 形に した 時の 本当の 区切り・切り替わりの 短い 期も 出る）
     var zen = shimeMitoshi(y.kata);
     if (zen && zen.dame) {
@@ -9046,17 +9047,6 @@
     renderSet();
   };
 
-  // ★下に 貼り付けた「保存する」は ★元の ボタンを 押すだけ★★ 2026-09-04
-  //   ★保存の 決まりを 2か所に 書かない★（片方だけ 直って 食い違うのを 防ぐ）
-  (function () {
-    var b2 = document.getElementById('btnSaveSet2');
-    if (!b2) return;
-    b2.onclick = function () {
-      var b = document.getElementById('btnSaveSet');
-      if (b && b.onclick) b.onclick();
-    };
-  })();
-
   // 空（最初から）で 払い方を 変える 保存の 1回目に 止めた 形（同じ 形で もう 一度 押すと 保存）
   var KARA_KAKUNIN = null;
   // 欄の 形が 今の 最初からの 形（列）と 同じか（同じなら 過去の 月は 変わらない）
@@ -9146,7 +9136,7 @@
       updated_at: new Date().toISOString(),
     };
     // ★保存中は 押せない★ 2026-10-17（二度 押すと 2回目の 名前の 直しが「見つからない」で 赤く 出た・対立役）
-    var hozonBtn = [$('btnSaveSet'), document.getElementById('btnSaveSet2')].filter(Boolean);
+    var hozonBtn = [$('btnSaveSet')];
     if (
       hozonBtn.some(function (b) {
         return b.disabled;
@@ -9288,9 +9278,6 @@
         YAKU_MOTO = {};
         YAKU_YOMI = Object.keys(st.roles);
         flash('setSaved', '保存しました');
-        // ★下に 貼り付けた 側にも 同じ 合図を 出す★ 2026-09-04
-        //   （下のボタンから 押した時に ★何も 起きていない様に 見える★のを 防ぐ）
-        if (document.getElementById('setSaved2')) flash('setSaved2', '保存しました');
         if (!shKaku) {
           SHIME_SAWATTA = false; // 保存できた＝欄は 倉庫の 形
           loadPeriod(); // 期間が変わることがあるので読み直す

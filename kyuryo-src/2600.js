@@ -30,6 +30,9 @@
           if (sc) sc.addEventListener('change', noseruDakeHozon);
         }
         if (b2) {
+          // ★会社設定の チップから 来た 車・従業員は 題も「会社設定」★ 2027-01-01（隣の 会社・料金と 同じ 題に）
+          var dai = document.querySelector('#topBar .tag');
+          if (dai) dai.textContent = '会社設定';
           TAB = doko;
           Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (x) {
             x.className = 'tab' + (x === b2 ? ' on' : '');

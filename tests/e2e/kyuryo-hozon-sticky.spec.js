@@ -50,13 +50,16 @@ test('★保存は どこからでも 押せる（下に 貼り付け）★', as
   await page.waitForTimeout(500);
   // ★下の 保存が いつでも 見えているか★
   const mieru = await page.evaluate(() => {
-    const b = document.getElementById('btnSaveSet2');
+    const b = document.getElementById('btnSaveSet');
     if (!b) return null;
     const r = b.getBoundingClientRect();
     return {
       ue: Math.round(r.top),
       mado: window.innerHeight,
-      mieteru: r.top >= 0 && r.bottom <= window.innerHeight + 1,
+      mieteru:
+        r.top >= 0 &&
+        r.bottom <= window.innerHeight + 1 &&
+        document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === b,
     };
   });
   console.log('★下の 保存★ ' + JSON.stringify(mieru));
@@ -65,25 +68,25 @@ test('★保存は どこからでも 押せる（下に 貼り付け）★', as
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(300);
   const m2 = await page.evaluate(() => {
-    const b = document.getElementById('btnSaveSet2');
+    const b = document.getElementById('btnSaveSet');
     const r = b.getBoundingClientRect();
-    return { mieteru: r.top >= 0 && r.bottom <= window.innerHeight + 1 };
+    return {
+      mieteru:
+        r.top >= 0 &&
+        r.bottom <= window.innerHeight + 1 &&
+        document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === b,
+    };
   });
   console.log('★一番 上に 居る時も 見えているか★ ' + JSON.stringify(m2));
   expect(m2.mieteru, '★一番 上に 居ると 保存が 消えます★').toBe(true);
-  // ★下のボタンは 元のボタンを 押すだけ（決まりを 2か所に 書かない）★
-  const yobu = await page.evaluate(() => {
-    let yonda = 0;
-    const b = document.getElementById('btnSaveSet');
-    const moto = b.onclick;
-    b.onclick = function () {
-      yonda++;
-    };
-    document.getElementById('btnSaveSet2').onclick();
-    b.onclick = moto;
-    return yonda;
-  });
-  expect(yobu, '★下のボタンが 元のボタンを 押していません★').toBe(1);
+  // ★保存の ボタンは 画面に 1つだけ★ 2027-01-01（前は 期間の 箱の 中にも 在り、終わりで 2つ 並んだ）
+  const kazu = await page.evaluate(
+    () =>
+      [...document.querySelectorAll('#paneSet button')].filter(
+        (b) => b.offsetHeight && b.textContent.trim() === '保存する'
+      ).length
+  );
+  expect(kazu, '★「保存する」が 1つで ない★').toBe(1);
   const r = await page.evaluate(() => {
     const b = document.getElementById('btnSaveSet');
     const rect = b.getBoundingClientRect();

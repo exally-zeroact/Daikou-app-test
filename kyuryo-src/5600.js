@@ -363,17 +363,6 @@
     renderSet();
   };
 
-  // ★下に 貼り付けた「保存する」は ★元の ボタンを 押すだけ★★ 2026-09-04
-  //   ★保存の 決まりを 2か所に 書かない★（片方だけ 直って 食い違うのを 防ぐ）
-  (function () {
-    var b2 = document.getElementById('btnSaveSet2');
-    if (!b2) return;
-    b2.onclick = function () {
-      var b = document.getElementById('btnSaveSet');
-      if (b && b.onclick) b.onclick();
-    };
-  })();
-
   // 空（最初から）で 払い方を 変える 保存の 1回目に 止めた 形（同じ 形で もう 一度 押すと 保存）
   var KARA_KAKUNIN = null;
   // 欄の 形が 今の 最初からの 形（列）と 同じか（同じなら 過去の 月は 変わらない）
@@ -463,7 +452,7 @@
       updated_at: new Date().toISOString(),
     };
     // ★保存中は 押せない★ 2026-10-17（二度 押すと 2回目の 名前の 直しが「見つからない」で 赤く 出た・対立役）
-    var hozonBtn = [$('btnSaveSet'), document.getElementById('btnSaveSet2')].filter(Boolean);
+    var hozonBtn = [$('btnSaveSet')];
     if (
       hozonBtn.some(function (b) {
         return b.disabled;
@@ -605,9 +594,6 @@
         YAKU_MOTO = {};
         YAKU_YOMI = Object.keys(st.roles);
         flash('setSaved', '保存しました');
-        // ★下に 貼り付けた 側にも 同じ 合図を 出す★ 2026-09-04
-        //   （下のボタンから 押した時に ★何も 起きていない様に 見える★のを 防ぐ）
-        if (document.getElementById('setSaved2')) flash('setSaved2', '保存しました');
         if (!shKaku) {
           SHIME_SAWATTA = false; // 保存できた＝欄は 倉庫の 形
           loadPeriod(); // 期間が変わることがあるので読み直す

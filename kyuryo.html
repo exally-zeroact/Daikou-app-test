@@ -9,7 +9,7 @@
       rel="icon"
       href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💴</text></svg>"
     />
-    <link rel="stylesheet" href="css/kyuryo.css?v=fec9190207" />
+    <link rel="stylesheet" href="css/kyuryo.css?v=1d7cf97074" />
   </head>
   <body>
     <div class="wrap">
@@ -338,10 +338,6 @@
           </table>
           <div class="note" id="pMsg" style="margin-top: 8px"></div>
           <div id="pRireki" style="display: none; margin-top: 8px"></div>
-          <div style="margin-top: 12px">
-            <button class="btn" id="btnSaveSet">保存する</button>
-            <span class="saved" id="setSaved"></span>
-          </div>
           <!-- ★★選んで いる 払い方の 確かめの 字★★ 2026-10-24（司さん「この説明書は選択したものに関して
                リアルタイムで確認のための説明書として変わるようにしろ」）＝中身は kikanDashiwake が 欄から 書く
                （前は「既定は月3回…」で 固定＝月2回に 変えても 変わらなかった） -->
@@ -352,10 +348,10 @@
              ★実測（2026-09-04）★ 給料の設定タブ ＝ 高さ 3,457px（★3.8画面ぶん★）
                保存ボタンは 上から 3,032px ＝ ★3.4画面 スクロールしないと 押せない★
              ⇒ ★下に 貼り付ける★＝直したら その場で 押せる（★押す手間は 増えない★）
-             ★元の 保存ボタンは 消していません★（前から 在る物を 2段に 落とさない） -->
+             ★保存の ボタンは ここの 1つだけ★ 2027-01-01（前は 期間の 箱の 中にも 在り、終わりで 2つ 並んだ） -->
         <div class="save-bar noprint" id="saveBar">
-          <button class="btn" id="btnSaveSet2" type="button">保存する</button>
-          <span class="saved" id="setSaved2"></span>
+          <button class="btn" id="btnSaveSet" type="button">保存する</button>
+          <span class="saved" id="setSaved"></span>
         </div>
 
         <!-- ★★「従業員へ 配る」の 箱は 外した★★ 2026-10-24（司さん「配るは明細からできるからのけろ」）
@@ -388,7 +384,7 @@
          ★repo に 元から 在る 物★（dashboard.html が 会社URLの QR で 使っている 物と 同じ）
          ＝新しく 借りて きていません。 -->
     <script src="js/qrcode.min.js"></script>
-    <script src="js/kyuryo.js?v=f3ce2e87a5"></script>
+    <script src="js/kyuryo.js?v=020dbe2020"></script>
     <!-- ★★事務所の 下の 帯（各ページへ 飛ぶ）★★ 2026-09-04（司さん）
          「この事務所だけ 他の アプリと 違う 型式なんを 同じに しろや」
          「フッター 作って 各ページに 飛ぶようにしろ」

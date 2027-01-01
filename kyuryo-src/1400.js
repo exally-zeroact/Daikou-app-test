@@ -54,14 +54,16 @@
     if (furui) furui.parentNode.removeChild(furui);
     // ★窓の 短い方に 合わせる★（はみ出さない・小さすぎない）
     var mijikai = Math.min(window.innerWidth, window.innerHeight);
-    var haba = Math.max(240, Math.min(560, Math.round(mijikai * 0.72)));
+    //   ★高さからも 引く★ 2027-01-01（1280×800 で 名前と 一番下の 字が 画面の 外に 出ていた＝QR の 他に 約275px 要る）
+    //   低い 画面では 中を 送れる（safe center＝入り切らない 時に 上を 切らない）
+    var haba = Math.max(240, Math.min(560, Math.round(mijikai * 0.72), window.innerHeight - 300));
     var d = document.createElement('div');
     d.id = 'haifuMise';
     d.className = 'noprint';
     d.setAttribute(
       'style',
-      'position:fixed;inset:0;z-index:9999;background:#fff;' +
-        'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;cursor:pointer'
+      'position:fixed;inset:0;z-index:9999;background:#fff;overflow:auto;' +
+        'display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:14px;cursor:pointer'
     );
     d.setAttribute('data-eid', String(eid));
     // ★★止まった 人・作り直しも この 窓で★★ 2026-10-24（給料の 設定の 配る 一覧を 外した＝司さん「配るは明細からできるからのけろ」）

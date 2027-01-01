@@ -125,7 +125,7 @@ body.embedded .wrap {
 }
 
 /* ★保存を 下に 貼り付ける★ 2026-09-04（3.4画面 スクロールしないと 押せなかった）
-   ★紙には 出さない★（noprint）／★元の 保存ボタンは 残す★ */
+   ★紙には 出さない★（noprint）／★保存の ボタンは ここの 1つだけ★ */
 .save-bar {
   position: sticky;
   bottom: 0;
@@ -2163,9 +2163,16 @@ td.taishoku-ran {
     font-size: 18px;
   }
 
+  /* 下の 帯（js/jimusho-footer.js・高さ 約52px・固定）の すぐ上に 止める＝前は 裏に 隠れて 押せなかった */
   body.jimusho .save-bar {
+    bottom: calc(52px + env(safe-area-inset-bottom));
     margin-top: 0;
     background: #fff;
+  }
+
+  /* 空の 合図は 場所を 取らない（釦の 右端が 内へ 寄った） */
+  body.jimusho .save-bar > .saved:empty {
+    display: none;
   }
 }
 
@@ -2272,7 +2279,7 @@ td.taishoku-ran {
   }
 
   /* 大きい 釦（足す・保存） */
-  body.jimusho :is(#btnAddEmp, #btnSaveSet, #btnSaveSet2) {
+  body.jimusho :is(#btnAddEmp, #btnSaveSet) {
     min-height: 44px !important;
     border-radius: 10px;
     font-size: 16px;
@@ -2824,7 +2831,7 @@ td.taishoku-ran {
 @media screen and (min-width: 900px) {
   body.jimusho #paneSet:not(.kuruma-dake),
   body.jimusho .kuruma-dake > .car-pane,
-  body.jimusho :is(#paneEmp, #paneTpl) > .card {
+  body.jimusho #paneEmp > .card {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
@@ -2834,6 +2841,10 @@ td.taishoku-ran {
   /* 左＝車・役割／右＝分け方・期間（左の 車が 長くても 右の 2つの 間が 空かない） */
   body.jimusho #paneSet:not(.kuruma-dake) {
     grid-template-rows: auto 1fr auto auto;
+  }
+
+  body.jimusho .kuruma-dake > .car-pane {
+    grid-template-rows: auto auto auto 1fr;
   }
 
   body.jimusho #paneSet > .car-pane {
@@ -2859,23 +2870,23 @@ td.taishoku-ran {
     grid-column: 1 / -1;
   }
 
+  /* 車だけの 画面＝左に 印と 案内／右に 車の 一覧・注・消した車（前は 右半分が 空いた） */
   body.jimusho .kuruma-dake > .car-pane > * {
     grid-column: 1;
   }
 
-  body.jimusho .kuruma-dake > .car-pane > #carKesita {
+  body.jimusho .kuruma-dake > .car-pane > .scroller {
     grid-column: 2;
-    grid-row: 1 / span 7;
+    grid-row: 1 / span 4;
   }
 
-  body.jimusho #paneTpl > .card > :not(.tpl-grid) {
-    grid-column: 1;
+  body.jimusho .kuruma-dake > .car-pane > .scroller ~ * {
+    grid-column: 2;
   }
 
+  /* テンプレ＝全幅に 並べる（前は 左半分が 空いた） */
   body.jimusho #paneTpl .tpl-grid {
-    grid-column: 2;
-    grid-row: 1 / span 3;
-    margin: 0;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   }
 }
 

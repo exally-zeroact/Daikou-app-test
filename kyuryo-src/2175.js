@@ -134,7 +134,7 @@
       '><option value="teate">手当（足す）</option><option value="koujo"' +
       (a.kind === 'koujo' ? ' selected' : '') +
       '>控除（引く）</option></select>' +
-      '<input type="text" data-adj-f="label" placeholder="名前（ガソリン代・前借り など）" value="' +
+      '<input type="text" data-adj-f="label" placeholder="名前（ガソリン代など）" value="' +
       esc(a.label) +
       '"' +
       tojiru +

@@ -38,7 +38,7 @@ const kiru = async (page) => {
   await matsu(page);
 };
 const hozon = async (page) => {
-  await page.evaluate(() => document.getElementById('btnSaveSet2').click());
+  await page.evaluate(() => document.getElementById('btnSaveSet').click());
   await matsu(page);
 };
 const err = (page) =>
