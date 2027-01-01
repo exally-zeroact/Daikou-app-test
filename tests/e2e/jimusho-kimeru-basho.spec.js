@@ -742,7 +742,7 @@ test('★★⑮ 退職者の ページの「配る」で 配る 札が 開き、
     return { mieru: !!e && e.offsetParent !== null, ji: (e && e.textContent) || '' };
   });
   expect(err.mieru, '★配れなかった 訳が 見えない★').toBe(true);
-  expect(err.ji, '★配れなかった 訳の 字で ない★').toContain('配');
+  expect(err.ji, '★配れなかった 訳の 字で ない★').toContain('QRを作れませんでした');
   // 押し直して 通ったら 赤字は 消える（前は 残り、客が 作り直すを 押して 渡した リンクを 殺す 恐れ・対立役 直す1）
   await page.evaluate(() => {
     window.__HITORI_OK__ = true;

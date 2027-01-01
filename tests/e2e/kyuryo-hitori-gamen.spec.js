@@ -573,7 +573,7 @@ test('⑪ 手当・控除 120件 ⇒ [PDF] の 上に 赤い 知らせ・押し�
   expect(h.y + h.height, '★知らせが [PDF] の 下に 在る★').toBeLessThanOrEqual(b.y);
   expect(await kire(page)).toEqual([]);
   await PDF(page).click();
-  await expect(page.locator('#err')).toContainText('多すぎて明細に入りません');
+  await expect(page.locator('#err')).toContainText('多すぎて、明細に入りません');
   await expect(PDF(page), '★止めた 後も 押せない★').toBeEnabled();
   expect(await kazu(page)).toEqual({ h: 0, s: 0, p: 0, d: 0 });
 });

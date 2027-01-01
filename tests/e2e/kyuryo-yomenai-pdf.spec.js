@@ -122,7 +122,7 @@ test('★手当・控除 90件（長い 名前）⇒ 明細の PDF を 作らず
   // eslint-disable-next-line no-console
   console.log('★はみ出す★ ' + JSON.stringify(r));
   expect(r.hami, '★はみ出すと 分かっていない＝この 見張りは 何も 見ていない★').toBe(true);
-  expect(r.err, '★はみ出すのに 明細の PDF に 進んだ★').toContain('多すぎて明細に入りません');
+  expect(r.err, '★はみ出すのに 明細の PDF に 進んだ★').toContain('多すぎて、明細に入りません');
   expect(r.gamen, '★画面に 知らせていない★').toContain('多すぎて明細に入りません');
   expect(r.msg).not.toContain('PDFを作っています');
   expect(err).toEqual([]);
@@ -164,7 +164,7 @@ test('★字体が 読めない（404）＋ 手当・控除 90件 ⇒ 印刷の 
   // eslint-disable-next-line no-console
   console.log('★404★ ' + JSON.stringify(r));
   expect(r.insatsu, '★切れた 明細を 印刷に 出した★').toBe(0);
-  expect(r.err).toContain('多すぎて明細に入りません');
+  expect(r.err).toContain('多すぎて、明細に入りません');
   expect(err).toEqual([]);
 });
 
@@ -266,7 +266,7 @@ test('★printOne：手当・控除 90件 ⇒ 明細の PDF を 作らない★'
   }));
   // eslint-disable-next-line no-console
   console.log('★printOne★ ' + JSON.stringify(r));
-  expect(r.err, '★はみ出すのに printOne が PDF に 進んだ★').toContain('多すぎて明細に入りません');
+  expect(r.err, '★はみ出すのに printOne が PDF に 進んだ★').toContain('多すぎて、明細に入りません');
   expect(await page.evaluate(() => window.__dasu), '★文を 出しながら PDF も 作った★').toBe(0);
   expect(await page.evaluate(() => window.__insatsu)).toBe(0);
   expect(r.msg).not.toContain('作っています');

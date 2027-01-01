@@ -299,7 +299,7 @@ test('⑩ 見本の 材料が 読めない 時は 見本を 出さない', async
     ji: document.querySelector('#tplGrid .tpl-thumb').textContent,
   }));
   expect(r.paper, '★材料が 読めないのに 見本を 出した★').toBe(0);
-  expect(r.ji).toContain('読めなかった');
+  expect(r.ji).toContain('記録を読めないので');
 });
 
 // ★★対立役 止C：見本の 紙と PDF に「見本」の 字が 無く 本物の 明細と 区別 できなかった★★

@@ -45,24 +45,29 @@ test('② 保存の 下の 確かめの字は 選んだ 払い方に その場�
   await page.waitForSelector('#pMode', { state: 'visible' });
   const s = page.locator('#pSetsumei');
   await expect(s, '★保存の 下の 確かめの字（#pSetsumei）が 無い★').toHaveCount(1);
+  // 後ろに「切り替わりで◯月分は…になります」が 付く 日が 在る（今日の 日付で 変わる）＝払い方と 期間の 字を 含むかで 見る
+  const deru = async (ji) => {
+    await expect(s).toContainText(ji);
+    await expect(s, '★説明の 字が 戻った★').not.toContainText('明細を出します');
+  };
   const gekkan3 = '月3回（10日・20日・末日締め）：1日〜10日／11日〜20日／21日〜末日';
-  await expect(s).toHaveText(gekkan3);
+  await deru(gekkan3);
   await page.selectOption('#pMode', 'tsuki2');
-  await expect(s).toHaveText('月2回（15日・末日締め）：1日〜15日／16日〜末日');
+  await deru('月2回（15日・末日締め）：1日〜15日／16日〜末日');
   await page.selectOption('#pMode', 'thirds');
-  await expect(s).toHaveText(gekkan3);
+  await deru(gekkan3);
   // 何月分にするかが決まっていない時は、止まる訳だけが出る
   await page.selectOption('#pMode', 'tsuki1');
   await page.fill('#pShimeHi', '20');
   await page.dispatchEvent('#pShimeHi', 'input');
   await expect(s).toHaveText('何月分にするかが決まっていません');
   await page.selectOption('#pNazuke', 'shime');
-  await expect(s).toHaveText('月1回（20日締め）：前の月の21日〜20日（締めた日の月の分）');
+  await deru('月1回（20日締め）：前の月の21日〜20日（締めた日の月の分）');
   await page.selectOption('#pMode', 'shuu');
   await page.selectOption('#pNazuke', 'shime');
-  await expect(s).toHaveText('週1回（日曜締め）：月曜〜日曜（締めた日の月の分）');
+  await deru('週1回（日曜締め）：月曜〜日曜（締めた日の月の分）');
   await page.selectOption('#pMode', 'hi');
-  await expect(s).toHaveText('毎日：1日ごと');
+  await deru('毎日：1日ごと');
 });
 
 test('③ 給料の 設定に 配るの 箱が 無く、明細の「QRを 見せる」から 配れる', async ({ page }) => {

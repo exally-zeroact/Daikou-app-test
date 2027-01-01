@@ -16,7 +16,7 @@ const Y = 'dk_yaku_rireki';
 const SH = 'dk_shime_rireki';
 const EMP = 'ec8d275b-38c0-4d9f-b471-eeb10226a6a9';
 const JI = '給料の設定を読めませんでした。開き直してください';
-const USO = /設定に 無い 役割|消してください/;
+const USO = /設定に無い役割|消してください/;
 const ROLES = { 乙: { rate: 0.25, floor: 900 }, 甲: { rate: 0.3, floor: 1000 } };
 
 const KIROKU = () => ({
@@ -381,7 +381,7 @@ test('設定の 返りが 空で 締めの 記録は 在る：明細を 止め�
   await tab(page, 'emp');
   await tab(page, 'slip');
   expect(await page.evaluate(() => document.body.innerText)).not.toMatch(
-    /足すか|登録してください|設定に 無い 役割|消してください/
+    /足すか|登録してください|設定に無い役割|消してください/
   );
   expect(await page.locator('#err').textContent()).toBe(JI);
 });

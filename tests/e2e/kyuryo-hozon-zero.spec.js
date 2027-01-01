@@ -481,9 +481,13 @@ test('⑯ 止めの 警告は 同じ 欄を 打ち直して 成功しても 残�
   const err2 = ((await page.locator('#err').textContent()) || '').trim();
   // eslint-disable-next-line no-console
   console.log('★⑯★ ' + JSON.stringify({ err0, err1, err2 }));
-  expect(err0, '★材料で 止めの 警告が 出ない（試験が 空振り）★').toContain('読めない');
+  expect(err0, '★材料で 止めの 警告が 出ない（試験が 空振り）★').toContain(
+    '売上の数が正しくない記録が1件ある'
+  );
   expect(err1).toContain('保存できませんでした');
-  expect(err2, '★止めの 警告が 保存の 成功で 消えた★').toContain('読めない');
+  expect(err2, '★止めの 警告が 保存の 成功で 消えた★').toContain(
+    '売上の数が正しくない記録が1件ある'
+  );
   expect(h.err).toEqual([]);
 });
 
@@ -802,7 +806,9 @@ test('㉗ 返事待ちが 片付いた 後に 売上が 読めない 警告が �
   // eslint-disable-next-line no-console
   console.log('★㉗★ ' + JSON.stringify({ e1, e2 }));
   expect(e1, '★返事待ちの 字が 出ない（試験が 空振り）★').toContain('保存できたか分かりません');
-  expect(e2, '★売上が 読めない 警告が 赤い 字から 消えた★').toContain('読めない');
+  expect(e2, '★売上が 読めない 警告が 赤い 字から 消えた★').toContain(
+    '売上の数が正しくない記録が1件ある'
+  );
   expect(h.err).toEqual([]);
 });
 
@@ -1042,7 +1048,7 @@ const HOZON = [
       expect(a.zenbu, '★退職した 人が 残った★').not.toContain('休みの人');
       expect(a.gyou.length).toBe(m.gyou.length - 1);
     },
-    shippai: '退職に できませんでした',
+    shippai: '退職にできませんでした',
   },
   {
     na: 'a 退職（働いた 人は 額ごと 残る）',

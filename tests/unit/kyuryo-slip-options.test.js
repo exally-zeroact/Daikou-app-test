@@ -195,6 +195,28 @@ describe('★①1人ごとにPDF★', () => {
     expect(block, '★黙って途中で消える（切ったと分からない）★').toContain('_fit2(r.sub, subPx');
   });
 
+  // 「2行分の 合計の 幅」で 切ると 折り目の 余りで 3行目に 落ち、下が 黙って 消えた（2027-01-02）
+  //   字の 幅は 決めた 数で 置く（全角 13px・半角 6.5px）＝幅 60px なら 1行に 全角 4字
+  it('★車名は 折った 後も 2行に 収まる・入る 名前は そのまま★', () => {
+    const src = [
+      HTML.match(/var _ORI_ATAMA_DAME[\s\S]*?(?=\n *\/\/ ★2行に収まらない車名)/)[0],
+      HTML.match(/( *)function _fit2\([\s\S]*?\n\1\}/)[0],
+    ].join('\n');
+    const haba = (t) =>
+      Array.from(String(t)).reduce((n, c) => n + (c.charCodeAt(0) < 256 ? 6.5 : 13), 0);
+    const fit = new Function('_textW', src + '; return _fit2;')(haba);
+    const f = (t) => fit(t, 13, 60, 2);
+    // 切る＝「…」まで 入れて 4字×2行
+    expect(f('事務所の裏に置いてある予備の軽自動車（黒）8627号車')).toBe('事務所の裏に置…');
+    // 9字＝幅の 合計（117px）は 2行分（120px）に 入るが、折ると 3行
+    expect(f('予備の軽自動車黒色')).toBe('予備の軽自動車…');
+    // 行の 頭に 置けない 字（）・…）は 前の 字ごと 次の 行へ 送られる＝その分も 数える
+    expect(f('軽自動（黒）一二三')).toBe('軽自動（黒）…');
+    // 2行に 入る 名前は 1字も 変えない
+    for (const t of ['軽', '1号車', '8627号車', '予備の軽自動車黒', 'ABCDEFGHI 1234567', ''])
+      expect(f(t), t).toBe(t);
+  });
+
   it('★③合計の塊は 見出しの 中心★（右端に貼り付けない）', () => {
     const i = HTML.indexOf('function _buildPaperSheet');
     const block = HTML.slice(i, HTML.indexOf('function _maisu'));
