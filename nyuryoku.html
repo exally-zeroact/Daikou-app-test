@@ -2651,7 +2651,13 @@
               })
               .join('→');
             // 左＝時刻と 支払・その 下に 小さく 場所（案1・2026-12-26）
-            var label = esc(ji + ' ' + shi) + '<small>' + esc(basho) + '</small>';
+            var label =
+              esc(ji) +
+              ' <span style="display: inline-block">' +
+              esc(shi) +
+              '</span><small>' +
+              esc(basho) +
+              '</small>';
             var n = JOUHA_NAOSHI[t.shift_id + ':' + t.seq];
             var shirushi = jouhaKiiteru(n, t)
               ? '<span class="hint" data-jouha-shirushi="1">事務所で直した（メーター ' +
@@ -3437,7 +3443,7 @@
             h +=
               '<div class="frow"><span class="flabel">電子決済<span style="display: inline-block">（この' +
               (kaiGoto ? '回' : '日') +
-              'の合計）</span></span>' +
+              'の</span><span style="display: inline-block">合計）</span></span>' +
               '<div class="fen"><input class="finput fnum" inputmode="numeric" min="0"' +
               (mi.denshi.dis ? ' disabled' : dis) +
               ' ' +
