@@ -430,7 +430,8 @@
   }
 
   // ★1つ前に 戻す★（戻した事も 記録に 残る）
-  async function modosu(sess, companyId, dare) {
+  // kensa（任意）＝戻す 中身を 見て、だめな 字を 返したら 書かずに その字で 止める
+  async function modosu(sess, companyId, dare, kensa) {
     if (!companyId) throw new Error('会社が 決まっていません');
     const res = await _rest(
       sess,
@@ -443,6 +444,8 @@
     const rows = await res.json();
     const saigo = Array.isArray(rows) && rows[0] ? rows[0].before_config : null;
     if (!saigo) return null; // 戻る先が 無い
+    const dame = kensa ? kensa(saigo) : '';
+    if (dame) throw new Error(dame);
     return kaku(sess, companyId, saigo, dare, { modoshi: true });
   }
 

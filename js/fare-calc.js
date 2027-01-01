@@ -157,6 +157,18 @@ const FareCalc = (() => {
       return nm + 'の 倍率は 1 以上に してください。';
     return '';
   }
+  // ★冬の 日付の 確かめ（保存と「1つ前に 戻す」が 呼ぶ・受けるのは 設定 まるごと）★：'' なら よい
+  //   「12/15」は 字の 比べで 黙って 1/1〜3/15 だけに 掛かる ⇒ 直さずに 止める（打った 字は 変えない）。
+  //   倍率は 見ない。長さの 上限も 無い（10-01〜04-30 も 冬）。逆さは 7月1日が 入るかで 見分ける。
+  function fuyuNoKatachi(config) {
+    const w = config && config.autoSurcharges && config.autoSurcharges.winter;
+    if (!w || !w.enabled) return '';
+    if (!MMDD.test(w.from) || !MMDD.test(w.to))
+      return '冬の 日付は 12-15 の ように 半角の 月-日で 入れてください。';
+    if (kikanNiHairu({ m: 7, d: 1 }, w.from, w.to))
+      return '冬に 夏の 日が 入っています。始めと 終わりが 逆に なって いませんか。';
+    return '';
+  }
 
   function keisan(distanceM, config, vehicleId, surchargeIds, waitSec, now, gyomuHajime) {
     let fare = 0;
@@ -294,6 +306,7 @@ const FareCalc = (() => {
     _autoMul,
     tekiyou,
     kikanNiHairu,
+    fuyuNoKatachi,
     kikanNoKatachi,
     kakeRitsu,
   };

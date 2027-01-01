@@ -414,6 +414,78 @@ test('★★⑪ 期間の 割増（GW）を 足して 保存すると 送られ�
 // ★★⑫ 重なった 時の 掛け方を 選んで 保存すると 送られる（既定は 項目 無し）★★ 2026-10-08
 //   司さん「ユーザーが自由にカスタムできるようにしろや」
 //   ★わざと壊して 赤（2026-10-08 実測）★ atsumeru の kasanari を 書く 行を 外す ⇒ ★赤★
+// ★冬の 日付（A4・2027-01-01）★ 定め＝「12/15」は 黙って 1/1〜3/15 だけに 掛かっていた
+const fuyuNoSouko = (enabled, from) => {
+  const c = JSON.parse(JSON.stringify(SOUKO));
+  c.autoSurcharges.winter = { enabled, from, to: '03-15', rate: 1.1 };
+  return c;
+};
+const FUYU_JI = '冬の 日付は 12-15 の ように';
+test('★★⑮ 冬の 日付が 変なら 保存を 押せない・直せば その通り 送られる★★', async ({ page }) => {
+  await login(page);
+  const okutta = await souko(page, { config: fuyuNoSouko(false, '12-15') });
+  await hiraku(page);
+  await page.locator('#fWinOn').check();
+  for (const dame of ['12/15', '']) {
+    await page.fill('#fWinFrom', dame);
+    await page.waitForTimeout(200);
+    await expect(page.locator('#btnSave'), '★変な 冬の 日付で 押せます★').toBeDisabled();
+    await expect(page.locator('#err')).toContainText(FUYU_JI);
+  }
+  // 切れば 日付は 問わない（他を 変えて 保存できる）
+  await page.locator('#fWinOn').uncheck();
+  await page.selectOption('#fHiKijun', 'hashitta');
+  await page.waitForTimeout(200);
+  await expect(page.locator('#btnSave'), '★冬を 切っても 押せません★').toBeEnabled();
+  await page.locator('#fWinOn').check();
+  await page.fill('#fWinFrom', '12-15');
+  await page.waitForTimeout(200);
+  await page.click('#btnSave');
+  await page.waitForTimeout(600);
+  const hozon = okutta.filter((o) => o.body && o.body.indexOf('"config"') >= 0);
+  expect(hozon.length, '★保存が 送られていません★').toBeGreaterThan(0);
+  const w = JSON.parse(hozon[0].body).config.autoSurcharges.winter;
+  expect({ on: w.enabled, from: w.from, to: w.to }).toEqual({
+    on: true,
+    from: '12-15',
+    to: '03-15',
+  });
+});
+for (const mae of ['12/15', ' 12-15']) {
+  test(`★★⑮b 倉庫の 冬が「${mae}」なら 開いた 時に 赤い字・直せば 保存できる★★`, async ({
+    page,
+  }) => {
+    await login(page);
+    await souko(page, { config: fuyuNoSouko(true, mae) });
+    await hiraku(page);
+    await expect(page.locator('#err')).toContainText(FUYU_JI);
+    await page.fill('#fWinFrom', '12-15');
+    await page.waitForTimeout(200);
+    await expect(page.locator('#btnSave'), '★直しても 押せません★').toBeEnabled();
+  });
+}
+test('★★⑯ 1つ前に 戻す＝前の 冬の 日付が 変なら 書かずに 赤い字・正しければ 戻る★★', async ({
+  page,
+}) => {
+  await login(page);
+  const okutta = await souko(page);
+  let mae = fuyuNoSouko(true, '12/15');
+  await page.route('**/dk_fare_config_history?select=before_config*', (r) =>
+    r.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify([{ before_config: mae }]),
+    })
+  );
+  await hiraku(page);
+  const hontai = () => okutta.filter((o) => /\/dk_fare_config\?/.test(o.url)).length;
+  await page.click('#btnUndo');
+  await expect(page.locator('#err')).toContainText('戻せませんでした。' + FUYU_JI);
+  expect(hontai(), '★変な 日付を 書き戻しました★').toBe(0);
+  mae = fuyuNoSouko(true, '12-15');
+  await page.click('#btnUndo');
+  await expect.poll(hontai, { message: '★正しい 前に 戻りません★' }).toBe(1);
+});
 test('★★⑫ 重なった 時の 掛け方を 選んで 保存すると その通り 送られる★★', async ({ page }) => {
   await login(page);
   const okutta = await souko(page);

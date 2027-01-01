@@ -1187,8 +1187,10 @@
           h.autoSurcharges.weekend.rate = suji('fWeekRate', 1);
           h.autoSurcharges.winter = h.autoSurcharges.winter || {};
           h.autoSurcharges.winter.enabled = $('fWinOn').checked;
-          h.autoSurcharges.winter.from = $('fWinFrom').value || '12-15';
-          h.autoSurcharges.winter.to = $('fWinTo').value || '03-15';
+          // ★冬が 入なら 打った 字の まま（空も）＝tashikame が 止める★。切の 時だけ 空を 初めの 値に
+          var fuyuIn = h.autoSurcharges.winter.enabled;
+          h.autoSurcharges.winter.from = $('fWinFrom').value || (fuyuIn ? '' : '12-15');
+          h.autoSurcharges.winter.to = $('fWinTo').value || (fuyuIn ? '' : '03-15');
           h.autoSurcharges.winter.rate = suji('fWinRate', 1);
           // ★選んだ 時だけ 書く★（触っていない 料金表に 項目を 足さない＝既定は 業務を 始めた 日）
           if ($('fHiKijun').value === 'hashitta') h.autoSurcharges.hiNoKijun = 'hashitta';
@@ -1414,6 +1416,8 @@
             h.minFare > h.maxFare
           )
             return '下限が 上限より 大きく なっています。';
+          var fuyu = FareCalc.fuyuNoKatachi(h);
+          if (fuyu) return fuyu;
           // ★期間の 形は js/fare-calc.js の kikanNoKatachi 1か所で 確かめる（写しを 作らない）★
           var kk = (h.autoSurcharges && h.autoSurcharges.kikan) || [];
           for (var q = 0; q < kk.length; q++) {
@@ -1773,7 +1777,12 @@
           $('btnUndo').disabled = true;
           showDone('');
           showErr('');
-          window.FareConfigStore.modosu(SESS, COMPANY.company_id, dareNoNamae())
+          window.FareConfigStore.modosu(
+            SESS,
+            COMPANY.company_id,
+            dareNoNamae(),
+            FareCalc.fuyuNoKatachi
+          )
             .then(function (r) {
               $('btnUndo').disabled = false;
               if (!r) {

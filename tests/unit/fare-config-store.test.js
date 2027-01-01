@@ -233,6 +233,42 @@ describe('★料金表の 引っ越し（旧クラウド → Supabase）★', ()
     }
   });
 
+  it('★★⑥b 1つ前の 冬の 日付が 変なら 書かずに 止める（kensa）★★', async () => {
+    const F = new Function(
+      'module',
+      'window',
+      fs.readFileSync(path.join(ROOT, 'js/fare-calc.js'), 'utf8') + '\n;return FareCalc;'
+    )({ exports: {} }, {});
+    const mae = (from) => ({
+      base_fare: 1200,
+      autoSurcharges: { winter: { enabled: true, from, to: '03-15', rate: 1.1 } },
+    });
+    let ima = mae('12/15');
+    const t = niseSouko({
+      handler: (url) => {
+        if (url.indexOf('dk_fare_config_history?select=') >= 0)
+          return { ok: true, status: 200, json: async () => [{ before_config: ima }] };
+        return { ok: true, status: 201, json: async () => [] };
+      },
+    });
+    const h = yomikomu(t);
+    const kaita = () =>
+      t.okutta
+        .filter((x) => (x.init.method || 'GET') === 'POST')
+        .filter((x) => x.url.indexOf('/dk_fare_config?') >= 0).length;
+    try {
+      await expect(
+        h.S2.modosu({ access_token: 'jwt' }, 'c1', 'b', F.fuyuNoKatachi)
+      ).rejects.toThrow('冬の 日付は 12-15 の ように');
+      expect(kaita(), '★変な 日付を 書き戻しました★').toBe(0);
+      ima = mae('12-15');
+      await h.S2.modosu({ access_token: 'jwt' }, 'c1', 'b', F.fuyuNoKatachi);
+      expect(kaita(), '★正しい 日付が 戻りません★').toBe(1);
+    } finally {
+      h.modosu();
+    }
+  });
+
   it('★★⑦ 圏外でも 前の料金表が 出る（ダイコメは 完全オフライン前提）★★', async () => {
     const t = niseSouko({
       handler: (url) => {
