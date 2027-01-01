@@ -772,10 +772,7 @@
         }
         function updatePreview() {
           renderPreviewSurcharges();
-          let mul = 1.0;
-          (fc.surcharges || []).forEach((s) => {
-            if (_previewActiveSurcharges.has(s.id) && typeof s.rate === 'number') mul *= s.rate;
-          });
+          let mul = FareCalc.tedeBai(fc, _previewActiveSurcharges);
           const a = fc.autoSurcharges || {};
           const now = new Date();
           // ★判じは js/fare-calc.js の tekiyou 1か所★ 2026-10-08（日本時間・土日／冬は 業務を 始めた 日＝メーターと 同じ）

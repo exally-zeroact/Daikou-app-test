@@ -121,14 +121,29 @@ const FareCalc = (() => {
       return s * r;
     }, 1);
   }
+  // 掛けてよい 倍率＝0より 大きい 数だけ（0・負・読めない 値は 掛けない＝運賃を 0円や 負に しない）。1未満は 割引として 効く
+  function baiOk(r) {
+    return typeof r === 'number' && isFinite(r) && r > 0;
+  }
+  // 手で 押す 割増の 合計。計算と 画面の「×」は 必ず ここ 1か所。
+  //   ★押した 順に 掛ける・同じ id は 最初の 1件★（順を 変えると 小数の 誤差で 丸めが 10円 動く 組が 在る）
+  function tedeBai(config, ids) {
+    let mul = 1.0;
+    if (!config || !Array.isArray(config.surcharges)) return mul;
+    for (const id of ids) {
+      const s = config.surcharges.find((x) => x && x.id === id);
+      if (s && baiOk(s.rate)) mul *= s.rate;
+    }
+    return mul;
+  }
   function _autoMul(config, now, gyomuHajime) {
     if (!config.autoSurcharges) return 1.0;
     const a = config.autoSurcharges;
     const tk = tekiyou(config, now, gyomuHajime);
     const rates = [];
-    if (tk.night && typeof a.night.rate === 'number') rates.push(a.night.rate);
-    if (tk.weekend && typeof a.weekend.rate === 'number') rates.push(a.weekend.rate);
-    if (tk.winter && typeof a.winter.rate === 'number') rates.push(a.winter.rate);
+    if (tk.night && baiOk(a.night.rate)) rates.push(a.night.rate);
+    if (tk.weekend && baiOk(a.weekend.rate)) rates.push(a.weekend.rate);
+    if (tk.winter && baiOk(a.winter.rate)) rates.push(a.winter.rate);
     tk.kikan.forEach((k) => rates.push(k.rate));
     return kakeRitsu(rates, a.kasanari);
   }
@@ -167,6 +182,30 @@ const FareCalc = (() => {
     if (kikanNiHairu({ m: 7, d: 1 }, w.from, w.to))
       return '冬の日付に夏が入っています。始めと終わりが逆になっていないか確かめてください';
     return '';
+  }
+
+  // 保存して よい 倍率か。返り＝'' か 直す 所の 字（入に していない 深夜・土日・冬は 見ない）
+  function bairituNoKatachi(config) {
+    const te = (config && config.surcharges) || [];
+    for (const s of te)
+      if (!s || !baiOk(s.rate)) return '手で押す割増の 倍率は 0より 大きい 数で 入れてください。';
+    const a = (config && config.autoSurcharges) || {};
+    const iri = [
+      ['深夜', a.night],
+      ['土日', a.weekend],
+      ['冬', a.winter],
+    ].filter((x) => x[1] && x[1].enabled);
+    for (const x of iri)
+      if (!baiOk(x[1].rate)) return x[0] + 'の 倍率は 0より 大きい 数で 入れてください。';
+    // 足し合わせは 割引が 重なると 0円以下に なり得る（0.5 と 0.5）
+    const sita = iri.map((x) => x[1].rate).filter((r) => r < 1);
+    if (a.kasanari === 'tasu' && kakeRitsu(sita, 'tasu') < 0.01)
+      return '深夜・土日・冬の 割引が 重なると 料金が 0円に なります。倍率を 上げてください。';
+    return '';
+  }
+  // 料金表を 保存・「1つ前に戻す」する 前の 確かめ
+  function hyouNoKatachi(config) {
+    return fuyuNoKatachi(config) || bairituNoKatachi(config);
   }
 
   function keisan(distanceM, config, vehicleId, surchargeIds, waitSec, now, gyomuHajime) {
@@ -220,14 +259,7 @@ const FareCalc = (() => {
     }
 
     // Step 3: 手動 surcharges 乗算
-    let manualMul = 1.0;
-    if (Array.isArray(config.surcharges)) {
-      for (const id of surchargeIds) {
-        const s = config.surcharges.find((x) => x && x.id === id);
-        if (s && typeof s.rate === 'number' && s.rate >= 1.0) manualMul *= s.rate;
-      }
-    }
-    fare *= manualMul;
+    fare *= tedeBai(config, surchargeIds);
 
     // Step 4: autoSurcharges 自動判定 (現在時刻ベース)
     fare *= _autoMul(config, now, gyomuHajime);
@@ -314,6 +346,9 @@ const FareCalc = (() => {
     tekiyou,
     kikanNiHairu,
     fuyuNoKatachi,
+    bairituNoKatachi,
+    hyouNoKatachi,
+    tedeBai,
     kikanNoKatachi,
     kakeRitsu,
   };

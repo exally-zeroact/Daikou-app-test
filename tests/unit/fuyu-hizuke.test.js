@@ -61,13 +61,13 @@ describe('料金表の 画面への 繋ぎ（動きは e2e ⑮⑯）', () => {
   const naka = (a, b) => html.slice(html.indexOf(a), html.indexOf(b, html.indexOf(a)));
   it('保存の 確かめが 冬を 見て、だめなら その字を 返す', () => {
     expect(naka('function tashikame()', 'function kakinaosu()')).toMatch(
-      /var fuyu = FareCalc\.fuyuNoKatachi\(h\); if \(fuyu\) return fuyu;/
+      /var bai = FareCalc\.hyouNoKatachi\(h\); if \(bai\) return bai;/
     );
   });
   it('「1つ前に 戻す」が 確かめを 渡す', () => {
     expect(
       naka('FareConfigStore .modosu(', '.then(') || naka('FareConfigStore.modosu(', '.then(')
-    ).toMatch(/dareNoNamae\(\), FareCalc\.fuyuNoKatachi/);
+    ).toMatch(/dareNoNamae\(\), FareCalc\.hyouNoKatachi/);
   });
   it('冬が 入の 時に 空の 日付を 黙って 埋めない', () => {
     expect(html).not.toMatch(/\$\('fWin(From|To)'\)\.value \|\| '\d/);

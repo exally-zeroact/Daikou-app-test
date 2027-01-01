@@ -50,7 +50,10 @@
         html += row('経過時間', Math.floor(s.elapsed_sec / 60) + '分');
         html += '<hr class="breakdown-divider">';
         html += row('基本料金', '¥' + cfg.base_fare.toLocaleString());
-        html += row('距離料金', '¥' + (rawFareForDisplay - cfg.base_fare).toLocaleString());
+        // ★運賃が 基本料金より 安い 時は「距離料金 ¥-130」で なく 割引の 行に 分ける★（足すと 運賃）
+        const sa = rawFareForDisplay - cfg.base_fare;
+        html += row('距離料金', '¥' + Math.max(0, sa).toLocaleString());
+        if (sa < 0) html += row('割引', '-¥' + (-sa).toLocaleString());
         if (surchargeOn) {
           const diff = fare - rawFareForDisplay;
           html += row('割増', '+¥' + diff.toLocaleString(), 'surcharge');

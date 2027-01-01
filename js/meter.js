@@ -904,13 +904,9 @@ const Meter = (() => {
     return Array.from(_activeSurchargeIds);
   }
   function getSurchargeMultiplier() {
-    let mul = 1.0;
-    if (Array.isArray(fareConfig.surcharges)) {
-      for (const id of _activeSurchargeIds) {
-        const s = fareConfig.surcharges.find((x) => x && x.id === id);
-        if (s && typeof s.rate === 'number' && s.rate >= 1.0) mul *= s.rate;
-      }
-    }
+    const FC = _FareCalc();
+    // 版が 変わった 直後に 古い fare-calc.js と 組に なっても 画面を 止めない
+    let mul = typeof FC.tedeBai === 'function' ? FC.tedeBai(fareConfig, _activeSurchargeIds) : 1.0;
     mul *= _calcAutoSurchargeMultiplier(_fareNow()); // ★CAND4c★
     return mul;
   }
