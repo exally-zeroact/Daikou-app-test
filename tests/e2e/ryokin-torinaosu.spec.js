@@ -5,7 +5,7 @@
 //   料金を 取りに行く 口（dk-fare-config）だけ 横取りする。本番の 倉庫へは 行かない。
 //   細かい 場面は tests/unit/ryokin-torinaosu.test.js。
 // ============================================================
-/* global Business, FareConfigStore, onMainBtn, onBusinessEnd -- page.evaluate() 内は 画面の app グローバルを 読む */
+/* global Business, FareConfigStore, appState, onBusinessStart, onMainBtn, onSend, onIdle, onBusinessEnd -- page.evaluate() 内は 画面の app グローバルを 読む */
 const { test, expect } = require('@playwright/test');
 
 test.use({ timezoneId: 'Asia/Tokyo' });
@@ -65,6 +65,11 @@ async function hiraku(page, suru, kai) {
   await expect.poll(() => kai.n).toBeGreaterThan(mae);
   if (kai.base != null) await totta(page, kai.base);
 }
+// 時計を 10秒ずつ 飛ばす（runFor は 走行中の 描き直しを 1コマずつ 回し 6分で 時間切れ。5分ごとの 取り直しは この 刻みでも 鳴る）
+const susumeru = async (page, ms) => {
+  for (let nokori = ms; nokori > 0; nokori -= 10000)
+    await page.clock.fastForward(Math.min(nokori, 10000));
+};
 const hikae = (page) =>
   page.evaluate(() => {
     const v = FareConfigStore.yomuOffline();
@@ -81,23 +86,39 @@ const modoru = (page) =>
     }
   });
 const tsunagaru = (page) => page.evaluate(() => window.dispatchEvent(new Event('online')));
-const noru = (page) =>
-  page.evaluate(() => {
+// 本物の 釦で 始めて 降りる（Business.start だけでは 代行の 釦が 何も しない・手作りの 降車は 走行の 控えが 残る）
+const hajimeru = async (page) => {
+  await page.evaluate(() => {
+    window.blockIfSensorNotGranted = () => false;
+    // アプリとして 入れた 端末の 印（無いと 釦が 止まる）。起動から 立てると 道路データの 取り込みが 走り 止めた 時計で 固まる
+    Object.defineProperty(navigator, 'standalone', { configurable: true, get: () => true });
+    onBusinessStart();
+  });
+  expect(await page.evaluate(() => `${Business.getState().active} ${appState}`)).toBe('true idle');
+};
+const noru = async (page) => {
+  const r = await page.evaluate(() => {
     window.blockIfSensorNotGranted = () => false;
     onMainBtn();
-    return Meter.calcFare(0);
+    return { ima: `${appState} ${Meter.getState().running}`, f: Meter.calcFare(0) };
   });
-const oriru = (page) =>
-  page.evaluate(() => {
-    const c = Business.getCurrentTrip();
-    const f = Meter.calcFare(0);
-    Meter.stop();
-    Business.onTripEnd(1000, f, c && c.start_time);
-    Meter.reset();
-    localStorage.removeItem('daikou_driving_state');
-    // eslint-disable-next-line no-undef
-    appState = 'idle';
+  expect(r.ima).toBe('driving true');
+  return r.f;
+};
+const oriru = async (page) => {
+  const r = await page.evaluate(() => {
+    window.confirm = () => true;
+    const mae = Business.getState().trip_count;
+    onSend(); // 確定（支払いの 画面へ）
+    onIdle(); // 次の お客さんへ
+    return {
+      ima: `${appState} ${Meter.getState().running}`,
+      fueta: Business.getState().trip_count - mae,
+      hikae: localStorage.getItem('daikou_driving_state'),
+    };
   });
+  expect(r).toEqual({ ima: 'idle false', fueta: 1, hikae: null });
+};
 const bin = async (page) => {
   const f = await noru(page);
   await oriru(page);
@@ -112,31 +133,34 @@ const owaru = (page) =>
 for (const [na, suru] of [
   ['裏から 戻る', modoru],
   ['圏外から 戻る', tsunagaru],
-  ['見えて いる まま 5分', (page) => page.clock.runFor(4 * 60 * 1000)],
+  ['見えて いる まま 5分', (page) => susumeru(page, 4 * 60 * 1000)],
 ])
   test(`開いた まま 1300 → 1500：${na} → 次の 代行 1,500円`, async ({ page }) => {
     const kai = await junbi(page, 1300);
     kai.base = 1500;
-    await page.clock.runFor(61 * 1000);
+    await susumeru(page, 61 * 1000);
     expect(await hikae(page)).toBe(1300);
     await suru(page);
     await totta(page, 1500);
-    await page.evaluate(() => Business.start());
+    await hajimeru(page);
     expect(await bin(page)).toBe(1500);
   });
 
 test('1件目の 後に 変える → 2件目 1,300円・業務終了 → 次の 業務 1,500円', async ({ page }) => {
   const kai = await junbi(page, 1300);
-  await page.evaluate(() => Business.start());
+  await hajimeru(page);
   expect(await bin(page)).toBe(1300);
   kai.base = 1500;
-  await page.clock.runFor(61 * 1000);
+  const mae = kai.n;
+  await susumeru(page, 61 * 1000);
   await modoru(page);
+  await page.clock.runFor(1000);
+  expect(kai.n).toBe(mae); // 取りにも 行かない
   expect(await bin(page)).toBe(1300);
   await totta(page, 1300); // 代行 1本以上の 業務の 間は 控えも 動かない（A3b v11）
   await owaru(page);
   await totta(page, 1500);
-  await page.evaluate(() => Business.start());
+  await hajimeru(page);
   expect(await bin(page)).toBe(1500);
 });
 
@@ -156,13 +180,13 @@ for (const na of ['空き無し', '未取得'])
           return moto.call(this, k, v);
         };
       }
-      Business.start();
     }, akiNashi);
+    await hajimeru(page);
     expect(await noru(page)).toBe(1300);
     expect(await page.evaluate(() => Business.ryokinNokoru())).toBe(false);
     kai.base = 1500;
     const mae = kai.n;
-    await page.clock.runFor(6 * 60 * 1000);
+    await susumeru(page, 6 * 60 * 1000);
     await tsunagaru(page);
     await modoru(page); // 裏に 回った 時に 走行の 控えが 書かれる
     await page.clock.runFor(1000);
@@ -175,9 +199,9 @@ for (const na of ['空き無し', '未取得'])
     expect(await page.evaluate(() => Meter.calcFare(0))).toBe(1300);
     await oriru(page);
     kai.base = 1500;
-    await page.clock.runFor(61 * 1000);
+    await susumeru(page, 61 * 1000);
     await owaru(page);
     await totta(page, 1500);
-    await page.evaluate(() => Business.start());
+    await hajimeru(page);
     expect(await bin(page)).toBe(1500);
   });
