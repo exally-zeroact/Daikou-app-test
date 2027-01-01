@@ -2965,17 +2965,9 @@
           var h = '';
           [
             ['回数', 'trip_count', 'trip_count_naoshi', '回', 'numeric', '1', false],
+            ['実車距離', 'actual_total_m', 'actual_total_m_naoshi', 'km', 'decimal', '0.1', true],
             [
-              'お客を乗せた距離',
-              'actual_total_m',
-              'actual_total_m_naoshi',
-              'km',
-              'decimal',
-              '0.1',
-              true,
-            ],
-            [
-              '走った全部の距離',
+              '総走行距離',
               'total_distance_m',
               'total_distance_m_naoshi',
               'km',
@@ -3387,16 +3379,9 @@
                 'numeric',
                 '1',
               ],
+              ['実車距離', 'actual_total_km', kmOf(e && e.actual_total_m), 'km', 'decimal', '0.1'],
               [
-                'お客を乗せた距離',
-                'actual_total_km',
-                kmOf(e && e.actual_total_m),
-                'km',
-                'decimal',
-                '0.1',
-              ],
-              [
-                '走った全部の距離',
+                '総走行距離',
                 'total_distance_km',
                 kmOf(e && e.total_distance_m),
                 'km',
