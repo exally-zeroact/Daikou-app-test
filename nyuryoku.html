@@ -1015,6 +1015,7 @@
     <script src="js/payroll-period.js"></script>
     <script src="js/payroll-daily.js"></script>
     <script src="js/jisuu-hozon.js"></script>
+    <script src="js/kane-hi.js"></script>
     <script>
       (function () {
         'use strict';
@@ -1227,6 +1228,12 @@
         // ★★手で 入れた 1日ぶん★★ 2026-09-08（走った 記録が 無い 日の 実費）
         //   端末ID → dk_manual_days の 1行
         var TEBIKI = {};
+        // ★手の 行の 読み直し★ 2027-01-02 M1c-c（車ごと）
+        var TE_YOMI = {}; // 読み直しの 番号（後の 読み直し・手の 行の 保存が 出たら 前の 返事は 捨てる）
+        var TE_MACHI = {}; // 返事を 待つ 読み直しの 番号
+        var TE_HOZON = {}; // 保存中の 手の 行の 数
+        var TE_ATO = {}; // 手の 行の 保存が 終わったら 読み直す 車
+        var TE_NG = {}; // 読み直しが 転んだ 車（手の 額の 所は 読めません）
         // ★★時数・乗った人★★ 2026-10-23（司さん「給料の時数を入れるを入力の各車ごとに経費の下に時数、乗った人」）
         //   ★給料の 画面と 同じ 表・同じ 鍵★（js/jisuu-hozon.js）＝車の 時間 dk_shift_edits.hours／dk_manual_days.hours・乗った人 dk_work_hours
         var EMPS = []; // 従業員（名簿）
@@ -1957,6 +1964,8 @@
               if (JOUHA_KEKKA && JOUHA_KEKKA.hi !== HI) JOUHA_KEKKA = null;
               TEBIKI = {};
               TEBIKI_HI = HI;
+              TE_NG = {};
+              TE_ATO = {};
               (Array.isArray(res[5]) ? res[5] : []).forEach(function (x) {
                 if (x && x.device_id) TEBIKI[x.device_id] = x;
               });
@@ -2308,7 +2317,6 @@
         }
         // 越え：打った 額＋その 車日の 請求書の 使う 額 ＞ 売上（知らせだけ・送りは 止めない）
         function denshiKoe(sh) {
-          if (sh.dame) return '売上を読めないので、確かめられません';
           var uchi = 0;
           var seikyu = 0;
           var sUtta = shaSeikyuUtta(sh);
@@ -2318,10 +2326,70 @@
             if (sUtta) seikyu += JippiHozon.seikyuUtta(e) ? e.seikyu_yen : 0;
             else seikyu += Number(GYO_SEIKYU[id]) || 0;
           });
+          return koeJi(sh, uchi + seikyu);
+        }
+        function koeJi(sh, wa) {
+          if (sh.dame) return '売上を読めないので、確かめられません';
           var z = Number(sh.fare_total_yen) || 0;
-          return uchi + seikyu > z
-            ? '売上（' + z.toLocaleString('ja-JP') + '円）より多くなっています'
-            : '';
+          return wa > z ? '売上（' + z.toLocaleString('ja-JP') + '円）より多くなっています' : '';
+        }
+        // ★★手入力の 額と メーターの どちらを 使うか★★ 2027-01-02 M1c-c（紙 sadame_m1c_c_v8.md）
+        //   順と 額は js/kane-hi.js の teShaHi（月次・売上表と 同じ 判じ）＝ここでは 決めない
+        //   返り＝null（手の 額が 無い 車＝今の 字の まま）｜teShaHi の 返り
+        function teHantei(dev) {
+          var t = TEBIKI[dev];
+          var d = t ? JippiHozon.seisuu(t.denshi_yen) : 0;
+          var s = t ? JippiHozon.seisuu(t.seikyu_yen) : 0;
+          if (!d && !s) return null;
+          // 部品が 読めない・古い 控えの 部品＝読めません（0円に 倒さない）
+          if (!window.KaneHi || !KaneHi.teShaHi)
+            return {
+              denshi: { te: d, jun: d ? 6 : 3, yen: null },
+              seikyu: { te: s, jun: s ? 6 : 3, yen: null },
+            };
+          return KaneHi.teShaHi({
+            shifts: (RAW.zen || []).filter(function (x) {
+              return x && x.device_id === dev;
+            }),
+            edits: EDITS,
+            te: t,
+            num: JippiHozon.seisuu,
+            denshiUtta: JippiHozon.denshiUtta,
+            seikyuUtta: JippiHozon.seikyuUtta,
+            seikyuMeter: function (id) {
+              return GYO_SEIKYU_NG ? null : Number(GYO_SEIKYU[id]) || 0;
+            },
+            yomenai: !!TE_NG[dev],
+          });
+        }
+        // その 欄の 薄い 字と 下の 字。k＝'denshi'｜'seikyu'・ids＝その 欄が 持つ 回・utta＝その 欄に 打って ある
+        //   返り＝null（今の 字の まま）｜{ ph, hint, aka }
+        function teRan(te, k, sh, ids, utta) {
+          var t = te && te[k];
+          if (!t || !t.te) return null;
+          var en = function (x) {
+            return Number(x).toLocaleString('ja-JP') + '円';
+          };
+          if (t.jun === 6 || t.jun === 7) return { ph: '', aka: true, hint: '読めません' };
+          if (t.jun === 8) {
+            // 回ごとの 欄＝使う 額を 出すのは 一番 早く 始まった 回だけ
+            if (ids.indexOf(sh.ids[0]) < 0) return { ph: '0', hint: '' };
+            // ★「＋ その後」は 司さんの 答え待ち★ 外す 時は 次の 1行を '' に する（額は js/kane-hi.js の teTsukau）
+            var sonogo = t.ato ? ' ＋ その後 ' + en(t.ato) : '';
+            return { ph: String(t.yen), hint: '空＝手入力 ' + en(t.te) + sonogo };
+          }
+          // 古い denshi_yen が 在る 車日は 今の 字の まま
+          if (t.jun !== 2 || !utta || t.furui) return null;
+          var x = te.kara(k, ids);
+          return { ph: '', hint: '空にすると ' + (x === null ? '読めません' : en(x)) };
+        }
+        // 越え（手の 額が 在る 車）＝使う 額の 和。どちらかが 読めない 時は 比べない
+        function teKoe(sh, te) {
+          var d = te.denshi;
+          var s = te.seikyu;
+          if (d.jun === 6 || d.jun === 7 || s.jun === 6 || s.jun === 7) return '';
+          if (d.jun !== 2 && d.jun !== 8 && s.jun !== 2 && s.jun !== 8) return '';
+          return koeJi(sh, (d.yen || 0) + (s.yen || 0));
         }
         function denshiMi(sh, ids, e, X) {
           if (DENSHI_SEN === 'nai' || !sh) return null;
@@ -2366,14 +2434,18 @@
             kieta !== null
               ? 'メーターの額が変わったので、入れた額（' + en(kieta) + '）を消しました'
               : '';
-          var r;
-          if (JippiHozon.denshiUtta(e))
+          // ★手入力の 額が 在る 車★（越えは 合計の 欄だけ＝回ごとの 欄には 出さない）M1c-c
+          var te = teHantei(sh.device_id);
+          var koe = !te ? '' : ids.length < sh.ids.length ? '' : teKoe(sh, te);
+          var r = teRan(te, 'denshi', sh, ids, JippiHozon.denshiUtta(e));
+          if (r) r.hint = tsunagu([r.hint, koe]);
+          else if (JippiHozon.denshiUtta(e))
             r = {
               ph: '',
               hint: tsunagu([
                 X === null ? 'メーターの額を読めません' : 'メーター ' + en(X),
                 yJi,
-                denshiKoe(sh),
+                te ? koe : denshiKoe(sh),
               ]),
             };
           else if (shaDenshiUtta(sh))
@@ -2385,12 +2457,12 @@
             r = {
               ph: '',
               aka: true,
-              hint: tsunagu(['メーターの電子決済を読めません。額を入れてください', yJi]),
+              hint: tsunagu(['メーターの電子決済を読めません。額を入れてください', yJi, koe]),
             };
           else
             r = {
               ph: String(X),
-              hint: yJi, // 空の時の額は欄の中の薄い字で出る
+              hint: tsunagu([yJi, koe]), // 空の時の額は欄の中の薄い字で出る
             };
           r.hint = tsunagu([mae, r.hint]);
           return r;
@@ -2490,6 +2562,9 @@
           ids.forEach(function (id) {
             meter += Number(GYO_SEIKYU[id]) || 0;
           });
+          // ★手入力の 額が 在る 車★ M1c-c
+          var tr = teRan(teHantei(sh.device_id), 'seikyu', sh, ids, JippiHozon.seikyuUtta(e));
+          if (tr) return { ph: tr.ph, ng: tr.aka, hint: tr.hint };
           if (JippiHozon.seikyuUtta(e))
             return {
               ph: '',
@@ -2781,22 +2856,105 @@
         //   集計は メーターの 在る 車×日の 手入力の 額を 足さない（js/kane-hi.js）＝黙って 消さずに 出す。両方 0＝出さない
         //   消す 釦は 付けない（行が 消えると 月まとめの 額が 起き、時数・経費も 消える）
         function tebikiNokoriHtml(dev) {
-          var t = TEBIKI[dev];
-          if (!t) return '';
-          var m = [];
+          var te = teHantei(dev);
+          if (!te) return '';
+          var gyou = []; // 字の 終わりが 同じ 項目は 1行（違えば 2行）
           [
-            ['電子決済', t.denshi_yen],
-            ['請求書', t.seikyu_yen],
+            ['電子決済', te.denshi],
+            ['請求書', te.seikyu],
           ].forEach(function (x) {
-            var v = JippiHozon.seisuu(x[1]);
-            if (v) m.push(x[0] + ' ' + v.toLocaleString('ja-JP') + '円');
+            var t = x[1];
+            if (!t.te) return;
+            var dame = t.jun === 6 || t.jun === 7;
+            var ato = dame ? ' は読めません' : t.jun === 8 ? '' : ' は使っていません';
+            var g = gyou.filter(function (y) {
+              return y.ato === ato;
+            })[0];
+            if (!g) gyou.push((g = { ato: ato, m: [] }));
+            g.m.push(x[0] + (dame ? '' : ' ' + t.te.toLocaleString('ja-JP') + '円'));
           });
-          if (!m.length) return '';
-          return (
-            '<div class="frow ji"><span class="hint" data-tebiki-nokori="1">' +
-            esc('手入力の ' + m.join('・') + ' は使っていません') +
-            '</span></div>'
+          return gyou
+            .map(function (g) {
+              return (
+                '<div class="frow ji"><span class="hint" data-tebiki-nokori="1">' +
+                esc('手入力の ' + g.m.join('・') + g.ato) +
+                '</span></div>'
+              );
+            })
+            .join('');
+        }
+        // 手の 額が 在る 車の 字を 全部 描き直す（請求書・電子決済の 欄・手入力の 行）
+        function teNuru(dev) {
+          seikyuNuru(dev);
+          denshiNuru(dev);
+          var naka = document.querySelector(
+            '#shaList .sha[data-car="' + CSS.escape(String(dev)) + '"] .sha-naka'
           );
+          if (!naka || !DETA[dev]) return;
+          Array.prototype.forEach.call(naka.querySelectorAll('[data-tebiki-nokori]'), function (x) {
+            x.closest('.frow').remove();
+          });
+          naka.insertAdjacentHTML('afterbegin', tebikiNokoriHtml(dev));
+        }
+        // 回の 欄の 保存が 通った 後。手の 額が 在る 車＝手の 行を 読み直して から 替える（それまで 前の 字）
+        function hozonNoAto(dev, ima) {
+          if (teHantei(dev)) return teYominaosu(dev);
+          ima();
+        }
+        // ★★手の 行の 読み直し（その 車の 1行だけ）★★ 2027-01-02 M1c-c 決め5
+        //   捨てる 返事＝日が 変わった・load が 走った・同じ 車の 後の 読み直しが 出た・その 車の 手の 行を 保存した
+        function teYominaosu(dev) {
+          if (YOMENAI) return; // 読み込み中＝load が 全部 読む
+          if (TE_HOZON[dev]) {
+            TE_ATO[dev] = true; // 保存が 終わったら 読み直す
+            return;
+          }
+          var no = (TE_YOMI[dev] = (TE_YOMI[dev] || 0) + 1);
+          TE_MACHI[dev] = no;
+          var ln = LOADNO;
+          var hi0 = TEBIKI_HI;
+          return DKSession.rest(
+            SESS,
+            'dk_manual_days?select=*&company_id=eq.' +
+              encodeURIComponent(COMPANY.company_id) +
+              '&work_date=eq.' +
+              encodeURIComponent(hi0) +
+              '&device_id=eq.' +
+              encodeURIComponent(dev) +
+              '&limit=1'
+          )
+            .then(function (r) {
+              return r && r.ok ? r.json() : null;
+            })
+            .catch(function () {
+              return null;
+            })
+            .then(function (rows) {
+              if (TE_MACHI[dev] === no) delete TE_MACHI[dev];
+              if (ln !== LOADNO || hi0 !== TEBIKI_HI || HI !== hi0 || no !== TE_YOMI[dev]) return;
+              if (!Array.isArray(rows)) TE_NG[dev] = true;
+              else {
+                delete TE_NG[dev];
+                if (rows[0]) TEBIKI[dev] = rows[0];
+                else delete TEBIKI[dev];
+              }
+              teNuru(dev);
+            });
+        }
+        // 手の 行の 保存・消す＝済むまで 読み直しの 返事を 入れない（保存 前の 写しで 置き換えない）
+        function teJunban(dev, kagi, tsukuru) {
+          TE_HOZON[dev] = (TE_HOZON[dev] || 0) + 1;
+          if (TE_MACHI[dev]) TE_ATO[dev] = true;
+          TE_YOMI[dev] = (TE_YOMI[dev] || 0) + 1;
+          var owari = function () {
+            TE_HOZON[dev]--;
+            if (TE_HOZON[dev] || !TE_ATO[dev]) return;
+            delete TE_ATO[dev];
+            teYominaosu(dev);
+          };
+          var p = junban(kagi, tsukuru);
+          p.then(owari, owari);
+          return p;
         }
 
         // ★★1台ぶん（畳んだ 見出し＋中身）★★
@@ -4253,7 +4411,7 @@
           var hi0 = HI;
           var kagi = 'd:' + hi0 + ':' + deviceId;
           if (katachiDame(kagi, field, value)) return;
-          return junban(kagi, function () {
+          return teJunban(deviceId, kagi, function () {
             // 中身は 順番が 来た 時の 記録で 作る（前の 返事を 重ねた 後）。TEBIKI が 別の 日の 表なら 送らない
             //   今の 作り（返事を 待って 読み直す）では 通らない 道。通ったら 黙って 捨てずに 訳を 出す（対立役 7回目 叩く点 3）
             if (TEBIKI_HI !== hi0) {
@@ -4346,10 +4504,11 @@
                 // 請求書＝同じ 車の 他の 欄の 意味が 変わる（打った 回が 在ると 空の 回は 0円）2026-10-30
                 if (field === 'seikyu_yen') {
                   Object.keys(DETA).forEach(function (dev) {
-                    if (DETA[dev] && DETA[dev].ids.indexOf(shiftId) >= 0) {
-                      seikyuNuru(dev);
-                      denshiNuru(dev); // ★DENSHI1 越えの 知らせは 請求書の 額で 変わる★
-                    }
+                    if (DETA[dev] && DETA[dev].ids.indexOf(shiftId) >= 0)
+                      hozonNoAto(dev, function () {
+                        seikyuNuru(dev);
+                        denshiNuru(dev); // ★DENSHI1 越えの 知らせは 請求書の 額で 変わる★
+                      });
                   });
                 }
               })
@@ -4413,7 +4572,11 @@
                     function () {}
                   )
                   .then(function () {
-                    if (dev) denshiNuru(dev);
+                    // 手の 行の 読み直しは 順番の 外（次の 保存を 待たせない）＝約束を 返さない
+                    if (dev)
+                      hozonNoAto(dev, function () {
+                        denshiNuru(dev);
+                      });
                   });
               },
               function (r) {
@@ -4666,7 +4829,7 @@
           if (!window.confirm(msg)) return;
           var hi0 = HI;
           var kagi = 'd:' + hi0 + ':' + dev;
-          return junban(kagi, function () {
+          return teJunban(dev, kagi, function () {
             if (TEBIKI_HI !== hi0) {
               hozonDekinai(
                 kagi + ':kesu',

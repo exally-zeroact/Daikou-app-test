@@ -16,7 +16,18 @@ function kiru(na) {
   expect(a).toBeGreaterThan(0);
   return src.slice(a, b + 11);
 }
-const SRC = ['shaSeikyuUtta', 'denshiZenIds', 'shaDenshiUtta', 'denshiKoe', 'denshiMi']
+// teHantei・teRan・teKoe＝手入力の 額が 在る 車（2027-01-02 M1c-c）。ここは 手の 行が 無い 車＝今の 字の まま
+const SRC = [
+  'shaSeikyuUtta',
+  'denshiZenIds',
+  'shaDenshiUtta',
+  'denshiKoe',
+  'koeJi',
+  'teHantei',
+  'teRan',
+  'teKoe',
+  'denshiMi',
+]
   .map(kiru)
   .join('\n');
 // 画面の 大域を 引数で 渡して denshiMi を 作る
@@ -30,6 +41,7 @@ function tsukuru(g) {
     'EDITS',
     'JippiHozon',
     'GYO_SEIKYU',
+    'TEBIKI',
     SRC + '\nreturn denshiMi;'
   );
   return f(
@@ -44,7 +56,8 @@ function tsukuru(g) {
     },
     g.edits || {},
     J,
-    g.gyoSeikyu || {}
+    g.gyoSeikyu || {},
+    {}
   );
 }
 // 車 A の その日（2回・売上 20000）

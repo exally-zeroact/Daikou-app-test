@@ -88,6 +88,8 @@ export const WEBKIT_KUMI = [
   'nyuryoku-seikyu-meter.spec.js',
   // 入力の 電子決済（請求書と 同じ 形・変な 字は 送らない）DENSHI1 2026-12-19
   'nyuryoku-denshi-uchi.spec.js',
+  // 手入力の 額と メーターの 字（280〜440 の 見切れ・保存の 後の 読み直し）2027-01-02 M1c-c
+  'nyuryoku-te-jun.spec.js',
   'fare-hozon-shippai-uwagaki.spec.js',
   'meter-ryokin-miru-dake.spec.js',
   // 距離（iPhone の 位置の 取り方で 請求の 距離が 変わる 道・対立役 10-17）

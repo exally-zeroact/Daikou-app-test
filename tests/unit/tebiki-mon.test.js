@@ -137,10 +137,17 @@ describe('入力の 画面の 字（決め 4・5）', () => {
     expect(a, na).toBeGreaterThan(0);
     return ny.slice(a, ny.indexOf('\n        }\n', a) + 11);
   };
+  // teHantei＝どちらを 使うか（M1c-c・字ごとの 試験は tests/integration/nyuryoku-te-jun.test.js）。ここは 全部 メーターを 使う 車（jun 5）
+  const teHantei = (TEBIKI) => (dev) => {
+    const t = TEBIKI[dev];
+    return t
+      ? { denshi: { te: t.denshi_yen || 0, jun: 5 }, seikyu: { te: t.seikyu_yen || 0, jun: 5 } }
+      : null;
+  };
   const tsukuru = (na, TEBIKI) =>
     // eslint-disable-next-line no-new-func
-    new Function('TEBIKI', 'JippiHozon', 'esc', kiru(na) + '\nreturn ' + na + ';')(
-      TEBIKI || {},
+    new Function('teHantei', 'JippiHozon', 'esc', kiru(na) + '\nreturn ' + na + ';')(
+      teHantei(TEBIKI || {}),
       J,
       (x) => String(x)
     );
@@ -192,7 +199,7 @@ describe('入力の 画面の 字（決め 4・5）', () => {
       'TEBIKI_HI',
       'TEBIKI',
       'katachiDame',
-      'junban',
+      'teJunban',
       'SESS',
       'JippiHozon',
       'hozonDekita',
@@ -208,7 +215,7 @@ describe('入力の 画面の 字（決め 4・5）', () => {
       '2026-03-05',
       { A: { hours: 5 } },
       () => false,
-      (k, t) => Promise.resolve().then(t),
+      (dev, k, t) => Promise.resolve().then(t),
       {},
       Object.assign({}, J, { saveTebiki: () => Promise.reject(r) }),
       () => {},

@@ -87,7 +87,12 @@ function soukoJs(F, o) {
     'if(m==="DELETE"){F[T[t]]=arr.filter(function(r){return !hit(r,ps);});return;}' +
     'var b=JSON.parse(o.body);var oc=(ps.filter(function(x){return x[0]==="on_conflict";})[0]||[0,""])[1].split(",").filter(Boolean);' +
     'var f=null;arr.forEach(function(r){if(oc.length&&oc.every(function(k){return String(r[k])===String(b[k]);}))f=r;});' +
-    'if(f)Object.assign(f,b);else arr.push(b);}' +
+    'var mae=f?JSON.parse(JSON.stringify(f)):null;if(f)Object.assign(f,b);else arr.push(b);if(t==="dk_shift_edits")teMake(mae,b);}' +
+    // M1c 2027-01-02：回の 欄の 額が 変わったら（空は 除く）同じ 車日の 手の 行を make に する（倉庫の 引き金 dk_te_jun_edits と 同じ・列が 在る 行だけ）
+    'function hiOf(x){return new Date(tm(x)+9*3600000).toISOString().slice(0,10);}' +
+    'function teMake(mae,b){(F.shifts||[]).filter(function(x){return x.shift_id===b.shift_id&&x.excluded!==true;}).forEach(function(sh){' +
+    '[["denshi","denshi_uchi_yen"],["seikyu","seikyu_yen"]].forEach(function(k){var v=b[k[1]];if(v!=null&&!(mae&&mae[k[1]]===v))' +
+    '(F.manualDays||[]).forEach(function(m){if(m.device_id===sh.device_id&&String(m.work_date).slice(0,10)===hiOf(sh.started_at)&&m[k[0]+"_yen"]&&(k[0]+"_jun") in m)m[k[0]+"_jun"]="make";});});});}' +
     'var S=window.DKSession;if(!S){window.__dameSession=1;return;}' +
     'S.ensure=function(){return Promise.resolve({access_token:"t"});};S.goLogin=function(){};S.logout=function(){};' +
     'S.rememberedCompanyId=function(){return co.company_id;};S.pickCompany=function(){return {mode:"one",company:co};};' +
@@ -105,6 +110,9 @@ function soukoJs(F, o) {
     '(F.edits||[]).forEach(function(e){if(ids.indexOf(e.shift_id)<0)return;e.denshi_uchi_kieta=null;if(ochi&&e.shift_id!==sid)e.denshi_uchi_yen=null;});return {ok:true};}' +
     'S.rest=function(s,p,o){var m=(o&&o.method)||"GET";if(String(p).indexOf("select=denshi_uchi_yen&limit=1")>=0){if(OPT.denshiSen==="aru")return Promise.resolve(henji(true,200,rows(p)));if(OPT.denshiSen==="yomenai")return Promise.resolve(henji(false,500,{}));return Promise.resolve(henji(false,400,{code:"42703"}));}' +
     'if(String(p).indexOf("rpc/dk_denshi_uchi_mita")===0){var bb=JSON.parse(o.body);window.__calls.push({p:p,m:"POST",b:bb});if(OPT.mitaDame)return Promise.resolve(henji(false,500,{}));return Promise.resolve(henji(true,200,mita(bb.p_shift_id)));}' +
+    // M1c：手の 行の 読み直し（1車だけ）。OPT.teDame＝転ぶ／OPT.teTome＝返事を window.__te に 貯める（試験が 好きな 順に 返す・中身は 訊いた 時の 姿）
+    'if(m==="GET"&&/^dk_manual_days[?]select=[*]/.test(String(p))){(window.__teYomi=window.__teYomi||[]).push(p);var th=OPT.teDame?henji(false,500,{}):henji(true,200,rows(p));' +
+    'if(!OPT.teTome)return Promise.resolve(th);return new Promise(function(ok){(window.__te=window.__te||[]).push(function(){ok(th);});});}' +
     'if(m==="GET"&&(OPT.yomiDame||[]).some(function(x){return String(p).indexOf(x)===0;})){if(OPT.yomiSt==="throw")return Promise.reject(new Error("Failed to fetch"));return Promise.resolve(henji(false,OPT.yomiSt||500,{}));}if(m==="GET")return Promise.resolve(henji(true,200,rows(p)));' +
     'window.__calls.push({p:p,m:m,b:o&&o.body?JSON.parse(o.body):null});var t=tb(p)||"";' +
     'var dame=(OPT.dame||[]).indexOf(t)>=0;var ms=(OPT.osoi||{})[t]||0;' +
@@ -198,6 +206,7 @@ module.exports = {
   S1,
   S9,
   zairyou,
+  soukoJs,
   sessWoKaeru,
   nyuryokuWoHiraku,
   kuruma,
