@@ -15,6 +15,7 @@ const MEIBO = {
   saveCar: [1, '止め'],
   kurumaKesu: [1, '止め'],
   saveEmp: [1, '止め'],
+  jibunKaku: [1, '止め'],
   narabiYomiNaoshi: [1, 'narabiKaeru の 止めの 中だけで 呼ぶ'],
   // 役割の 名前替えは ここを 止め無しで 呼ぶ（明細に 打って いる 字を 消さない）
   rirekiYomiNaoshi: [1, '呼ぶ 側が 止める'],

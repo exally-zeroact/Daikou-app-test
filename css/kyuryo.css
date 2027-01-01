@@ -2485,6 +2485,23 @@ td.taishoku-ran {
     margin-top: 10px;
   }
 
+  /* 自分の車の率の箱（2027-01-02）＝記録の行と同じ並び。欄は 100.00％ まで入る幅 */
+  body.jimusho #jibunHako {
+    margin-top: 12px;
+  }
+
+  body.jimusho #jibunHako label {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  body.jimusho #jibunHako .tani {
+    flex: none;
+    width: 108px;
+  }
+
   /* 退職者 1人 */
   body.jimusho .yame-na {
     display: contents;

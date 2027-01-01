@@ -366,6 +366,9 @@
     // ★締めの 変えた 記録を 読めて いない 時は 保存しない★ 2026-10-19（列だけ 直すと 記録との 食い違いが 見えない）
     if (!Array.isArray(RAW.shimeRireki))
       return showErr('給料の締め日の履歴を読めないので保存していません。開き直してください');
+    // ★自分の車の率が無いまま「乗った車ごと」にしない★ 2027-01-02（給料が止まる）
+    var jrDame = jibunHozonDame();
+    if (jrDame) return showErr(jrDame);
     if (hiHiGawariTomeru()) return;
     var shHi = shimeHi();
     if (shHi && !/^\d{4}-\d{2}-\d{2}$/.test(shHi)) return showErr('「何日から」を入れてください');

@@ -480,7 +480,7 @@ function kyuryoGamen(daiko, daily, hyou, honnin) {
   S.ERR = '';
   vm.runInContext(
     `var window = {}, SET, CTX, REP, _CAR_NAMES, SET_YOMI, SET_RETSU, SET_YONDA, LOAD_KIHON, TPL_ZAIRYO = null, LP_NO = 1;
-     var RIREKI_YOMI, YAKU_RIREKI_YOMI, SHIME_RIREKI_YOMI, KESU_YOMI, LOAD = { tried: 0, failed: 0 };
+     var JIBUN_NO = 0, JIBUN_YOMI = null, RIREKI_YOMI, YAKU_RIREKI_YOMI, SHIME_RIREKI_YOMI, KESU_YOMI, LOAD = { tried: 0, failed: 0 };
      var HONNIN = ${!!honnin}, YM = {}, PERIOD = { dates: ['${HI}'] };
      var RAW = { shifts: [], edits: [], labels: [], employees: [], workHours: [], manualDays: [], payrollSettings: null,
        rireki: [], yakuRireki: [], shimeRireki: [], jibunRitsu: null };
@@ -697,11 +697,27 @@ describe('画面のつなぎ', () => {
   const inline = [...SK.matchAll(/<script>([\s\S]*?)<\/script>/g)]
     .map((m) => m[1])
     .find((s) => s.includes('jibunRitsuYomu'));
-  it('読みは並びの末・同じ番号を RAW へ入れる', () => {
+  it('読みは並びの末・同じ番号を RAW へ入れる（給料の画面は読みの中で入れる）', async () => {
     expect(yomiBan(KY)).toEqual([9, 10]);
-    expect(KY).toContain('RAW.jibunRitsu = res[9];');
+    expect(KY).not.toContain('RAW.jibunRitsu = res[');
     expect(yomiBan(inline)).toEqual([21, 22]);
     expect(inline).toContain('RAW.jibunRitsu = res[21];');
+  });
+  it('給料の画面：全体の読みが終わる前に率だけ読み直した ⇒ 全体の読みが古い率に戻さない（J2）', async () => {
+    const hyou = { ...HYOU({}), dk_jibun_ritsu_rireki: R50 };
+    const S = kyuryoGamen(false, false, hyou);
+    let ok;
+    const moto = S.DKSession.softList;
+    const osoi = new Promise((r) => (ok = r));
+    S.DKSession.softList = (s, p, st) =>
+      p.startsWith('dk_employees') ? osoi.then(() => moto(s, p, st)) : moto(s, p, st);
+    S.loadMasters();
+    hyou.dk_jibun_ritsu_rireki = ritsu(['2000-01-01', 0.4]);
+    await S.jibunRitsuYomu();
+    ok();
+    await new Promise((r) => setImmediate(r));
+    expect(S.RAW.employees.length).toBe(1);
+    expect(S.RAW.jibunRitsu.map((x) => x.value)).toEqual([0.4]);
   });
   it('RAW の始めの値は null・1000行を越えても全部読む並びの鍵が在る', () => {
     [KY, inline].forEach((s) =>

@@ -48,7 +48,7 @@ const kaesu = (r, status, body) =>
   });
 
 // 書き（POST / PATCH / DELETE）を 控えて、偽の 表に 当てる
-function kaku(r, S, t, u, co) {
+async function kaku(r, S, t, u, co) {
   const q = r.request();
   const how = q.method();
   const moji = q.postData() || '';
@@ -59,6 +59,10 @@ function kaku(r, S, t, u, co) {
       decodeURIComponent(u.search) +
       (how === 'DELETE' ? '' : ' ' + moji.slice(0, 120))
   );
+  // S.kakiMatte＝表ごとの 書きの 待ち／S.kakiDame＝表ごとの 書けない 形（'net'・番号）
+  if (S.kakiMatte[t]) await S.kakiMatte[t];
+  if (S.kakiDame[t] === 'net') return r.abort('internetdisconnected');
+  if (S.kakiDame[t]) return kaesu(r, S.kakiDame[t], { message: 'nise ' + S.kakiDame[t] });
   const id = (u.searchParams.get('rireki_id') || '').replace('eq.', '');
   const L = S.DB[t] || (S.DB[t] = []);
   if (how === 'DELETE') {
@@ -89,12 +93,15 @@ function kaku(r, S, t, u, co) {
     hit.forEach((x) => Object.assign(x, b));
     return kaesu(r, 200, hit);
   }
+  // 自分の車の率は 会社＋日で 1行（本物の unique と 同じ）
+  if (t === 'dk_jibun_ritsu_rireki' && L.some((x) => x.from_date === b.from_date))
+    return kaesu(r, 409, { code: '23505' });
   const n = Object.assign({ rireki_id: 'n' + Date.now(), employee_id: 'neo' }, b);
   L.push(n);
   return kaesu(r, 201, [n]);
 }
 
-// o: { ura, settings, yaku, shime, hito, dame:{表:形}, block:[読めない 部品] }
+// o: { ura, settings, yaku, shime, hito, ritsu, dame:{表:形}, block:[読めない 部品] }
 async function hirakuSouko(page, o) {
   const F = zurasu(utsusu(FIX), tsukiZurasu(new Date()));
   const S = {
@@ -109,6 +116,7 @@ async function hirakuSouko(page, o) {
       dk_hito_rireki: o.hito || [],
       dk_yaku_rireki: utsusu(o.yaku || YAKU_KIROKU),
       dk_shime_rireki: o.shime || [],
+      dk_jibun_ritsu_rireki: o.ritsu || [],
       dk_companies: [{ company_id: CO, name: '見張り用', created_at: '2026-01-01' }],
     },
     kaki: [],
@@ -117,6 +125,8 @@ async function hirakuSouko(page, o) {
     dame: Object.assign({}, o.dame),
     block: (o.block || []).slice(),
     matte: {},
+    kakiMatte: {},
+    kakiDame: {},
   };
   page.on('dialog', (d) => d.accept());
   await page.route('**/*', async (r) => {

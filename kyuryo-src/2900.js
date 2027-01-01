@@ -30,15 +30,26 @@
   }
   // 自分の車の率（何日から）を読む 2027-01-02＝行の並び／読めない時は null（0件の [] と分ける）
   //   ★LOAD には足さない★：足すと「乗った車ごと」でない会社の明細・PDF まで止まる。止めるのは計算（buildCtx）
+  //   ★読みに番号を付け、一番新しい読みの返事だけを RAW に入れる★（全体の読み直しも箱の読み直しもここを通る＝逆順に返っても古い率に戻らない）
+  //   古い読みは、一番新しい読みの返事を待って同じ物を返す（古い率のまま計算し直さない）
+  //   入れたら見本の紙の控えも捨てる（古い率の額と止めの字を残さない）
+  var JIBUN_NO = 0;
+  var JIBUN_YOMI = null; // 一番新しい読み
   function jibunRitsuYomu() {
+    var no = ++JIBUN_NO;
     var st = DKSession.newLoadState();
-    return DKSession.softList(
+    var yomi = DKSession.softList(
       SESS,
       kaishaDake('dk_jibun_ritsu_rireki?select=*&order=from_date.asc&limit=100000'),
       st
     ).then(function (rows) {
-      return st.failed > 0 || !Array.isArray(rows) ? null : rows;
+      if (no !== JIBUN_NO) return JIBUN_YOMI;
+      RAW.jibunRitsu = st.failed > 0 || !Array.isArray(rows) ? null : rows;
+      TPL_ZAIRYO = null;
+      return RAW.jibunRitsu;
     });
+    JIBUN_YOMI = yomi;
+    return yomi;
   }
   // 計算の部品（payroll-daily.js）が自分の車の率を知らない古い版 ⇒ 歩合0円で出さず止める 2027-01-02
   //   「乗った車ごと」で自分の車が在る会社だけ。同じ物が shukei.html にも在る
@@ -100,7 +111,7 @@
         kaishaDake('dk_kuruma_kesu_mado?select=device_id,deleted_on&limit=5000'),
         KESU_YOMI
       )),
-      jibunRitsuYomu(), // res[9]＝自分の車の率 2027-01-02
+      jibunRitsuYomu(), // res[9]＝自分の車の率 2027-01-02（RAW へは中で入れる＝ここで入れると後の読み直しを古い率で上書きする）
     ]).then(function (res) {
       LOAD.tried = MS.tried;
       LOAD.failed = MS.failed;
@@ -114,7 +125,6 @@
       LOAD.tried += YAKU_RIREKI_YOMI.tried;
       LOAD.failed += YAKU_RIREKI_YOMI.failed;
       RAW.yakuRireki = YAKU_RIREKI_YOMI.failed > 0 ? null : res[5] || [];
-      RAW.jibunRitsu = res[9];
       RAW.labels = res[1] || [];
       RAW.kesuDame = KESU_YOMI.failed > 0;
       RAW.kesu = RAW.kesuDame ? [] : res[8] || [];

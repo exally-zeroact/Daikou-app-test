@@ -143,6 +143,8 @@ export const WEBKIT_KUMI = [
   'kyuryo-hitori-gamen.spec.js',
   // 給料の 設定が 読めない 時に 正しい 記録や 設定を 消せる・上書き できる 穴（2026-12-27 K1）
   'kyuryo-settei-yomenai.spec.js',
+  // 自分の車の率を入れる箱（iPhone の日付の欄・280〜440px で見切れない・返事待ちで釦が止まる・2027-01-02 J2）
+  'jibun-ritsu-hako.spec.js',
   // 別の 画面が 足した 役割の 正しい 記録を 残り物と 取り違えて 消す 穴（2026-12-27 K1-S）
   'kyuryo-nokori-kesu.spec.js',
   // 車の「載せる」の 後の 保存が 別の 画面の 決まりを 古い 物で 上書き する 穴（2026-12-27 KURUMA）
