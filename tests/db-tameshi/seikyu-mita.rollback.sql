@@ -1,5 +1,5 @@
 -- ★M2b1 打った 請求書の 控えの 列（dk_shift_edits.seikyu_mita）の 確かめ★ 2027-01-02
--- テスト線の 倉庫だけ・必ず rollback（後に 残る 行 0）。apply-seikyu-mita.sql と apply-naoshi-rireki.mjs --ateru の 後に
+-- テスト線の 倉庫だけ・必ず rollback（後に 残る 行 0）。apply-seikyu-mita.sql と apply-seikyu-mita-hikigane.sql と apply-naoshi-rireki.mjs --ateru の 後に
 --   node tests/db-tameshi/tameshi-rollback.mjs <worktree> tests/db-tameshi/seikyu-mita.rollback.sql
 -- 出し：1行目 ALL＝合った 数/全部の 数、続けて 場合ごとに n・v（出た 値）・kitai（期待）・ok
 -- 日は 2099-11（本物の 行と 混ざらない）・端末は zz-sm。s1＝控えつきで 足す・s2＝控えなし・y1＝別の 会社の 回
@@ -40,24 +40,24 @@ insert into public.dk_shift_edits (shift_id, company_id, seikyu_yen, seikyu_mita
 insert into public.dk_shift_edits (shift_id, company_id, seikyu_yen) select id, (select c from t), 4000 from sh where na = 's2';
 insert into k select 'B1 持ち主が 窓から 書いて 読む', (select seikyu_yen || '/' || seikyu_mita from public.dk_shift_edits where shift_id = (select id from sh where na = 's1'));
 insert into k select 'B2 送らない＝null（今の 画面）', (select seikyu_yen || '/' || coalesce(seikyu_mita, 'null') from public.dk_shift_edits where shift_id = (select id from sh where na = 's2'));
--- 古い 画面が 額だけ 打ち直す＝控えは 残る（打った 額が 違う＝js は 控えなし と 読む）
+-- 古い 画面が 額だけ 打ち直す＝控えは 引き金で null（M2b2a apply-seikyu-mita-hikigane.sql を 当てた 後）
 update public.dk_shift_edits set seikyu_yen = 4500 where shift_id = (select id from sh where na = 's1');
-insert into k select 'B3 額だけ 直す＝控えは そのまま', (select seikyu_yen || '/' || seikyu_mita from public.dk_shift_edits where shift_id = (select id from sh where na = 's1'));
+insert into k select 'B3 額だけ 直す＝控えなし', (select seikyu_yen || '/' || coalesce(seikyu_mita, 'null') from public.dk_shift_edits where shift_id = (select id from sh where na = 's1'));
 insert into k select 'R1 別の 会社の 行＝0行', (select count(*)::text from public.dk_shift_edits where shift_id = (select id from sh where na = 'y1'));
 with u as (update public.dk_shift_edits set seikyu_mita = 'x' where shift_id = (select id from sh where na = 'y1') returning 1)
   insert into k select 'R2 別の 会社の 行を 直す＝0行', (select count(*)::text from u);
 insert into e values ('B1 持ち主が 窓から 書いて 読む', '4000/5000@1790000000000@4000@1790000000001'), ('B2 送らない＝null（今の 画面）', '4000/null'),
-  ('B3 額だけ 直す＝控えは そのまま', '4500/5000@1790000000000@4000@1790000000001'), ('R1 別の 会社の 行＝0行', '0'), ('R2 別の 会社の 行を 直す＝0行', '0');
+  ('B3 額だけ 直す＝控えなし', '4500/null'), ('R1 別の 会社の 行＝0行', '0'), ('R2 別の 会社の 行を 直す＝0行', '0');
 update public.dk_shift_edits set seikyu_mita = '6000@@4500@2' where shift_id = (select id from sh where na = 's1');
 reset role;
 
 -- 編集の 記録
 insert into k select 'N1 足した 時の 記録に 列が 残る', (select ato ->> 'seikyu_mita' from daikome.dk_naoshi_rireki
   where tbl = 'daikome.dk_shift_edits' and op = 'I' and pk ->> 'shift_id' = (select id::text from sh where na = 's1'));
-insert into k select 'N2 直した 時の 記録（前→後）', (select string_agg((mae ->> 'seikyu_mita') || '→' || (ato ->> 'seikyu_mita'), ',') from daikome.dk_naoshi_rireki
+insert into k select 'N2 直した 時の 記録（前→後）', (select string_agg(coalesce(mae ->> 'seikyu_mita', 'null') || '→' || coalesce(ato ->> 'seikyu_mita', 'null'), ',' order by coalesce(ato ->> 'seikyu_mita', '')) from daikome.dk_naoshi_rireki
   where tbl = 'daikome.dk_shift_edits' and op = 'U' and 'seikyu_mita' = any (kawatta) and pk ->> 'shift_id' = (select id::text from sh where na = 's1'));
 insert into e values ('N1 足した 時の 記録に 列が 残る', '5000@1790000000000@4000@1790000000001'),
-  ('N2 直した 時の 記録（前→後）', '5000@1790000000000@4000@1790000000001→6000@@4500@2');
+  ('N2 直した 時の 記録（前→後）', '5000@1790000000000@4000@1790000000001→null,null→6000@@4500@2');
 
 select 'ALL' as n, (select count(*) from e join k using (n) where k.v is not distinct from e.kitai) || '/' || (select count(*) from e) as v, '' as kitai, (select count(*) from e join k using (n) where k.v is not distinct from e.kitai) = (select count(*) from e) and (select count(*) from k) = (select count(*) from e) as ok
 union all
