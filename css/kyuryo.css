@@ -2960,13 +2960,14 @@ td.taishoku-ran {
 
   body.jimusho .ms-hi {
     display: grid;
-    grid-template-columns: 58px minmax(0, 1fr) 46px 52px;
+    grid-template-columns: 62px minmax(0, 1fr) 52px 60px;
     gap: 2px 4px;
     align-items: center;
     padding: 7px 0;
     border-top: 1px solid var(--line);
     font-size: 13px;
     text-align: right;
+    text-spacing-trim: space-all; /* 行の 終わりの「）」を 詰めて 列から 出さない */
   }
 
   body.jimusho .ms-hi > span {
@@ -3040,16 +3041,24 @@ td.taishoku-ran {
     overflow-wrap: anywhere;
   }
 
-  @container (min-width: 250px) {
+  @container (max-width: 265.98px) {
+    body.jimusho .ms-hyou > .ms-hi {
+      grid-template-columns: 57px minmax(0, 1fr) 48px 56px;
+      column-gap: 3px;
+      font-size: 12px;
+    }
+  }
+
+  @container (min-width: 266px) {
     body.jimusho .k0 > .ms-hi {
-      grid-template-columns: 60px minmax(74px, 1fr) 46px 52px;
+      grid-template-columns: 62px minmax(74px, 1fr) 52px 60px;
       gap: 6px;
     }
   }
 
-  @container (min-width: 330px) {
+  @container (min-width: 346px) {
     body.jimusho .k1 > .ms-hi {
-      grid-template-columns: 60px minmax(74px, 1fr) 46px repeat(1, minmax(74px, 1fr)) 52px;
+      grid-template-columns: 62px minmax(74px, 1fr) 52px repeat(1, minmax(74px, 1fr)) 60px;
       gap: 6px;
     }
 
@@ -3072,9 +3081,9 @@ td.taishoku-ran {
     }
   }
 
-  @container (min-width: 410px) {
+  @container (min-width: 426px) {
     body.jimusho .k2 > .ms-hi {
-      grid-template-columns: 60px minmax(74px, 1fr) 46px repeat(2, minmax(74px, 1fr)) 52px;
+      grid-template-columns: 62px minmax(74px, 1fr) 52px repeat(2, minmax(74px, 1fr)) 60px;
       gap: 6px;
     }
 
@@ -3097,9 +3106,9 @@ td.taishoku-ran {
     }
   }
 
-  @container (min-width: 490px) {
+  @container (min-width: 506px) {
     body.jimusho .k3 > .ms-hi {
-      grid-template-columns: 60px minmax(74px, 1fr) 46px repeat(3, minmax(74px, 1fr)) 52px;
+      grid-template-columns: 62px minmax(74px, 1fr) 52px repeat(3, minmax(74px, 1fr)) 60px;
       gap: 6px;
     }
 
@@ -3122,9 +3131,9 @@ td.taishoku-ran {
     }
   }
 
-  @container (min-width: 570px) {
+  @container (min-width: 586px) {
     body.jimusho .k4 > .ms-hi {
-      grid-template-columns: 60px minmax(74px, 1fr) 46px repeat(4, minmax(74px, 1fr)) 52px;
+      grid-template-columns: 62px minmax(74px, 1fr) 52px repeat(4, minmax(74px, 1fr)) 60px;
       gap: 6px;
     }
 
@@ -3147,9 +3156,9 @@ td.taishoku-ran {
     }
   }
 
-  @container (min-width: 650px) {
+  @container (min-width: 666px) {
     body.jimusho .k5 > .ms-hi {
-      grid-template-columns: 60px minmax(74px, 1fr) 46px repeat(5, minmax(74px, 1fr)) 52px;
+      grid-template-columns: 62px minmax(74px, 1fr) 52px repeat(5, minmax(74px, 1fr)) 60px;
       gap: 6px;
     }
 
@@ -3172,9 +3181,9 @@ td.taishoku-ran {
     }
   }
 
-  @container (min-width: 730px) {
+  @container (min-width: 746px) {
     body.jimusho .k6 > .ms-hi {
-      grid-template-columns: 60px minmax(74px, 1fr) 46px repeat(6, minmax(74px, 1fr)) 52px;
+      grid-template-columns: 62px minmax(74px, 1fr) 52px repeat(6, minmax(74px, 1fr)) 60px;
       gap: 6px;
     }
 
@@ -3197,9 +3206,9 @@ td.taishoku-ran {
     }
   }
 
-  @container (min-width: 810px) {
+  @container (min-width: 826px) {
     body.jimusho .k7 > .ms-hi {
-      grid-template-columns: 60px minmax(74px, 1fr) 46px repeat(7, minmax(74px, 1fr)) 52px;
+      grid-template-columns: 62px minmax(74px, 1fr) 52px repeat(7, minmax(74px, 1fr)) 60px;
       gap: 6px;
     }
 

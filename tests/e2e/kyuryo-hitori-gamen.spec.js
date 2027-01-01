@@ -402,8 +402,8 @@ for (const [n, hi1, kei] of [
           if (!n) continue;
           const k = await ichigyou(page);
           mita[w] = k;
-          // ★1日 1行は 日ごとの 箱が 250＋80×台 以上の 時だけ・8台 からは いつも 下に 並べる★
-          const ichi = n < 8 && k.haba >= 250 + 80 * n;
+          // ★1日 1行は 日ごとの 箱が 266＋80×台 以上の 時だけ・8台 からは いつも 下に 並べる★
+          const ichi = n < 8 && k.haba >= 266 + 80 * n;
           expect(k.ichi, w + 'px ' + JSON.stringify(k)).toBe(ichi);
           expect(k.midaNa, w + 'px 見出しの 車の 名前').toBe(ichi);
           expect(k.shitaNa, w + 'px 行の 車の 名前').toBe(!ichi);
@@ -451,10 +451,17 @@ test('⑨ 月1回 払い・9台・大きい 数でも 切れない・重なら�
     '6696.00',
     '30,690,000',
   ]);
-  for (const w of [280, 320, 390, 440, 844, 900, 1024, 1280]) {
-    await page.setViewportSize({ width: w, height: 900 });
-    await page.waitForTimeout(350);
-    expect(await kire(page), w + 'px').toEqual([]);
+  // ★字の 広い 字体でも★ 2027-01-01（CI の 字体で 280px の 月の 合計 744.00・6696.00 が 列から 出た）
+  for (const ji of ['', 'Verdana, "DejaVu Sans"']) {
+    if (ji)
+      await page.addStyleTag({
+        content: '#slips .ms-hi, #slips .ms-hi * { font-family: ' + ji + ' !important; }',
+      });
+    for (const w of [280, 320, 390, 440, 844, 900, 1024, 1280]) {
+      await page.setViewportSize({ width: w, height: 900 });
+      await page.waitForTimeout(350);
+      expect(await kire(page), w + 'px ' + ji).toEqual([]);
+    }
   }
 });
 
