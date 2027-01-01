@@ -336,7 +336,7 @@ describe('状態の 表＝月次も 売上表も 手で 書いた 額', () => {
 });
 
 describe('読めない 時は 止める（0円に 倒さない・古いと 決めない）', () => {
-  const Y = '請求書の 打った 額を 読めません（通信）';
+  const Y = '請求書の額を読めません';
   it('列の 測りが 読めない', () => {
     const x = Object.assign({}, IPPON(6000, T2), { sen: 'yomenai' });
     expect(getsuji(x)).toEqual({ dame: Y });
@@ -353,8 +353,8 @@ describe('読めない 時は 止める（0円に 倒さない・古いと 決�
   it('止めの 字＝通信の 訳・「もう一度読む」', () => {
     const { jippiJi } = require('../helpers/jippi-wake.js');
     expect(jippiJi({ mita: Y })).toEqual({
-      err: Y + '。それまで 月次の 売上・給料・紙は 出しません。「もう一度読む」を 押してください。',
-      kami: Y + '。紙は 出せません（「もう一度読む」を 押してください）',
+      err: Y + '。直るまで、数字とPDFは出しません。「もう一度読む」を押してください',
+      kami: Y + '。PDFを出せません。「もう一度読む」を押してください',
       hyou: Y,
     });
   });
@@ -530,11 +530,11 @@ describe('手の 額の 車日（月次と 売上表を そのまま 走らせ�
     ryou(ba(x), { denshi: 5000, seikyu: 2000, genkin: 23000 });
   });
   it('分からない＝「10月3日 4987」で 止まる・欄に 打てば 出る・給料の 計算は 止めない', () => {
-    const e = { dame: '電子決済の 打った 額を 読めません（10月3日 4987）' };
+    const e = { dame: '電子決済の額を読めません（10月3日 4987）' };
     ryou(ba(Object.assign({}, GAKU, { denshi_ato: null })), e);
     ryou(ba({ denshi_yen: 3000 }), e); // 列が まだ 無い 窓
     ryou(ba({ seikyu_yen: 3000, seikyu_jun: 'ochi' }), {
-      dame: '請求書の 打った 額を 読めません（10月3日 4987）',
+      dame: '請求書の額を読めません（10月3日 4987）',
     });
     ryou(ba({ denshi_yen: 3000 }, { denshi_uchi_yen: 3000 }), { denshi: 3000, genkin: 25000 });
     expect(yomu('js/kyuryo.js') + yomu('js/payroll-daily.js')).not.toMatch(/teJunHantei\(|_jun\b/);

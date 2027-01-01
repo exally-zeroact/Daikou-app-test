@@ -711,8 +711,8 @@ describe('⑧手入力の 額と メーター＝後で 直した 方（順1〜8�
     const r = zenbu(x);
     return r.dame || [r.hi[5].denshi, r.hi[5].seikyu, r.hi[5].genkin];
   };
-  const D_E = '電子決済の 打った 額を 読めません（3月5日 A号車）';
-  const S_E = '請求書の 打った 額を 読めません（3月5日 A号車）';
+  const D_E = '電子決済の額を読めません（3月5日 A号車）';
+  const S_E = '請求書の額を読めません（3月5日 A号車）';
 
   const HYOU = [
     // ── 順1〜8（電子）

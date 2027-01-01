@@ -263,7 +263,7 @@
   function seikyuMitaHantei(o) {
     const out = { edits: o.edits || [], tsukawanai: [], dame: '' };
     if (o.sen === 'nai') return out; // ★列が 無い 倉庫＝今の 数★
-    const YOMENAI = '請求書の 打った 額を 読めません（通信）';
+    const YOMENAI = '請求書の額を読めません';
     if (o.sen !== 'aru') {
       out.dame = YOMENAI;
       return out;
@@ -366,8 +366,7 @@
         if (!yen || jun === 'make') return; // 3・5
         if (jun !== 'gaku' || !Number.isInteger(ato)) {
           // 6・7（0円に 倒さない）
-          if (!out.dame)
-            out.dame = na + 'の 打った 額を 読めません（' + hiSha(d, m.device_id, o.na) + '）';
+          if (!out.dame) out.dame = na + 'の額を読めません（' + hiSha(d, m.device_id, o.na) + '）';
           return;
         }
         // ★「＋ ato」は 司さんの 答え待ち★「手の 額の まま」なら 次の 行を yen だけに し、上の 7（ato が 無い）も 外す
