@@ -40,6 +40,7 @@ function jippi(st) {
     KINDS_GENKIN_DAME: !!st.gd,
     METER: { dame: st.meter || '' },
     DENSHI: { dame: st.denshi || '' },
+    MITA: { dame: st.mita || '' },
     DENSHI_SEN: st.sen || 'aru',
     DENSHI_OCHI: 'ochi' in st ? st.ochi : [],
   };

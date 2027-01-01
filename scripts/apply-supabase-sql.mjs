@@ -195,6 +195,25 @@ export const ATO_NO_KAKUNIN = {
       ok: (rows) => rows?.[0]?.n === 2,
     },
   ],
+  // ★打った 請求書の 控えの 列★ 2027-01-02 M2b1
+  'supabase/apply-seikyu-mita.sql': [
+    {
+      w: 'daikome.dk_shift_edits に seikyu_mita（text・null 可）',
+      q: "select count(*)::int as n from information_schema.columns where table_schema='daikome' and table_name='dk_shift_edits' and column_name='seikyu_mita' and data_type='text' and is_nullable='YES'",
+      ok: (rows) => rows?.[0]?.n === 1,
+    },
+    {
+      w: '窓 public.dk_shift_edits が 20列・末尾 seikyu_mita',
+      q: "select count(*)::int as n, string_agg(column_name, ',' order by ordinal_position) filter (where ordinal_position >= 18) as ato from information_schema.columns where table_schema='public' and table_name='dk_shift_edits'",
+      ok: (rows) =>
+        rows?.[0]?.n === 20 && rows[0].ato === 'denshi_uchi_yen,denshi_uchi_kieta,seikyu_mita',
+    },
+    {
+      w: '窓 public.dk_shift_edits が security_invoker=true',
+      q: "select count(*)::int as n from pg_class c join pg_namespace s on s.oid=c.relnamespace where s.nspname='public' and c.relname='dk_shift_edits' and 'security_invoker=true' = any(c.reloptions)",
+      ok: (rows) => rows?.[0]?.n === 1,
+    },
+  ],
   // ★会社の 締め日★ 2026-10-24（叩き役 K-1・K-2）
   'supabase/apply-kaisha-shime-hi.sql': [
     {

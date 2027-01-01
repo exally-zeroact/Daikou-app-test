@@ -353,7 +353,7 @@ describe('④shukei.html の 繋ぎ（正しい 物を 渡す・包みを 残さ
   it('paysTsukuru に 渡す 物（KAISHA_KAZU・CTX.byDate・DENSHI_HI・PP 等）', () => {
     [
       'shifts: RAW.shifts,',
-      'edits: RAW.edits,',
+      'edits: MITA.edits,', // 2027-01-02 M2b1＝判じた 後の 写し
       'manualDays: RAW.manualDays,',
       'gyoumuSeikyu: RAW.gyoumuSeikyu,',
       'ctxByDate: CTX.byDate,',
@@ -683,6 +683,7 @@ describe('⑥空の グローバルで 読める（window も module も 無い�
         'denshiPaysTsukuru',
         'meterHiTsukuru',
         'paysTsukuru',
+        'seikyuMitaHantei',
         'uriageHi',
         'uriageYomu',
       ].sort()

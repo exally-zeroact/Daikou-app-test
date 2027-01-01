@@ -50,7 +50,7 @@ function gamen(kake) {
   na.push('jippiWake', 'jippiErrBun', 'yakuWake', 'yakuErrBun');
   const src =
     `var KANE_HI_E = '${T}', SHIME_DAME = '', SHIME_JIPPI, SHIME_URIAGE, SHIME_YAKU, SHIME_TSUSHIN, SHIME_KIROKU,
-      SHIME_AKI, SHIME_KAISHA, SHIME_HABA, KINDS_GENKIN_DAME = false, METER = {}, DENSHI = {}, YR, CTX_KYU,
+      SHIME_AKI, SHIME_KAISHA, SHIME_HABA, KINDS_GENKIN_DAME = false, METER = {}, DENSHI = {}, MITA = {}, YR, CTX_KYU,
       YOMI0 = { failed: 0 }, JIPPI_YOMI = YOMI0, TEIRE_YOMI = YOMI0, KINDS_YOMI = YOMI0, KYOTSU_YOMI = YOMI0,
       KAISHA_YOMI = YOMI0, RIREKI_YOMI = YOMI0, YAKU_RIREKI_YOMI = YOMI0, LOAD = { failed: 0 },
       DENSHI_SEN = 'aru', DENSHI_OCHI = [],

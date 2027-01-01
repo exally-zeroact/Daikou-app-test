@@ -1600,12 +1600,16 @@
             var t = new Date(y, m0, 1);
             return t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-01';
           }
+          var kaneHaba = {
+            kara: hiJi(MONTH.getFullYear(), MONTH.getMonth() - 1),
+            made: hiJi(MONTH.getFullYear(), MONTH.getMonth() + 1),
+          };
           var kaneP = window.KaneHi
             ? KaneHi.uriageYomu({
                 DK: DKSession,
                 sess: SESS,
-                kara: hiJi(MONTH.getFullYear(), MONTH.getMonth() - 1),
-                made: hiJi(MONTH.getFullYear(), MONTH.getMonth() + 1),
+                kara: kaneHaba.kara,
+                made: kaneHaba.made,
                 from: r.from,
                 to: r.to,
                 kaishaDake: kaishaDake,
@@ -1633,7 +1637,7 @@
             // ★売上から 引く 物の 変えた 記録（dk_uriage_rireki）も 2026-10-24 件J で 読まなくした
             // res[6]＝年間の 合計の 為の 前の 月までの 業務（読めない＝null）2026-12-20
             nenYomi,
-            // res[7]＝お金の 元 [明細の 日, 業務の 請求書, 月の 電子決済, 日の 電子決済, 列の 線, 空に 戻せなかった 印]
+            // res[7]＝お金の 元 [明細の 日, 業務の 請求書, 月の 電子決済, 日の 電子決済, 列の 線, 空に 戻せなかった 印, 控えの 列の 線]
             kaneP,
             // res[8]＝お金の 分の 経費の 種類（払い方 pay_how・絞らない＝消した 行も）2026-12-22 GENKIN-KEIHI B
             //   softList は 失敗でも [] を 返す＝KINDS_YOMI.failed で 読めたかを 見る
@@ -1711,7 +1715,8 @@
                 res[7],
                 kaneYomi,
                 res[5],
-                edYomi.failed > 0 || mdYomi.failed > 0
+                edYomi.failed > 0 || mdYomi.failed > 0,
+                kaneHaba
               );
               var conv = PayrollDaily.manualAsShifts(manual);
               RAW.shifts = RAW.shifts.concat(conv.shifts);
@@ -1769,7 +1774,7 @@
         }
         // ★お金の 元を 作る★ 2026-12-20 U2b1（紙 R2）＝読みの 度に 作り直す・RAW.shifts（手で 入れた 日が 混ざる）は 使わない
         //   kane＝KaneHi.uriageYomu の 返り（null＝読めない）・md＝dk_manual_days の 生の 行（重複を 除く 前＝shukei 1956）
-        function kaneInTsukuru(kane, st, md, motoDame) {
+        function kaneInTsukuru(kane, st, md, motoDame, haba) {
           var my = MONTH.getFullYear();
           var mm = MONTH.getMonth() + 1;
           var hi = kHi();
@@ -1789,6 +1794,8 @@
             gyoumu: Array.isArray(k[1]) ? k[1] : [],
             sen: typeof k[4] === 'string' ? k[4] : 'yomenai',
             ochi: k[5] === undefined ? 'yomenai' : k[5],
+            mitaSen: typeof k[6] === 'string' ? k[6] : 'yomenai',
+            haba: haba, // 業務の 請求書を 読んだ 日の 幅
             meisaiHi: {},
             pp: {},
             denshiHi: {},
@@ -1856,7 +1863,20 @@
                   return !!(DENSHI.utta[d] && DENSHI.utta[d][s.device_id]);
                 }
               );
+              // ★打った 請求書より 後に メーターが 変わったか★ 2027-01-02 M2b1（月次集計と 同じ 判じ）
+              var MITA = KaneHi.seikyuMitaHantei({
+                shifts: I.shifts,
+                edits: edits,
+                gyoumuSeikyu: I.gyoumu,
+                sen: I.mitaSen,
+                kara: I.haba.kara,
+                made: I.haba.made,
+                dateOf: PayrollDaily.dateOf,
+                ireru: I.tsukiNoHi,
+                seikyuUtta: JippiHozon.seikyuUtta,
+              });
               if (METER.dame || DENSHI.dame) K.dame = String(METER.dame || DENSHI.dame);
+              else if (MITA.dame) K.dame = 'yomenai';
               else {
                 var CTX = PayrollDaily.buildCtx({
                   shifts: I.shifts,
@@ -1871,7 +1891,7 @@
               if (!K.dame) {
                 var r = KaneHi.paysTsukuru({
                   shifts: I.shifts,
-                  edits: edits,
+                  edits: MITA.edits,
                   manualDays: I.manualDays,
                   gyoumuSeikyu: I.gyoumu,
                   ctxByDate: CTX.byDate,

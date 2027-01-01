@@ -1695,6 +1695,9 @@
         var DENSHI = { uchi: {}, utta: {}, sha: {}, kieta: [], dame: '' };
         var DENSHI_SEN = 'nai';
         var DENSHI_OCHI = [];
+        // ★打った 請求書の 判じ★ 2027-01-02 M2b1＝seikyuMitaHantei の 返り（edits は 額を 数える 所へ 渡す 写し）・線
+        var MITA = { edits: [], tsukawanai: [], dame: '' };
+        var MITA_SEN = 'nai';
         var DENSHI_SHIRASE = []; // 止めない 知らせ（越え・売上を 読めない・空に 戻した）
         // ★メーター分・打った 額（車×日）・電子決済の 行＝js/kane-hi.js（KaneHi.meterHiTsukuru／denshiKurumaHi／denshiPaysTsukuru）2026-12-20 U2a
         // ★電子決済の 表の 分け★（PAYS から・鍵ごとに { meter, te }）2026-12-15 B
@@ -2689,6 +2692,15 @@
                 '円）。違う時は「入力」で入れ直してください'
             );
           });
+          // ★打った 請求書より 後に メーターが 変わった 車日★ 2027-01-02 M2b1
+          MITA.tsukawanai.forEach(function (k) {
+            out.push(
+              hiNa(k.hi, k.dev) +
+                ' メーターが変わったので、打った請求書（' +
+                num(k.n).toLocaleString('ja-JP') +
+                '円）は使っていません'
+            );
+          });
           return out;
         }
         // ★★請求書アプリの 明細は 倉庫で 日ごとに 足した 額を 読む★★ 2026-10-25
@@ -2748,7 +2760,7 @@
         function gyoumuZenbu(st) {
           return DKSession.softList(
             SESS,
-            'dk_meisai_gyoumu_goukei?select=shift_id,date,goukei&date=gte.' +
+            'dk_meisai_gyoumu_goukei?select=shift_id,date,goukei,saigo&date=gte.' +
               (YEAR - 1) +
               '-12-01&date=lte.' +
               YEAR +
@@ -2761,7 +2773,13 @@
         //   （今は テスト・本番とも 0人＝害は 0）。dk_ の 表だけ（請求の 表 meisai 等には 足さない）
         // ★DENSHI1 列の 測り★（nyuryoku.html と 同じ 3つ）：無い＝400 かつ 42703（列が 無い）だけ・他は 読めない
         function denshiSenHakaru() {
-          return DKSession.rest(SESS, kaishaDake('dk_shift_edits?select=denshi_uchi_yen&limit=1'))
+          return senHakaru('dk_shift_edits?select=denshi_uchi_yen&limit=1');
+        }
+        function seikyuMitaSenHakaru() {
+          return senHakaru('dk_shift_edits?select=seikyu_mita&limit=1');
+        }
+        function senHakaru(p) {
+          return DKSession.rest(SESS, kaishaDake(p))
             .then(function (x) {
               if (x && x.ok) return 'aru';
               if (!x || x.status !== 400) return 'yomenai';
@@ -3047,6 +3065,8 @@
               .catch(function () {
                 return 'yomenai';
               }),
+            // ★打った 時に 見ていた メーターの 控えの 列が 在るか★＝res[21] 2027-01-02 M2b1
+            seikyuMitaSenHakaru(),
           ]).then(function (res) {
             if (no !== LOAD_NO) return; // ★古い 読みの 返事は 捨てる★
             JIPPI_YOMI = jy;
@@ -3056,6 +3076,7 @@
             RAW.shifts = res[0] || [];
             DENSHI_SEN = res[19];
             DENSHI_OCHI = res[20];
+            MITA_SEN = res[21];
             RAW.kinds = KINDS_YOMI.failed > 0 || !Array.isArray(res[16]) ? null : res[16];
             // ★経費の 種類の 払い方（pay_how）★ 2026-12-22 GENKIN-KEIHI B＝同じ 読み（失敗＝null・絞らない＝消した 行も）
             //   読めない ⇒ 年を 止める（現金を 全部 後払いに 倒さない）・帯にも 出す（もう一度 読む）
@@ -3202,6 +3223,18 @@
                 return !!(DENSHI.utta[d] && DENSHI.utta[d][s.device_id]);
               }
             );
+            // ★打った 請求書より 後に メーターが 変わったか★ M2b1（範囲＝gyoumuZenbu の 読む 日）
+            MITA = KaneHi.seikyuMitaHantei({
+              shifts: RAW.shifts,
+              edits: RAW.edits,
+              gyoumuSeikyu: RAW.gyoumuSeikyu,
+              sen: MITA_SEN,
+              kara: YEAR - 1 + '-12-01',
+              made: YEAR + 1 + '-01-01',
+              dateOf: PayrollDaily.dateOf,
+              ireru: tsukiNoHi,
+              seikyuUtta: JippiHozon.seikyuUtta,
+            });
             DENSHI_SHIRASE = [];
             KINDS_GENKIN_DAME = false; // ★計算の たびに 初めに 下ろす★（読み直して 直れば 字が 消える）
             // ①経費の 種類が 読めない（配列で ない）＝「読めない 記録」の 道（帯も 出る）2026-12-22 GENKIN-KEIHI B
@@ -3211,6 +3244,7 @@
               KYOTSU_YOMI.failed > 0 ||
               !Array.isArray(RAW.expenseKinds) ||
               !!METER.dame ||
+              !!MITA.dame ||
               !!DENSHI.dame;
             if (SHIME_JIPPI) {
               SHIME_DAME = jippiDameBun();
@@ -3241,7 +3275,7 @@
             //   ctxByDate は CTX（その年の 日だけ）＝CTX_KYU で ない／知らせ（denshiShiraseTsukuru・seikyuShirase）は 今と 同じ 順
             var r = KaneHi.paysTsukuru({
               shifts: RAW.shifts,
-              edits: RAW.edits,
+              edits: MITA.edits,
               manualDays: RAW.manualDays,
               gyoumuSeikyu: RAW.gyoumuSeikyu,
               ctxByDate: CTX.byDate,
@@ -3850,6 +3884,7 @@
             };
           };
           if (denshiYomenai()) return w('電子決済の額を読めません', true);
+          if (MITA.dame) return w(MITA.dame, true);
           if (METER.dame && LOAD.failed > 0) return w('読めない記録があります', true);
           // 打って 直るのは 打つ 欄が 在る 線だけ（無い 線で 打つと 額が 足される）
           if (METER.dame) return w(METER.dame, false, DENSHI_SEN === 'aru');

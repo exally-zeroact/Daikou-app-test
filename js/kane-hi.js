@@ -238,6 +238,86 @@
     return hi;
   }
 
+  // ★★打った 請求書より 後に メーターが 変わって いたら メーターを 使う★★ 2027-01-02 M2b1（司さん「最後に直した物が正」）
+  //   紙 reports/daikome_kotoba_2027-01-01/sadame_m2b1_v2.md。倉庫は 書き換えず 読む 時に 比べる。判じは ここ 1か所
+  //   控え（dk_shift_edits.seikyu_mita）＝打った 時に 見ていた メーター「合計@saigo@打った額@送った時刻」（時刻は ミリ秒・saigo は 無ければ 空・4つ目は 見ない）
+  //   メーター＝車×日：数える 回の 窓 goukei の 和と 一番 新しい saigo（行が 無ければ 0 と 空）
+  //   車日に 古い 控えが 1つでも 在れば 合う 控えの 行だけ 残し、他（古い・控えなし）は 写しで 空に する（全部 空＝メーターの 額）
+  //   o＝{ shifts, edits, gyoumuSeikyu, sen, kara, made（合計を 読んだ 範囲・made 未満）, dateOf, ireru（知らせる 日）, seikyuUtta }
+  //   返り＝{ edits（写し・生の 行は 触らない）, tsukawanai: [{ hi, dev, n }], dame }
+  function seikyuHikaeYomu(v) {
+    const m = /^(-?\d{1,15})@(\d{0,15})@(\d{1,15})@[^@]*$/.exec(typeof v === 'string' ? v : '');
+    return m && { goukei: Number(m[1]), saigo: m[2] && Number(m[2]), utta: Number(m[3]) };
+  }
+  // 窓の saigo（字）→ ミリ秒。null＝空・無い 鍵／時刻で ない＝NaN（小数は 3桁に 揃える＝読む 機械で 変わらない）
+  function saigoMs(v) {
+    if (v === null) return '';
+    if (typeof v !== 'string') return NaN;
+    return Date.parse(v.replace(/\.(\d+)/, (m, x) => '.' + (x + '00').slice(0, 3)));
+  }
+  function seikyuMitaHantei(o) {
+    const out = { edits: o.edits || [], tsukawanai: [], dame: '' };
+    if (o.sen === 'nai') return out; // ★列が 無い 倉庫＝今の 数★
+    const YOMENAI = '請求書の 打った 額を 読めません（通信）';
+    if (o.sen !== 'aru') {
+      out.dame = YOMENAI;
+      return out;
+    }
+    const edBy = {};
+    out.edits.forEach(function (e) {
+      if (e && e.shift_id) edBy[e.shift_id] = e;
+    });
+    const sha = {}; // 日|車 → メーターと 打った 行
+    const kai = {}; // 回 → その 車日
+    (o.shifts || []).forEach(function (x) {
+      if (!x || !x.shift_id || x.excluded === true) return;
+      const d = o.dateOf(x.started_at);
+      if (!d || d < o.kara || d >= o.made) return; // 合計を 読んで いない 日は 判じない
+      const k = d + '|' + x.device_id;
+      const c = (sha[k] = sha[k] || { hi: d, dev: x.device_id, goukei: 0, saigo: '', gyou: [] });
+      kai[x.shift_id] = c;
+      const e = edBy[x.shift_id];
+      if (!o.seikyuUtta(e)) return;
+      const h = seikyuHikaeYomu(e.seikyu_mita);
+      c.gyou.push({ e: e, hikae: h && h.utta === e.seikyu_yen ? h : null });
+    });
+    (o.gyoumuSeikyu || []).forEach(function (g) {
+      const c = g && kai[g.shift_id];
+      if (!c || c.hi !== String(g.date).slice(0, 10)) return;
+      c.goukei += Number(g.goukei) || 0;
+      const t = saigoMs(g.saigo);
+      if (Number.isNaN(t)) c.yomenai = true;
+      else if (t !== '' && (c.saigo === '' || t > c.saigo)) c.saigo = t;
+    });
+    const kara = {}; // 使わない 回
+    Object.keys(sha).forEach(function (k) {
+      const c = sha[k];
+      const au = function (r) {
+        return !!r.hikae && r.hikae.goukei === c.goukei && r.hikae.saigo === c.saigo;
+      };
+      const hikaeAri = c.gyou.filter(function (r) {
+        return r.hikae;
+      });
+      if (!hikaeAri.length) return;
+      if (c.yomenai) {
+        out.dame = YOMENAI; // 時刻が 読めない＝古いか 決められない
+        return;
+      }
+      if (hikaeAri.every(au)) return;
+      let n = 0;
+      c.gyou.forEach(function (r) {
+        if (au(r)) return;
+        kara[r.e.shift_id] = true;
+        n += r.e.seikyu_yen;
+      });
+      if (o.ireru(c.hi)) out.tsukawanai.push({ hi: c.hi, dev: c.dev, n: n });
+    });
+    out.edits = out.edits.map(function (e) {
+      return e && kara[e.shift_id] ? Object.assign({}, e, { seikyu_yen: null }) : e;
+    });
+    return out;
+  }
+
   // ★★日ごとの 請求書／電子決済（PAYS）★★（元 shukei.html recalc の 塊・2026-09-06〜12-19 の 決まりは そのまま・M1 だけ 変えた）
   //   o＝{ shifts, edits, manualDays, gyoumuSeikyu（RAW.*）, ctxByDate（CTX.byDate・その年の 日だけ＝CTX_KYU で ない）,
   //        meisaiHi, kaishaKazu, tsukiNoHi, tsukiKagi, kikanStart, year, denshiHi, pp, meterHi, uchi,
@@ -473,7 +553,7 @@
   // ★★売上表（uriage.html）が 月次集計と 同じ お金の 元を 読む★★ 2026-12-20 U2b1（紙 reports/daikome_uriage_a4_u2b1_v4.1 R4）
   //   読みの 組み立てだけ（試験で 本物の DKSession.softList を 動かす 為に ここに 置く）。数は 変えない
   //   o = { DK, sess, kara, made（'YYYY-MM-DD'・made 未満）, from, to（業務の 始まりの 幅）, kaishaDake, kaishaKazu, st }
-  //   返り＝[meisai, gyoumu, monthEx, dayEx, sen, ochi]。読めない 物は st.failed に 数える（0円に 倒さない）
+  //   返り＝[meisai, gyoumu, monthEx, dayEx, sen, ochi, mitaSen]。読めない 物は st.failed に 数える（0円に 倒さない）
   function uriageYomu(o) {
     const DK = o.DK;
     const S = o.sess;
@@ -499,7 +579,7 @@
     // メーターで 請求書を 押した 額（業務ごと・会社で 絞らない＝shukei gyoumuZenbu）★順番は 鍵★
     const gyoumu = DK.softList(
       S,
-      'dk_meisai_gyoumu_goukei?select=shift_id,date,goukei' +
+      'dk_meisai_gyoumu_goukei?select=shift_id,date,goukei,saigo' +
         hab +
         '&order=shift_id.asc,date.asc&limit=200000',
       st
@@ -517,22 +597,26 @@
       st
     );
     // 電子決済の 打った 額の 列（在る／無い＝400 かつ 42703 だけ／読めない）＝shukei denshiSenHakaru
-    const sen = DK.rest(S, kd('dk_shift_edits?select=denshi_uchi_yen&limit=1'))
-      .then(function (x) {
-        if (x && x.ok) return 'aru';
-        if (!x || x.status !== 400) return 'yomenai';
-        return x.json().then(
-          function (j) {
-            return j && j.code === '42703' ? 'nai' : 'yomenai';
-          },
-          function () {
-            return 'yomenai';
-          }
-        );
-      })
-      .catch(function () {
-        return 'yomenai';
-      });
+    const senHakaru = function (retsu) {
+      return DK.rest(S, kd('dk_shift_edits?select=' + retsu + '&limit=1'))
+        .then(function (x) {
+          if (x && x.ok) return 'aru';
+          if (!x || x.status !== 400) return 'yomenai';
+          return x.json().then(
+            function (j) {
+              return j && j.code === '42703' ? 'nai' : 'yomenai';
+            },
+            function () {
+              return 'yomenai';
+            }
+          );
+        })
+        .catch(function () {
+          return 'yomenai';
+        });
+    };
+    const sen = senHakaru('denshi_uchi_yen');
+    const mitaSen = senHakaru('seikyu_mita'); // 打った 時に 見ていた メーターの 控え M2b1
     // 空に 戻せなかった 印＝shukei res[20] と 同じ
     const ochi = DK.rest(
       S,
@@ -554,7 +638,7 @@
       .catch(function () {
         return 'yomenai';
       });
-    return Promise.all([meisai, gyoumu, monthEx, dayEx, sen, ochi]);
+    return Promise.all([meisai, gyoumu, monthEx, dayEx, sen, ochi, mitaSen]);
   }
 
   const api = {
@@ -562,6 +646,7 @@
     denshiKurumaHi: denshiKurumaHi,
     denshiPaysTsukuru: denshiPaysTsukuru,
     uriageHi: uriageHi,
+    seikyuMitaHantei: seikyuMitaHantei,
     paysTsukuru: paysTsukuru,
     uriageYomu: uriageYomu,
   };
