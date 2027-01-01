@@ -23,6 +23,8 @@ const { test, expect } = require('@playwright/test');
 
 async function hiraku(page) {
   await page.addInitScript(() => {
+    // OBD の釦は許可の後だけ出る（許可の前は許可の釦だけの画面）
+    sessionStorage.setItem('sensorGranted', '1');
     try {
       Object.defineProperty(navigator, 'bluetooth', {
         configurable: true,

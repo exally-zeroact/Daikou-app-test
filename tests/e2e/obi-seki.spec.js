@@ -378,6 +378,8 @@ for (const [w, h] of [
 ]) {
   test(`業務開始で帯が業務開始の釦・日時に被らない ${w}x${h}`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
+    // 許可の前は許可の釦だけの画面（bs-mikyoka）＝業務開始・車・OBD が出る「許可の後」で見る
+    await page.addInitScript(() => sessionStorage.setItem('sensorGranted', '1'));
     await hiraku(page);
     await page.evaluate(() => showScreen('businessStart'));
     const tops = [];
