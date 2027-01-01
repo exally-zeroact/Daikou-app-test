@@ -150,12 +150,12 @@ describe('★A3c 表も 試算も 次の 代行の 料金★', () => {
     w.ue('_fare_addVehicle()');
     expect(JSON.stringify(w.M.getFareConfig())).toBe(mae);
   });
-  it('控えが 無い → 今まで 通り（メーターの 1,300円・「まだ取れていません」・注意の 色）', async () => {
+  it('控えが 無い → 今まで 通り（メーターの 1,300円・「読めていません」・注意の 色）', async () => {
     const { S, g } = await hajime(null);
     g.hiraku();
     await S.todoku();
     expect(g.gaku()).toEqual([1300, 1300, 1300]);
-    expect(g.fuda()).toBe('料金表：まだ取れていません（この端末の既定）');
+    expect(g.fuda()).toBe('会社の料金表を読めていません（はじめから入っている料金で計算します）');
     expect(g.iro()).toBe('#fffaf0');
   });
   it('取った 日の 無い 料金で 走った 業務 → 札は「分かりません」・注意の 色', async () => {
