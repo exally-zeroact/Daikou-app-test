@@ -907,7 +907,9 @@ test('★⑤ 実費を 入れる＝送る 中身は 決めた 列だけ・1回�
   expect(JSON.parse(o.body)).toMatchObject({ shift_id: 's2', toll_yen: 1200 });
   await i.fill('1-2');
   await i.press('Tab');
-  await expect(page.locator('#err')).toContainText('保存していません');
+  // 訳は 経費の 箱（#madaErr）に 出る・上の #err には 出さない（T3b 2027-01-02）
+  await expect(page.locator('#madaErr')).toContainText('保存していません');
+  await expect(page.locator('#err')).toBeHidden();
   expect(await page.evaluate(() => window.__okutta.length)).toBe(1);
 });
 for (const [w, h] of HABA) {

@@ -77,6 +77,7 @@ function kuraJi(T, co, list, bad) {
       );
     }
     window.__okutta = [];
+    window.__T = T; // 倉庫の 行（書く 試験が 差し替える）
     S.ensure = function () {
       return Promise.resolve({ token: 'd' });
     };

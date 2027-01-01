@@ -528,6 +528,8 @@
       if (!ima || !SHIMON) return;
       if (ima === SHIMON) return;
       if (uchikondeiruka()) return; // ★次に 戻ってきた 時に また 見る★
+      // ★保存できて いない 字が 在る 画面は 読み直さない★ 2027-01-02 T3b（口を 置いた 画面だけ・見た 印も 立てない）
+      if (typeof window.DKMadaAru === 'function' && window.DKMadaAru()) return;
       YONDA = true;
       window.location.reload();
     });

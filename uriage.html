@@ -686,6 +686,80 @@
         border-color: #007aff;
       }
 
+      /* 保存できて いない 経費の 欄＝赤い 枠 2027-01-02 T3 */
+      #motoHyou .yen.mada {
+        border-color: #b3261e;
+      }
+
+      /* ★★保存できて いない 経費の 知らせ★★ 2027-01-02 T3b（入力の 画面の #err と 同じ 姿＝下の 帯の すぐ 上に 貼り付く）
+         一覧（details）の 外に 置く＝畳んで いても 見える */
+      #madaErr {
+        position: sticky;
+        bottom: calc(70px + env(safe-area-inset-bottom));
+        z-index: 40;
+        margin-top: 10px;
+        padding: 11px 12px;
+        border: 1px solid #e9b8b4;
+        border-radius: 10px;
+        background: #fdf1f0;
+        box-shadow: 0 2px 8px #8c1d1826;
+        color: #8c1d18;
+        font-size: 14px;
+        font-weight: 600;
+      }
+
+      #madaErr > div {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      #madaErr > div + div {
+        margin-top: 6px;
+      }
+
+      #madaErr .mada-ji {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+
+      #madaErr .mada-kire {
+        flex-wrap: wrap;
+      }
+
+      #madaErr button {
+        flex: 0 0 auto;
+        border: 1px solid #c9d6e6;
+        border-radius: 8px;
+        background: #fff;
+        color: #0a5fd0;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      #madaErr button:disabled {
+        border-color: #dfe5ec;
+        color: #6b7685;
+        cursor: default;
+      }
+
+      #madaErr .mada-kesu {
+        width: 36px;
+        padding-right: 0;
+        padding-left: 0;
+        border-color: #e5b9b5;
+        color: #b3261e;
+      }
+
+      /* 押せる 所は 横も 44（縦は 下の 共通の ::after） */
+      #madaErr .mada-kesu::after {
+        right: -5px;
+        left: -5px;
+      }
+
       #motoHyou .totalrow .ramt {
         font-size: 18px;
       }
@@ -818,6 +892,8 @@
           <div id="list"></div>
         </div>
       </details>
+      <!-- ★保存できて いない 経費★ 2027-01-02 T3b（中身は まだの字の 表から 毎回 作る・details の 外＝畳んでも 見える） -->
+      <div id="madaErr" style="display: none"></div>
     </div>
 
     <script src="js/dk-config.js"></script>
@@ -1154,6 +1230,7 @@
             );
           }
           try {
+            if (pdfMada()) return; // 保存できて いない 経費が 在る＝作らない（T3b）
             var r = kamiTsukuru(KAMI_SHU);
             if (!r) return tomeru(kamiRiyuu());
             // ★押した 時に 前の 帯を 消し その 数を 控える★（間に 選び直したら 送らない・js/pdf-okuru.js 2026-11-06）
@@ -1357,9 +1434,11 @@
             kamiMsg(
               tsukuriChu()
                 ? 'PDFを作っています…'
-                : ROWS.length
-                  ? ''
-                  : 'この月はまだ記録がありません'
+                : PDF_MADA && madaAru()
+                  ? PDF_MADA_JI
+                  : ROWS.length
+                    ? ''
+                    : 'この月はまだ記録がありません'
             );
           } catch (e) {
             tomeru(
@@ -1381,6 +1460,7 @@
         });
 
         $('prevM').onclick = function () {
+          hanasu(); // ★前の 月として★ 保存を 出してから 月を 変える（T3a）
           TSUKI_ERANDA = true;
           kesuObi();
           MONTH = new Date(MONTH.getFullYear(), MONTH.getMonth() - 1, 1);
@@ -1388,6 +1468,7 @@
           load();
         };
         $('nextM').onclick = function () {
+          hanasu();
           TSUKI_ERANDA = true;
           kesuObi();
           MONTH = new Date(MONTH.getFullYear(), MONTH.getMonth() + 1, 1);
@@ -1499,6 +1580,7 @@
           return nen;
         }
         function load() {
+          hanasu(); // ★一番 初め★＝打ちかけの 字を 今の 月の 分として 送る（釦で 焦点が 動かない 端末）T3a
           MIETA = {}; // 月を 替えたら 前の 月に 出した 欄の 控えを 空に（対立役 4回目 指2）
           kesuObi(); // 月を 読み直す＝前の 月の 紙の 帯を 消す（送らない）
           if (!COMPANY) return;
@@ -1518,6 +1600,12 @@
           kamiMiseru();
           showErr('');
           showMsg('読み込み中…');
+          // ★保存の 返事待ちが 残る 間は 読まない★（読むと 保存 前の 写しで 置き換える）＝済んだら 今の 月を 読む T3a
+          if (HOZON_KAZU > 0) {
+            LOAD_MACHI = true;
+            madaNuru();
+            return;
+          }
           var r = yomuHaba(MONTH);
           // 業務の 読み（from 以上 to 未満）＝月の 読みと 年間の 合計の 読みで 同じ 形 2026-12-20
           function shiftQ(from, to) {
@@ -1737,7 +1825,10 @@
               });
               recalc();
               uteruKinds(); // 出す 欄の 控え（MIETA）を 先に 作る
+              // 倉庫を 読み直せた＝手元は 倉庫の 姿（転んだ 印を 消す・★打った 字は 残す★）T3a
+              if (MADA && !EDITS_DAME) MADA.yominaoshi(tsuki);
               render();
+              madaNuru();
               afterLoad(load); // ★取れなかった物があれば 画面の上に出す★
             })
             .catch(function () {
@@ -2138,6 +2229,7 @@
         }
 
         function render() {
+          hanasu(); // 描き直すと 欄が 無くなる＝先に 打った 字を 送る（T3a）
           ymNuru($('monthLabel'), MONTH);
           $('segCar').className = 'segb' + (MODE === 'car' ? ' on' : '');
           $('segDay').className = 'segb' + (MODE === 'day' ? ' on' : '');
@@ -2171,7 +2263,12 @@
             return;
           }
           showMsg('');
+          list.innerHTML = ichiranHtml(rows);
+          wire();
+        }
 
+        // 一覧の 中身（車／日の 行と 合計の 行）＝render と 保存の 後の 差し替え（suujiNuru）が 同じ 作りを 使う
+        function ichiranHtml(rows) {
           var max = 0;
           rows.forEach(function (r) {
             if (r.net_fare_yen > max) max = r.net_fare_yen;
@@ -2224,9 +2321,7 @@
             subText(t) +
             '</div>' +
             '</div>';
-
-          list.innerHTML = html;
-          wire();
+          return html;
         }
 
         function wire() {
@@ -2251,11 +2346,14 @@
         //   ★保存の 決まりを 2か所に 書かない★＝片方だけ 直って 食い違うのを 防ぐ
         function bindYen() {
           Array.prototype.forEach.call(document.querySelectorAll('.yen'), function (i) {
-            i.onchange = function () {
-              saveEdit(i.getAttribute('data-sid'), i.getAttribute('data-f'), i.value);
-            };
+            // 送る 引き金は #list で 1回だけ 繋ぐ（T3a）。onchange は 古い js の 道
+            if (!MADA)
+              i.onchange = function () {
+                saveEdit(i.getAttribute('data-sid'), i.getAttribute('data-f'), i.value);
+              };
             if (!tsukiYometa()) i.disabled = true;
           });
+          madaModosu();
           if (EDITS_DAME && document.querySelector('.yen')) showErr(EDITS_DAME_JI);
         }
 
@@ -2300,7 +2398,478 @@
           'uriage_yen',
           'uriage_at',
         ];
+        // ============================================================
+        // ★★まだの字（打った 経費は 保存が 通るまで 消さない）★★ 2027-01-02 T3（紙 sadame_tebiki_1ran_v8_T3a・T3b）
+        //   表と 比べの 決まりは js/jippi-hozon.js の MadaNoJi。送る 引き金・順番・20秒は 入力の 画面（nyuryoku.html）の 写し
+        //   保存の 返事では 一覧を 描き直さない（別の 欄の 打ちかけ・焦点・押しかけの 釦を 消さない）＝数字だけ 差し替える
+        //   古い js（MadaNoJi か kasaneru が 無い）＝MADA は null＝今までの 道（saveEdit）
+        // ============================================================
+        var MADA = window.MadaNoJi && JippiHozon.kasaneru ? MadaNoJi.tsukuru() : null;
+        var HOZON_KAZU = 0; // 返事を 待って いる 保存の 数（順番待ちも）
+        var HOZON_Q = {}; // 回|欄 → 前の 保存の 約束
+        var RAN_MACHI = {}; // 回|欄 → 返事待ちの 数（✕ を 出すか）
+        var KIRE = {}; // 回|欄 → 20秒 返事が 来ない
+        var LOAD_MACHI = false; // 返事が 全部 来たら 読む
+        var KAZU_ZERO = []; // 返事待ちが 0 に なるのを 待つ 人（帯の 門）
+        var SUTERU = false; // 客が 捨てて 移ると 選んだ（閉じる 前の 確かめを 出さない）
+        var PDF_MADA = false; // ［PDF］を 断った
+        var PDF_MADA_JI = '保存できていない経費があります';
+        var HOZON_DAME_JI = '保存できませんでした。通信を確認してください。';
+        var YOMENAI_JI = '保存していません。1円単位で入れてください（マイナスは不可）';
+        var HOZON_KIRE_JI =
+          '保存できたか分かりません。画面を読み込み直して、入っているか確かめてください';
+        // 試験だけ 縮める（1秒 以上の 時だけ 効く）
+        function matsuMs() {
+          var m = Number(window.__DK_HOZON_MATSU_MS);
+          return m >= 1000 ? m : 20000;
+        }
+        function madaAru() {
+          return !!MADA && MADA.ichiran().length > 0;
+        }
+        // 欄 → 鍵（月|欄|回）
+        function ranOf(i) {
+          if (!MADA || !i || i.tagName !== 'INPUT' || !i.classList.contains('yen')) return null;
+          var r = { sid: i.getAttribute('data-sid'), f: i.getAttribute('data-f') };
+          r.tsuki = ymKey(MONTH);
+          r.jun = r.sid + '|' + r.f;
+          r.kagi = [r.tsuki, r.f, r.sid].join('|');
+          return r;
+        }
+        function yenRan(f) {
+          Array.prototype.forEach.call(document.querySelectorAll('#list .yen'), function (i) {
+            f(i, ranOf(i));
+          });
+        }
+        function madaRan(kagi) {
+          var hit = null;
+          yenRan(function (i, r) {
+            if (r && r.kagi === kagi) hit = i;
+          });
+          return hit;
+        }
+        // 塗る字＝shiftLine が 欄に 書く 字（0 は「0」）
+        function ranJi(r) {
+          return String(JippiHozon.ima((window.__editsById || {})[r.sid] || {}, r.f) || 0);
+        }
+        // 描いた 後に 表の 字を 戻す
+        function madaModosu() {
+          if (!madaAru()) return;
+          yenRan(function (i, r) {
+            var e = MADA.miru(r.kagi);
+            if (e) i.value = e.ji;
+          });
+          ranNuru();
+        }
+        // 赤い 枠＝失敗・読めない 字・焦点が 無いのに 打った ままの 字
+        function akai(e, i) {
+          return (
+            !!e &&
+            (e.sugata === 'dame' || (e.sugata === 'utta' && (!i || document.activeElement !== i)))
+          );
+        }
+        function ranNuru() {
+          yenRan(function (i, r) {
+            i.classList.toggle('mada', akai(MADA.miru(r.kagi), i));
+          });
+        }
+        // 知らせの 頭「12/3 1号車 洗車」（日と 車の 名前は 一覧に 出て いる 字）
+        function ranNa(i, r) {
+          var s = (RAW.shifts || []).filter(function (x) {
+            return x && x.shift_id === r.sid;
+          })[0];
+          var d = s ? new Date(s.started_at) : null;
+          var c = s
+            ? ROWS.filter(function (x) {
+                return x.device_id === s.device_id;
+              })[0]
+            : null;
+          var l = i.closest('label');
+          return [
+            d ? d.getMonth() + 1 + '/' + d.getDate() : '',
+            c ? c.label : '',
+            l && l.firstChild ? String(l.firstChild.textContent).trim() : '',
+          ]
+            .filter(Boolean)
+            .join(' ');
+        }
+        function madaUchi(i) {
+          var r = ranOf(i);
+          if (!r) return;
+          var mae = MADA.miru(r.kagi);
+          var dame = !!mae && mae.sugata === 'dame';
+          MADA.uchi(r.kagi, i.value, { na: ranNa(i, r), jun: r.jun, tsuki: r.tsuki });
+          if (dame) madaNuru();
+        }
+        // 送れない 訳（送る 前に 判じる＝後だと 返事待ちの まま 残る）
+        function okurenai() {
+          if (COMPANY && tsukiYometa()) return '';
+          return YOMICHU
+            ? '読み込み中です。終わってから、もう一度入れてください'
+            : EDITS_DAME
+              ? EDITS_DAME_JI
+              : '保存していません。「もう一度読む」を押してください';
+        }
+        // ★欄を 離れた・Enter・change★＝「打った」なら 決めて 送る
+        function hanareta(i) {
+          var r = ranOf(i);
+          if (!r || !i.isConnected) return;
+          var e = MADA.miru(r.kagi);
+          if (!e || e.sugata !== 'utta') return;
+          var v = e.ji;
+          var x = MADA.hanareru(r.kagi, {
+            yomenai: JippiHozon.yomuEn(v) === undefined ? YOMENAI_JI : '',
+            nuru: ranJi(r),
+            gyou: r.sid,
+            mon: okurenai,
+          });
+          if (x.te === 'okuru') keihiOkuru(r, v, x.no);
+          madaNuru();
+        }
+        // 焦点の 欄を 離す＝打った 字を 送る
+        function hanasu() {
+          var a = document.activeElement;
+          if (!ranOf(a)) return;
+          a.blur();
+          hanareta(a);
+        }
+        // ★同じ 欄は 前の 返事（失敗でも）の 後に 次を 送る★・別の 欄は 待たない（nyuryoku の junban の 写し）
+        function junban(kagi, tsukuru) {
+          HOZON_KAZU++;
+          RAN_MACHI[kagi] = (RAN_MACHI[kagi] || 0) + 1;
+          var owari = function () {
+            RAN_MACHI[kagi]--;
+            hozonOwari();
+          };
+          var mae = HOZON_Q[kagi] || Promise.resolve();
+          var p = mae.then(function () {
+            return tsukuru();
+          });
+          mae.then(function () {
+            var t = setTimeout(function () {
+              KIRE[kagi] = true;
+              madaNuru();
+            }, matsuMs());
+            var yame = function () {
+              clearTimeout(t);
+              if (!KIRE[kagi]) return;
+              delete KIRE[kagi];
+              madaNuru();
+            };
+            p.then(yame, yame);
+          });
+          HOZON_Q[kagi] = p.then(owari, owari);
+        }
+        // 保存の 返事が 1つ 来た（失敗の 印は もう 付いて いる）。全部 来たら 待たせて いた 読みと 帯の 門を 進める
+        function hozonOwari() {
+          HOZON_KAZU--;
+          if (HOZON_KAZU === 0 && LOAD_MACHI) {
+            LOAD_MACHI = false;
+            load(); // 打ちかけの 字が 在れば ここで 送る＝また 待つ
+          }
+          if (HOZON_KAZU === 0) {
+            KAZU_ZERO.splice(0).forEach(function (f) {
+              f();
+            });
+          }
+          madaNuru();
+        }
+        function keihiOkuru(r, v, no) {
+          junban(r.jun, function () {
+            return Promise.resolve()
+              .then(function () {
+                var cur = (window.__editsById || {})[r.sid] || {};
+                return JippiHozon.saveJippi(SESS, r.sid, COMPANY.company_id, cur, r.f, v);
+              })
+              .then(
+                function (body) {
+                  MADA.henji(r.kagi, no, true);
+                  // 控え＝返事が 来た 時の 今の 行へ 送った 物だけ（T1・JippiHozon.kasaneru）
+                  window.__editsById[r.sid] = JippiHozon.kasaneru(window.__editsById[r.sid], body);
+                  madaNuru();
+                  if (!tsukiYometa()) return; // 読み直しを 待って いる＝読み終わりが 全部 描く
+                  kakiOkErrKesu();
+                  recalc();
+                  suujiNuru();
+                  var i = madaRan(r.kagi);
+                  if (i && i !== document.activeElement && !MADA.miru(r.kagi)) i.value = ranJi(r);
+                },
+                function () {
+                  MADA.henji(r.kagi, no, false, { wake: HOZON_DAME_JI });
+                  madaNuru();
+                }
+              );
+          });
+        }
+        // ★保存の 後＝数字だけ 差し替える★（欄・車の 名前・焦点・釦には 触らない）
+        //   今の 作り（ichiranHtml）を 1回 呼び、出来た 物から 字と 幅を 写す＝計算を 2か所に 書かない
+        function suujiNuru() {
+          if (MODE === 'day') return render();
+          kamiMiseru();
+          var ne = document.createElement('div');
+          ne.innerHTML = ichiranHtml(ROWS);
+          var kagiOf = function (row) {
+            var b = row.querySelector('.rmore');
+            return b ? b.getAttribute('data-key') : ''; // 合計の 行は 釦が 無い
+          };
+          var atarashii = {};
+          Array.prototype.forEach.call(ne.querySelectorAll('.row'), function (row) {
+            atarashii['k' + kagiOf(row)] = row;
+          });
+          Array.prototype.forEach.call(document.querySelectorAll('#list .row'), function (row) {
+            var a = atarashii['k' + kagiOf(row)];
+            if (!a) return;
+            row.querySelector('.ramt').textContent = a.querySelector('.ramt').textContent;
+            var bou = row.querySelector('.rbou');
+            if (bou) bou.setAttribute('style', a.querySelector('.rbou').getAttribute('style'));
+            var ima = row.querySelector('.rsub .rhiku');
+            var hiku = a.querySelector('.rsub .rhiku');
+            if (ima && hiku) ima.textContent = hiku.textContent;
+            else if (ima) ima.parentNode.removeChild(ima);
+            else if (hiku) row.querySelector('.rsub').appendChild(hiku);
+          });
+        }
+        // ---------- 知らせの 箱（#madaErr）＝中身は 表から 毎回 作る ----------
+        // ★同じ 行の 節は 残す★（離した 瞬間に 作り直すと 押しかけの ✕ が 消えて 効かない）
+        function madaNuru() {
+          if (!MADA) return;
+          var gyou = [];
+          MADA.ichiran().forEach(function (e) {
+            var i = madaRan(e.kagi);
+            if (e.sugata === 'machi' || !(e.sugata === 'dame' || akai(e, i))) return;
+            gyou.push({
+              kagi: e.kagi,
+              ji: e.meta.na + '：' + (e.sugata === 'dame' ? e.wake : '保存していません'),
+              kesu: !RAN_MACHI[e.meta.jun],
+            });
+          });
+          var dasu = [];
+          if (Object.keys(KIRE).length) dasu.push({ sig: 'kire', tsukuru: kireEl });
+          gyou.slice(0, 3).forEach(function (g) {
+            dasu.push({
+              sig: [g.kagi, g.ji, g.kesu].join('|'),
+              tsukuru: function () {
+                return madaGyouEl(g);
+              },
+            });
+          });
+          if (gyou.length > 3) {
+            var hoka = 'ほか' + (gyou.length - 3) + '件';
+            dasu.push({
+              sig: hoka,
+              tsukuru: function () {
+                var d = tsukuruEl('div');
+                d.appendChild(tsukuruEl('span', 'mada-ji', hoka));
+                return d;
+              },
+            });
+          }
+          var hako = $('madaErr');
+          var nokoru = {};
+          Array.prototype.slice.call(hako.children).forEach(function (d) {
+            var s = d.getAttribute('data-sig');
+            var iru = dasu.some(function (x) {
+              return x.sig === s;
+            });
+            if (iru) nokoru[s] = d;
+            else hako.removeChild(d);
+          });
+          dasu.forEach(function (x, n) {
+            var d = nokoru[x.sig];
+            if (!d) {
+              d = x.tsukuru();
+              d.setAttribute('data-sig', x.sig);
+            }
+            if (hako.children[n] !== d) hako.insertBefore(d, hako.children[n] || null);
+          });
+          hako.style.display = dasu.length ? 'block' : 'none';
+          kireMiru();
+          ranNuru();
+          if (PDF_MADA && !madaAru()) {
+            PDF_MADA = false;
+            if ($('kamiMsg').textContent === PDF_MADA_JI) kamiMsg('');
+          }
+          // 箱が 出た・高く なった 時に 今 打って いる 欄を 覆わない（欄が 画面に 見えて いる 時だけ）
+          nigasu();
+          var a = document.activeElement;
+          if (a && a.getBoundingClientRect) {
+            var ab = a.getBoundingClientRect();
+            if (ab.bottom > 0 && ab.top < window.innerHeight) okuriAgeru(a);
+          }
+        }
+        function madaGyouEl(g) {
+          var d = tsukuruEl('div', 'mada-gyou');
+          d.appendChild(tsukuruEl('span', 'mada-ji', g.ji));
+          if (!g.kesu) return d; // 同じ 欄の 返事待ちが 在る 間は 捨てさせない（捨てた 後に 古い 返事が 来る）
+          var b = tsukuruEl('button', 'mada-kesu', '✕');
+          b.type = 'button';
+          b.setAttribute('aria-label', '閉じる');
+          b.onclick = function () {
+            madaSuteru(g.kagi);
+          };
+          d.appendChild(b);
+          return d;
+        }
+        // ✕＝字と 失敗の 印を 捨て、控えの 額に 戻して 読み直す（失敗に 見えて 倉庫には 届いて いた 額と ずれない）。送らない
+        function madaSuteru(kagi) {
+          var e = MADA.miru(kagi);
+          if (!e || RAN_MACHI[e.meta.jun]) return;
+          MADA.kesu(function (x) {
+            return x.kagi === kagi;
+          });
+          MADA.yominaoshi(e.meta.tsuki); // 転んだ 印（すぐ 下で 読み直すので 同じ 月の 分を まとめて）
+          var i = madaRan(kagi);
+          if (i) i.value = ranJi(ranOf(i));
+          madaNuru();
+          load();
+        }
+        // ★返事が 20秒 来ない 時の 出口★＝頁ごと 読み込み直す（load は 返事待ちで 進まない）
+        var KIRE_OSHITA = 0; // 1回目に 押した 時に 出した 件数（0＝まだ）
+        function kireEl() {
+          KIRE_OSHITA = 0;
+          var d = tsukuruEl('div', 'mada-kire');
+          d.appendChild(tsukuruEl('span', 'mada-ji', HOZON_KIRE_JI));
+          var b = tsukuruEl('button', '', '画面を読み込み直す');
+          b.type = 'button';
+          b.onclick = function () {
+            var n = hokaKazu();
+            if (n && KIRE_OSHITA !== n) {
+              KIRE_OSHITA = n;
+              d.firstChild.textContent = 'ほかの保存していない' + n + '件も消えます';
+              // 続けて 押した 2度目で 読み直さない
+              b.disabled = true;
+              setTimeout(function () {
+                b.disabled = false;
+              }, 600);
+              return;
+            }
+            SUTERU = true;
+            window.location.reload();
+          };
+          d.appendChild(b);
+          return d;
+        }
+        // 読み込み直すと 消える ほかの 字の 数＝返事が 切れた 欄 以外（釦を 押した はずみで 今 送った 欄も 数える）
+        function hokaKazu() {
+          return MADA.ichiran().filter(function (e) {
+            return e.sugata !== 'machi' || !KIRE[e.meta.jun];
+          }).length;
+        }
+        // 1回目に 見せた 件数が 変わった・釦が 消えた＝1回目から
+        function kireMiru() {
+          if (!KIRE_OSHITA) return;
+          var d = $('madaErr').querySelector('.mada-kire');
+          if (d && hokaKazu() === KIRE_OSHITA) return;
+          KIRE_OSHITA = 0;
+          if (d) d.firstChild.textContent = HOZON_KIRE_JI;
+        }
+        // ［PDF］＝待たない。まだの字が 1つでも 在れば 作らず 訳を 出す（表が 空に なったら 訳を 消す）
+        function pdfMada() {
+          hanasu();
+          if (!madaAru()) return false;
+          PDF_MADA = true;
+          kamiMsg(PDF_MADA_JI);
+          return true;
+        }
+        // ★貼り付いた 箱と 下の 帯の 裏に 欄を 潜らせない★（nyuryoku の sokoNoY・nigasu・okuriAgeru の 写し）
+        function sokoNoY() {
+          var y = window.innerHeight;
+          var f = document.querySelector('.dk-foot');
+          if (f && f.offsetHeight) y = Math.min(y, f.getBoundingClientRect().top);
+          var e = $('madaErr');
+          if (e && e.style.display !== 'none' && e.offsetHeight) {
+            var shita = parseFloat(getComputedStyle(e).bottom) || 0;
+            y = Math.min(y, window.innerHeight - shita - e.offsetHeight);
+          }
+          return y - 8;
+        }
+        function nigasu() {
+          document.documentElement.style.scrollPaddingBottom =
+            window.innerHeight - sokoNoY() + 'px';
+        }
+        function okuriAgeru(t) {
+          if (!t || !t.closest || !t.closest('#list')) return;
+          var b = t.getBoundingClientRect();
+          var soko = sokoNoY();
+          if (b.bottom > soko) window.scrollBy(0, b.bottom - soko);
+        }
+        // まだの字が 1つでも 在る＝戻って 来た 時に 自動で 読み直さない（js/jimusho-footer.js mitekuru）
+        window.DKMadaAru = madaAru;
+        if (MADA) {
+          // ★打った 瞬間に 表へ・離れた 時と Enter（change の 後）に 送る★（nyuryoku の 写し）
+          var hakoList = $('list');
+          hakoList.addEventListener(
+            'input',
+            function (ev) {
+              madaUchi(ev.target);
+            },
+            true
+          );
+          hakoList.addEventListener(
+            'change',
+            function (ev) {
+              var r = ranOf(ev.target);
+              if (!r) return;
+              var e = MADA.miru(r.kagi);
+              if (!e || e.ji !== ev.target.value) madaUchi(ev.target);
+              hanareta(ev.target);
+            },
+            true
+          );
+          hakoList.addEventListener('focusout', function (ev) {
+            hanareta(ev.target);
+          });
+          hakoList.addEventListener('focusin', function () {
+            if (madaAru()) madaNuru();
+          });
+          hakoList.addEventListener('keydown', function (ev) {
+            if (ev.key !== 'Enter' || ev.isComposing || ev.keyCode === 229) return; // 変換の 決定は 数えない
+            setTimeout(function () {
+              hanareta(ev.target);
+            }, 0);
+          });
+          document.addEventListener('focusin', function (ev) {
+            okuriAgeru(ev.target);
+          });
+          window.addEventListener('resize', nigasu);
+          // ★下の 帯で 移る 前の 門★（手本 dashboard.html・ryokinhyou.html）。footer の 打ち切り（10秒）より 先に 8秒で 返す
+          window.DKUtsuruMae = function () {
+            hanasu();
+            return new Promise(function (yoi) {
+              if (!HOZON_KAZU) return yoi();
+              KAZU_ZERO.push(yoi);
+              setTimeout(yoi, 8000);
+            }).then(function () {
+              if (!HOZON_KAZU && !madaAru()) return { ok: true };
+              return {
+                ok: false,
+                suteru: true,
+                ji: HOZON_KAZU
+                  ? HOZON_KIRE_JI
+                  : '保存できなかった 物が あるので、画面を 移りませんでした。下の 知らせを 見て 直してから もう一度 押してください。',
+              };
+            });
+          };
+          // ［保存せずに移る］＝客が 捨てると 選んだ（footer は 知らせないので 先に 捕まえる）
+          document.addEventListener(
+            'click',
+            function (ev) {
+              if (ev.target && ev.target.closest && ev.target.closest('.dk-suteru')) SUTERU = true;
+            },
+            true
+          );
+          window.addEventListener('pageshow', function () {
+            SUTERU = false; // 戻るで 画面ごと 戻った 時に 確かめを 止めた ままに しない
+          });
+          // ブラウザで 閉じる・戻る
+          window.addEventListener('beforeunload', function (ev) {
+            if (SUTERU || !madaAru()) return;
+            ev.preventDefault();
+            ev.returnValue = '';
+          });
+        }
+
         // ★保存の 決まりは js/jippi-hozon.js の 1か所★（ここは 呼ぶだけ）
+        //   2027-01-02 T3a から ★古い js（まだの字の 表が 無い）の 時だけ★ 通る 道
         function saveEdit(shiftId, field, value) {
           if (!COMPANY) return;
           if (!tsukiYometa()) {

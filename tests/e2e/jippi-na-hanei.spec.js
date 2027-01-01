@@ -432,13 +432,15 @@ test('⑱ 売上表の 実費：崩れた 字は 送らない・「1,500」は 1
     console.log('★⑱★ ' + ji + ' 送った=' + o.length);
     expect(o.length, '★崩れた「' + ji + '」を 送った★').toBe(0);
     // 赤い 字の 箱だけを 見る（body の textContent は 画面の script の 字も 拾う＝知らせを 外しても 緑に なる）
-    await expect(page.locator('#err'), '★崩れた 字の 訳が 出ていない★').toHaveText(
-      '保存していません。1円単位で入れてください（マイナスは不可）'
+    //   経費の 訳は #madaErr（欄ごとに 1行・T3b 2027-01-02）
+    await expect(page.locator('#madaErr .mada-ji'), '★崩れた 字の 訳が 出ていない★').toHaveText(
+      /：保存していません。1円単位で入れてください（マイナスは不可）$/
     );
   }
   await page.evaluate(() => {
     window.__okutta = [];
   });
+  // 正しく 打てば 訳は 消える（下で 見る）
   const ran2 = page.locator('.dedit input.yen').first();
   await ran2.fill('1,500');
   await ran2.press('Tab');
@@ -447,5 +449,6 @@ test('⑱ 売上表の 実費：崩れた 字は 送らない・「1,500」は 1
     window.__okutta.filter((x) => x.p.indexOf('dk_shift_edits') === 0)
   );
   expect(o.length, '★「1,500」を 送っていない★').toBe(1);
+  await expect(page.locator('#madaErr'), '★直した 後も 訳が 残る★').toBeHidden();
   expect(o[0].b.bridge_yen, '★「1,500」を 1500 と 読まない★').toBe(1500);
 });
