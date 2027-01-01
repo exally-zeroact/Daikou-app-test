@@ -595,7 +595,7 @@
   },
   "example.test": {
     "riyuu": "見本・試験の 作り物の 住所（つながない）",
-    "file": ["tests/unit/poi-kinshi-atari-onaji.test.js"]
+    "file": ["tests/helpers/uriage-hiraku.js", "tests/unit/poi-kinshi-atari-onaji.test.js"]
   },
   "fakeco-lounge.jp": {
     "riyuu": "見本・試験の 作り物の 住所（つながない）",
