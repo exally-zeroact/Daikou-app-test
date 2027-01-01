@@ -393,7 +393,7 @@
         grid-column: 1 / 3;
       }
 
-      /* ★段・割増・期間・車種（JS で 作る 並び）★
+      /* ★段・割増・期間（JS で 作る 並び）★
          ::before＝決まった 所で 次の 段へ 送る（期間＝倍率から） */
       .kumi {
         display: flex;
@@ -425,7 +425,6 @@
       }
 
       #surList .kumi input[type='text'],
-      #vehList .kumi input[type='text'],
       #kikanList .kumi input:first-child {
         flex-basis: 100%;
       }
@@ -552,14 +551,6 @@
         z-index: 1;
         background: #fff;
         box-shadow: inset 0 -1px 0 var(--waku);
-      }
-
-      #shashuHako {
-        margin-bottom: 8px;
-      }
-
-      #shashuNote {
-        margin: 0 0 8px;
       }
 
       /* ★★窓の 中（?embed=1）★★ 2026-09-08 */
@@ -754,15 +745,7 @@
                ⇒ 料金表の 画面にも 出します。
                ★計算は js/fare-calc.js（メーターと 同じ 1か所）を 呼びます★
                  ＝★表に 出る 金額と 実際に 取る 金額が ずれません★ -->
-          <!-- ★★車種を 選ぶ★★ 2026-09-08
-               ★司さん★「なぜ車ごとやのに選ぶとこすらない？そもそも見せとけよ」
-               ★料金の 仕組みには 車種ごと（倍率・加算）が 前から 在ります★。
-               ⇒ ★選べるように する★／★使っていない 時も その事を 出す★ -->
           <div class="sec ttl">何キロでいくら</div>
-          <div id="shashuHako">
-            <select class="fselect" id="shashuSel"></select>
-          </div>
-          <div class="note" id="shashuNote"></div>
           <div class="mado mado-tate">
             <table class="kami" id="kmTbl">
               <thead>
@@ -920,17 +903,6 @@
               <option value="tasu">増えた分を足す（1.6倍）</option>
             </select>
           </div>
-        </div>
-
-        <div class="card">
-          <div class="ttl-row">
-            <div class="ttl">車種ごとの料金</div>
-            <label class="hako"
-              ><input type="checkbox" id="fVehOn" /> <span>この料金を付ける</span></label
-            >
-          </div>
-          <div id="vehList"></div>
-          <button class="btn sub2" id="btnVehAdd" type="button">＋ 車種を足す</button>
         </div>
 
         <div class="card">
@@ -1172,7 +1144,7 @@
         function ikura(config, m) {
           try {
             /* global FareCalc */
-            // 事務所なので ★車種・手動割増・待ち時間は 選んでいない★状態で 出します
+            // 事務所なので ★手動割増・待ち時間は 選んでいない★状態で 出します
             return FareCalc.keisan(m, config, null, new Set(), 0, new Date());
           } catch (_) {
             return null;
@@ -1221,7 +1193,6 @@
           for (var i = 0; i < KO.length; i++) h[KO[i].key] = suji(KO[i].id, 0);
 
           h.tiersEnabled = $('fTiersOn').checked;
-          h.vehiclesEnabled = $('fVehOn').checked;
 
           h.wait = h.wait || {};
           h.wait.enabled = $('fWaitOn').checked;
@@ -1265,7 +1236,6 @@
           var h = HENSHU;
           for (var i = 0; i < KO.length; i++) $(KO[i].id).value = h[KO[i].key];
           $('fTiersOn').checked = !!h.tiersEnabled;
-          $('fVehOn').checked = !!h.vehiclesEnabled;
           var w = h.wait || {};
           $('fWaitOn').checked = !!w.enabled;
           $('fWaitFree').value = typeof w.freeMins === 'number' ? w.freeMins : 5;
@@ -1292,10 +1262,9 @@
           kakuTiers();
           kakuSur();
           kakuKikan();
-          kakuVeh();
         }
 
-        // ─── 並びの 部品（段階・割増・車種）───
+        // ─── 並びの 部品（段階・割増）───
         function kumi(oya) {
           var d = document.createElement('div');
           d.className = 'kumi';
@@ -1408,31 +1377,6 @@
               li.splice(i, 1);
               if (!li.length) delete HENSHU.autoSurcharges.kikan;
               kakuKikan();
-              kakinaosu();
-            });
-          });
-        }
-
-        function kakuVeh() {
-          var root = $('vehList');
-          root.innerHTML = '';
-          var li = (HENSHU.vehicles = HENSHU.vehicles || []);
-          li.forEach(function (x, i) {
-            var d = kumi(root);
-            ire(d, 'text', x.name || '', '名前', function (v) {
-              li[i].name = v;
-            });
-            ire(d, 'number', x.multiplier, '1.0', function (v) {
-              li[i].multiplier = Number(v) || 1;
-            });
-            tani(d, '倍');
-            ire(d, 'number', x.addon, '0', function (v) {
-              li[i].addon = Number(v) || 0;
-            });
-            tani(d, '円足す');
-            keshiBtn(d, function () {
-              li.splice(i, 1);
-              kakuVeh();
               kakinaosu();
             });
           });
@@ -1551,73 +1495,7 @@
           });
         }
 
-        // ★★車種の 選び★★ 2026-09-08（司さん「そもそも見せとけよ」）
-        //   ★使っている 時★ … 車種を 選ぶ（選ぶと 下の 表が その車の 額に なる）
-        //   ★使っていない 時★ … 何も 出さない（2027-01-02 説明の 字を 消す）
-        var SHASHU = ''; // 今 選んでいる 車種の id（空＝素の 料金）
-        function shashuDasu() {
-          var hako = $('shashuHako');
-          var note = $('shashuNote');
-          var c = ZENBU;
-          if (!hako || !note) return;
-          var li = c && Array.isArray(c.vehicles) ? c.vehicles : [];
-          var tsukau = !!(c && c.vehiclesEnabled) && li.length > 0;
-          if (!tsukau) {
-            hako.style.display = 'none';
-            note.textContent = '';
-            return;
-          }
-          hako.style.display = '';
-          var h = '<option value="">車種を選ばない</option>';
-          li.forEach(function (v) {
-            if (!v || !v.id) return;
-            h +=
-              '<option value="' +
-              esc(v.id) +
-              '"' +
-              (SHASHU === v.id ? ' selected' : '') +
-              '>' +
-              esc(v.name || v.id) +
-              '</option>';
-          });
-          $('shashuSel').innerHTML = h;
-          $('shashuSel').value = SHASHU;
-          $('shashuSel').onchange = function () {
-            SHASHU = $('shashuSel').value || '';
-            kmKami();
-          };
-          var ima = li.filter(function (v) {
-            return v && v.id === SHASHU;
-          })[0];
-          note.textContent = ima
-            ? ima.name +
-              '＝' +
-              (typeof ima.multiplier === 'number' ? ima.multiplier : 1) +
-              '倍' +
-              (ima.addon ? '・' + yen(Math.abs(ima.addon)) + (ima.addon < 0 ? '引く' : '足す') : '')
-            : '';
-        }
-
-        // ★窓の 一番 下の 行を 途中で 切らない★＝css の 高さの 中に 丸ごと 入る 行までの 高さに する
-        function madoAwase() {
-          document.querySelectorAll('.mado-tate, .mihon-box').forEach(function (w) {
-            w.style.maxHeight = '';
-            var waku = w.getBoundingClientRect();
-            if (!waku.height || w.scrollHeight <= w.clientHeight) return;
-            var ue = w.scrollTop;
-            var taka = 0;
-            w.querySelectorAll('tbody tr').forEach(function (r) {
-              var sita = r.getBoundingClientRect().bottom - waku.top + ue;
-              if (sita <= w.clientHeight) taka = sita;
-            });
-            if (taka) w.style.maxHeight = taka + (w.offsetHeight - w.clientHeight) + 'px';
-          });
-        }
-        window.addEventListener('resize', madoAwase);
-        if (document.fonts && document.fonts.ready) document.fonts.ready.then(madoAwase);
-
         function kmKami() {
-          shashuDasu();
           var tb = $('kmBody');
           var note = $('kmNote');
           if (!tb) return;
@@ -1642,8 +1520,7 @@
           li.forEach(function (m, i) {
             var en = null;
             try {
-              // ★★選んだ 車種で 計算する★★ 2026-09-08（司さん「車ごとやのに」）
-              en = FareCalc.keisan(m, c, SHASHU || null, new Set(), 0, now);
+              en = FareCalc.keisan(m, c, null, new Set(), 0, now);
             } catch (_) {
               en = null;
             }
@@ -1937,7 +1814,6 @@
           'fAddM',
           'fRound',
           'fTiersOn',
-          'fVehOn',
           'fWaitOn',
           'fWaitFree',
           'fWaitRate',
@@ -1996,19 +1872,6 @@
             rate: 1.2,
           });
           kakuSur();
-          kakinaosu();
-        };
-        $('btnVehAdd').onclick = function () {
-          HENSHU.vehicles = HENSHU.vehicles || [];
-          HENSHU.vehicles.push({
-            id: atarashiiId('v'),
-            name: '車種' + (HENSHU.vehicles.length + 1),
-            multiplier: 1.0,
-            addon: 0,
-            default: HENSHU.vehicles.length === 0,
-          });
-          $('fVehOn').checked = true;
-          kakuVeh();
           kakinaosu();
         };
       })();

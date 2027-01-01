@@ -17374,8 +17374,6 @@
             weekend: { enabled: false, rate: 1.1 },
             winter: { enabled: false, from: '12-15', to: '03-15', rate: 1.1 },
           },
-          vehicles: [],
-          vehiclesEnabled: false,
           wait: { enabled: false, freeMins: 5, ratePerMin: 100 },
           zones: [],
           zonesEnabled: false,
@@ -17661,65 +17659,6 @@
           }
         }
 
-        // ━━ 車種タブ ━━
-        function renderVehicles() {
-          const root = $('_fare_vehiclesList');
-          if (!root) return;
-          root.innerHTML = '';
-          (fc.vehicles || []).forEach((v, i) => {
-            const card = document.createElement('div');
-            card.className = 'item-card';
-            card.innerHTML =
-              '<div class="item-card-row"><span class="form-label">車種 ' +
-              (i + 1) +
-              '</span><button class="btn-del" data-i="' +
-              i +
-              '">削除</button></div>' +
-              '<div class="item-card-row"><span class="form-label">デフォルト選択</span><div class="toggle ' +
-              (v.default ? 'on' : '') +
-              '" data-toggle="default"></div></div>' +
-              '<div class="item-card-row"><span class="form-label">名称</span><input class="form-input text wide" data-key="name" value="' +
-              (v.name || '') +
-              '"></div>' +
-              '<div class="item-card-row"><span class="form-label">倍率</span><input class="form-input" type="number" step="0.05" min="0.5" max="3.0" data-key="multiplier" value="' +
-              (v.multiplier || 1.0) +
-              '"><span class="form-unit">倍</span></div>' +
-              '<div class="item-card-row"><span class="form-label">追加料金</span><input class="form-input" type="number" data-key="addon" value="' +
-              (v.addon || 0) +
-              '"><span class="form-unit">円</span></div>';
-            card.querySelectorAll('input').forEach((inp) => {
-              inp.oninput = () => {
-                const k = inp.dataset.key;
-                if (k === 'multiplier') fc.vehicles[i].multiplier = parseFloat(inp.value) || 1.0;
-                else if (k === 'addon') fc.vehicles[i].addon = parseInt(inp.value, 10) || 0;
-                else fc.vehicles[i][k] = inp.value;
-              };
-            });
-            card.querySelector('.toggle[data-toggle="default"]').onclick = () => {
-              (fc.vehicles || []).forEach((x) => (x.default = false));
-              fc.vehicles[i].default = true;
-              renderVehicles();
-            };
-            card.querySelector('.btn-del').onclick = () => {
-              fc.vehicles.splice(i, 1);
-              renderVehicles();
-            };
-            root.appendChild(card);
-          });
-        }
-        function addVehicle() {
-          if (!fc.vehicles) fc.vehicles = [];
-          const id = 'v_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
-          fc.vehicles.push({
-            id: id,
-            name: '車種' + (fc.vehicles.length + 1),
-            multiplier: 1.0,
-            addon: 0,
-            default: fc.vehicles.length === 0,
-          });
-          renderVehicles();
-        }
-
         // ━━ ★距離別の 料金（何km で いくら）★ 2026-09-01 ━━
         //   ★司さん「前にあった何キロ走ったら何円の料金一覧表は？」★
         //   ★計算は ここに 書きません★… js/fare-calc.js（★メーターの 料金と 同じ 1か所★）を 呼ぶ。
@@ -17831,11 +17770,6 @@
           (Array.isArray(a.kikan) ? a.kikan : []).forEach((k) =>
             ire((k.name || '期間') + 'の 割増', k.from + ' 〜 ' + k.to + ' ' + k.rate + '倍')
           );
-          if (c.vehiclesEnabled && Array.isArray(c.vehicles) && c.vehicles.length) {
-            c.vehicles.forEach((v) =>
-              ire('車種', (v.name || '—') + ' ' + (v.multiplier || 1) + '倍 ＋' + yen(v.addon || 0))
-            );
-          }
           if (c.wait && c.wait.enabled)
             ire(
               '待ち時間',
@@ -18282,22 +18216,6 @@
               ? lines.join('<br>')
               : '<span style="color:#999;">未設定</span>';
           }
-          const elVeh = $('_fare_previewVehicles');
-          if (elVeh) {
-            if (!fc.vehiclesEnabled || !Array.isArray(fc.vehicles) || fc.vehicles.length === 0)
-              elVeh.innerHTML = '<span style="color:#999;">使用しない</span>';
-            else
-              elVeh.innerHTML = fc.vehicles
-                .map(
-                  (v) =>
-                    esc(v.name) +
-                    ' ×' +
-                    (v.multiplier || 1.0) +
-                    (v.addon ? ' +' + yen(v.addon) : '') +
-                    (v.default ? ' <span style="color:#007AFF;">(デフォルト)</span>' : '')
-                )
-                .join('<br>');
-          }
           const elWait = $('_fare_previewWait');
           if (elWait) {
             const w = fc.wait || {};
@@ -18359,7 +18277,6 @@
           renderTiers();
           renderSurcharges();
           loadAuto();
-          renderVehicles();
           loadWait();
           renderZones();
           loadExtras();
@@ -18383,11 +18300,6 @@
             '_fare_autoWinterToggle',
             () => fc.autoSurcharges.winter.enabled,
             (v) => (fc.autoSurcharges.winter.enabled = v)
-          );
-          bindToggle(
-            '_fare_vehiclesEnabledToggle',
-            () => fc.vehiclesEnabled,
-            (v) => (fc.vehiclesEnabled = v)
           );
           bindToggle(
             '_fare_waitEnabledToggle',
@@ -18497,7 +18409,6 @@
         window._fare_saveAll = saveAll;
         window._fare_addTier = addTier;
         window._fare_addSurcharge = addSurcharge;
-        window._fare_addVehicle = addVehicle;
         window._fare_addZone = addZone;
         window._fare_addExtraItem = addExtraItem;
         window._fare_removeExtra = removeExtra;
@@ -19790,18 +19701,6 @@
               <div class="auto-status inactive" id="_fare_autoWinterStatus">現在 適用外</div>
             </div>
           </section>
-          <section class="tab-pane" data-pane="vehicles" style="display: none">
-            <div class="card">
-              <div class="card-title">車種別料金</div>
-              <div class="form-row">
-                <div class="form-label">車種別料金を使用</div>
-                <div class="toggle" id="_fare_vehiclesEnabledToggle"></div>
-              </div>
-              <div class="card-desc">業務開始時に車種を選択する設計</div>
-            </div>
-            <div id="_fare_vehiclesList"></div>
-            <button class="btn-add" onclick="window._fare_addVehicle()">＋ 車種追加</button>
-          </section>
           <section class="tab-pane" data-pane="wait" style="display: none">
             <div class="card">
               <div class="card-title">待機料金</div>
@@ -19929,10 +19828,6 @@
             <div class="card">
               <div class="card-title">自動割増</div>
               <div id="_fare_previewAutoList" style="font-size: 13px; line-height: 1.8"></div>
-            </div>
-            <div class="card">
-              <div class="card-title">車種</div>
-              <div id="_fare_previewVehicles" style="font-size: 13px; line-height: 1.8"></div>
             </div>
             <div class="card">
               <div class="card-title">待機料金</div>

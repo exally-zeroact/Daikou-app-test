@@ -139,16 +139,34 @@ describe('★A3c 表も 試算も 次の 代行の 料金★', () => {
   it('画面の 写しを 書き換えても メーターの 料金は 同じ', async () => {
     const { w, g } = await hajime(
       ryoukin(1300, {
-        vehiclesEnabled: true,
-        vehicles: [{ id: 'v1', name: '大', multiplier: 2, addon: 0, default: true }],
+        surcharges: [{ id: 's1', name: '雨', rate: 1.5, active_default: true }],
       })
     );
     g.hiraku();
     const mae = JSON.stringify(w.M.getFareConfig());
-    const card = g.el._fare_vehiclesList.ko[0];
-    card.sagashi['.btn-del'].onclick(); // 車種を 消す
-    w.ue('_fare_addVehicle()');
+    const card = g.el._fare_surchargesList.ko[0];
+    card.sagashi['.btn-del'].onclick(); // 割増を 消す
+    w.ue('_fare_addSurcharge()');
     expect(JSON.stringify(w.M.getFareConfig())).toBe(mae);
+  });
+  it('業務の 料金に 車種が 直に 在っても 札に「車種」が 出ない・額は 素の 1,300円（SHASHU・2027-01-02）', async () => {
+    const { S, w } = await hajime();
+    w.hajimeru();
+    w.bin();
+    const b = JSON.parse(S.ls.getItem(BS));
+    b.ryokin.config.vehiclesEnabled = true;
+    b.ryokin.config.vehicles = [{ id: 'v1', name: '大', multiplier: 2, addon: 500, default: true }];
+    S.ls.setItem(BS, JSON.stringify(b));
+    const m = S.mado();
+    await S.todoku();
+    m.noru();
+    const g = gamen(m);
+    g.hiraku();
+    expect(m.M.getFareConfig().vehiclesEnabled).toBe(true); // 空振りで ない
+    expect(g.gaku()).toEqual([1300, 1300, 1300]);
+    expect(g.el._fare_yomu.textContent).toContain('最初の 料金');
+    expect(g.el._fare_yomu.textContent).not.toContain('車種');
+    expect(S.ayamari).toEqual([]);
   });
   it('控えが 無い → 今まで 通り（メーターの 1,300円・「読めていません」・注意の 色）', async () => {
     const { S, g } = await hajime(null);

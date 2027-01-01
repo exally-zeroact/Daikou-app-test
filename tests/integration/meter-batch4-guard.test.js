@@ -86,15 +86,16 @@ describe('Phase 8 Batch 4: L1161 calcFare vehicles 倍率 gate', () => {
     delete globalThis.GPS;
   });
 
-  it('vehiclesEnabled=true + 有効 vehicle id → multiplier 適用', () => {
+  // ★車種の 倍率・加算は 2027-01-02 に 消した★
+  it('vehiclesEnabled=true + 有効 vehicle id → 倍率は 効かない', () => {
     Meter.setFareConfig({
       ...FC,
       vehiclesEnabled: true,
       vehicles: [{ id: 'premium', multiplier: 2.0, addon: 0 }],
     });
     Meter.setVehicleType('premium');
-    // 1000m: base 1300・multiplier 2.0 → 2600
-    expect(Meter.calcFare(1000)).toBe(2600);
+    expect(Meter.getVehicleType()).toBe('premium');
+    expect(Meter.calcFare(1000)).toBe(1300);
   });
 
   it('vehiclesEnabled=false → 倍率適用なし (= 通常料金)', () => {

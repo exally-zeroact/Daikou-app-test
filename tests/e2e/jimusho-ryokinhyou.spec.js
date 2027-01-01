@@ -11,7 +11,7 @@
 //       （見本表は ★まだ 付けていません★＝ meter.js を 事務所に 出すのは 禁止・
 //         写すのも 禁止。正しい 直し方は 計算を 別ファイルに 出す事＝司さん待ち）
 //     ③★★保存しても 触っていない 設定が 消えない★★
-//       ＝割増・段階・車種・待ち が 入った 料金表で「最初の料金」だけ 変えて 保存し、
+//       ＝割増・段階・待ち が 入った 料金表で「最初の料金」だけ 変えて 保存し、
 //         ★実際に 出て行った 中身★を 捕まえて 中を 見る。
 //       （これが 一番 危ない所。事務所で 保存したら 割増が 消えた、は 起こさない）
 //     ④★読めなかった時に「既定です」と 見せない★（人が 上書きしてしまう）
@@ -21,7 +21,8 @@ const fs = require('fs');
 const path = require('path');
 
 // ★倉庫に 入っている 事に する 料金表★
-//   ★基本の5つ 以外★（割増・段階・車種・待ち）を わざと 入れてある
+//   ★基本の5つ 以外★（割増・段階・待ち）を わざと 入れてある
+//   ★車種は 前の 版が 残した 形★＝料金に 効かず、次の 保存で 倉庫から 消える（2027-01-02）
 const SOUKO = {
   version: 2,
   base_fare: 1300,
@@ -198,8 +199,10 @@ test('★★③ 保存しても 触っていない 設定が 1つも 消えな�
   // ★触っていない 物★
   expect(sent.tiersEnabled, '★段階の 設定が 消えました★').toBe(true);
   expect(sent.tiers, '★段階の 中身が 消えました★').toEqual(SOUKO.tiers);
-  expect(sent.vehiclesEnabled, '★車種の 設定が 消えました★').toBe(true);
-  expect(sent.vehicles, '★車種の 中身が 消えました★').toEqual(SOUKO.vehicles);
+  expect([sent.vehiclesEnabled, 'vehicles' in sent], '★車種の 料金が 残って います★').toEqual([
+    false,
+    false,
+  ]);
   expect(sent.autoSurcharges, '★割増の 設定が 消えました★').toEqual(SOUKO.autoSurcharges);
   expect(sent.wait, '★待ち時間の 設定が 消えました★').toEqual(SOUKO.wait);
 });
@@ -318,7 +321,6 @@ test('★★⑧ 料金表の 中身が 全部 事務所で 直せる★★', asy
       tiers: m('#fTiersOn') && m('#btnTierAdd'),
       sur: m('#surList') && m('#btnSurAdd'),
       auto: m('#fNightOn') && m('#fWeekOn') && m('#fWinOn'),
-      veh: m('#fVehOn') && m('#btnVehAdd'),
       wait: m('#fWaitOn') && m('#fWaitFree') && m('#fWaitRate'),
       minmax: m('#fMin') && m('#fMax'),
     };
@@ -332,12 +334,36 @@ test('★★⑧ 料金表の 中身が 全部 事務所で 直せる★★', asy
     night: document.getElementById('fNightRate').value,
     waitFree: document.getElementById('fWaitFree').value,
     tiers: document.querySelectorAll('#tiersList .kumi').length,
-    veh: document.querySelectorAll('#vehList .kumi').length,
+    veh: document.querySelectorAll('#fVehOn, #vehList, #btnVehAdd, #shashuSel').length,
+    vehJi: document.getElementById('honbun').innerText.includes('車種'),
   }));
   expect(v.night, '★深夜の 倍率が 倉庫の 値では ありません★').toBe('1.25');
   expect(v.waitFree, '★待ちの 無料分が 倉庫の 値では ありません★').toBe('3');
   expect(v.tiers, '★段階が 出ていません★').toBe(1);
-  expect(v.veh, '★車種が 出ていません★').toBe(1);
+  expect([v.veh, v.vehJi], '★消した 車種の 欄が 出て います★').toEqual([0, false]);
+});
+
+// ★車種の 料金は 消した（SHASHU・2027-01-02）★ 前の 記録に 在っても 戻した 物には 入らない
+test('★★⑧b 1つ前に 戻す＝前の 記録の 車種は 送らない・画面は 落ちない★★', async ({ page }) => {
+  const ayamari = [];
+  page.on('pageerror', (e) => ayamari.push(String(e)));
+  await login(page);
+  const okutta = await souko(page);
+  await page.route('**/dk_fare_config_history?select=before_config*', (r) =>
+    r.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify([{ before_config: { ...SOUKO, base_fare: 1200 } }]),
+    })
+  );
+  await hiraku(page);
+  const hontai = () => okutta.filter((o) => /\/dk_fare_config\?/.test(o.url));
+  await page.click('#btnUndo');
+  await expect.poll(() => hontai().length, { message: '★戻りません★' }).toBe(1);
+  const sent = JSON.parse(hontai()[0].body).config;
+  expect([sent.base_fare, sent.vehiclesEnabled, 'vehicles' in sent]).toEqual([1200, false, false]);
+  await expect(page.locator('#err')).toBeEmpty();
+  expect(ayamari, '★画面の 誤りが 出ました★').toEqual([]);
 });
 
 test('★★⑨ 割増を 直して 保存すると その通り 送られる（他は 消えない）★★', async ({ page }) => {
@@ -358,7 +384,7 @@ test('★★⑨ 割増を 直して 保存すると その通り 送られる（
   expect(sent.wait.ratePerMin, '★待ちの 単価が 送られていません★').toBe(150);
   // ★触っていない 物は そのまま★
   expect(sent.tiers, '★段階が 消えました★').toEqual(SOUKO.tiers);
-  expect(sent.vehicles, '★車種が 消えました★').toEqual(SOUKO.vehicles);
+  expect('vehicles' in sent, '★車種の 料金が 残って います★').toBe(false);
   expect(sent.base_fare, '★基本の 料金が 変わりました★').toBe(SOUKO.base_fare);
 });
 
@@ -617,7 +643,7 @@ for (const w of [360, 390]) {
       const r = await page.evaluate(() => {
         const vw = document.documentElement.clientWidth;
         const cv = document.createElement('canvas').getContext('2d');
-        const sels = ['fHiKijun', 'fKasanari', 'shashuSel'].map((id) => {
+        const sels = ['fHiKijun', 'fKasanari'].map((id) => {
           const el = document.getElementById(id);
           const cs = getComputedStyle(el);
           cv.font = cs.fontSize + ' ' + cs.fontFamily;

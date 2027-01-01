@@ -20,7 +20,7 @@
 //       _activeSurchargeIds → surchargeIds
 //       state.wait_sec      → waitSec
 //       new Date()          → now（呼ぶ側が 渡す）
-//     ★段の 順番（距離→車種→手動割増→自動割増→待ち→下限上限→丸め）も そのまま★
+//     ★段の 順番（距離→手動割増→自動割増→待ち→下限上限→丸め）も そのまま★（車種の 段だけ 2027-01-02 に 消した）
 //
 //   ★★距離(distance_m)には 1mmも 触っていません★★
 //     ここは ★距離を 受け取って 円を 返すだけ★です。
@@ -247,15 +247,7 @@ const FareCalc = (() => {
       }
     }
 
-    // Step 2: vehicle 倍率 + addon
-    if (config.vehiclesEnabled && vehicleId && Array.isArray(config.vehicles)) {
-      const v = config.vehicles.find((x) => x && x.id === vehicleId);
-      if (v) {
-        const mul = typeof v.multiplier === 'number' && v.multiplier > 0 ? v.multiplier : 1.0;
-        const addon = typeof v.addon === 'number' ? v.addon : 0;
-        fare = fare * mul + addon;
-      }
-    }
+    // Step 2 は 無い：車種の 倍率・加算は 2027-01-02 に 消した（vehicleId は 受けるだけで 読まない＝呼び手の 並びの 為に 残す）
 
     // Step 3: 手動 surcharges 乗算
     fare *= tedeBai(config, surchargeIds);

@@ -115,16 +115,14 @@ for (const [na, d] of [
         // ★JS で 後から 作る 欄を 出してから 測る★（taiketsu 2026-11-04：開いただけでは 0個で 見逃した）
         if (g.startsWith('ryokinhyou')) {
           await page.evaluate(() => {
-            for (const id of ['fTiersOn', 'fVehOn']) {
-              const e = document.getElementById(id);
-              if (e && !e.checked) e.click();
-            }
+            const e = document.getElementById('fTiersOn');
+            if (e && !e.checked) e.click();
             [...document.querySelectorAll('button')]
               .filter((b) => /足す/.test(b.textContent) && b.offsetParent)
               .forEach((b) => b.click());
           });
           // 並びごとに 欄が 出るまで 待って 数える（決まった 時間だけ 待つと CI が 遅い 時に 揺れる）
-          for (const na2 of ['tiersList', 'surList', 'kikanList', 'vehList']) {
+          for (const na2 of ['tiersList', 'surList', 'kikanList']) {
             const loc = page.locator('#' + na2 + ' .kumi input:not([type=checkbox])');
             await loc
               .first()
@@ -201,7 +199,7 @@ for (const [na, d] of [
         .map(([g, n]) => g + ' ' + nGamen[g] + '<' + n);
       expect(tarinai, '★画面の 欄を 数えられて いない★').toEqual([]);
       // ★JS で 作る 欄は 並びごとに 1つ 以上（どれか 1つの 並びが 作られなくても 気づく）★
-      for (const na2 of ['tiersList', 'surList', 'kikanList', 'vehList']) {
+      for (const na2 of ['tiersList', 'surList', 'kikanList']) {
         expect(
           tsukutta[na2],
           '★料金表の ' + na2 + ' の 欄を 作れて いない★'

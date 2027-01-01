@@ -210,13 +210,12 @@ describe('Phase 8 Batch 3: L1249-1281 surcharge / vehicleType public API', () =>
     expect(Meter.getVehicleType()).toBeNull();
   });
 
-  it('setVehicleType("premium") で fare_yen が multiplier×addon 反映', () => {
+  // ★車種の 倍率・加算は 2027-01-02 に 消した★（選んでも 額は 同じ）
+  it('setVehicleType("premium") でも fare_yen は 素の 額（1.5倍・＋500円は 効かない）', () => {
     Meter.setDistance(1000);
-    const fareStandard = Meter.getState().fare_yen;
+    expect(Meter.getState().fare_yen).toBe(1300);
     Meter.setVehicleType('premium');
-    const farePremium = Meter.getState().fare_yen;
-    // premium = standard * 1.5 + 500
-    expect(farePremium).toBeGreaterThan(fareStandard);
+    expect(Meter.getState().fare_yen).toBe(1300);
   });
 
   it('getSurchargeMultiplier() は・active surcharge の rate 積を返す', () => {

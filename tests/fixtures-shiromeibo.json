@@ -77,6 +77,10 @@
       "sha256": "2b624ef8e07f9d924896b35dbc021b804c6d644de468165aa725eaa5117dec0f",
       "kind": "実物の数（凍結）"
     },
+    "tests/fixtures/fare-calc-MAE-2027-01-02.js": {
+      "sha256": "06c942dd9d39663982e20582c425b99b71ad7ef41b504b6b793ccb2f9c2ebb30",
+      "kind": "合成"
+    },
     "tests/fixtures/imabari-196-kp-rtk.json": {
       "sha256": "5121bb9c92c6718fcc33761abb1b242712d844586e85b05588718c7d6566b7a5",
       "kind": "公"

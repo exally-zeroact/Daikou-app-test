@@ -60,7 +60,7 @@ function stub(shashu) {
   );
 }
 
-// ★車種ごとの 料金を 使う 見本★（司さん「車ごとやのに選ぶとこすらない」）
+// ★前の 版の 車種が 残って いる 見本★（2027-01-02 に 消した＝出さない・効かない）
 const CFG_SHASHU = {
   base_fare: 1300,
   base_distance_m: 1000,
@@ -304,50 +304,32 @@ test('★★③ 何キロで いくらが 22km で 止まらない★★', async
   expect(r.saigo, '★最後の 金額が 出ていません★').toContain('円');
 });
 
-// ★★車種を 選べる／使っていない 時も その事を 出す★★ 2026-09-08
-//   ★司さん★「なぜ車ごとやのに選ぶとこすらない？そもそも見せとけよ」
-//   ★仕組みは 前から 在りました★（config.vehicles / vehiclesEnabled ＝ 倍率・加算）
-//   ⇒ 見る 所にも 選ぶ 所にも 出していなかった。
-test('★★④ 車種ごとの 料金が 使われている 時は 選べる★★', async ({ page }) => {
-  await hiraku(page, 'ryokinhyou.html', true);
-  const mae = await page.evaluate(() => ({
-    mieru: (document.getElementById('shashuHako') || {}).style.display,
-    erabi: [...document.querySelectorAll('#shashuSel option')].map((x) => x.textContent.trim()),
-    hajime: (document.querySelector('#kmBody tr td:nth-child(2)') || {}).textContent,
-  }));
-  // eslint-disable-next-line no-console
-  console.log('★車種（前）★ ' + JSON.stringify(mae));
-  expect(mae.mieru, '★車種を 選ぶ 所が 出ていません★').not.toBe('none');
-  expect(mae.erabi.join(','), '★車種が 出ていません★').toContain('ワゴン');
-
-  // ★★選ぶと 額が その車の 物に なる★★（倍率 1.2 ＋ 加算 500）
-  await page.selectOption('#shashuSel', 'v2');
-  await page.waitForTimeout(500);
-  const ato = await page.evaluate(() => ({
-    hajime: (document.querySelector('#kmBody tr td:nth-child(2)') || {}).textContent,
-    note: (document.getElementById('shashuNote') || {}).textContent || '',
-  }));
-  // eslint-disable-next-line no-console
-  console.log('★車種（後）★ ' + JSON.stringify(ato));
-  const kazu = (t) => Number(String(t).replace(/[^\d]/g, '')) || 0;
-  expect(kazu(mae.hajime), '★素の 最初の 額が 出ていません★').toBe(1300);
-  // ★1,300 × 1.2 ＋ 500 ＝ 2,060★（10円 まるめ）
-  expect(kazu(ato.hajime), '★車種の 倍率・加算が 効いていません★').toBe(2060);
-  expect(ato.note, '★選んだ 車種の 中身が 書いてありません★').toContain('ワゴン');
-});
-
-// ★★使っていない 時は その事だけ 短く 出す★★（在るのに 気づけない を なくす・やり方の 説明は 2027-01-01 に 消した）
-test('★★⑤ 車種を 使っていない 時は 選びも 説明も 出さない★★', async ({ page }) => {
-  await hiraku(page, 'ryokinhyou.html', false);
-  const r = await page.evaluate(() => ({
-    mieru: (document.getElementById('shashuHako') || {}).style.display,
-    note: (document.getElementById('shashuNote') || {}).textContent || '',
-  }));
-  // eslint-disable-next-line no-console
-  console.log('★車種を 使っていない★ ' + JSON.stringify(r));
-  expect(r.mieru, '★使っていないのに 選び が 出ています★').toBe('none');
-  expect(r.note, '★使っていない 説明が 出ています★').toBe('');
-});
+// ★★車種の 料金は 消した★★ 2027-01-02（司さん 01-01「車種の割増は作らない」＝外車・左ハンドル・MT は 追加料金で 取る）
+//   前は ここで 車種を 選べた（2026-09-08）。倉庫に 前の 版の 車種が 残って いても 出さない・額は 素の まま
+for (const [na, shashu] of [
+  ['残って いる', true],
+  ['無い', false],
+]) {
+  test(`★★④ 倉庫に 車種が ${na} 時も 選びも 字も 出さず 最初の 額は 素の まま★★`, async ({
+    page,
+  }) => {
+    const ayamari = [];
+    page.on('pageerror', (e) => ayamari.push(String(e)));
+    await hiraku(page, 'ryokinhyou.html', shashu);
+    const r = await page.evaluate(() => ({
+      aru: document.querySelectorAll('#shashuHako, #shashuSel, #shashuNote').length,
+      ji: document.body.innerText.includes('車種'),
+      hajime: (document.querySelector('#kmBody tr td:nth-child(2)') || {}).textContent,
+    }));
+    // eslint-disable-next-line no-console
+    console.log('★車種★ ' + JSON.stringify(r));
+    expect([r.aru, r.ji], '★消した 車種の 選びが 出て います★').toEqual([0, false]);
+    // 車種の 在る 見本は 割増が 全部 切＝1,300円。無い 見本は 今の 時間の 割増が 入るので 額は 在る 事だけ
+    if (shashu) expect(r.hajime, '★素の 額で ありません★').toBe('1,300円');
+    else expect(r.hajime).toContain('円');
+    expect(ayamari, '★画面の 誤りが 出ました★').toEqual([]);
+  });
+}
 
 // ★★「最後に 変えた 人」は 出さない★★ 2026-09-08（司さん「いらん」）
 test('★★⑥ 最後に 変えた 人を 出さない★★', async ({ page }) => {
