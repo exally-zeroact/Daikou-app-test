@@ -72,6 +72,8 @@ function kura(mashi) {
         sales_yen: 4000,
         denshi_yen: 700,
         seikyu_yen: 600,
+        denshi_jun: 'make', // 乗車が 後＝手の 額は 使わない（M1c）
+        seikyu_jun: 'make',
       },
       // 手で 入れた 日
       { company_id: CO, device_id: 'd3', work_date: '2027-01-08', sales_yen: 6000, toll_yen: 300 },

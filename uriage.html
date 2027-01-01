@@ -1855,14 +1855,6 @@
                 ireru: I.tsukiNoHi,
                 na: denshiShaNa(),
               });
-              var METER = KaneHi.meterHiTsukuru(
-                I.shifts,
-                PayrollDaily.dateOf,
-                I.tsukiNoHi,
-                function (s, d) {
-                  return !!(DENSHI.utta[d] && DENSHI.utta[d][s.device_id]);
-                }
-              );
               // ★打った 請求書より 後に メーターが 変わったか★ 2027-01-02 M2b1（月次集計と 同じ 判じ）
               var MITA = KaneHi.seikyuMitaHantei({
                 shifts: I.shifts,
@@ -1875,8 +1867,28 @@
                 ireru: I.tsukiNoHi,
                 seikyuUtta: JippiHozon.seikyuUtta,
               });
+              // ★手の 額と メーター＝後で 直した 方★ 2027-01-02 M1c-b（月次集計と 同じ 判じ）
+              var TE = KaneHi.teJunHantei({
+                shifts: I.shifts,
+                edits: MITA.edits,
+                manualDays: I.manualDays,
+                denshiUtta: DENSHI.utta,
+                num: num,
+                dateOf: PayrollDaily.dateOf,
+                ireru: I.tsukiNoHi,
+                kinmuHi: PayrollDaily.kinmuHi,
+                seikyuUtta: JippiHozon.seikyuUtta,
+                na: denshiShaNa(),
+              });
+              var METER = KaneHi.meterHiTsukuru(
+                I.shifts,
+                PayrollDaily.dateOf,
+                I.tsukiNoHi,
+                TE.okikae
+              );
               if (METER.dame || DENSHI.dame) K.dame = String(METER.dame || DENSHI.dame);
               else if (MITA.dame) K.dame = 'yomenai';
+              else if (TE.dame) K.dame = TE.dame;
               else {
                 var CTX = PayrollDaily.buildCtx({
                   shifts: I.shifts,
@@ -1915,6 +1927,7 @@
                   dateOf: PayrollDaily.dateOf,
                   kinmuHi: PayrollDaily.kinmuHi,
                   seikyuUtta: JippiHozon.seikyuUtta,
+                  te: TE,
                 });
                 K.hi = KaneHi.uriageHi({
                   pays: r.pays,

@@ -3,6 +3,7 @@
 // ★お金の 日ごと（請求書・電子決済・売上表の 日）★ 2026-12-20 U2a（紙 reports/daikome_uriage_a4_u2a_v3.1）
 //   shukei.html の 関数を 本体 そのままで 切り出した（★数は 1円も 変えていない★）。
 //   ★2027-01-02 M1 だけ 数を 変えた★＝同じ 車・同じ 日に メーターの 勤務が 在る 手入力の 電子決済・請求書は 足さない（paysTsukuru）
+//   ★2027-01-02 M1c-b★＝手の 額と メーターは 後で 直した 方を 使う（判じは teJunHantei の 1か所）
 //   元の グローバルは o.* で 受ける。物差し＝tests/unit/_kane-hi-mae.js（6994d6bad の 元の 本体）と 同じ 数を 出す。
 //   ・meterHiTsukuru / denshiKurumaHi / denshiPaysTsukuru … 元の まま
 //   ・uriageHi(o) … 元の kamiUriageHi（売上表の 日の 箱）
@@ -50,6 +51,10 @@
     });
     return { hi: hi, dame: dame };
   }
+  // 止めの 字の「◯月◯日 車名」
+  function hiSha(d, dev, na) {
+    return Number(d.slice(5, 7)) + '月' + Number(d.slice(8, 10)) + '日 ' + na(dev);
+  }
   // ★★電子決済の 打った 額（車×日）★★ 2026-12-19 DENSHI1（司さん 12-18「請求書と同じにしろ」・紙 reports/daikome_denshi1c_v6.md）
   //   空＝メーター／打てば その 車日の メーター分を 置き換える／0＝なし。車日の どれかの 回に 打てば 打った 額の 和（空の 回は 0）。
   //   o＝{ shifts, edits, sen（'aru'|'nai'|'yomenai'）, ochi（[{shift_id}]｜読めない）, dateOf, ireru, na(dev) }
@@ -64,7 +69,7 @@
       return out;
     }
     const hiNa = function (d, dev) {
-      return Number(d.slice(5, 7)) + '月' + Number(d.slice(8, 10)) + '日 ' + o.na(dev);
+      return hiSha(d, dev, o.na);
     };
     const edBy = {};
     let kagiNai = false;
@@ -318,10 +323,71 @@
     return out;
   }
 
+  // ★★手入力の 額と メーター＝後で 直した 方を 使う★★ 2027-01-02 M1c-b（司さん「最後に修正した物が正・足さない」）
+  //   紙 reports/daikome_kotoba_2027-01-01/sadame_m1c_b_v51.md。車×日×項目ごとに 上から 最初に 当たった 1行・判じは ここ 1か所
+  //   1 数える 勤務が 無い／2 回の 欄に 打って ある／3 手の 額が 0／4 古い denshi_yen が 在る（電子だけ）／5 make ⇒ 今の 計算の まま
+  //   6 事が ochi・無い・列を 読めない／7 gaku で 後の 額が 無い ⇒ 分からない（dame）
+  //   8 gaku ⇒ 手の 額＋手の 後の 乗車の 額（その 車日の メーター分を 置き換える）
+  //   列＝倉庫の 窓 dk_manual_days の *_jun・*_ato（supabase/apply-te-jun.sql）
+  //   o＝{ shifts, edits（seikyuMitaHantei の 後の 写し）, manualDays, denshiUtta（denshiKurumaHi の utta）, num, dateOf,
+  //        ireru, kinmuHi, seikyuUtta, na(dev) }
+  //   返り＝{ denshi:{日:{車:円}}, seikyu:{日:{車:円}}（8 の 車日だけ）, okikae(s, d)＝電子の メーター分を 数えない 車日, dame }
+  function teJunHantei(o) {
+    const out = { denshi: {}, seikyu: {}, okikae: null, dame: '' };
+    const denshiUtta = function (d, dev) {
+      return !!(o.denshiUtta[d] && o.denshiUtta[d][dev]);
+    };
+    out.okikae = function (s, d) {
+      const t = out.denshi[d];
+      return denshiUtta(d, s.device_id) || !!(t && t[s.device_id] !== undefined);
+    };
+    const edBy = {};
+    (o.edits || []).forEach(function (e) {
+      if (e && e.shift_id) edBy[e.shift_id] = e;
+    });
+    const kinmu = {}; // 日|車 → 数える 勤務が 在る
+    const seikyuUtta = {}; // 日|車 → 請求の 回の 欄に 打って ある
+    const furui = {}; // 日|車 → 古い denshi_yen が 在る（外した 回も＝paysTsukuru が 足す 物と 同じ）
+    (o.shifts || []).forEach(function (s) {
+      if (!s) return;
+      const e = edBy[s.shift_id];
+      if (e && o.num(e.denshi_yen)) furui[o.dateOf(s.started_at) + '|' + s.device_id] = true;
+      const d = o.kinmuHi(s);
+      if (!d) return;
+      kinmu[d + '|' + s.device_id] = true;
+      if (o.seikyuUtta(e)) seikyuUtta[d + '|' + s.device_id] = true;
+    });
+    (o.manualDays || []).forEach(function (m) {
+      if (!m || !m.device_id || !m.work_date) return;
+      const d = String(m.work_date).slice(0, 10);
+      const k = d + '|' + m.device_id;
+      if (!kinmu[k] || !o.ireru(d)) return; // 1
+      const kimeru = function (hako, na, yen, jun, ato) {
+        if (!yen || jun === 'make') return; // 3・5
+        if (jun !== 'gaku' || !Number.isInteger(ato)) {
+          // 6・7（0円に 倒さない）
+          if (!out.dame)
+            out.dame = na + 'の 打った 額を 読めません（' + hiSha(d, m.device_id, o.na) + '）';
+          return;
+        }
+        // ★「＋ ato」は 司さんの 答え待ち★「手の 額の まま」なら 次の 行を yen だけに し、上の 7（ato が 無い）も 外す
+        (hako[d] = hako[d] || {})[m.device_id] = yen + ato; // 8
+      };
+      // 2・4
+      if (!denshiUtta(d, m.device_id) && !furui[k])
+        kimeru(out.denshi, '電子決済', o.num(m.denshi_yen), m.denshi_jun, m.denshi_ato);
+      // 2
+      if (!seikyuUtta[k])
+        kimeru(out.seikyu, '請求書', o.num(m.seikyu_yen), m.seikyu_jun, m.seikyu_ato);
+    });
+    return out;
+  }
+
   // ★★日ごとの 請求書／電子決済（PAYS）★★（元 shukei.html recalc の 塊・2026-09-06〜12-19 の 決まりは そのまま・M1 だけ 変えた）
   //   o＝{ shifts, edits, manualDays, gyoumuSeikyu（RAW.*）, ctxByDate（CTX.byDate・その年の 日だけ＝CTX_KYU で ない）,
   //        meisaiHi, kaishaKazu, tsukiNoHi, tsukiKagi, kikanStart, year, denshiHi, pp, meterHi, uchi,
-  //        basePays（PAYMENTS）, num, dateOf, kinmuHi（PayrollDaily.kinmuHi）, seikyuUtta }
+  //        basePays（PAYMENTS）, num, dateOf, kinmuHi（PayrollDaily.kinmuHi）, seikyuUtta,
+  //        te（teJunHantei の 返り・meterHi は この okikae で 作った 物） }
   //   返り＝{ pays, kuichigai, uriNashi, shaHi, kurumaNoHi }
   //   ★鍵が 1つでも 無い・kaishaKazu が 数で ない・関数で ない ⇒ throw★
   const PAYS_KEYS = [
@@ -345,6 +411,7 @@
     'dateOf',
     'kinmuHi',
     'seikyuUtta',
+    'te',
   ];
   const PAYS_FN = [
     'tsukiNoHi',
@@ -369,6 +436,8 @@
       throw new Error('KaneHi.paysTsukuru: kaishaKazu が 数で ありません');
     if (!Array.isArray(o.basePays))
       throw new Error('KaneHi.paysTsukuru: basePays が 配列で ありません');
+    if (!o.te || !o.te.denshi || !o.te.seikyu || o.te.dame)
+      throw new Error('KaneHi.paysTsukuru: te（手の 額の 判じ）が 読めません');
     const pays = o.basePays.slice();
     // ★★日ごとが 在る 月は 日ごとを 使う（二重に 数えない）★★ 2026-09-06
     //   ★司さん★「毎日 入れれるように しろ」
@@ -384,7 +453,7 @@
       if (x && x.shift_id) SHIFT_BY_ID[x.shift_id] = x;
     });
     // ★★手入力の 日と メーターの 勤務は 足さない★★ 2027-01-02 M1（司さん「電子決済・請求書は足さない・最後に直した物が正」）
-    //   同じ 車・同じ 日に 数える 勤務が 在る ⇒ 手入力の 額は 使わない（届いた 後の 直しは 回の 欄＝dk_shift_edits）
+    //   同じ 車・同じ 日に 数える 勤務が 在る ⇒ ここでは 足さない（手が 後の 車日だけ o.te の 額で 置き換える・M1c-b）
     //   条件は 給料の fromMeter と 同じ 1本（PayrollDaily.kinmuHi）。device_id の 無い 手の 行は 今まで 通り 足す
     const kinmu = {};
     (o.shifts || []).forEach(function (x) {
@@ -448,6 +517,12 @@
         c.ji += e.seikyu_yen;
       }
       c.meter += gyoMeter[x.shift_id] || 0;
+    });
+    // ★手の 額を 使う 車日＝「打った」車日と 同じ 道★（明細の 日の 合計で なく 車ごとに 数える）M1c-b
+    Object.keys(o.te.seikyu).forEach(function (d) {
+      Object.keys(o.te.seikyu[d]).forEach(function (dev) {
+        Object.assign(shaHi[d][dev], { utta: true, ji: o.te.seikyu[d][dev] });
+      });
     });
     const utta = {};
     const meterHi = {}; // 打った 日の 車に 結べた メーターの 額（知らせの 内訳）
@@ -526,6 +601,13 @@
       if (!o.tsukiNoHi(d) || !seikyuHi[d]) return; // ★その年の 期間の 日だけ★
       pays.push({ pay_date: d, invoice_yen: seikyuHi[d], denshi_yen: 0 });
     });
+    // 打った 額（回の 欄）＋手の 額を 使う 車日 M1c-b
+    const uchi = Object.assign({}, o.uchi);
+    Object.keys(o.te.denshi).forEach(function (d) {
+      Object.keys(o.te.denshi[d]).forEach(function (dev) {
+        uchi[d] = (uchi[d] || 0) + o.te.denshi[d][dev];
+      });
+    });
     // ★電子決済★＝手入力（車＞日＞月）＋メーター分（2026-12-15 B・denshiPaysTsukuru の 1か所）
     denshiPaysTsukuru({
       kuruma: kurumaNoHi,
@@ -533,7 +615,7 @@
       hiDe: o.denshiHi,
       pp: o.pp,
       meter: o.meterHi,
-      uchi: o.uchi,
+      uchi: uchi,
       tsukiNoHi: o.tsukiNoHi,
       tsukiKagi: o.tsukiKagi,
       kikanStart: o.kikanStart,
@@ -647,6 +729,7 @@
     denshiPaysTsukuru: denshiPaysTsukuru,
     uriageHi: uriageHi,
     seikyuMitaHantei: seikyuMitaHantei,
+    teJunHantei: teJunHantei,
     paysTsukuru: paysTsukuru,
     uriageYomu: uriageYomu,
   };

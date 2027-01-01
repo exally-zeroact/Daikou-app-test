@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 // scripts/apply-te-jun.mjs
 //
 // ★M1c-a 手の 額と 乗車の「どちらが 後か」の 記録を 当てる★ 2027-01-02

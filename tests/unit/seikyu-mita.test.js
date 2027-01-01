@@ -80,7 +80,7 @@ function getsuji(x) {
     `var YEAR = ${nen}, KAISHA = { ok: true, hi: null }, KAISHA_KAZU = ${x.kaisha || 1};
      var YOMI0 = { tried: 0, failed: 0 }, JIPPI_YOMI = YOMI0, TEIRE_YOMI = YOMI0, KYOTSU_YOMI = YOMI0, KINDS_YOMI = YOMI0;
      var LOAD = { failed: 0 }, LOAD_HABA = { kara: '${nen - 1}-11-01', made: '${nen + 1}-01-31' };
-     var METER, DENSHI, MITA, DENSHI_SEN = 'aru', DENSHI_OCHI = [], DENSHI_SHIRASE = [], PAYS, CTX, CTX_KYU, YR;
+     var METER, DENSHI, MITA, TE, DENSHI_SEN = 'aru', DENSHI_OCHI = [], DENSHI_SHIRASE = [], PAYS, CTX, CTX_KYU, YR;
      var SEIKYU_KUICHIGAI = [], SEIKYU_URI_NASHI = [], PAYMENTS = [], DENSHI_HI = {}, PP = {}, KANE_HI_E = 'x';
      var KINDS_GENKIN_DAME, SHIME_JIPPI, SHIME_DAME = '', SHIME_URIAGE, SHIME_YAKU, SHIME_TSUSHIN, SHIME_KIROKU, SHIME_AKI, SHIME_KAISHA, SHIME_HABA;
      var DAME = '';
@@ -104,7 +104,7 @@ function getsuji(x) {
     shifts: x.shifts,
     edits: x.edits,
     gyoumuSeikyu: x.mado,
-    manualDays: [],
+    manualDays: x.te || [],
     labels: [{ device_id: 'd1', label: '4987' }],
     employees: [],
     workHours: [],
@@ -128,6 +128,7 @@ function getsuji(x) {
   });
   return {
     seikyu: hi[3] && hi[3].seikyu,
+    denshi: hi[3] && hi[3].denshi,
     genkin: hi[3] && hi[3].genkin,
     ki,
     shirase: [...c.DENSHI_SHIRASE],
@@ -149,19 +150,19 @@ function uriage(x) {
         .join(''),
     c
   );
-  c.RAW = { shifts: x.shifts, labels: [] };
+  c.RAW = { shifts: x.shifts, labels: x.labels || [] };
   c.__editsById = Object.fromEntries(x.edits.map((e) => [e.shift_id, e]));
   const meisai = Object.keys(x.meisai || {}).map((d) => ({ date: d, goukei: x.meisai[d] }));
   c.KANE_IN = c.kaneInTsukuru(
     [meisai, x.mado, [], [], 'aru', [], x.sen || 'aru'],
     { tried: 1, failed: 0 },
-    [],
+    x.te || [],
     false,
     { kara: '2026-09-01', made: '2026-11-01' }
   );
   c.kaneKeisan();
   if (c.KANE.dame) return { dame: c.KANE.dame };
-  return { seikyu: c.KANE.hi[3].seikyu, genkin: c.KANE.hi[3].genkin };
+  return { seikyu: c.KANE.hi[3].seikyu, denshi: c.KANE.hi[3].denshi, genkin: c.KANE.hi[3].genkin };
 }
 
 // 回1＝5,000を 見て 4,000 と 打った 控え（売上は 1回 30,000）
@@ -505,5 +506,37 @@ describe('倉庫の 紙（supabase/apply-seikyu-mita.sql）', () => {
     expect(k.length).toBe(3);
     expect(k[1].ok([{ n: 20, ato: 'denshi_uchi_yen,denshi_uchi_kieta,seikyu_mita' }])).toBe(true);
     expect(k[1].ok([{ n: 19, ato: 'denshi_uchi_yen,denshi_uchi_kieta' }])).toBe(false);
+  });
+});
+
+// ── 手入力の 額と メーター＝後で 直した 方 2027-01-02 M1c-b（紙 sadame_m1c_b_v51.md）──
+describe('手の 額の 車日（月次と 売上表を そのまま 走らせる・売上 30,000）', () => {
+  const ba = (f, e) => ({
+    shifts: [gyo('s1', H, { denshi_meter_yen: 5000 })],
+    edits: [ed('s1', null, null, e)],
+    mado: [mado('s1', 2000, T1)],
+    meisai: { [H]: 2000 },
+    labels: [{ device_id: 'd1', label: '4987' }],
+    te: [Object.assign({ work_date: H, device_id: 'd1', sales_yen: 0 }, f)],
+  });
+  const GAKU = { denshi_yen: 3000, denshi_jun: 'gaku', denshi_ato: 0 };
+  const ryou = (x, yoso) => [getsuji, uriage].forEach((f) => expect(f(x)).toMatchObject(yoso));
+  it('gaku＝電子 3,000・請求 2,500＋後 500・現金 24,000', () => {
+    const s = { seikyu_yen: 2500, seikyu_jun: 'gaku', seikyu_ato: 500 };
+    ryou(ba(Object.assign({}, GAKU, s)), { denshi: 3000, seikyu: 3000, genkin: 24000 });
+  });
+  it('make＝メーター（電子 5,000・請求 2,000・現金 23,000）', () => {
+    const x = { denshi_yen: 3000, denshi_jun: 'make', seikyu_yen: 2500, seikyu_jun: 'make' };
+    ryou(ba(x), { denshi: 5000, seikyu: 2000, genkin: 23000 });
+  });
+  it('分からない＝「10月3日 4987」で 止まる・欄に 打てば 出る・給料の 計算は 止めない', () => {
+    const e = { dame: '電子決済の 打った 額を 読めません（10月3日 4987）' };
+    ryou(ba(Object.assign({}, GAKU, { denshi_ato: null })), e);
+    ryou(ba({ denshi_yen: 3000 }), e); // 列が まだ 無い 窓
+    ryou(ba({ seikyu_yen: 3000, seikyu_jun: 'ochi' }), {
+      dame: '請求書の 打った 額を 読めません（10月3日 4987）',
+    });
+    ryou(ba({ denshi_yen: 3000 }, { denshi_uchi_yen: 3000 }), { denshi: 3000, genkin: 25000 });
+    expect(yomu('js/kyuryo.js') + yomu('js/payroll-daily.js')).not.toMatch(/teJunHantei\(|_jun\b/);
   });
 });

@@ -41,6 +41,7 @@ function jippi(st) {
     METER: { dame: st.meter || '' },
     DENSHI: { dame: st.denshi || '' },
     MITA: { dame: st.mita || '' },
+    TE: { dame: st.te || '' },
     DENSHI_SEN: st.sen || 'aru',
     DENSHI_OCHI: 'ochi' in st ? st.ochi : [],
   };

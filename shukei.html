@@ -1698,6 +1698,8 @@
         // ★打った 請求書の 判じ★ 2027-01-02 M2b1＝seikyuMitaHantei の 返り（edits は 額を 数える 所へ 渡す 写し）・線
         var MITA = { edits: [], tsukawanai: [], dame: '' };
         var MITA_SEN = 'nai';
+        // ★手の 額と メーターの どちらを 使うか★ 2027-01-02 M1c-b＝teJunHantei の 返り
+        var TE = { denshi: {}, seikyu: {}, okikae: null, dame: '' };
         var DENSHI_SHIRASE = []; // 止めない 知らせ（越え・売上を 読めない・空に 戻した）
         // ★メーター分・打った 額（車×日）・電子決済の 行＝js/kane-hi.js（KaneHi.meterHiTsukuru／denshiKurumaHi／denshiPaysTsukuru）2026-12-20 U2a
         // ★電子決済の 表の 分け★（PAYS から・鍵ごとに { meter, te }）2026-12-15 B
@@ -3215,14 +3217,6 @@
               ireru: tsukiNoHi,
               na: denshiShaNa(),
             });
-            METER = KaneHi.meterHiTsukuru(
-              RAW.shifts,
-              PayrollDaily.dateOf,
-              tsukiNoHi,
-              function (s, d) {
-                return !!(DENSHI.utta[d] && DENSHI.utta[d][s.device_id]);
-              }
-            );
             // ★打った 請求書より 後に メーターが 変わったか★ M2b1（範囲＝gyoumuZenbu の 読む 日）
             MITA = KaneHi.seikyuMitaHantei({
               shifts: RAW.shifts,
@@ -3235,6 +3229,27 @@
               ireru: tsukiNoHi,
               seikyuUtta: JippiHozon.seikyuUtta,
             });
+            // ★手の 額と メーター＝後で 直した 方★ M1c-b
+            TE = KaneHi.teJunHantei({
+              shifts: RAW.shifts,
+              edits: MITA.edits,
+              manualDays: RAW.manualDays,
+              denshiUtta: DENSHI.utta,
+              num: num,
+              dateOf: PayrollDaily.dateOf,
+              ireru: tsukiNoHi,
+              kinmuHi: PayrollDaily.kinmuHi,
+              seikyuUtta: JippiHozon.seikyuUtta,
+              na: denshiShaNa(),
+            });
+            METER = KaneHi.meterHiTsukuru(
+              RAW.shifts,
+              PayrollDaily.dateOf,
+              tsukiNoHi,
+              function (s, d) {
+                return TE.okikae(s, d);
+              }
+            );
             DENSHI_SHIRASE = [];
             KINDS_GENKIN_DAME = false; // ★計算の たびに 初めに 下ろす★（読み直して 直れば 字が 消える）
             // ①経費の 種類が 読めない（配列で ない）＝「読めない 記録」の 道（帯も 出る）2026-12-22 GENKIN-KEIHI B
@@ -3245,6 +3260,7 @@
               !Array.isArray(RAW.expenseKinds) ||
               !!METER.dame ||
               !!MITA.dame ||
+              !!TE.dame ||
               !!DENSHI.dame;
             if (SHIME_JIPPI) {
               SHIME_DAME = jippiDameBun();
@@ -3296,6 +3312,7 @@
               dateOf: PayrollDaily.dateOf,
               kinmuHi: PayrollDaily.kinmuHi,
               seikyuUtta: JippiHozon.seikyuUtta,
+              te: TE,
             });
             SEIKYU_KUICHIGAI = r.kuichigai;
             SEIKYU_URI_NASHI = r.uriNashi;
@@ -3889,6 +3906,7 @@
           // 打って 直るのは 打つ 欄が 在る 線だけ（無い 線で 打つと 額が 足される）
           if (METER.dame) return w(METER.dame, false, DENSHI_SEN === 'aru');
           if (DENSHI.dame) return w(DENSHI.dame, false);
+          if (TE.dame) return w(TE.dame, false);
           return {
             riyuu: '経費を読めません',
             kami: '経費を読めないので、PDFを出せません',
