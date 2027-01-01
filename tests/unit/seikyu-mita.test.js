@@ -8,162 +8,26 @@
 //     合計を 見ない 2・打った 額の 違いを 見ない 2・外した 回も 数える 2・範囲を 見ない 1・時刻が 読めなくても 止めない 1・
 //     月次が 写しを 渡さない 11・売上表が 写しを 渡さない 10・月次の select から saigo を 外す 1
 // ============================================================
-const fs = require('fs');
+const {
+  ROOT,
+  yomu,
+  sk,
+  kansuu,
+  hako,
+  H,
+  T1,
+  M1,
+  T2,
+  gyo,
+  ed,
+  mado,
+  hikae,
+  KARE,
+  getsuji,
+  uriage,
+} = require('../helpers/kane-futatsu.js');
 const path = require('path');
 const vm = require('vm');
-
-const ROOT = path.resolve(__dirname, '..', '..');
-const yomu = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\r\n/g, '\n');
-const sk = yomu('shukei.html');
-const ur = yomu('uriage.html');
-const JS = ['car-name', 'uriage-agg', 'daiko-payroll', 'payroll-period', 'payroll-daily'].concat([
-  'jippi-hozon',
-  'getsuji-agg',
-  'kane-hi',
-]);
-const kansuu = (src, na) => {
-  const a = src.indexOf('        function ' + na + '(');
-  const b = src.indexOf('\n        }\n', a);
-  expect(a, na).toBeGreaterThan(0);
-  return src.slice(a, b + 11);
-};
-function hako() {
-  const c = vm.createContext({ console });
-  vm.runInContext('var window = this;', c);
-  JS.forEach((na) => vm.runInContext(yomu('js/' + na + '.js'), c, { filename: na + '.js' }));
-  return c;
-}
-
-// ── 倉庫の 形（窓の saigo は 字・控えは ミリ秒）──
-const H = '2026-10-03';
-const T1 = '2026-10-03T12:00:00.5+00:00';
-const M1 = Date.UTC(2026, 9, 3, 12, 0, 0, 500);
-const T2 = '2026-10-03T15:00:00+00:00';
-const gyo = (id, hi, f) =>
-  Object.assign(
-    {
-      shift_id: id,
-      device_id: 'd1',
-      started_at: (hi || H) + 'T20:00:00+09:00',
-      ended_at: (hi || H) + 'T23:00:00+09:00',
-      elapsed_sec: 10800,
-      fare_total_yen: 30000,
-      trip_count: 1,
-      actual_total_m: 1000,
-      total_distance_m: 2000,
-      excluded: false,
-      denshi_meter_yen: null,
-    },
-    f
-  );
-const ed = (id, seikyu, mita, f) =>
-  Object.assign(
-    {
-      shift_id: id,
-      seikyu_yen: seikyu,
-      seikyu_mita: mita,
-      denshi_uchi_yen: null,
-      denshi_uchi_kieta: null,
-    },
-    f
-  );
-const mado = (id, goukei, saigo, hi) => ({ shift_id: id, date: hi || H, goukei, saigo });
-const hikae = (goukei, utta, ms) =>
-  [goukei, ms === undefined ? M1 : ms, utta, 1790000000000].join('@');
-const KARE = '10月3日 4987 メーターが変わったので、打った請求書（';
-
-// 月次：recalc を そのまま 走らせ、PAYS を 売上表と 同じ uriageHi に 通す
-function getsuji(x) {
-  const c = hako();
-  const nen = x.nen || 2026;
-  vm.runInContext(
-    `var YEAR = ${nen}, KAISHA = { ok: true, hi: null }, KAISHA_KAZU = ${x.kaisha || 1};
-     var YOMI0 = { tried: 0, failed: 0 }, JIPPI_YOMI = YOMI0, TEIRE_YOMI = YOMI0, KYOTSU_YOMI = YOMI0, KINDS_YOMI = YOMI0;
-     var LOAD = { failed: 0 }, LOAD_HABA = { kara: '${nen - 1}-11-01', made: '${nen + 1}-01-31' };
-     var METER, DENSHI, MITA, TE, DENSHI_SEN = 'aru', DENSHI_OCHI = [], DENSHI_SHIRASE = [], PAYS, CTX, CTX_KYU, YR;
-     var SEIKYU_KUICHIGAI = [], SEIKYU_URI_NASHI = [], PAYMENTS = [], DENSHI_HI = {}, PP = {}, KANE_HI_E = 'x';
-     var KINDS_GENKIN_DAME, SHIME_JIPPI, SHIME_DAME = '', SHIME_URIAGE, SHIME_YAKU, SHIME_TSUSHIN, SHIME_KIROKU, SHIME_AKI, SHIME_KAISHA, SHIME_HABA;
-     var DAME = '';
-     function tarinai() { return false; }
-     function seikyuShirase() {}
-     function showErr() {}
-     function kaneHiDame() { DAME = 'kaneHiDame'; }
-     function kamiTsukiSel() {}
-     function setTimeout() {}
-    ` +
-      kiruVar(sk, '        var TOMARI_JI = ') +
-      ['num', 'kHi', 'kikanOf', 'tsukiNoHi', 'tsukiKagi', 'toshiDake', 'denshiShaNa']
-        .concat(['denshiShiraseTsukuru', 'kindsYomenai', 'yomenaiNa', 'denshiYomenai'])
-        .concat(['jippiWake', 'jippiDameBun', 'recalc'])
-        .map((na) => kansuu(sk, na))
-        .join(''),
-    c
-  );
-  c.MITA_SEN = x.sen || 'aru';
-  c.RAW = {
-    shifts: x.shifts,
-    edits: x.edits,
-    gyoumuSeikyu: x.mado,
-    manualDays: x.te || [],
-    labels: [{ device_id: 'd1', label: '4987' }],
-    employees: [],
-    workHours: [],
-    payrollSettings: null,
-    expenseKinds: [],
-    rireki: [],
-    yakuRireki: [],
-    shimeRireki: [],
-    adjustments: [],
-  };
-  c.MEISAI_HI = x.meisai || {};
-  c.recalc();
-  expect(c.DAME, '月次の 計算が 転んだ').toBe('');
-  if (c.SHIME_JIPPI) return { dame: c.SHIME_DAME };
-  const ki = (d) => c.PAYS.filter((p) => p.pay_date === d).reduce((a, p) => a + p.invoice_yen, 0);
-  const hi = c.KaneHi.uriageHi({
-    pays: c.PAYS,
-    kikanDates: c.kikanOf(10).dates,
-    byDate: c.CTX.byDate,
-    genkinDame: false,
-  });
-  return {
-    seikyu: hi[3] && hi[3].seikyu,
-    denshi: hi[3] && hi[3].denshi,
-    genkin: hi[3] && hi[3].genkin,
-    ki,
-    shirase: [...c.DENSHI_SHIRASE],
-  };
-}
-function kiruVar(src, kara) {
-  const a = src.indexOf(kara);
-  return src.slice(a, src.indexOf(';\n', a) + 2);
-}
-// 売上表：読みの 返り（KaneHi.uriageYomu の 形）から kaneInTsukuru → kaneKeisan
-function uriage(x) {
-  const c = hako();
-  vm.runInContext(
-    `var MONTH = new Date(2026, 9, 1), KAISHA = { ok: true, hi: null }, KAISHA_KAZU = ${x.kaisha || 1};
-     var KANE, KANE_IN, KINDS_KANE = [];
-    ` +
-      ['num', 'kHi', 'kikanOf', 'kaneInTsukuru', 'denshiShaNa', 'kaneKeisan']
-        .map((na) => kansuu(ur, na))
-        .join(''),
-    c
-  );
-  c.RAW = { shifts: x.shifts, labels: x.labels || [] };
-  c.__editsById = Object.fromEntries(x.edits.map((e) => [e.shift_id, e]));
-  const meisai = Object.keys(x.meisai || {}).map((d) => ({ date: d, goukei: x.meisai[d] }));
-  c.KANE_IN = c.kaneInTsukuru(
-    [meisai, x.mado, [], [], 'aru', [], x.sen || 'aru'],
-    { tried: 1, failed: 0 },
-    x.te || [],
-    false,
-    { kara: '2026-09-01', made: '2026-11-01' }
-  );
-  c.kaneKeisan();
-  if (c.KANE.dame) return { dame: c.KANE.dame };
-  return { seikyu: c.KANE.hi[3].seikyu, denshi: c.KANE.hi[3].denshi, genkin: c.KANE.hi[3].genkin };
-}
 
 // 回1＝5,000を 見て 4,000 と 打った 控え（売上は 1回 30,000）
 const KAI1 = ed('s1', 4000, hikae(5000, 4000));
@@ -466,8 +330,10 @@ describe('読みの 字（窓の saigo・列の 測り）', () => {
     expect(await sen(kaeshi(false, 500, '42703'))).toBe('yomenai');
     expect(await sen(() => Promise.reject(new Error('x')))).toBe('yomenai');
   });
-  it('入力の 画面は この 件では 判じない', () => {
-    expect(yomu('nyuryoku.html')).not.toMatch(/seikyu_mita|seikyuMitaHantei/);
+  it('入力の 画面も 同じ 判じ・同じ 窓の 列（M2b2c）', () => {
+    const s = yomu('nyuryoku.html');
+    expect(s).toContain('KaneHi.seikyuMitaHantei({');
+    expect(s).toContain('dk_meisai_gyoumu_goukei?select=shift_id,date,goukei,saigo&date=eq.');
   });
 });
 

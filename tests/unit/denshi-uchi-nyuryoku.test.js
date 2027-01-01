@@ -18,6 +18,7 @@ function kiru(na) {
 }
 // teHantei・teRan・teKoe＝手入力の 額が 在る 車（2027-01-02 M1c-c）。ここは 手の 行が 無い 車＝今の 字の まま
 const SRC = [
+  'edMi',
   'shaSeikyuUtta',
   'denshiZenIds',
   'shaDenshiUtta',
@@ -42,6 +43,8 @@ function tsukuru(g) {
     'JippiHozon',
     'GYO_SEIKYU',
     'TEBIKI',
+    'SEIKYU_KARA',
+    'SEIKYU_YOMENAI',
     SRC + '\nreturn denshiMi;'
   );
   return f(
@@ -57,7 +60,9 @@ function tsukuru(g) {
     g.edits || {},
     J,
     g.gyoSeikyu || {},
-    {}
+    {},
+    g.seikyuKara || {},
+    !!g.seikyuYomenai
   );
 }
 // 車 A の その日（2回・売上 20000）

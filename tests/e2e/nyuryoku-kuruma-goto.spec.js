@@ -93,6 +93,10 @@ async function hiraku(page, edits, kyoriNai) {
     'S.myCompanies=function(){return Promise.resolve({ok:true,json:function(){' +
     ' return Promise.resolve([D.co]);}});};' +
     'S.rest=function(s,p,o){if(String(p).indexOf("select=denshi_uchi_yen&limit=1")>=0)return Promise.resolve({ok:false,status:400,text:function(){return Promise.resolve("");},json:function(){return Promise.resolve({code:"42703"});}}); if(o&&o.method)window.__okutta.push({saki:p,body:o.body});' +
+    // ★請求書は 関数で 書く（2027-01-02 M2b2c）★＝見た 物どおりに 書けた 返り（判じの 食い違いは nyuryoku-seikyu-uchi.spec.js）
+    ' if(String(p).indexOf("rpc/dk_seikyu_uchi")===0){var ub=JSON.parse(o.body),um=ub.p_mita;return Promise.resolve({ok:true,status:200,' +
+    ' json:function(){return Promise.resolve({ok:true,gyou:um.gyou.map(function(g){if(g.id!==ub.p_shift)return g;' +
+    ' return {id:g.id,hazu:g.hazu,yen:ub.p_yen,mita:ub.p_yen===null?null:um.goukei+"@"+(um.saigo||"")+"@"+ub.p_yen+"@1700000000000"};})});}});}' +
     // ★距離の 列が まだ 無い 倉庫★＝本物は 400 を 返す
     ' if(D.KN&&(String(p).indexOf("select=actual_total_m")>=0||String(p).indexOf("select=seikyu_yen")>=0))return Promise.resolve({ok:false,status:400,' +
     ' text:function(){return Promise.resolve("");},json:function(){return Promise.resolve({});}});' +
@@ -370,10 +374,12 @@ test('★★⑧ 距離の 列が 無い 倉庫では 距離の 欄を 出さな�
 });
 
 // ★★⑨ 10-06 請求書は 車の 鍵で seikyu_yen に 送る（実費＝expenses には 入れない）★★
-test('★★⑨ 請求書は 車ごとに 打てて seikyu_yen で 送られる★★', async ({ page }) => {
+test('★★⑨ 請求書は 車ごとに 打てて 送られる（メーターの 車＝関数・手で 入れる 車＝seikyu_yen）★★', async ({
+  page,
+}) => {
   await hiraku(page);
   for (const [na, saki] of [
-    ['4987', 'dk_shift_edits'],
+    ['4987', 'rpc/dk_seikyu_uchi'],
     ['1466', 'dk_manual_days'],
   ]) {
     await page.evaluate(() => {
@@ -387,7 +393,7 @@ test('★★⑨ 請求書は 車ごとに 打てて seikyu_yen で 送られる�
     expect(r.length, '★' + na + ' の 請求書を 打っても 送っていません★').toBeGreaterThan(0);
     const b = JSON.parse(r[r.length - 1].body);
     expect(r[r.length - 1].saki, '★送り先が 違います★').toContain(saki);
-    expect(b.seikyu_yen, '★請求書が 入っていません★').toBe(8600);
+    expect(b.p_shift ? b.p_yen : b.seikyu_yen, '★請求書が 入っていません★').toBe(8600);
     expect(b.expenses || {}, '★請求書を 実費に 入れています（売上から 引かれる）★').toEqual({});
   }
 });

@@ -106,8 +106,12 @@ describe('倉庫に 入った 物で 決める（決め1）', () => {
   });
   it('計算の 部品が 無い＝読めません（画面は 開き 打てる）', async () => {
     const g = await hiraku(todoita(), { nashi: ['js/kane-hi.js'] });
-    expect(g.sugata().ue).toEqual({ denshi: Z.DAME, seikyu: Z.META0 });
+    expect(g.sugata().ue).toEqual({
+      denshi: Z.DAME,
+      seikyu: ['', 'メーターの請求書を読めません。開き直してください'],
+    });
     expect(g.ran('denshi_uchi_yen').disabled).toBe(false);
+    expect(g.ran('seikyu_yen').disabled, '請求書だけ 打てない').toBe(true);
   });
 });
 

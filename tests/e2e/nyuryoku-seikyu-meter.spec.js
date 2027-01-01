@@ -46,10 +46,10 @@ const SH = [
 ];
 // 窓の 返り（業務×明細の 日）。s2 の 9/3 の 行は 請求書アプリで 日を 動かした 明細＝この 日には 入れない
 const G = [
-  { shift_id: 's1', date: HI, goukei: 3000 },
-  { shift_id: 's1b', date: HI, goukei: 2000 },
-  { shift_id: 's2', date: HI, goukei: 4500 },
-  { shift_id: 's2', date: '2026-09-03', goukei: 999 },
+  { shift_id: 's1', date: HI, goukei: 3000, saigo: null },
+  { shift_id: 's1b', date: HI, goukei: 2000, saigo: null },
+  { shift_id: 's2', date: HI, goukei: 4500, saigo: null },
+  { shift_id: 's2', date: '2026-09-03', goukei: 999, saigo: null },
 ];
 
 async function hiraku(page, edits, gDame) {
@@ -76,6 +76,10 @@ async function hiraku(page, edits, gDame) {
     'S.myCompanies=function(){return Promise.resolve({ok:true,json:function(){' +
     ' return Promise.resolve([D.co]);}});};' +
     'S.rest=function(s,p,o){if(String(p).indexOf("select=denshi_uchi_yen&limit=1")>=0)return Promise.resolve({ok:false,status:400,text:function(){return Promise.resolve("");},json:function(){return Promise.resolve({code:"42703"});}}); if(o&&o.method)window.__okutta.push({saki:p,body:o.body});' +
+    // ★請求書は 関数で 書く（2027-01-02 M2b2c）★＝見た 物どおりに 書けた 返り（判じの 食い違いは nyuryoku-seikyu-uchi.spec.js）
+    ' if(String(p).indexOf("rpc/dk_seikyu_uchi")===0){var ub=JSON.parse(o.body),um=ub.p_mita;return Promise.resolve({ok:true,status:200,' +
+    ' json:function(){return Promise.resolve({ok:true,gyou:um.gyou.map(function(g){if(g.id!==ub.p_shift)return g;' +
+    ' return {id:g.id,hazu:g.hazu,yen:ub.p_yen,mita:ub.p_yen===null?null:um.goukei+"@"+(um.saigo||"")+"@"+ub.p_yen+"@1700000000000"};})});}});}' +
     ' return Promise.resolve({ok:true,status:200,text:function(){return Promise.resolve("");},' +
     ' json:function(){return Promise.resolve(rows(p));}});};' +
     'S.softList=function(s,p,st){if(st)st.tried++;' +
@@ -165,8 +169,8 @@ test('★★③ 空に すると null・0 は 0 を 送る★★', async ({ page
     const r = await page.evaluate(() => window.__okutta || []);
     expect(r.length, '★「' + ji + '」を 打っても 送っていません★').toBeGreaterThan(0);
     const b = JSON.parse(r[r.length - 1].body);
-    expect(r[r.length - 1].saki).toContain('dk_shift_edits');
-    expect(b.seikyu_yen, '★「' + ji + '」で 送った 額が 違う★').toBe(kitai);
+    expect(r[r.length - 1].saki).toBe('rpc/dk_seikyu_uchi');
+    expect(b.p_yen, '★「' + ji + '」で 送った 額が 違う★').toBe(kitai);
   }
   // 空に した 後は 見本が メーターの 額に 戻る
   await d2.i.fill('');
@@ -220,7 +224,7 @@ test('★★③-2 読めない 字（-5・1.5・1e3）は 送らず 赤い 字�
   await page.waitForTimeout(600);
   const r = await page.evaluate(() => window.__okutta || []);
   expect(r.length, '★直した 額を 送っていない★').toBeGreaterThan(0);
-  expect(JSON.parse(r[r.length - 1].body).seikyu_yen).toBe(4800);
+  expect(JSON.parse(r[r.length - 1].body).p_yen).toBe(4800);
   expect(await errJi(), '★直した 後も 赤い 字が 残る★').not.toContain('マイナスは不可');
 });
 
@@ -267,7 +271,7 @@ test('★★③-3 空の 欄に 崩れた 字（3-000）＝change が 来ない�
   await page.waitForTimeout(600);
   const r2 = await okutta();
   expect(r2.length, '★正しい 字を 二重に 送った／送らない★').toBe(1);
-  expect(JSON.parse(r2[0].body).seikyu_yen).toBe(4500);
+  expect(JSON.parse(r2[0].body).p_yen).toBe(4500);
 });
 
 test('★★④ 窓が 読めない 時は 赤い 字（黙って 0円に しない）★★', async ({ page }) => {
@@ -276,7 +280,8 @@ test('★★④ 窓が 読めない 時は 赤い 字（黙って 0円に しな
   // eslint-disable-next-line no-console
   console.log('★④★ ' + JSON.stringify([d2.ph, d2.hint]));
   expect(d2.ph, '★読めないのに 見本に 額を 出した★').toBe('');
-  expect(d2.hint).toContain('読めませんでした');
+  expect(d2.hint).toBe('メーターの請求書を読めません。開き直してください');
+  await expect(d2.i, '★読めないのに 打てる★').toBeDisabled();
 });
 
 test('★★⑤ 別の 回に 打った 車＝空の 回の 見本は 0（打った 額だけ 使う）★★', async ({ page }) => {
@@ -334,7 +339,7 @@ test('★★⑥ 請求書：「3,000」「１２００」は 読む・「1-2」�
   ]) {
     const r = await utsu(page, d2.i, ji);
     expect(r.length, '★「' + ji + '」を 送っていない★').toBe(1);
-    expect(JSON.parse(r[0].body).seikyu_yen, '★「' + ji + '」の 読み方が 違う★').toBe(kitai);
+    expect(JSON.parse(r[0].body).p_yen, '★「' + ji + '」の 読み方が 違う★').toBe(kitai);
   }
   const r = await utsu(page, d2.i, '1-2');
   // eslint-disable-next-line no-console

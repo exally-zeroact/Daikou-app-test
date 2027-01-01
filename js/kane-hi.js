@@ -262,6 +262,8 @@
   }
   function seikyuMitaHantei(o) {
     const out = { edits: o.edits || [], tsukawanai: [], dame: '' };
+    // 日|車 → メーター（seikyuMitaTsukuru が 使う・数えない 鍵＝返りの 形は 変えない）
+    Object.defineProperty(out, 'meter', { value: {} });
     if (o.sen === 'nai') return out; // ★列が 無い 倉庫＝今の 数★
     const YOMENAI = '請求書の額を読めません';
     if (o.sen !== 'aru') {
@@ -294,6 +296,9 @@
       if (Number.isNaN(t)) c.yomenai = true;
       else if (t !== '' && (c.saigo === '' || t > c.saigo)) c.saigo = t;
     });
+    Object.keys(sha).forEach(function (k) {
+      out.meter[k] = sha[k];
+    });
     const kara = {}; // 使わない 回
     Object.keys(sha).forEach(function (k) {
       const c = sha[k];
@@ -321,6 +326,58 @@
       return e && kara[e.shift_id] ? Object.assign({}, e, { seikyu_yen: null }) : e;
     });
     return out;
+  }
+
+  // ★★倉庫の 関数 dk_seikyu_uchi に 渡す「見た 物」を 作る★★ 2027-01-02 M2b2c（紙 sadame_m2b2c_gamen_v2.md 決め2）
+  //   o＝{ zen（その 車日の 全部の 回・外した 回も）, edits（shift_id → 生の 行）, gyoumuSeikyu（窓の 生の 行）, hi, dateOf, seikyuUtta }
+  //   返り＝{ gyou, goukei, saigo（ミリ秒・無ければ null）, akeru（判じで 使われて いない 回） }／読めない＝null（送らない）
+  //   行の 無い 回・打って いない 回＝yen・mita とも null
+  function seikyuMitaTsukuru(o) {
+    const zen = o.zen || [];
+    if (!zen.length) return null;
+    const edits = zen
+      .map(function (s) {
+        return o.edits[s.shift_id];
+      })
+      .filter(Boolean);
+    const h = seikyuMitaHantei({
+      shifts: zen,
+      edits: edits,
+      gyoumuSeikyu: o.gyoumuSeikyu,
+      sen: 'aru',
+      kara: o.hi,
+      made: o.hi + '~', // その 日だけ（字の 比べで 日の 直ぐ 後ろ）
+      dateOf: o.dateOf,
+      ireru: function () {
+        return true;
+      },
+      seikyuUtta: o.seikyuUtta,
+    });
+    const m = h.meter[o.hi + '|' + zen[0].device_id] || { goukei: 0, saigo: '' };
+    if (h.dame || m.yomenai) return null;
+    const nai = function (v) {
+      return v === undefined ? null : v;
+    };
+    return {
+      gyou: zen.map(function (s) {
+        const e = o.edits[s.shift_id] || {};
+        return {
+          id: s.shift_id,
+          hazu: s.excluded === true,
+          yen: nai(e.seikyu_yen),
+          mita: nai(e.seikyu_mita),
+        };
+      }),
+      goukei: m.goukei,
+      saigo: m.saigo === '' ? null : m.saigo,
+      akeru: edits
+        .filter(function (e, i) {
+          return h.edits[i] !== e;
+        })
+        .map(function (e) {
+          return e.shift_id;
+        }),
+    };
   }
 
   // ★★手入力の 額と メーター＝後で 直した 方を 使う★★ 2027-01-02 M1c-b（司さん「最後に修正した物が正・足さない」）
@@ -828,6 +885,7 @@
     denshiPaysTsukuru: denshiPaysTsukuru,
     uriageHi: uriageHi,
     seikyuMitaHantei: seikyuMitaHantei,
+    seikyuMitaTsukuru: seikyuMitaTsukuru,
     teJunHantei: teJunHantei,
     teShaHi: teShaHi,
     paysTsukuru: paysTsukuru,

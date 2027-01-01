@@ -82,7 +82,7 @@ const zeroKai = (F, hazushi) =>
   );
 
 // ★倉庫の 繋ぎ★（頁の 中で 動く：e2e＝page.evaluate／単体＝そのまま）。全部 window の 札で 動かす
-//   __q＝書いた 物（kaesu(dou) で 返す・'korobi'＝500・他の 字＝その 符号で 400）／__tomeru＝返事を 試験が 返す
+//   __q＝書いた 物（kaesu(dou) で 返す・'korobi'＝500・'kireta'＝書けたが 返事が 切れる・'todokazu'＝書けず 切れる・他の 字＝その 符号で 400）／__tomeru＝返事を 試験が 返す
 //   __yomi＝画面の 読み（全部の 読み）の 日／__yomiTome＝その 返事を 止める（__yomiQ[i]() で 返す・中身は 読んだ 時の 姿）
 //   __yomiDame＝読みが 転ぶ
 function tsunagu(w) {
@@ -133,14 +133,17 @@ function tsunagu(w) {
     return new Promise((ok) => {
       x.kaesu = (dou) => {
         x.kaeshita = true;
+        const jikkou = () =>
+          p.indexOf('rpc/') === 0 && p !== 'rpc/dk_denshi_uchi_mita' && p !== 'rpc/dk_seikyu_uchi'
+            ? rpc(p, x.body)
+            : moto(s, p, o);
         if (dou === 'korobi') ok(henji(false, 500, {}));
+        else if (dou === 'kireta')
+          // 書けたが 返事が 切れる
+          Promise.resolve(jikkou()).then(() => ok(Promise.reject(new Error('Failed to fetch'))));
+        else if (dou === 'todokazu') ok(Promise.reject(new Error('Failed to fetch')));
         else if (dou) ok(henji(false, 400, { code: dou }));
-        else
-          ok(
-            p.indexOf('rpc/') === 0 && p !== 'rpc/dk_denshi_uchi_mita'
-              ? rpc(p, x.body)
-              : moto(s, p, o)
-          );
+        else ok(jikkou());
       };
       if (!w.__tomeru) x.kaesu();
     });

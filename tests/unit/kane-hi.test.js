@@ -1118,6 +1118,7 @@ describe('⑥空の グローバルで 読める（window も module も 無い�
         'meterHiTsukuru',
         'paysTsukuru',
         'seikyuMitaHantei',
+        'seikyuMitaTsukuru',
         'teJunHantei',
         'teShaHi',
         'uriageHi',

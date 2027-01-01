@@ -9,6 +9,7 @@
 // ============================================================
 const fs = require('fs');
 const path = require('path');
+const { seikyuUchi } = require('./nyuryoku-seikyu-uchi-souko.js');
 
 const F0 = JSON.parse(
   fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'kyuryo-real.json'), 'utf8')
@@ -57,6 +58,8 @@ const TABLE = {
   // 乗車の 履歴（2026-12-21 JOUHA・12-22 畳む）＝無い 材料は 空（今までと 同じ）
   dk_trips: 'trips',
   dk_jouha_naoshi: 'jouhaNaoshi',
+  // メーターの 請求書の 窓（2027-01-02 M2b2c）＝{ shift_id, date, goukei, saigo }
+  dk_meisai_gyoumu_goukei: 'goukei',
 };
 
 // 頁の 中で 動く 作り物（文字に して 本物の dk-session.js の 後ろに 足す）
@@ -108,8 +111,16 @@ function soukoJs(F, o) {
     'var ids=sh.filter(function(x){return x.device_id===me.device_id&&new Date(tm(x.started_at)+9*3600000).toISOString().slice(0,10)===hi;}).map(function(x){return x.shift_id;});' +
     'var ochi=sh.some(function(x){return ids.indexOf(x.shift_id)>=0&&x.denshi_uchi_ochi_at!=null;});sh.forEach(function(x){if(ids.indexOf(x.shift_id)>=0)x.denshi_uchi_ochi_at=null;});' +
     '(F.edits||[]).forEach(function(e){if(ids.indexOf(e.shift_id)<0)return;e.denshi_uchi_kieta=null;if(ochi&&e.shift_id!==sid)e.denshi_uchi_yen=null;});return {ok:true};}' +
+    // 別の 画面が 打つ（試験が 直に 呼ぶ）
+    'var uchi=' +
+    seikyuUchi.toString() +
+    ';window.__uchi=function(b){return uchi(F,b,co.company_id,teMake);};' +
     'S.rest=function(s,p,o){var m=(o&&o.method)||"GET";if(String(p).indexOf("select=denshi_uchi_yen&limit=1")>=0){if(OPT.denshiSen==="aru")return Promise.resolve(henji(true,200,rows(p)));if(OPT.denshiSen==="yomenai")return Promise.resolve(henji(false,500,{}));return Promise.resolve(henji(false,400,{code:"42703"}));}' +
     'if(String(p).indexOf("rpc/dk_denshi_uchi_mita")===0){var bb=JSON.parse(o.body);window.__calls.push({p:p,m:"POST",b:bb});if(OPT.mitaDame)return Promise.resolve(henji(false,500,{}));return Promise.resolve(henji(true,200,mita(bb.p_shift_id)));}' +
+    // M2b2c：打った 請求書を 書く 関数（倉庫の SQL と 同じ 判じ）。OPT.dame に rpc/dk_seikyu_uchi＝転ぶ（500）・OPT.uchiNai＝関数が 無い（404）
+    'if(String(p).indexOf("rpc/dk_seikyu_uchi")===0){var ub=JSON.parse(o.body);window.__calls.push({p:p,m:"POST",b:ub});' +
+    'if(OPT.uchiNai)return Promise.resolve(henji(false,404,{code:"PGRST202"}));if((OPT.dame||[]).indexOf(p)>=0)return Promise.resolve(henji(false,500,{}));' +
+    'return Promise.resolve(henji(true,200,uchi(F,ub,co.company_id,teMake)));}' +
     // M1c：手の 行の 読み直し（1車だけ）。OPT.teDame＝転ぶ／OPT.teTome＝返事を window.__te に 貯める（試験が 好きな 順に 返す・中身は 訊いた 時の 姿）
     'if(m==="GET"&&/^dk_manual_days[?]select=[*]/.test(String(p))){(window.__teYomi=window.__teYomi||[]).push(p);var th=OPT.teDame?henji(false,500,{}):henji(true,200,rows(p));' +
     'if(!OPT.teTome)return Promise.resolve(th);return new Promise(function(ok){(window.__te=window.__te||[]).push(function(){ok(th);});});}' +

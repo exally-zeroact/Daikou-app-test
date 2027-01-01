@@ -87,7 +87,10 @@ async function hiraku(page, tweak, hi) {
         x.kaesu = (dou) => {
           if (dou === 'korobi') ok(henji(false, 500, {}));
           else if (dou) ok(henji(false, 400, { code: dou }));
-          else ok(p.indexOf('rpc/') === 0 ? rpc(p, x.body) : moto(s, p, o));
+          else
+            ok(
+              p.indexOf('rpc/') === 0 && p !== 'rpc/dk_seikyu_uchi' ? rpc(p, x.body) : moto(s, p, o)
+            );
         };
         if (!window.__tomeru) x.kaesu();
       });
