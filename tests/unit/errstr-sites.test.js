@@ -38,7 +38,7 @@ const MEIBO = [
   ['ryokinhyou.html', /'戻せませんでした。' \+\s*\((?:e|window)/g, 1],
   ['shukei.html', /'出せませんでした：'/g, 1],
   ['uriage.html', /'出せませんでした：'/g, 1],
-  ['uriage.html', /'紙を 出せません：'/g, 1],
+  ['uriage.html', /'PDFを出せません：'/g, 1],
 ];
 
 function tooruKazu(src, re) {

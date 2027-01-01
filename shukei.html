@@ -530,14 +530,18 @@
 
       .fselect {
         width: 100%;
-        padding: 8px 10px;
-        border: 1.5px solid #dbe7f7;
-        border-radius: 10px;
+        padding: 8px 32px 8px 12px;
+        border: 1px solid #cbd5e1;
+        border-radius: 9px;
         font-size: 16px;
+        font-weight: 700;
         font-family: inherit;
-        color: #333;
+        color: #2b2f36;
         outline: none;
-        background: #fff;
+        appearance: none;
+        background: #fff
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 10'%3E%3Cpath d='M0 0h12L6 10z' fill='%234f5866'/%3E%3C/svg%3E")
+          right 11px center / 11px no-repeat;
       }
 
       .fselect:focus {
@@ -1111,6 +1115,8 @@
         color: #4f5866;
         font-size: 12px;
         font-weight: 700;
+        white-space: normal;
+        word-break: keep-all;
       }
 
       /* ★長い 車の 名前は ますの 中で 折る★（折らないと 額が 画面の 外へ 押し出される） */
@@ -1412,12 +1418,6 @@
             <select id="kamiTsuki" class="kami-tsuki" aria-label="月を選ぶ"></select>
           </span>
         </div>
-        <!-- ★会社の 締め日★ 2026-10-24（末日で ない 会社だけ 出す＝各月の 日の 幅を 字で） -->
-        <div
-          class="desc"
-          id="kikanNote"
-          style="display: none; margin-top: 6px; font-size: 13px; line-height: 1.5; color: #555"
-        ></div>
       </div>
 
       <!-- ★★A4のPDFで 見る★★ 2026-09-25（司さん「月で選んだら項目別で その場で A4サイズPDFで 見せれるようにしろ」）
@@ -1492,25 +1492,13 @@
             <div class="note" id="kyuryoNote" style="display: none"></div>
           </div>
           <div data-tsuki="nokori" style="display: none">
-            <div class="kami-ttl">会社に残る分（売上 − 給料 − 積立金）</div>
+            <div class="kami-ttl">会社に残る分</div>
             <div>
               <table id="tbl2" class="kami">
                 <thead id="thead2"></thead>
                 <tbody id="tbody2"></tbody>
               </table>
             </div>
-          </div>
-          <div class="note">
-            <b>売上</b>＝メーターの合計から、売上表で選んだ実費を引いた分です。<b
-              >オーナーの車も入ります。</b
-            ><br />
-            <b>給料</b
-            >は払う回ごとに分けて出しています。<b>未収</b>＝請求書＋電子決済（まだ現金になっていない分）。<br />
-            <b>現金</b>＝メーターの合計 − 請求書 − 電子決済 −
-            その場で現金の経費（会社が後払いの経費は引きません）。<br />
-            <b>給料</b
-            >は明細の差引支給（人ごとに1円未満を丸めた額）を払う回ごとに足した額です。<br />
-            <b>会社に残る分</b>＝売上 − 給料 − 積立金。
           </div>
         </div>
 
@@ -1602,14 +1590,12 @@
               <tbody id="dkBody"></tbody>
             </table>
           </div>
-          <!-- ★★打つ 所は 1か所★★ 2026-09-06（司さん「入力タブは」） -->
-          <div class="note" id="dkMichi"></div>
         </div>
 
         <!-- ★駐車場代（立替）★ 2026-12-14 6番 6b（司さん 12-14「立て替えて客に後から請求するから売上から引く必要はない」）
              見るだけ。売上・給料・現金の 数には 入れない（窓 dk_meisai_hi_goukei の chusha）。日ごと＋月の 合計 -->
         <div class="card noprint">
-          <div class="ttl">駐車場代（立替・売上に入れない）</div>
+          <div class="ttl">駐車場代（売上に入れない）</div>
           <div class="scroller">
             <table class="kami">
               <thead id="chushaHead"></thead>
@@ -1641,7 +1627,7 @@
     <script src="js/kane-hi.js"></script>
     <!-- ★紙（A4のPDF）★ 2026-09-25 … 押した時だけ vendor を読む（js/kami-pdf.js の中） -->
     <script src="js/kami-kumu.js"></script>
-    <script src="js/kami-hyou.js?v=e9596bc39d"></script>
+    <script src="js/kami-hyou.js?v=addd25c804"></script>
     <script src="js/kami-shukei.js"></script>
     <script src="js/pdf-okuru.js"></script>
     <script src="js/kami-pdf.js"></script>
@@ -1798,7 +1784,7 @@
             var st = r && r.status;
             if (st === 401 || st === 403) {
               var nm = (COMPANY && COMPANY.name) || '(会社が選ばれていません)';
-              return showErr(msg + ' ' + nm + ' には書き込めません。');
+              return showErr(msg + ' ' + nm + 'には保存できません');
             }
           } catch (_) {
             /* 名前が出せなくても、元の言い方はそのまま出す */
@@ -1829,7 +1815,7 @@
         //   数字を 1つも 出さず 訳と「もう一度 読む」を 出す。押すと 画面を 開き直す（js は 開き直さないと 取り直せない）
         //   ★見張り★ tests/e2e/shukei-buhin-nashi.spec.js
         var KANE_HI_E = '読み込みに失敗しました。通信を確認してください。';
-        var TSUNAGARAN = 'つながりません。通信を確認して もう一度 押してください';
+        var TSUNAGARAN = 'つながりません。通信を確認してもう一度押してください';
         var BUHIN = [
           'DKConfig',
           'CarName',
@@ -2047,8 +2033,8 @@
           botan();
         }
         function kamiDasenai(e) {
-          var ato = 'もう一度 開いてください';
-          return '紙を 出せませんでした：' + (window.dkErrJi ? window.dkErrJi(e, ato) : ato);
+          var ato = 'もう一度開いてください';
+          return 'PDFを出せませんでした：' + (window.dkErrJi ? window.dkErrJi(e, ato) : ato);
         }
         // nen＝年の 紙（期間の 字・日の 並びを 付けない）
         function kamiKaisha(tsuki, nen) {
@@ -2195,7 +2181,7 @@
             if (e) throw e;
             return dasu();
           }
-          kamiMsg('紙を 作っています…');
+          kamiMsg('PDFを作っています…');
           try {
             // 部品が 在る 時は 待たずに 出す（iPhone の 共有は 押した その場で 呼ぶ）
             (window.KamiPdf
@@ -2366,7 +2352,7 @@
         function gKuruma(oya, g, midashi) {
           var s = gSec(oya, '車ごと', 'g-kuruma');
           if (!g.cars.length && (g.uriage.su !== 0 || g.keihi.su !== 0)) {
-            s.appendChild(gEl('p', '', '車ごとの 数字を 出せませんでした'));
+            s.appendChild(gEl('p', '', '車ごとの数字を計算できませんでした'));
             return;
           }
           gHyou(
@@ -2438,7 +2424,7 @@
         function gamenSoukouN(g) {
           var gm = gEl('div', 'gm');
           var ue = gSec(gm, g.dai, 'g-ue');
-          var retsu = ['回数', '実車 km', '総走行 km'];
+          var retsu = ['回数', 'お客を乗せた km', '走った全部の km'];
           retsu.forEach(function (na, i) {
             gGyou(ue, na, g.kei[i]);
           });
@@ -2578,12 +2564,12 @@
           var t = '';
           if (KAISHA_KAZU > 1) {
             t =
-              '請求書アプリの 日の 額は 会社が 2つ 以上 あり どの 会社の 物か 決められません（入力で 打った 額と メーターで 請求書を 押した 額を 使っています）。';
+              '請求書アプリの額がどの会社の物か分かりません（「入力」とメーターの額で計算しています）';
           } else if (SEIKYU_KUICHIGAI.length) {
             t =
-              '請求書：入力と 請求書アプリで 額が 違う 日 ' +
+              '請求書の額が「入力」と請求書アプリで違う日が' +
               SEIKYU_KUICHIGAI.length +
-              '日（入力の 額＝打っていない 車は メーターの 額 を 使っています）　' +
+              '日あります（「入力」の額、無い車はメーターの額で計算しています）　' +
               SEIKYU_KUICHIGAI.slice(0, 3)
                 .map(function (x) {
                   return (
@@ -2592,11 +2578,13 @@
                     Number(x.hi.slice(8, 10)) +
                     ' 入力 ' +
                     num(x.utta).toLocaleString('ja-JP') +
-                    '円／アプリ ' +
+                    '円／請求書アプリ ' +
                     num(x.meisai).toLocaleString('ja-JP') +
                     '円' +
                     (num(x.musubenai)
-                      ? '（うち 車に 結べない ' + num(x.musubenai).toLocaleString('ja-JP') + '円）'
+                      ? '（うち車が分からない分 ' +
+                        num(x.musubenai).toLocaleString('ja-JP') +
+                        '円）'
                       : '')
                   );
                 })
@@ -2606,9 +2594,9 @@
           if (KAISHA_KAZU <= 1 && SEIKYU_URI_NASHI.length) {
             t +=
               (t ? '　' : '') +
-              '売上の 無い 日の 請求書アプリの 額 ' +
+              '売上が無い日の請求書アプリの額 ' +
               SEIKYU_URI_NASHI.length +
-              '日 は 数えていません（' +
+              '日分は合計に入れていません（' +
               SEIKYU_URI_NASHI.slice(0, 3)
                 .map(function (x) {
                   return Number(x.hi.slice(5, 7)) + '/' + Number(x.hi.slice(8, 10));
@@ -2665,9 +2653,7 @@
                   var c = DENSHI.sha[d][dev];
                   if (uriDame[d + '|' + dev] || !by[d] || !by[d][dev]) {
                     out.push(
-                      '売上を 読めないので 電子決済の 打った 額と 比べられません（' +
-                        hiNa(d, dev) +
-                        '）'
+                      '売上を読めないので、電子決済の額を確かめられません（' + hiNa(d, dev) + '）'
                     );
                     return;
                   }
@@ -2675,20 +2661,20 @@
                   var seikyu = sk ? (sk.utta ? sk.ji : sk.meter) : 0;
                   if (c.uchi + seikyu > num(by[d][dev].sales))
                     out.push(
-                      '電子決済と 請求書の 合計が 売上を 越えています（' + hiNa(d, dev) + '）'
+                      '電子決済と請求書の合計が、売上より多くなっています（' + hiNa(d, dev) + '）'
                     );
                 });
             });
           DENSHI.kieta.forEach(function (k) {
             var c = DENSHI.sha[k.hi] && DENSHI.sha[k.hi][k.dev];
             out.push(
-              'メーターの 電子決済が 変わったので 打った 額を 空に 戻しました（' +
+              'メーターの電子決済が変わったので、入れた額を消しました（' +
                 hiNa(k.hi, k.dev) +
-                '：打っていた ' +
+                '：入れた額 ' +
                 num(k.n).toLocaleString('ja-JP') +
                 '円→メーター ' +
                 num(c ? c.meter : 0).toLocaleString('ja-JP') +
-                '円）。違う 時は 入力で 打ち直して ください'
+                '円）。違う時は「入力」で入れ直してください'
             );
           });
           return out;
@@ -2818,7 +2804,7 @@
               if (!j.length) {
                 kaishaTome(
                   '会社が登録されていません',
-                  '先に「会社設定」で会社を登録してください。',
+                  '先に「会社設定」で会社を登録してください',
                   ''
                 );
                 return;
@@ -2827,11 +2813,7 @@
               var picked = DKSession.pickCompany(j, DKSession.rememberedCompanyId());
               if (picked.mode === 'none') throw new Error('kaisha'); // id の 無い 行だけ＝読めていない
               if (picked.mode !== 'one') {
-                kaishaTome(
-                  '会社を選んでください',
-                  '会社が複数あります。事務所の画面でどの会社を出すか選んでください。',
-                  ''
-                );
+                kaishaTome('会社を選んでください', '「会社設定」で会社を選んでください', '');
                 return;
               }
               COMPANY = picked.company;
@@ -3096,7 +3078,7 @@
             //   読めなかった（通信）＝行が 無い（＝末日）と 分ける
             KAISHA =
               KAISHA_YOMI.failed > 0
-                ? { dame: true, riyuu: '会社の 締め日を 読めませんでした（通信）' }
+                ? { dame: true, riyuu: '会社の締め日を読めませんでした' }
                 : KaishaKikan.yomu(RAW.salesSettings);
             // ★最初に 開いた 時は 今日の 月の 年★（20日締めで 12/24 に 開いたら 次の 年の 1月＝次の 年）
             if (!YEAR_ERANDA && !KAISHA.dame) {
@@ -3177,7 +3159,6 @@
           showErr(KANE_HI_E);
           hyouKesu();
           $('yearLabel').textContent = YEAR + '年';
-          if ($('kikanNote')) $('kikanNote').style.display = 'none';
           meisaiGaiObi(0);
           showMsg('');
           kae('dame', KANE_HI_E);
@@ -3239,9 +3220,9 @@
             // 売上の 直しが 読めない 業務が 在れば 知らせる（その 業務の 売上は 入っていない）2026-10-14
             if (CTX_KYU.uriageDame && CTX_KYU.uriageDame.length)
               showErr(
-                '売上の 直しが 読めない 業務が ' +
+                '売上の数が正しくない記録が' +
                   CTX_KYU.uriageDame.length +
-                  '件 あります（売上・給料に 入っていません）。下の 帯の「入力」で その 日の 車を 開いて 直してください。'
+                  '件あります（売上・給料に入っていません）。「入力」で直してください'
               );
             // ★PAYS＝日ごとの 請求書／電子決済★（画面の 数字と 紙で 同じ 物を 使う為に 外へ）
             //   作るのは js/kane-hi.js KaneHi.paysTsukuru だけ（2026-12-20 U2a・決まりは 元の まま）＝shukei は 受けて 入れる だけ
@@ -3288,7 +3269,7 @@
             if (YR && YR.total && YR.total.genkin) {
               KINDS_GENKIN_DAME = true;
               SHIME_JIPPI = true;
-              SHIME_DAME = '経費の 種類の 記録が 読めません';
+              SHIME_DAME = '経費を読めません';
               SHIME_URIAGE = true;
               SHIME_YAKU = false;
               SHIME_TSUSHIN = false;
@@ -3300,7 +3281,7 @@
               return;
             }
             if (YR && YR.total && YR.total.dame) {
-              SHIME_DAME = YR.total.riyuu || '払い方の 設定が 読めません';
+              SHIME_DAME = YR.total.riyuu || '給料の締め日を読めません';
               // 売上の 直しが 読めない・役割の 決まりが 無い 止め（払い方 では ない＝訳の 字を そのまま 出す）
               SHIME_URIAGE = YR.total.uriage === true || YR.total.yaku === true;
               SHIME_YAKU = YR.total.yaku === true;
@@ -3317,7 +3298,7 @@
                 RAW.payrollSettings &&
                 RAW.payrollSettings.yomenai === true
               ) {
-                SHIME_DAME = '給料の 設定を 読めませんでした';
+                SHIME_DAME = '給料の設定を読めませんでした';
                 SHIME_TSUSHIN = true;
                 SHIME_YAKU = false;
                 SHIME_URIAGE = false;
@@ -3532,7 +3513,7 @@
           } else {
             // ★日ごとは 1ヶ月ぶんだけ★（距離と 同じ 決まり）
             var tsuki = ONE || kyouTsuki();
-            midashi1 = tsuki + '月の 日';
+            midashi1 = tsuki + '月の日';
             zenHi
               .filter(function (h) {
                 return tsukiNoHi(h) === tsuki; // ★会社の 期間の 日★
@@ -3561,8 +3542,7 @@
 
           // ★1件も 無い時に 黙って 空に しない★
           if (!gyou.length) {
-            body.innerHTML =
-              '<tr><td colspan="9" class="note">この 月に 売上が ありません（0件）。上の「月ごと」で 別の 月を 押してください。</td></tr>';
+            body.innerHTML = '<tr><td colspan="9" class="note">この月は売上がありません</td></tr>';
             return;
           }
 
@@ -3677,7 +3657,8 @@
             else b.removeAttribute('aria-current');
           });
 
-          var midashi = '<tr><th>%1</th><th>回数</th><th>実車距離</th><th>総走行距離</th></tr>';
+          var midashi =
+            '<tr><th>%1</th><th>回数</th><th>お客を乗せた距離</th><th>走った全部の距離</th></tr>';
           var gyou = [];
 
           if (KYORI_MODE === 'year') {
@@ -3699,7 +3680,7 @@
             //   どの 月かは ★上の「月ごと」で 押した 月★（ONE）。
             //   まだ 押していない（0）時は ★今の 月★を 出す。
             var tsuki = ONE || kyouTsuki();
-            head.innerHTML = midashi.replace('<th>%1', '<th class="hi">' + tsuki + '月の 日');
+            head.innerHTML = midashi.replace('<th>%1', '<th class="hi">' + tsuki + '月の日');
             var hibi = {};
             all.forEach(function (x) {
               var h = kyoriHi(x);
@@ -3719,8 +3700,8 @@
           if (!gyou.length) {
             body.innerHTML =
               KYORI_MODE === 'day'
-                ? '<tr><td colspan="4" class="note">この 月に 走った 記録が ありません（0件）。上の「月ごと」で 別の 月を 押してください。</td></tr>'
-                : '<tr><td colspan="4" class="note">この 年に 走った 記録が ありません（0件）。</td></tr>';
+                ? '<tr><td colspan="4" class="note">この月は記録がありません</td></tr>'
+                : '<tr><td colspan="4" class="note">この年は記録がありません</td></tr>';
             return;
           }
 
@@ -3781,14 +3762,12 @@
         var LOAD_HABA = { kara: '', made: '' };
         // 細かい 表（売上・距離・電子決済）も 締め日が 読めない 時は 出さない（暦の 月に 倒さない・叩き役 K-8）
         function kaishaDameBun() {
-          return (
-            (KAISHA.riyuu || '会社の 締め日が 読めません') + '（末日には 倒さず 止めています）'
-          );
+          return KAISHA.riyuu || '会社の締め日を読めません';
         }
         function kaishaKamiBun() {
           if (SHIME_KAISHA)
-            return kamiAto('会社の 締め日が 読めないので 紙は 出せません', KAISHA_YOMI.failed > 0);
-          if (SHIME_HABA) return '読んだ 日に 入りきらない 給料の 回が 在るので 紙は 出せません';
+            return kamiAto('会社の締め日を読めないので、PDFを出せません', KAISHA_YOMI.failed > 0);
+          if (SHIME_HABA) return '計算できない給料があるので、PDFを出せません';
           return '';
         }
         var KAISHA_YOMI = { tried: 0, failed: 0 }; // 会社の 締め日（dk_sales_settings）を 読めたか
@@ -3806,28 +3785,28 @@
         }
         function yomenaiNa() {
           return JIPPI_YOMI.failed > 0
-            ? '実費'
+            ? '経費'
             : TEIRE_YOMI.failed > 0
-              ? '手で 入れた 日'
+              ? '手で入れた記録'
               : KINDS_GENKIN_DAME || kindsYomenai()
-                ? '経費の 種類'
-                : '勤務・売上・給料の もと';
+                ? '経費'
+                : '売上・給料の記録';
         }
         var SHIME_JIPPI = false;
         // ★★止めた 訳の 字は「直る 手順」と 合わせる★★ 2027-01-01 J9e4c
         //   前：通信の 失敗に「もう一度 開いてください」、直らない 物にも 同じ 字、通信の 失敗を メーターの 訳が 隠した。
         //   今：読みの 失敗（通信）だけ「もう一度読む」と 書く。見分けは 旗だけ（字は 読まない）
         //   ★見張り★ tests/helpers/tome-riyuu-bamen.js・tests/e2e/shukei-tome-kotoba.spec.js
-        var TOMARI_JI = 'それまで 月次の 売上・給料・紙は 出しません。';
+        var TOMARI_JI = '直るまで、数字とPDFは出しません';
         // 訳の 末尾の「。」は 1つに する（「。。」に しない）
         function tsunagu(riyuu, tsugi) {
           return String(riyuu).replace(/。$/, '') + '。' + tsugi;
         }
         function errAto(tsushin) {
-          return TOMARI_JI + (tsushin ? '「もう一度読む」を 押してください。' : '');
+          return TOMARI_JI + (tsushin ? '。「もう一度読む」を押してください' : '');
         }
         function kamiAto(ji, tsushin) {
-          return ji + (tsushin ? '（「もう一度読む」を 押してください）' : '');
+          return ji + (tsushin ? '。「もう一度読む」を押してください' : '');
         }
         // 電子決済の 打った 額を 読めて いない（線・印・行の 鍵）。列が 無い 線（'nai'）は 違う
         function denshiYomenai() {
@@ -3846,26 +3825,26 @@
             kindsYomenai()
           )
             return {
-              riyuu: yomenaiNa() + 'の 記録が 読めません',
-              kami: yomenaiNa() + 'の 記録が 読めないので 紙は 出せません',
+              riyuu: yomenaiNa() + 'を読めません',
+              kami: yomenaiNa() + 'を読めないので、PDFを出せません',
               tsushin: true,
             };
           var w = function (riyuu, tsushin, uchi) {
             return {
               riyuu: riyuu,
-              kami: riyuu + '。紙は 出せません',
+              kami: riyuu + '。PDFを出せません',
               tsushin: tsushin,
               uchi: !!uchi,
             };
           };
-          if (denshiYomenai()) return w('電子決済の 打った 額を 読めません（通信）', true);
-          if (METER.dame && LOAD.failed > 0) return w('読めなかった 記録が 在ります（通信）', true);
+          if (denshiYomenai()) return w('電子決済の額を読めません', true);
+          if (METER.dame && LOAD.failed > 0) return w('読めない記録があります', true);
           // 打って 直るのは 打つ 欄が 在る 線だけ（無い 線で 打つと 額が 足される）
           if (METER.dame) return w(METER.dame, false, DENSHI_SEN === 'aru');
           if (DENSHI.dame) return w(DENSHI.dame, false);
           return {
-            riyuu: '経費の 種類の 記録が 読めません',
-            kami: '経費の 種類の 記録が 読めないので 紙は 出せません',
+            riyuu: '経費を読めません',
+            kami: '経費を読めないので、PDFを出せません',
             tsushin: false,
           };
         }
@@ -3876,7 +3855,7 @@
           var w = jippiWake();
           return tsunagu(
             w.riyuu,
-            (w.uchi ? '入力で その 日の 車の 電子決済を 打ってください。' : '') + errAto(w.tsushin)
+            (w.uchi ? '「入力」で電子決済を入れてください。' : '') + errAto(w.tsushin)
           );
         }
         // ★止めた 年・読み込み中は 細かい 表（内訳・売上・距離・電子決済）と 月の 選びも 空に する★ 2026-10-22
@@ -3923,31 +3902,31 @@
           };
           if (aru('rireki'))
             return {
-              err: '歩合・最低保証・役割の 変えた 記録を 読めませんでした',
-              kami: '歩合・最低保証・役割の 変えた 記録を 読めなかったので 紙は 出せません',
+              err: '従業員の歩合の履歴を読めませんでした',
+              kami: '従業員の歩合の履歴を読めないので、PDFを出せません',
               tsushin: RIREKI_YOMI.failed > 0,
             };
           if (aru('yakuRireki'))
             return {
-              err: '役割の 決まりの 変えた 記録を 読めませんでした',
-              kami: '役割の 決まりの 変えた 記録を 読めなかったので 紙は 出せません',
+              err: '役割の歩合の履歴を読めませんでした',
+              kami: '役割の歩合の履歴を読めないので、PDFを出せません',
               tsushin: YAKU_RIREKI_YOMI.failed > 0,
             };
           if (aru('yakuNokori'))
             return {
               err: '',
-              kami: '設定に 無い 役割の 変えた 記録が 在るので 紙は 出せません',
+              kami: '設定に無い役割の履歴があるので、PDFを出せません',
               tsushin: false,
             };
           if (aru('yomenai'))
             return {
-              err: '役割の 決まりを 確かめられませんでした',
-              kami: '役割の 決まりを 確かめられなかったので 紙は 出せません',
+              err: '役割の歩合を読めませんでした',
+              kami: '役割の歩合を読めないので、PDFを出せません',
               tsushin: false,
             };
           return {
             err: '',
-            kami: '役割の 決まりが 無くて 給料を 計算できない 人が 居るので 紙は 出せません',
+            kami: '設定に無い役割の人がいるので、PDFを出せません',
             tsushin: false,
           };
         }
@@ -3967,15 +3946,15 @@
           if (SHIME_URIAGE)
             return SHIME_YAKU
               ? yakuKamiBun()
-              : '売上の 直しが 読めない 業務が 在るので 紙は 出せません';
-          if (SHIME_AKI) return '締めの 変え方で 給料の 無い 月が 在るので 紙は 出せません';
+              : '売上の数が正しくない記録があるので、PDFを出せません';
+          if (SHIME_AKI) return '給料の締め日を変えたため給料の無い月があるので、PDFを出せません';
           if (SHIME_TSUSHIN)
             return kamiAto(
-              (SHIME_KIROKU ? '締めの 変えた 記録' : '給料の 設定') +
-                'を 読めなかったので 紙は 出せません',
+              (SHIME_KIROKU ? '給料の締め日の履歴' : '給料の設定') +
+                'を読めないので、PDFを出せません',
               true
             );
-          return '払い方の 設定が 読めないので 紙は 出せません';
+          return '給料の締め日を読めないので、PDFを出せません';
         }
         // ★明細に 載らない 手当・控除の 帯★ 2026-10-23 件G（字は 給料タブと 同じ 1か所＝PayrollDaily.meisaiGaiJi）
         function meisaiGaiObi(kensu) {
@@ -3985,41 +3964,8 @@
           b.textContent = ji;
           b.style.display = ji ? '' : 'none';
         }
-        // ★会社の 締め日の 字★ 2026-10-24（末日で ない 会社だけ・期間の 日付を 字で 出す＝叩き役 K-9）
-        function kikanNote() {
-          var el = $('kikanNote');
-          if (!el) return;
-          var hi = kHi();
-          var t = '';
-          if (hi !== null) {
-            var n0 = KaishaKikan.nen(YEAR, hi);
-            var hs = function (s) {
-              return (
-                Number(s.slice(0, 4)) + '/' + Number(s.slice(5, 7)) + '/' + Number(s.slice(8, 10))
-              );
-            };
-            t =
-              '会社の 締め日 ' +
-              hi +
-              '日：各月は 前の 月の ' +
-              (hi + 1) +
-              '日〜その 月の ' +
-              hi +
-              '日（10月＝' +
-              kikanOf(10).rangeLabel +
-              '）。' +
-              YEAR +
-              '年＝' +
-              hs(n0.start) +
-              '〜' +
-              hs(n0.end);
-          }
-          el.textContent = t;
-          el.style.display = t ? '' : 'none';
-        }
         function render() {
           $('yearLabel').textContent = YEAR + '年';
-          kikanNote();
           meisaiGaiObi(0);
           if (SHIME_DAME) {
             showErr(
@@ -4028,10 +3974,7 @@
                 : SHIME_JIPPI
                   ? jippiErrBun()
                   : SHIME_KAISHA
-                    ? tsunagu(
-                        SHIME_DAME,
-                        '末日には 倒さず 止めています。' + errAto(KAISHA_YOMI.failed > 0)
-                      )
+                    ? tsunagu(SHIME_DAME, errAto(KAISHA_YOMI.failed > 0))
                     : SHIME_HABA
                       ? tsunagu(SHIME_DAME, errAto(false))
                       : SHIME_URIAGE
@@ -4040,13 +3983,11 @@
                           : tsunagu(SHIME_DAME, errAto(false))
                         : SHIME_AKI
                           ? SHIME_DAME +
-                            '。給料の 画面の「給料の 設定」→ 明細の 期間の「記録」で 直してください。それまで 月次の 給料・紙は 出しません。'
+                            '。「給料の設定」の給料の締め日の履歴で直してください。直るまで、数字とPDFは出しません'
                           : SHIME_TSUSHIN
-                            ? (SHIME_KIROKU ? '締めの 変えた 記録' : '給料の 設定') +
-                              'を 読めなかったので 止めました（通信）。「もう一度読む」を 押してください。'
-                            : '給料の 払い方の 設定が 読めないので 止めました（' +
-                              SHIME_DAME +
-                              '）。給料の 画面の「給料の 設定」で 払い方を 選び直してください。'
+                            ? (SHIME_KIROKU ? '給料の締め日の履歴' : '給料の設定') +
+                              'を読めませんでした。「もう一度読む」を押してください'
+                            : SHIME_DAME + '。「給料の設定」で給料の締め日を選び直してください'
             );
             hyouKesu();
             kae('dame', kamiTomeBun());
@@ -4064,7 +4005,7 @@
           //   ②給料 …… 月／締めの 回ごと／合計
           //   ③会社に残る分 … 月／★売上 − 給料 − 積立金★／答え
           $('thead').innerHTML =
-            '<tr><th>月</th><th>売上</th><th>経費</th><th>未収</th><th>現金</th></tr>';
+            '<tr><th>月</th><th>売上</th><th>経費</th><th>あとで入るお金</th><th>現金</th></tr>';
           $('thead3').innerHTML =
             '<tr><th>月</th>' +
             periods
@@ -4244,9 +4185,7 @@
           }
           n.style.display = 'block';
           n.innerHTML =
-            '<b>給料が 0 です。</b>まだ <b>勤務時数</b>が 1件も 入っていません。<br />' +
-            '会社に残る分＝<b>売上 − 給料 − 積立金</b>で 出しています。' +
-            '時数は 下の 帯の「入力」で 車ごとに 入れます。入れると ここに 給料が 出て、会社に残る分が その分 減ります。';
+            '働いた時間がまだ入っていないので、給料は0円です（会社に残る分は給料を引く前の額です）';
         }
 
         // ★★月ごとの 3枚を 札で 切り替える★★ 2026-09-08
@@ -4324,16 +4263,16 @@
               '月' +
               (kHi() === null ? '' : '（' + kikanOf(ONE).rangeLabel + '）') +
               'の内訳'
-            : YEAR + '年 まるごとの内訳';
+            : YEAR + '年まるごとの内訳';
           var items = [
-            { k: '売上（実費を引いた後）', v: m.salesTotal, hi: true },
-            { k: 'うち 税抜き', v: m.exTax },
-            { k: 'うち 消費税（内税10%）', v: m.tax },
+            { k: '売上（経費を引いた後）', v: m.salesTotal, hi: true },
+            { k: 'うち税抜き', v: m.exTax },
+            { k: 'うち消費税10%', v: m.tax },
             { k: '現金', v: m.cash },
-            { k: '未収（請求書＋電子決済）', v: m.unpaid },
+            { k: 'あとで入るお金（請求書＋電子決済）', v: m.unpaid },
             { k: '　請求書', v: m.invoice },
             { k: '　電子決済', v: m.denshi },
-            { k: '給料 合計', v: m.payTotal },
+            { k: '給料合計', v: m.payTotal },
             { k: keihiNoNa(), v: m.expense },
             { k: '積立金', v: m.reserve },
             { k: '会社に残る分', v: m.ownerShare, hi: true },
@@ -4393,12 +4332,11 @@
           if (hyouTome('chusha')) return;
           var tsuki = ONE || kyouTsuki();
           head.innerHTML =
-            '<tr><th class="hi">' + tsuki + '月の 日</th><th>件数</th><th>駐車場代</th></tr>';
+            '<tr><th class="hi">' + tsuki + '月の日</th><th>件数</th><th>駐車場代</th></tr>';
           var ji = '';
           if (KAISHA.dame) ji = kaishaDameBun();
-          else if (CHUSHA_HI === 'kaisha')
-            ji = '会社が 2つ 以上 あり、駐車場代が どの 会社の 物か 決められません。';
-          else if (!CHUSHA_HI) ji = '駐車場代が 読めません（0円とは 出していません）。';
+          else if (CHUSHA_HI === 'kaisha') ji = '駐車場代がどの会社の物か分かりません';
+          else if (!CHUSHA_HI) ji = '駐車場代を読めません';
           if (ji) {
             body.innerHTML = hyouWake(ji, 3);
             return;
@@ -4431,12 +4369,12 @@
             ? html +
               '<tr><td><b>' +
               tsuki +
-              '月の 合計</b></td><td><b>' +
+              '月の合計</b></td><td><b>' +
               gk +
               '件</b></td><td><b>' +
               yen(gy) +
               '</b></td></tr>'
-            : '<tr><td colspan="3">' + tsuki + '月の 駐車場代は ありません（0件）。</td></tr>';
+            : '<tr><td colspan="3">' + tsuki + '月の駐車場代はありません</td></tr>';
         }
         function renderDenshi() {
           if (SHIME_DAME === KANE_HI_E) return hyouKesu(); // 同じ（BUHIN）
@@ -4472,7 +4410,7 @@
               // ★年は 上の 年の 札に 出ている★＝見出しは 他の 日ごとの 表と 同じ「◯月の 日」（2026-10-23）
               '<tr><th class="hi">' +
               tsuki +
-              '月の 日</th><th>電子決済</th><th>メーター</th><th>手入力</th></tr>';
+              '月の日</th><th>電子決済</th><th>メーター</th><th>手入力</th></tr>';
             var wd = denshiWake(PAYS, function (d) {
               return d;
             });
@@ -4491,9 +4429,6 @@
             }
           }
           $('dkBody').innerHTML = html;
-          // ★★月ごとも 日ごとも 同じ 言い方★★ 2026-09-08
-          $('dkMichi').textContent =
-            '電子決済＝メーターで 電子決済を 押した 分＋下の 帯の「入力」で 打った 分（ここは 見るだけ）。';
         }
         // 電子決済の 表の 1行（0円は 空）
         function denshiGyou(na, x) {

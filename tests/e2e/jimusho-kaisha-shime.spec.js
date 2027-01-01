@@ -152,7 +152,6 @@ test('★① 20日を 選んで 保存 ⇒ 月次集計の 題と 期間が 変�
     await page.waitForFunction(() => /年$/.test(document.getElementById('yearLabel').textContent));
     await page.waitForTimeout(900);
     return page.evaluate(() => ({
-      note: document.getElementById('kikanNote').textContent,
       opt10: [...document.querySelectorAll('#kamiTsuki option')][9].textContent,
       sel: document.getElementById('kamiTsuki').value,
       sep: [...document.querySelectorAll('#tbody tr')]
@@ -194,7 +193,6 @@ test('★① 20日を 選んで 保存 ⇒ 月次集計の 題と 期間が 変�
   const b = await tsuki();
   // eslint-disable-next-line no-console
   console.log('★保存の 後の 月次集計★ ' + JSON.stringify(b));
-  expect(b.note).toContain('20日');
   expect(b.opt10).toBe('10月（9/21 〜 10/20）');
   expect(b.sel, '今日（10/24）の 月＝11月').toBe('11');
   expect(b.oct, '20日締め＝9/25 は 10月').toContain('10,000');

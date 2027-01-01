@@ -111,6 +111,6 @@ describe('月次（GetsujiAgg）も 読めない 直しが 在れば 止める',
     });
     const r = G.month(2026, 9, ctx, []);
     expect(r.dame).toBe(true);
-    expect(r.riyuu).toContain('売上の 直し');
+    expect(r.riyuu).toContain('売上の数が正しくない記録');
   });
 });

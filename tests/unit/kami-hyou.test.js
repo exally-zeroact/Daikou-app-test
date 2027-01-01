@@ -249,7 +249,7 @@ describe('★③売上表（年ごと）★', () => {
 describe('★④⑤回数・距離（別の 紙）★', () => {
   it('★月ごと＝回数・実車・総走行（迎え・戻りの 列は 無い・12-21 司さん）★', () => {
     const s = ji(H.soukouTsuki(KAISHA, D));
-    ['回数', '実車 km', '総走行 km'].forEach((w) => expect(s).toContain(w));
+    ['回数', 'お客を乗せた km', '走った全部の km'].forEach((w) => expect(s).toContain(w));
     expect(s, '★迎え・戻りが 残っています★').not.toContain('迎え・戻り');
     expect(s, '★お金が 混ざっています★').not.toContain('請求書');
   });
@@ -260,8 +260,10 @@ describe('★④⑤回数・距離（別の 紙）★', () => {
     });
     [H.soukouTsuki(KAISHA, D), y].forEach((mai) => {
       const h = mai.map((x) => x.el.innerHTML).join('\n');
-      expect(h).toContain('総走行 km');
-      expect(h, '★総走行の 札だけ 青です★').not.toMatch(/class="aka"><div class="k">総走行 km/);
+      expect(h).toContain('走った全部の km');
+      expect(h, '★総走行の 札だけ 青です★').not.toMatch(
+        /class="aka"><div class="k">走った全部の km/
+      );
       expect(h).not.toContain('class="aka"');
     });
   });
@@ -417,7 +419,7 @@ describe('★⑩どの 紙も 会社ごとに 変わる★', () => {
     expect(s).toContain('株式会社 なんでも運転代行サービス 松山営業所');
     expect(s).toContain('高速代・橋代・駐車場代');
     expect(s).toContain('積立金（8.5%）');
-    expect(s).toContain('使っていません'); // 電子決済
+    expect(s).toContain('電子決済0なし');
   });
   it('★車が 12台でも 落ちない（2列に 割る）★', () => {
     const cars12 = Array.from({ length: 12 }, (_, i) => ({
@@ -598,14 +600,14 @@ describe('★月次集計の 画面に 渡す 字（gamen）★ 2026-12-27 J9b',
       expect(kumu(o).gamen.bou, JSON.stringify(o)).toBeNull();
     expect(kumu({ nokori: 0 }).gamen.bou).toEqual([0, 600.5, 50]);
   });
-  // ★紙の HTML は 知らずに 変えない★＝2027-01-01 J9f（給料を 合計 1行に）で 測り直した 指紋
+  // ★紙の HTML は 知らずに 変えない★＝2027-01-01 J9f（給料を 合計 1行に）で 測り直した 指紋・同日 KOTOBA（字だけ 替えた）で もう一度 測り直した
   it('紙の HTML の 指紋が J9f と 同じ（1台・9台）', () => {
     const sha = (x) =>
       require('crypto').createHash('sha256').update(x.el._html).digest('hex').slice(0, 16);
     const kyu = Array.from({ length: 9 }, (_, i) => ({ name: i + '号', uriage: i, jippi: 0 }));
     expect([sha(kumu()), sha(kumu({ cars: kyu }))]).toEqual([
-      'd73892c8dcd3f471',
-      '5b85c8fb535831c4',
+      'c8952ce97ab7e830',
+      '8afadcf63da4aed5',
     ]);
   });
 });
@@ -785,7 +787,7 @@ describe('★画面に 渡す 字（gamen）＝売上表・年の 2枚★ 2026-1
     expect(kami).toContain('8,900');
     expect(kami).not.toContain('8900');
   });
-  // ★紙の HTML は 1バイトも 変えない★＝J9c の 前（616cd3777）の kami-hyou.js で 測った 指紋
+  // ★紙の HTML は 1バイトも 変えない★＝J9c の 前（616cd3777）の kami-hyou.js で 測った 指紋（回数・距離の 2枚は 2027-01-01 KOTOBA＝字だけ 替えて 測り直した）
   it('紙の HTML の 指紋が J9c の 前と 同じ（売上表・日ごと・回数距離・年の 2枚）', () => {
     const sha = (x) =>
       require('crypto').createHash('sha256').update(x.el._html).digest('hex').slice(0, 16);
@@ -804,9 +806,9 @@ describe('★画面に 渡す 字（gamen）＝売上表・年の 2枚★ 2026-1
       月12台: '3ce3397dd930f0ad',
       月2月: '5aadac7de05c5cb9',
       日ごと: 'f0ac256336218d88',
-      回数月: '755a8bb1d7bc89d6',
+      回数月: 'ace676859d0e711f',
       年: '877d887d0fc7834e',
-      回数年: 'e639d726686bdbce',
+      回数年: 'f00193367a0b98d7',
     });
   });
 });

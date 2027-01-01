@@ -24,11 +24,11 @@ function meterHiTsukuru(shifts, dateOf, ireru, utta) {
     ) {
       if (!dame)
         dame =
-          'メーターの 電子決済が 読めません（' +
+          'メーターの電子決済を読めません（' +
           Number(d.slice(5, 7)) +
           '月' +
           Number(d.slice(8, 10)) +
-          '日の 業務）';
+          '日）';
       return;
     }
     if (v) hi[d] = (hi[d] || 0) + v;
@@ -38,7 +38,7 @@ function meterHiTsukuru(shifts, dateOf, ireru, utta) {
 function denshiKurumaHi(o) {
   var out = { uchi: {}, utta: {}, sha: {}, kieta: [], dame: '' };
   if (o.sen === 'nai') return out; // ★列が 無い 倉庫＝今の 数（打った 額は 全部 空と 同じ）★
-  var YOMENAI = '電子決済の 打った 額を 読めません（通信）。もう一度 読んでください';
+  var YOMENAI = '電子決済の額を読めません。もう一度読んでください';
   if (o.sen !== 'aru' || !Array.isArray(o.ochi)) {
     out.dame = YOMENAI;
     return out;
@@ -85,7 +85,7 @@ function denshiKurumaHi(o) {
     var v = e ? e.denshi_uchi_yen : null;
     if (v === null || v === undefined) return;
     if (typeof v !== 'number' || !Number.isInteger(v) || v < 0) {
-      if (!dameHi) dameHi = '電子決済の 打った 額を 読めません（' + hiNa(d, dev) + '）';
+      if (!dameHi) dameHi = '電子決済の額を読めません（' + hiNa(d, dev) + '）';
       return;
     }
     c.utta = true;
@@ -108,9 +108,9 @@ function denshiKurumaHi(o) {
     var d = o.dateOf(s.started_at);
     if (!d || !o.ireru(d) || !(out.utta[d] && out.utta[d][s.device_id])) return false;
     out.dame =
-      'メーターの 電子決済が 変わった 時に、打った 額を 空に 戻せませんでした（' +
+      'メーターの電子決済が変わりました（' +
       hiNa(d, s.device_id) +
-      '）。入力で この 車の 電子決済を 空に するか 打ち直して ください';
+      '）。「入力」で電子決済を入れ直してください';
     return true;
   });
   return out;

@@ -1,7 +1,7 @@
 // ============================================================
 // ★★字体に 無い 字は〓に して 知らせる★★ 2026-10-31（見本 代行請求書 invoice-pdf.js の _sanitize・lastMissing と 同じ）
 //   見本＝fontkit の hasGlyphForCodePoint で 字体に 字が 在るかを 見て、無い字は〓・
-//         作った 後に「PDFを作成（注意：この字は出せず〓表示→ 字）」を 出す
+//         作った 後に「PDFで出せない字があります（〓になっています）：字」を 出す
 //   前の ダイコメ＝幅を 測って 投げたら〓＝pdf-lib は 無い字でも 投げない ⇒ 一度も〓に ならず 豆腐で 黙って 出ていた
 //     （測り：髙・𠮷・🙂 で 〓 0）
 //   わざと壊す：_sanitize を 前の 形（幅で 見る）に 戻す ⇒ ★赤★（missing 0）
@@ -16,7 +16,7 @@ const path = require('path');
 const { hiraku } = require('./honnin-harness');
 
 const ROOT = path.join(__dirname, '..', '..');
-const BUN = 'PDFを作成（注意：この字は出せず〓表示→ ';
+const BUN = 'PDFで出せない字があります（〓になっています）：';
 
 test.use({ timezoneId: 'Asia/Tokyo' });
 
@@ -52,7 +52,7 @@ test('★道具：字体に 無い 字だけ 集める（髙・﨑・邉は 字�
     };
   });
   expect(r.nai.missing, '★字体に 無い 字を 拾えていない★').toEqual(['𠮷', '🙂']);
-  expect(r.nai.bun).toBe(BUN + '𠮷 🙂）');
+  expect(r.nai.bun).toBe(BUN + '𠮷 🙂');
   expect(r.nai.ji, '★〓を 描いていない（豆腐の まま）★').toContain('〓');
   expect(r.nai.ji).not.toContain('𠮷');
   expect(r.nai.ji).toContain('髙橋');
@@ -81,7 +81,7 @@ test('★本人の 明細（PC）：名前に 字体に 無い 字 ⇒ 押すと
   await hiraku(page, undefined, undefined, false, { name: '𠮷田太郎' });
   await page.click('#hnPdf');
   await expect.poll(() => page.evaluate(() => window.__mado.length), { timeout: 30000 }).toBe(1);
-  await expect(page.locator('#hnPdfAnnai')).toHaveText(BUN + '𠮷）');
+  await expect(page.locator('#hnPdfAnnai')).toHaveText(BUN + '𠮷');
 });
 
 test.describe('iPhone', () => {
@@ -97,7 +97,7 @@ test.describe('iPhone', () => {
     await page.click('#hnPdf');
     await expect.poll(() => page.evaluate(() => window.__dl.length), { timeout: 30000 }).toBe(1);
     // ★知らせだけ★（見本 exportInvoicePDF は miss が 在れば その 字だけを toast・見本との違い② 2026-11-01）
-    await expect(page.locator('#hnPdfAnnai')).toHaveText(BUN + '𠮷）');
+    await expect(page.locator('#hnPdfAnnai')).toHaveText(BUN + '𠮷');
   });
   // ★字体を 調べる 道具が 作れない ⇒ 黙って 豆腐で 出さない（保存 0・知らせ）★（見本 invoice-pdf.js も fontkit.create を 包まない）
   //   わざと壊す：_covFont を try/catch で 包む（前の 形）⇒ ★赤★（豆腐の PDF が 保存される）・直した後の 対立役 注B 10-31
@@ -212,7 +212,7 @@ test('★事務所の 給料「明細を 1人 PDF」（printOne）：知らせ�
   await openKyuryo(page);
   await egakuMane(page);
   await page.evaluate(() => window.printOne(0));
-  await expect(page.locator('#msg')).toHaveText(BUN + '𠮷）', { timeout: 15000 });
+  await expect(page.locator('#msg')).toHaveText(BUN + '𠮷', { timeout: 15000 });
 });
 
 test('★事務所の 給料「テンプレの 見本 PDF」：知らせる★', async ({ page }) => {
@@ -223,7 +223,7 @@ test('★事務所の 給料「テンプレの 見本 PDF」：知らせる★',
   await page.waitForTimeout(500);
   await egakuMane(page);
   await page.locator('#tplGrid .tpl-card[data-shurui="tsuki1"]').locator('.tpl-pdf').click();
-  await expect(page.locator('#msg')).toHaveText(BUN + '𠮷）', { timeout: 15000 });
+  await expect(page.locator('#msg')).toHaveText(BUN + '𠮷', { timeout: 15000 });
 });
 
 // ★月次集計・売上表★（偽の 倉庫＝shukei-kami-miseru・uriage-kami-miseru と 同じ 作り）
@@ -287,6 +287,6 @@ for (const [na, url] of [
     }, MISS);
     await kami.click();
     await expect(page.locator('#kamiMsg')).toContainText('出しました（1枚）', { timeout: 15000 });
-    await expect(page.locator('#kamiMsg')).toContainText(BUN + '𠮷）');
+    await expect(page.locator('#kamiMsg')).toContainText(BUN + '𠮷');
   });
 }

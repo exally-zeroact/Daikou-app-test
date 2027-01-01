@@ -92,11 +92,9 @@
   //   chui＝出せない 字（〓）の 知らせ（共有した 時も 落とさない・設計前 対立役 注3）
   function bun(how, chui) {
     if (how === 'share') return chui ? 'PDFを渡しました（' + chui + '）' : 'PDFを渡しました';
-    if (how === 'cancel') return '送るのを やめました';
-    if (how === 'need-tap')
-      return 'PDF が できました。下の 帯の「送る・印刷する」を 押してください';
-    if (how === 'kawatta')
-      return '紙を 選び直したので 送るのを 止めました（もう一度 押してください）';
+    if (how === 'cancel') return '送るのをやめました';
+    if (how === 'need-tap') return 'PDFができました。「送る・印刷する」を押してください';
+    if (how === 'kawatta') return 'PDFを選び直したので、送っていません。もう一度押してください';
     return null;
   }
 
@@ -127,7 +125,7 @@
     msg.id = 'pdfOkuruMsg';
     msg.style.cssText = 'flex:1 1 160px;font-size:14px;';
     const chui = opt && opt.chui ? '　' + opt.chui : '';
-    msg.textContent = 'PDF が できました（' + filename + '）' + chui;
+    msg.textContent = 'PDFができました（' + filename + '）' + chui;
     const b = doc.createElement('button');
     b.type = 'button';
     b.id = 'pdfOkuruGo';
@@ -149,7 +147,7 @@
       h.type = 'button';
       h.id = 'pdfOkuruHiraku';
       h.style.cssText = SOE_KATA;
-      h.textContent = 'PDF を 開く';
+      h.textContent = 'PDFを開く';
       h.onclick = function () {
         close();
         opt.hiraku();
@@ -165,10 +163,9 @@
       }
       return Promise.resolve(p).then(close, function (e) {
         if (e && e.name === 'AbortError') return close();
-        msg.textContent =
-          '送れませんでした（' +
-          ((e && e.name) || '不明') +
-          '）。「PDF を 開く」から 開いて、その 画面の 共有で 送るか 印刷してください。';
+        // eslint-disable-next-line no-console -- 生の 訳は console だけ（画面に 出さない）
+        console.warn('送れませんでした', e); // 訳の 英字は 画面に 出さない
+        msg.textContent = '送れませんでした。「PDFを開く」から送ってください';
         hirakuDasu();
       });
     };

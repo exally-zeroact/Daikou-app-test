@@ -13,7 +13,7 @@ const { test, expect } = require('@playwright/test');
 
 const CO = '11111111-2222-3333-4444-555555555555';
 const CO2 = '66666666-7777-8888-9999-000000000000';
-const TSUNAGARAN = 'つながりません。通信を確認して もう一度 押してください';
+const TSUNAGARAN = 'つながりません。通信を確認してもう一度押してください';
 const KAISHA_E = '会社の読み込みに失敗しました。通信を確認してください。';
 const BUHIN_E = '読み込みに失敗しました。通信を確認してください。';
 const YOMI = '読み込み中…';
@@ -294,7 +294,7 @@ for (const [na, kaisha] of [
     const S = await hiraku(page, { hyou: FURUI });
     await expect(page.locator('#sub')).toHaveText('A代行');
     await expect(page.locator('#seikyuShirase')).toBeVisible(); // 前の 会社の 請求の 知らせ
-    await expect(page.locator('#kikanNote')).toContainText('20日'); // 前の 会社の 締め日
+    await expect(page.locator('#kamiTsuki option').nth(9)).toHaveText('10月（9/21 〜 10/20）'); // 前の 会社の 締め日
     S.ng.add('dk_day_extras');
     await page.click('#prevY');
     await obiDeru(page);
@@ -315,7 +315,8 @@ for (const [na, kaisha] of [
     expect(ji).not.toContain('5,000');
     expect(ji).not.toContain('7,000');
     await expect(page.locator('#seikyuShirase')).toBeHidden();
-    await expect(page.locator('#kikanNote')).toBeHidden();
+    if (na === '会社 1つ')
+      await expect(page.locator('#kamiTsuki option').nth(9)).toHaveText('10月'); // 前の 会社の 締め日を 残さない
     await expect(OBI(page)).toBeHidden();
     // 倉庫へは 新しい 人の 鍵だけで 読む
     for (const t of S.token) expect(t).toBe('Bearer ' + kagi('hito-b', NAGAI).access_token);

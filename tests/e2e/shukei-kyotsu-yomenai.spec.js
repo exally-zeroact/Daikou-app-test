@@ -230,7 +230,7 @@ const kami = (page) =>
       (document.getElementById('kamiPdf').disabled ? 0 : 1)
     );
   });
-const JI = '勤務・売上・給料の もとの 記録が 読めない';
+const JI = '売上・給料の記録を読めない';
 
 async function tomatta(page, na) {
   for (const id of ['#kamiMonth', '#kamiUriM', '#kamiYear', '#kamiSoukouN']) {

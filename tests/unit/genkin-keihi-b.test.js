@@ -163,7 +163,7 @@ describe('読めない ⇒ 止める（salesTotal は 変えない）', () => {
     const m = G.month(2026, 12, D.buildCtx(raw1207([KIND('toll', null)])), PAYS);
     expect(m.dame).toBe(true);
     expect(m.genkin).toBe(true);
-    expect(m.riyuu).toBe('経費の 種類の 記録が 読めません');
+    expect(m.riyuu).toBe('経費を読めません');
     expect(m.salesTotal).toBe(24080);
     expect(m.payTotal).toBe(0);
   });
@@ -183,16 +183,16 @@ describe('読めない ⇒ 止める（salesTotal は 変えない）', () => {
   });
   it('前の 止め（会社の 締め日・幅）と 重なる 月＝前の 字と 印の まま', () => {
     const c = D.buildCtx(raw1207(null));
-    const k = G.month(2026, 12, c, PAYS, { dame: true, riyuu: '会社の 締め日が 読めません' });
+    const k = G.month(2026, 12, c, PAYS, { dame: true, riyuu: '会社の締め日を読めません' });
     expect([k.dame, k.kaishaShime, k.genkin, k.riyuu]).toEqual([
       true,
       true,
       undefined,
-      '会社の 締め日が 読めません',
+      '会社の締め日を読めません',
     ]);
     const h = G.month(2026, 12, c, PAYS, { hi: null, kara: '2026-12-05', made: '2026-12-31' });
     expect([h.dame, h.haba, h.genkin]).toEqual([true, true, undefined]);
-    expect(h.riyuu).toContain('入りきらない');
+    expect(h.riyuu).toContain('計算できない給料があります');
   });
   it('締めの 形が 読めない 月と 重なる＝前の 字', () => {
     const c = D.buildCtx(raw1207(null, { payrollSettings: { yomenai: true } }));
@@ -205,15 +205,12 @@ describe('読めない ⇒ 止める（salesTotal は 変えない）', () => {
 describe('紙と 画面の 説明の 字', () => {
   it('kami-hyou 月次集計の 紙（103-105）と 売上表（399）', () => {
     const kh = yomu('js/kami-hyou.js');
-    expect(kh).toContain('メーターの 合計 − 請求書 − 電子決済 − その場で現金の経費</td>');
-    expect(kh).toContain('現金 ＝ メーターの 合計 − 請求書 − 電子決済 − その場で現金の経費');
+    // 計算の 説明は 2027-01-01 に 消した（司さん「毎回説明うざい」）＝古い 式も 戻さない
+    expect(kh).not.toMatch(/<td class="uw">メーターの/);
     expect(kh).not.toMatch(/売上 − 請求書 − 電子決済<\/td>/);
   });
-  it('shukei の 注', () => {
-    // prettier が 行を 折るので 空白を 1つに 寄せて 見る
-    expect(yomu('shukei.html').replace(/\s+/g, ' ')).toContain(
-      '<b>現金</b>＝メーターの合計 − 請求書 − 電子決済 − その場で現金の経費（会社が後払いの経費は引きません）。'
-    );
+  it('shukei の 注は 無い', () => {
+    expect(yomu('shukei.html')).not.toContain('<b>現金</b>＝');
   });
 });
 
@@ -228,28 +225,26 @@ function kiriDasu(src, na) {
 describe('shukei.html：経費の 種類の 止め', () => {
   it('① 読めない（failed・配列で ない）＝「経費の 種類」・「もう一度読む」', () => {
     const f = jippi({ kinds: 1, ek: null });
-    expect(f.yomenaiNa()).toBe('経費の 種類');
-    expect(f.jippiDameBun()).toBe('経費の 種類の 記録が 読めません');
+    expect(f.yomenaiNa()).toBe('経費');
+    expect(f.jippiDameBun()).toBe('経費を読めません');
     expect(f.jippiKamiBun()).toBe(
-      '経費の 種類の 記録が 読めないので 紙は 出せません（「もう一度読む」を 押してください）'
+      '経費を読めないので、PDFを出せません。「もう一度読む」を押してください'
     );
     expect(f.jippiErrBun()).toBe(
-      '経費の 種類の 記録が 読めません。それまで 月次の 売上・給料・紙は 出しません。「もう一度読む」を 押してください。'
+      '経費を読めません。直るまで、数字とPDFは出しません。「もう一度読む」を押してください'
     );
   });
   it('② だけ（読めたが 払い方が 読めない）＝止めの 字・「もう一度読む」は 無し', () => {
     const f = jippi({ gd: true });
-    expect(f.yomenaiNa()).toBe('経費の 種類');
-    expect(f.jippiDameBun()).toBe('経費の 種類の 記録が 読めません');
-    expect(f.jippiKamiBun()).toBe('経費の 種類の 記録が 読めないので 紙は 出せません');
-    expect(f.jippiErrBun()).toBe(
-      '経費の 種類の 記録が 読めません。それまで 月次の 売上・給料・紙は 出しません。'
-    );
+    expect(f.yomenaiNa()).toBe('経費');
+    expect(f.jippiDameBun()).toBe('経費を読めません');
+    expect(f.jippiKamiBun()).toBe('経費を読めないので、PDFを出せません');
+    expect(f.jippiErrBun()).toBe('経費を読めません。直るまで、数字とPDFは出しません');
   });
   it('順＝実費 → 手で 入れた 日 → 経費の 種類', () => {
-    expect(jippi({ jippi: 1, ek: null }).yomenaiNa()).toBe('実費');
-    expect(jippi({ teire: 1, ek: null }).yomenaiNa()).toBe('手で 入れた 日');
-    expect(jippi({}).yomenaiNa()).toBe('勤務・売上・給料の もと');
+    expect(jippi({ jippi: 1, ek: null }).yomenaiNa()).toBe('経費');
+    expect(jippi({ teire: 1, ek: null }).yomenaiNa()).toBe('手で入れた記録');
+    expect(jippi({}).yomenaiNa()).toBe('売上・給料の記録');
   });
   it('① SHIME_JIPPI に 配列で ない 時・読みを 帯（LOAD）に 足す・RAW.expenseKinds＝RAW.kinds', () => {
     expect(sk).toMatch(
@@ -273,7 +268,7 @@ describe('shukei.html：経費の 種類の 止め', () => {
     const b = r.slice(i1, i2);
     expect(b).toContain('KINDS_GENKIN_DAME = true;');
     expect(b).toContain('SHIME_JIPPI = true;');
-    expect(b).toContain("SHIME_DAME = '経費の 種類の 記録が 読めません';");
+    expect(b).toContain("SHIME_DAME = '経費を読めません';");
     expect(b).toContain('YR = null;');
   });
 });
@@ -305,6 +300,6 @@ describe('uriage.html：お金の 分の 種類（KINDS_YOMI）', () => {
   it('紙の 字', () => {
     // eslint-disable-next-line no-new-func
     const f = new Function(kiriDasu(ur, 'kaneDameJi') + '\nreturn kaneDameJi;')();
-    expect(f('shurui')).toBe('経費の 種類の 記録が 読めないので 紙は 出せません');
+    expect(f('shurui')).toBe('経費を読めないので、PDFを出せません');
   });
 });

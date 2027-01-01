@@ -57,7 +57,7 @@ test('★★② 昔の 表も 説明の 字も 無く、一覧の 箱は 在る�
   expect(n, '★一覧の 箱が ありません★').toBeGreaterThan(0);
   const hako = SRC.slice(n, SRC.indexOf('</details>', n)).replace(/<!--[\s\S]*?-->/g, '');
   expect(hako).toContain('id="list"');
-  expect(hako).toContain('実費を 直す');
+  expect(hako).toContain('経費を直す');
   expect(hako, '★説明の 字が 戻っています★').not.toMatch(
     /class="note"|jippiNote|jippiNa|denshiNote|メーターが確定した数字/
   );

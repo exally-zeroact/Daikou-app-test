@@ -257,7 +257,7 @@ describe('知らせの 字（how ごと）', () => {
     expect(P.bun('share', '注意：X')).toBe('PDFを渡しました（注意：X）');
   });
   it('cancel・need-tap・kawatta は 字・hiraita と none は null（呼ぶ 側の 今の 字）', () => {
-    expect(P.bun('cancel')).toBe('送るのを やめました');
+    expect(P.bun('cancel')).toBe('送るのをやめました');
     expect(P.bun('need-tap')).toMatch('送る・印刷する');
     expect(P.bun('kawatta')).toMatch('選び直した');
     expect(P.bun('hiraita')).toBeNull();

@@ -27,14 +27,14 @@ const F = {
 const Z = {
   sub: '会社が登録されていません',
   err: '',
-  msg: '先に「会社設定」で会社を登録してください。',
-  bun: '先に「会社設定」で会社を登録してください。',
+  msg: '先に「会社設定」で会社を登録してください',
+  bun: '先に「会社設定」で会社を登録してください',
 };
 const C = {
   sub: '会社を選んでください',
   err: '',
-  msg: '会社が複数あります。事務所の画面でどの会社を出すか選んでください。',
-  bun: '会社が複数あります。事務所の画面でどの会社を出すか選んでください。',
+  msg: '「会社設定」で会社を選んでください',
+  bun: '「会社設定」で会社を選んでください',
 };
 
 function shift(id, hi, yen) {
@@ -141,7 +141,7 @@ const ima = () => {
       (id) => el(id).innerHTML
     ),
     nen: t('yearLabel'),
-    kakusu: ['kikanNote', 'meisaiGaiObi', 'seikyuShirase'].map(mieru),
+    kakusu: ['meisaiGaiObi', 'seikyuShirase'].map(mieru),
     obi: !!el('dkUnknownBar') && el('dkUnknownBar').style.display !== 'none',
   };
 };
@@ -157,7 +157,7 @@ const matsu = (x) => ({
   hyou: [[x.bun], [x.bun], [x.bun], [x.bun]],
   hoka: ['', '', '', '', '', '', '', ''],
   nen: '—',
-  kakusu: [false, false, false],
+  kakusu: [false, false],
   obi: false,
 });
 
@@ -275,7 +275,7 @@ test('★1社＝名前・紙・表は 今まで通り★', async ({ page }) => {
   expect(r.hyou[1].join('|'), '★距離＝実車 1+1・総 2+2 km★').toMatch(/2\.0.*4\.0/);
   expect(r.atama[2]).toContain('メーター');
   expect(r.hyou[2].length, '★電子決済＝12か月★').toBe(12);
-  expect(r.atama[3]).toContain('10月の 日');
+  expect(r.atama[3]).toContain('10月の日');
   expect(r.hoka[1], '★月ごとの 表★').toContain('20,000');
   // 札を 変えても 数字が 出る
   await page.locator('#kamiYear').click();

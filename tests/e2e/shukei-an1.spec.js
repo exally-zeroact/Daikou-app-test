@@ -231,13 +231,13 @@ test('★手で 書いた 額 ＝ 画面の 行 ＝ PDF に 渡す 紙の マス
   ]);
   expect(g.会社に残る分[2]).toEqual(['給料', '− ' + kyuryo + ' 円']);
   expect(g.会社に残る分[4]).toEqual(['会社に残る分', nokori + ' 円']);
-  expect([
-    masu('売上'),
-    masu('経費（実費）'),
-    masu('現金'),
-    masu('請求書'),
-    masu('電子決済'),
-  ]).toEqual(['194,000', '6,000', '144,000', '20,000', '30,000']);
+  expect([masu('売上'), masu('経費'), masu('現金'), masu('請求書'), masu('電子決済')]).toEqual([
+    '194,000',
+    '6,000',
+    '144,000',
+    '20,000',
+    '30,000',
+  ]);
   expect([masu('メーターの合計'), masu('− 積立金（5%）')]).toEqual(['200,000', '9,700']);
   expect(k.slice(-4)).toEqual(g.車ごと.slice(1));
   expect(page.__err).toEqual([]);
@@ -298,7 +298,7 @@ test('★車ごとが 作れない 時は 訳だけ（合計だけの 表を 出
     document.getElementById('kamiTsuki').dispatchEvent(new Event('change'));
   });
   await expect(page.locator('#kamiMado .g-kuruma')).toHaveText(
-    '車ごと車ごとの 数字を 出せませんでした'
+    '車ごと車ごとの数字を計算できませんでした'
   );
   await expect(page.locator('#kamiMado table')).toHaveCount(0);
   await expect(page.locator('#kamiMado .g-ookii')).toHaveText('194,000 円');
@@ -437,7 +437,7 @@ test('★390px：PDF を 押した 後の 字と 知らせは 巻かなくても
     }
   });
   await page.locator('#kamiPdf').click();
-  await expect(page.locator('#kamiMsg')).toHaveText('紙を 作っています…');
+  await expect(page.locator('#kamiMsg')).toHaveText('PDFを作っています…');
   const r = await page.evaluate(() => {
     const t = (id) => document.getElementById(id).getBoundingClientRect();
     return {
@@ -582,11 +582,11 @@ test('★売上表（年）と 回数・距離（年）：手で 書いた 額 �
   // 3回×3台・9.0km×3・20.0km×3
   expect(g.ue).toEqual([
     ['回数', '9'],
-    ['実車 km', '27.0'],
-    ['総走行 km', '60.0'],
+    ['お客を乗せた km', '27.0'],
+    ['走った全部の km', '60.0'],
   ]);
   expect(g.月ごと).toHaveLength(14);
-  expect(g.月ごと[0]).toEqual(['月', '回数', '実車 km', '総走行 km']);
+  expect(g.月ごと[0]).toEqual(['月', '回数', 'お客を乗せた km', '走った全部の km']);
   expect(g.月ごと[1]).toEqual(['1月', '—', '—', '—']);
   expect(g.月ごと[12]).toEqual(['12月', '9', '27.0', '60.0']);
   expect(g.月ごと[13]).toEqual(['合計', '9', '27.0', '60.0']);
@@ -656,7 +656,7 @@ test('★売上表：車ごとが 作れない 時は 訳だけ・日ごとは �
   });
   await erabu(page, 'uriM');
   await expect(page.locator('#kamiMado .g-kuruma')).toHaveText(
-    '車ごと車ごとの 数字を 出せませんでした'
+    '車ごと車ごとの数字を計算できませんでした'
   );
   await expect(page.locator('#kamiMado .g-kuruma table')).toHaveCount(0);
   await expect(page.locator('#kamiMado .g-okane tr')).toHaveCount(34);

@@ -8,7 +8,7 @@ const { test, expect } = require('@playwright/test');
 
 const CO = '11111111-2222-3333-4444-555555555555';
 const A = '読み込みに失敗しました。通信を確認してください。';
-const T = 'つながりません。通信を確認して もう一度 押してください';
+const T = 'つながりません。通信を確認してもう一度押してください';
 const YOMI = '読み込み中';
 const NAGAI = 1900000000; // 切れて いない 鍵
 const GAKU = 'tbody tbody2 tbody3 kpis uriBody kyoriBody dkBody chushaBody kamiMado'.split(' ');

@@ -134,7 +134,7 @@ test('★売上を 年／月／日 × 全体／車ごと で 分けられる★'
   await page.waitForTimeout(500);
   r = await yomu(page);
   console.log('★日×全体（8月）★ ' + JSON.stringify(r.head) + ' … ' + JSON.stringify(r.rows));
-  expect(r.head[0], '★見出しに 月が 出ていません★').toBe('8月の 日');
+  expect(r.head[0], '★見出しに 月が 出ていません★').toBe('8月の日');
   expect(gou(r)[1], '★日ごとの 合計が 月ごとと 違います★').toBe(motoGou);
 
   expect(err, '★画面が 落ちました★').toEqual([]);

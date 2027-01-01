@@ -309,7 +309,7 @@
   //   返す 物＝{ blob, mai, size }。dasu は これを 呼んで 開く（事務所の 動きは 変えない）
   function tsukuru(itas, A4) {
     itas = [].concat(itas || []);
-    if (!itas.length) return Promise.reject(new Error('出す 紙が ありません'));
+    if (!itas.length) return Promise.reject(new Error('出すPDFがありません'));
     return yomu()
       .then(function () {
         // ★字体が 効いてから 測る★（効く前に 測ると 幅が ずれる）
@@ -443,7 +443,7 @@
   // ★出せない 字の 知らせ★（見本 exportInvoicePDF の 字と 同じ）＝無ければ ''
   function missingBun(missing) {
     return missing && missing.length
-      ? 'PDFを作成（注意：この字は出せず〓表示→ ' + missing.join(' ') + '）'
+      ? 'PDFで出せない字があります（〓になっています）：' + missing.join(' ')
       : '';
   }
 

@@ -145,7 +145,13 @@ test('★★② 売上の 表に 給料は 無い／給料は 給料の 表★�
   // eslint-disable-next-line no-console
   console.log('★見出し★ ' + JSON.stringify(r));
   expect(r.uri.join(','), '★売上の 表に 給料が 在ります★').not.toContain('給料');
-  expect(r.uri, '★売上の 表の 列が 違います★').toEqual(['月', '売上', '経費', '未収', '現金']);
+  expect(r.uri, '★売上の 表の 列が 違います★').toEqual([
+    '月',
+    '売上',
+    '経費',
+    'あとで入るお金',
+    '現金',
+  ]);
   expect(r.kyu[0], '★給料の 表が ありません★').toBe('月');
   expect(r.kyu[r.kyu.length - 1], '★給料の 合計が ありません★').toBe('合計');
 });
@@ -185,6 +191,6 @@ test('★★③ 会社に残る分＝売上 − 給料 − 積立金 が 読め�
   // ★給料が 0 なら その 訳を 書く★（司さん「なぜ給料を引いた額やないんど」）
   const kyuGoukei = r.gyou.reduce((a, g) => a + kazu(g[2]), 0);
   if (kyuGoukei === 0) {
-    expect(r.note, '★給料が 0 の 訳が 書いてありません★').toContain('勤務時数');
+    expect(r.note, '★給料が 0 の 訳が 書いてありません★').toContain('働いた時間がまだ入っていない');
   }
 });

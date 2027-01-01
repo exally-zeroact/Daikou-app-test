@@ -147,7 +147,7 @@ test('★R10d 札＝画面の 合計・合計の 行＝出した 行の 和・31
   expect(r.v.length, '★紙の 札が 売上 1つで ない★').toBe(1);
   const uri = yen(r.v[0]);
   expect(uri, '★紙の 売上 ≠ 画面の 合計★').toBe(yen(r.gamen));
-  const m = r.gamenSub.match(/引いた分 −\D*([\d,]+)/);
+  const m = r.gamenSub.match(/経費 −\D*([\d,]+)/);
   const hiku = m ? yen(m[1]) : 0;
   // 手で 書いた 円：売上 10000＋7500＋7000＋5700＋6000（除いた 4000 は 入らない）
   expect(uri).toBe(36200);
@@ -253,7 +253,7 @@ test('★R7 メーターの 電子決済が 壊れた 日＝その 日の 字・
     co: co,
   });
   const r = await tomeMade(page);
-  expect(r.msg).toBe('メーターの 電子決済が 読めません（12月23日の 業務）。紙は 出せません');
+  expect(r.msg).toBe('メーターの電子決済を読めません（12月23日）。PDFを出せません');
   expect(r.msg).not.toContain('もう一度読む');
   await tomatta(expect, page);
   expect(r.hyou, '★画面の 表まで 止めた★').toBe(true);
@@ -264,7 +264,7 @@ test('★R7 お金の 記録が 読めない＝「もう一度読む」の 字�
   await hiraku(page, '/uriage.html', { T: kura(), co: co, bad: ['dk_day_extras'] });
   const r = await tomeMade(page);
   expect(r.msg).toBe(
-    '請求書・電子決済の 記録が 読めないので 紙は 出せません（上の「もう一度読む」を 押してください）'
+    '請求書・電子決済を読めないので、PDFを出せません。「もう一度読む」を押してください'
   );
   await tomatta(expect, page);
   expect(r.hyou).toBe(true);

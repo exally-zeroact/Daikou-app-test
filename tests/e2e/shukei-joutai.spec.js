@@ -25,8 +25,8 @@ const YOMI = '読み込み中…';
 const SUUJI = ''; // 数字が 出た 時＝前の 字を 残さない（J9b・4つの 札とも J9c）
 const BUHIN = '読み込みに失敗しました。通信を確認してください。';
 const KAISHA = '会社の読み込みに失敗しました。通信を確認してください。';
-const P = '紙を 出せませんでした：もう一度 開いてください';
-const TOMARI = '。それまで 月次の 売上・給料・紙は 出しません。';
+const P = 'PDFを出せませんでした：もう一度開いてください';
+const TOMARI = '。直るまで、数字とPDFは出しません';
 
 const shift = (id, hi, o) => ({
   company_id: CO.company_id,
@@ -247,10 +247,13 @@ async function kamiOsu(page, mite) {
 
 // ── 4つの 表に 出る 物（B＝2025年・手で 書いた）──
 const URI_B = ['年売上', '2025年41,000合計41,000'];
-const KYORI_B = ['年回数実車距離総走行距離', '2025年712.0 km33.0 km合計712.0 km33.0 km'];
+const KYORI_B = [
+  '年回数お客を乗せた距離走った全部の距離',
+  '2025年712.0 km33.0 km合計712.0 km33.0 km',
+];
 const DK_ATAMA = '月電子決済メーター手入力';
 const DK_B = [DK_ATAMA, '1月2月3月4月5月6月7月8月9月10月11月12月3,3003,300'];
-const CHUSHA_B = ['12月の 日件数駐車場代', '12/7(日)1件77012月の 合計1件770'];
+const CHUSHA_B = ['12月の日件数駐車場代', '12/7(日)1件77012月の合計1件770'];
 // 年ごとの 表に して 4つとも 描かせる
 async function kirikaeB(page) {
   for (const s of ['[data-uri="year"]', '[data-kyori="year"]', '#dkSegD', '#dkSegM'])
@@ -272,12 +275,11 @@ async function hirakuA(page, o) {
 const bE = (page) => osu(page, '#prevY');
 
 // ── ① 止まった 時の 字 と 表 ──
-const JIPPI = '実費の 記録が 読めません';
-const SHIMEBI = '会社の 締め日を 読めませんでした（通信）';
-const SHIMEBI_HYOU = SHIMEBI + '（末日には 倒さず 止めています）';
-const URI_DAME =
-  '売上の 直しが 読めない 業務が 1件 あります。下の 帯の「入力」で その 日の 車を 開いて 直してください';
-const URI_KAMI = '売上の 直しが 読めない 業務が 在るので 紙は 出せません';
+const JIPPI = '経費を読めません';
+const SHIMEBI = '会社の締め日を読めませんでした';
+const SHIMEBI_HYOU = SHIMEBI;
+const URI_DAME = '売上の数が正しくない記録が1件あります。「入力」で直してください';
+const URI_KAMI = '売上の数が正しくない記録があるので、PDFを出せません';
 const kowareta = (id, hi) => (T) => {
   T.dk_shifts.unshift(
     shift(id, hi, {
@@ -295,16 +297,14 @@ const TOME = {
   KANE_HI_E: { nageru: 'recalc', err: BUHIN, kami: BUHIN, hyou: KARA },
   実費: {
     bad: ['dk_shift_edits'],
-    err: JIPPI + TOMARI + '「もう一度読む」を 押してください。',
-    kami: '実費の 記録が 読めないので 紙は 出せません（「もう一度読む」を 押してください）',
+    err: JIPPI + TOMARI + '。「もう一度読む」を押してください',
+    kami: '経費を読めないので、PDFを出せません。「もう一度読む」を押してください',
     hyou: { uri: ['', JIPPI], kyori: ['', JIPPI], dk: ['', JIPPI], chusha: CHUSHA_B },
   },
   締め日: {
     bad: ['dk_sales_settings'],
-    err:
-      SHIMEBI +
-      '。末日には 倒さず 止めています。それまで 月次の 売上・給料・紙は 出しません。「もう一度読む」を 押してください。',
-    kami: '会社の 締め日が 読めないので 紙は 出せません（「もう一度読む」を 押してください）',
+    err: SHIMEBI + '。直るまで、数字とPDFは出しません。「もう一度読む」を押してください',
+    kami: '会社の締め日を読めないので、PDFを出せません。「もう一度読む」を押してください',
     hyou: {
       uri: ['', SHIMEBI_HYOU],
       kyori: ['', SHIMEBI_HYOU],
@@ -313,9 +313,9 @@ const TOME = {
     },
   },
   HABA: {
-    tome: { haba: true, riyuu: '読んだ 日に 入りきらない 給料の 回が あります' },
-    err: '読んだ 日に 入りきらない 給料の 回が あります' + TOMARI,
-    kami: '読んだ 日に 入りきらない 給料の 回が 在るので 紙は 出せません',
+    tome: { haba: true, riyuu: '計算できない給料があります（12/26 〜 1/25）' },
+    err: '計算できない給料があります（12/26 〜 1/25）' + TOMARI,
+    kami: '計算できない給料があるので、PDFを出せません',
     hyou: DERU,
   },
   'URIAGE（この 年の 業務）': {
@@ -336,21 +336,21 @@ const TOME = {
     hyou: DERU,
   },
   AKI: {
-    tome: { aki: true, riyuu: '2025年6月分の 給料が 締めの 変え方で 無くなっています' },
-    err: '2025年6月分の 給料が 締めの 変え方で 無くなっています。給料の 画面の「給料の 設定」→ 明細の 期間の「記録」で 直してください。それまで 月次の 給料・紙は 出しません。',
-    kami: '締めの 変え方で 給料の 無い 月が 在るので 紙は 出せません',
+    tome: { aki: true, riyuu: '給料の締め日を変えたため、2025年6月分の給料がありません' },
+    err: '給料の締め日を変えたため、2025年6月分の給料がありません。「給料の設定」の給料の締め日の履歴で直してください。直るまで、数字とPDFは出しません',
+    kami: '給料の締め日を変えたため給料の無い月があるので、PDFを出せません',
     hyou: DERU,
   },
   TSUSHIN: {
     bad: ['dk_payroll_settings'],
-    err: '給料の 設定を 読めなかったので 止めました（通信）。「もう一度読む」を 押してください。',
-    kami: '給料の 設定を 読めなかったので 紙は 出せません（「もう一度読む」を 押してください）',
+    err: '給料の設定を読めませんでした。「もう一度読む」を押してください',
+    kami: '給料の設定を読めないので、PDFを出せません。「もう一度読む」を押してください',
     hyou: DERU,
   },
   払い方: {
-    tome: { riyuu: '払い方の 設定が 読めません' },
-    err: '給料の 払い方の 設定が 読めないので 止めました（払い方の 設定が 読めません）。給料の 画面の「給料の 設定」で 払い方を 選び直してください。',
-    kami: '払い方の 設定が 読めないので 紙は 出せません',
+    tome: { riyuu: '給料の締め日を読めません' },
+    err: '給料の締め日を読めません。「給料の設定」で給料の締め日を選び直してください',
+    kami: '給料の締め日を読めないので、PDFを出せません',
     hyou: DERU,
   },
   // 役割の 字は tome-riyuu.spec.js（9aw）が 縛る＝ここは 状態と 表だけ
@@ -379,7 +379,7 @@ async function tomaru(page, t, mae) {
   if (t.yaku) {
     const x = await ima(page);
     expect(x.err).not.toBe('');
-    expect(x.kami).toMatch(/紙は 出せません/);
+    expect(x.kami).toMatch(/PDFを出せません/);
     Object.assign(hazu, { err: x.err, kami: x.kami });
   }
   const mite = (hyou) => async (doko) => {
@@ -541,7 +541,7 @@ test('③ PDF を 作っている 間に 年を 変える ⇒ 前の 紙の 字�
   for (const na of ['__ok', '__ng']) {
     await page.evaluate(() => (window.__mon = null));
     await page.locator('#kamiPdf').click();
-    await expect(page.locator('#kamiMsg')).toHaveText('紙を 作っています…');
+    await expect(page.locator('#kamiMsg')).toHaveText('PDFを作っています…');
     await page.evaluate(() => window.__shimeru());
     await bE(page);
     await page.evaluate((f) => window[f](f === '__ok' ? { mai: 1 } : new Error('boom x')), na);
@@ -703,23 +703,26 @@ test('④ 転ぶ：月の 選び（kamiTsukiSel）⇒ 訳が 出る・表は そ
   });
 });
 
-test('④ 20日締めの 会社で 読みが 断られる ⇒ 前の 年の 期間の 字を 残さない', async ({ page }) => {
+test('④ 20日締めの 会社で 読みが 断られる ⇒ 前の 年の 字を 残さない', async ({ page }) => {
   await hiraku(page, {
     te: (T) => (T.dk_sales_settings = [{ company_id: CO.company_id, kaisha_shime_hi: 20 }]),
   });
-  await expect(page.locator('#kikanNote')).toContainText('2026年＝', { timeout: 15000 });
+  await expect(page.locator('#kamiTsuki option').nth(9)).toHaveText('10月（9/21 〜 10/20）', {
+    timeout: 15000,
+  });
   await KOROBU['読みが 断られる（reject）'](page);
   await bE(page);
   await expect(page.locator('#kamiMsg')).toHaveText(BUHIN);
   await expect(page.locator('#yearLabel')).toHaveText('2025年');
-  await expect(page.locator('#kikanNote')).toBeHidden();
+  await expect(page.locator('#tsukiSel')).toBeEmpty();
+  await expect(page.locator('#kamiMado')).toBeEmpty();
 });
 
 // ── ⑤ PDF の 釦と 作って いる 間（J9a） ──
 const PDF = '#kamiPdf';
 const GM = '#kamiMado .gm';
-const TSUKURI = '紙を 作っています…';
-const KAWATTA = '紙を 選び直したので 送るのを 止めました（もう一度 押してください）';
+const TSUKURI = 'PDFを作っています…';
+const KAWATTA = 'PDFを選び直したので、送っていません。もう一度押してください';
 const kamiJi = (page) => page.locator('#kamiMsg').textContent();
 const kazu = (page) => page.evaluate(() => window.__d.length);
 // PDF を 作る 口を 手で 返せる 物に 替える
@@ -928,7 +931,7 @@ test('⑤ 月次集計の 字：出しました・出せませんでした・他
   }
   await page.evaluate(() => (window.__bad = ['dk_shift_edits']));
   await bE(page);
-  await expect(page.locator('#kamiMsg')).toContainText('紙は 出せません');
+  await expect(page.locator('#kamiMsg')).toContainText('PDFを出せません');
   await page.evaluate(() => (window.__bad = []));
   await osu(page, '#nextY');
   await expect(page.locator('#kamiMado .gm')).toContainText('29,000 円');
@@ -986,7 +989,7 @@ for (const [na, bad, obi] of [
       const mae = await migi();
       await page.evaluate((b) => (window.__bad = b), bad);
       await bE(page);
-      await expect(page.locator('#kamiMsg')).toContainText('紙は 出せません');
+      await expect(page.locator('#kamiMsg')).toContainText('PDFを出せません');
       await ikkai(page, 'err');
       await expect(page.locator('#dkUnknownBarMsg')).toHaveText(obi);
       await expect(pdf).toBeDisabled();

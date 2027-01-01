@@ -111,26 +111,22 @@
     h +=
       '<h2>① 売上</h2>' +
       K.hyou(
-        ['<th>項目</th>', '<th>金額</th>', '<th>内わけ</th>'],
+        ['<th>項目</th>', '<th>金額</th>', '<th>内訳</th>'],
         [
-          '<tr><td>売上</td><td>' + uriage + '</td><td class="uw">メーターの合計 − 実費</td></tr>',
-          '<tr><td>経費（実費）</td><td>' +
+          '<tr><td>売上</td><td>' + uriage + '</td><td></td></tr>',
+          '<tr><td>経費</td><td>' +
             keihi +
             '</td><td class="uw">' +
-            (hiku.length ? esc(hiku.join('・')) : '引く物なし') +
+            (hiku.length ? esc(hiku.join('・')) : 'なし') +
             '</td></tr>',
-          '<tr><td>請求書</td><td>' +
-            seikyu +
-            '</td><td class="uw">まだ 現金に なっていない</td></tr>',
+          '<tr><td>請求書</td><td>' + seikyu + '</td><td class="uw">あとで入る</td></tr>',
           '<tr><td>電子決済</td><td>' +
             denshi +
             '</td><td class="uw">' +
-            (k.denshi ? 'まだ 現金に なっていない' : '使っていません') +
+            (k.denshi ? 'あとで入る' : 'なし') +
             '</td></tr>',
         ],
-        '<tr class="sum"><td>現金</td><td>' +
-          genkin +
-          '</td><td class="uw">メーターの 合計 − 請求書 − 電子決済 − その場で現金の経費</td></tr>'
+        '<tr class="sum"><td>現金</td><td>' + genkin + '</td><td></td></tr>'
       );
 
     const tsumi = n(d.tsumitate);
@@ -170,7 +166,7 @@
       return '<tr><td>' + esc(c.name) + '</td><td>' + cu + '</td><td>' + cj + '</td></tr>';
     });
     const sum = '<tr class="sum"><td>合計</td><td>' + uriage + '</td><td>' + keihi + '</td></tr>';
-    const ths = ['<th>車</th>', '<th>売上</th>', '<th>実費</th>'];
+    const ths = ['<th>車</th>', '<th>売上</th>', '<th>経費</th>'];
     h +=
       '<h2>④ 車ごと</h2>' +
       (cars.length < K.KURUMA_2RETSU
@@ -279,7 +275,7 @@
         gKei[han].v[r] = moji(ji);
       }
     );
-    h += K.ashi(k, '売上表（月ごと）', dai, '売上＝メーターの合計 − 選んだ実費');
+    h += K.ashi(k, '売上表（月ごと）', dai);
     const gamen = {
       dai: dai,
       uriage: gk(uriage, d.uriage),
@@ -350,11 +346,16 @@
       (d.nen ? '<h2>' + esc(ym(k)) + '</h2>' : '') +
       '<div class="big">' +
       K.box('回数', kei[0]) +
-      K.box('実車 km', kei[1]) +
+      K.box('お客を乗せた km', kei[1]) +
       // ★「迎え・戻り km」は 札も 表の 列も 出さない★ 2026-12-20 札・12-21 列（司さん「おれが消せってゆうたやつやろが」）
-      K.box('総走行 km', kei[2]) +
+      K.box('走った全部の km', kei[2]) +
       '</div>';
-    const ths = ['<th>車</th>', '<th>回数</th>', '<th>実車 km</th>', '<th>総走行 km</th>'];
+    const ths = [
+      '<th>車</th>',
+      '<th>回数</th>',
+      '<th>お客を乗せた km</th>',
+      '<th>走った全部の km</th>',
+    ];
     const gKuruma = [];
     const rows = cars.map(function (c) {
       const v = [kaz(c.kaisuu), km(c.jissha), km(c.sou)];
@@ -391,8 +392,8 @@
       d.hi,
       [
         { name: '回数', key: 'kaisuu', fmt: kaz },
-        { name: '実車 km', key: 'jissha', fmt: kmHi },
-        { name: '総走行 km', key: 'sou', fmt: kmHi },
+        { name: 'お客を乗せた km', key: 'jissha', fmt: kmHi },
+        { name: '走った全部の km', key: 'sou', fmt: kmHi },
       ],
       function (hi, r, ji) {
         gHi[hi - 1].v[r] = moji(ji);
@@ -483,12 +484,7 @@
           '</td></tr>'
       ) +
       '</div>' +
-      K.ashi(
-        k,
-        '売上表（日ごと）',
-        ym(k),
-        '売上 ＝ メーターの 合計 − 実費　現金 ＝ メーターの 合計 − 請求書 − 電子決済 − その場で現金の経費'
-      );
+      K.ashi(k, '売上表（日ごと）', ym(k));
     const gamen = { big: moji(big), bou: bou, hi: gHi, kei: goukei.map(moji) };
     return [{ el: K.ita('tate', h), muki: 'tate', gamen: gamen }];
   }
@@ -509,24 +505,20 @@
   function nenGoukei(nen) {
     if (!nen) return '';
     const dai =
-      '<h2>年間の 合計（' +
+      '<h2>年間の合計（' +
       nen.year +
-      '年 ' +
+      '年' +
       (nen.made === 1 ? '1月' : '1月〜' + nen.made + '月') +
       '）</h2>';
-    if (nen.dame)
-      return (
-        dai +
-        '<p class="nen-dame">読めません（年の 記録が 読めなかった ので 合計を 出していません）</p>'
-      );
+    if (nen.dame) return dai + '<p class="nen-dame">読めません</p>';
     // ★上の 札と 同じ 形★ 2026-12-20（司さん「余白が多くて分かりにくい」）
     const v = nenJi(nen);
     return (
       dai +
       '<div class="big">' +
       K.box('回数', v[0]) +
-      K.box('実車 km', v[1]) +
-      K.box('総走行 km', v[2]) +
+      K.box('お客を乗せた km', v[1]) +
+      K.box('走った全部の km', v[2]) +
       '</div>'
     );
   }
@@ -544,12 +536,12 @@
       K.atama(k, '回数・距離（年ごと）', dai) +
       '<div class="big">' +
       K.box('回数', kei[0]) +
-      K.box('実車 km', kei[1]) +
-      K.box('総走行 km', kei[2]) +
+      K.box('お客を乗せた km', kei[1]) +
+      K.box('走った全部の km', kei[2]) +
       '</div>' +
       '<h2>月ごと</h2>' +
       K.hyou(
-        ['<th>月</th>', '<th>回数</th>', '<th>実車 km</th>', '<th>総走行 km</th>'],
+        ['<th>月</th>', '<th>回数</th>', '<th>お客を乗せた km</th>', '<th>走った全部の km</th>'],
         rows,
         '<tr class="sum"><td>合計</td><td>' + kei.join('</td><td>') + '</td></tr>'
       ) +
@@ -581,9 +573,9 @@
     const h =
       K.atama(k, '給料表（月ごと・全体）', ym(k)) +
       '<div class="big">' +
-      K.box('給料 合計', en(zen)) +
+      K.box('給料合計', en(zen)) +
       K.box('人数', String(hito.length)) +
-      K.box('時間 合計', km(jikan), true) +
+      K.box('時間合計', km(jikan), true) +
       '</div>' +
       '<h2>人ごと</h2>' +
       K.hyou(
@@ -631,7 +623,7 @@
           en(zen) +
           '</td></tr>'
       ) +
-      K.ashi(k, '給料表（月ごと・全体）', ym(k), '払う回の区切りは 会社設定');
+      K.ashi(k, '給料表（月ごと・全体）', ym(k));
     return [{ el: K.ita('yoko', h), muki: 'yoko' }];
   }
 
@@ -961,7 +953,7 @@
         return (
           K.atama(k, '給料表（日ごと・全員）', ym(k) + '　' + dai + mj) +
           '<div class="big">' +
-          K.box(dai === '金額' ? '給料 合計' : '時間 合計', dai === '金額' ? en(sm) : km(jk)) +
+          K.box(dai === '金額' ? '給料合計' : '時間合計', dai === '金額' ? en(sm) : km(jk)) +
           K.box('人数', String(t.length)) +
           K.box('日数', String(hibiOf(k).length), true) +
           '</div>' +
@@ -1044,7 +1036,7 @@
     const h =
       K.atama(k, '給料表（個別）', ym(k) + '　' + esc(p.name || '')) +
       '<div class="big">' +
-      K.box('支給 合計', en(zen)) +
+      K.box('差引支給額の合計', en(zen)) +
       K.box('時間', km(p.jikan), true) +
       '</div>' +
       // ★A4横は 幅が 在るので 3列だけだと 右が 丸ごと 空く★＝半分に 収める

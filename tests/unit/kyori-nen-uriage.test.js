@@ -59,8 +59,8 @@ describe('①札は 3つ', () => {
   it('迎え・戻りの 札が 無い・総走行が 最後（色付き）', () => {
     const b = bigOf(html(D));
     expect(b).toContain('回数');
-    expect(b).toContain('実車 km');
-    expect(b).toContain('総走行 km');
+    expect(b).toContain('お客を乗せた km');
+    expect(b).toContain('走った全部の km');
     expect(b, '★迎え・戻りの 札が 残っています★').not.toContain('迎え・戻り');
     expect((b.match(/class="k"/g) || []).length).toBe(3);
   });
@@ -76,7 +76,7 @@ describe('②年間の 合計の 表', () => {
         nen: { year: 2026, made: 3, kaisuu: 321, jissha: 1234.5, sou: 2345.6 },
       })
     );
-    expect(s).toContain('年間の 合計（2026年 1月〜3月）');
+    expect(s).toContain('年間の合計（2026年1月〜3月）');
     expect(s).toContain('321');
     expect(s).toContain('1,234.5');
     expect(s).toContain('2,345.6');
@@ -85,12 +85,12 @@ describe('②年間の 合計の 表', () => {
     const s = html(
       Object.assign({}, D, { nen: { year: 2026, made: 1, kaisuu: 1, jissha: 1, sou: 1 } })
     );
-    expect(s).toContain('年間の 合計（2026年 1月）');
+    expect(s).toContain('年間の合計（2026年1月）');
   });
   it('読めない＝「読めません」・0 を 出さない', () => {
     const s = html(Object.assign({}, D, { nen: { year: 2026, made: 3, dame: true } }));
     expect(s).toContain('読めません');
-    const i = s.indexOf('年間の 合計');
+    const i = s.indexOf('年間の合計');
     const j = s.indexOf('<h2>', i);
     expect(s.slice(i, j)).not.toContain('<table');
     expect(s.slice(i, j)).not.toContain('class="big"');
@@ -102,7 +102,7 @@ describe('②年間の 合計の 表', () => {
         nen: { year: 2026, made: 3, kaisuu: 321, jissha: 1234.5, sou: 2345.6 },
       })
     );
-    const i = s.indexOf('年間の 合計');
+    const i = s.indexOf('年間の合計');
     const j = s.indexOf('<h2>', i);
     const nen = s.slice(i, j);
     expect(nen).not.toContain('<table');
@@ -116,7 +116,7 @@ describe('②年間の 合計の 表', () => {
     expect(s.slice(kuruma)).not.toContain('前半');
   });
   it('nen が 無い 呼び方は 何も 足さない', () => {
-    expect(html(D)).not.toContain('年間の 合計');
+    expect(html(D)).not.toContain('年間の合計');
   });
 });
 

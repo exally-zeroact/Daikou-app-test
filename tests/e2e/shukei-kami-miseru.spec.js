@@ -286,9 +286,11 @@ test('売上の 直しが 読めない 時は 紙を 出さず、払い方の �
   await page.setViewportSize({ width: 390, height: 844 });
   await page.clock.setFixedTime(new Date('2026-12-15T12:00:00+09:00'));
   await page.goto('/shukei.html', { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('#err')).toContainText('売上の 直しが 読めない', { timeout: 15000 });
-  await expect(page.locator('#err')).not.toContainText('払い方を 選び直して');
+  await expect(page.locator('#err')).toContainText('売上の数が正しくない記録が', {
+    timeout: 15000,
+  });
+  await expect(page.locator('#err')).not.toContainText('選び直して');
   await expect(page.locator('#kamiMado')).toBeEmpty();
   await expect(page.locator('#kamiPdf')).toBeDisabled();
-  await expect(page.locator('#kamiMsg')).toContainText('紙は 出せません');
+  await expect(page.locator('#kamiMsg')).toContainText('PDFを出せません');
 });

@@ -267,8 +267,8 @@ test('★① 回数・距離：年・月・日・車の 順・画面の マス�
   // 4業務（除いた 1本は 入らない）＝4回・実車 4.0・総走行 8.0
   const goukei = [
     ['回数', '4'],
-    ['実車 km', '4.0'],
-    ['総走行 km', '8.0'],
+    ['お客を乗せた km', '4.0'],
+    ['走った全部の km', '8.0'],
   ];
   expect(g.gyou).toEqual([...goukei, ...goukei]);
   const [hi, sha] = await hyou(page);
@@ -277,7 +277,7 @@ test('★① 回数・距離：年・月・日・車の 順・画面の マス�
   expect(hi[2]).toEqual(['12/22（火）', '—', '—', '—']);
   expect(hi[32]).toEqual(['合計', '4', '4.0', '8.0']);
   expect(sha).toEqual([
-    ['車', '回数', '実車 km', '総走行 km'],
+    ['車', '回数', 'お客を乗せた km', '走った全部の km'],
     ['1号車', '2', '2.0', '4.0'],
     ['2号車', '2', '2.0', '4.0'],
     ['3号車', '—', '0.0', '0.0'],
@@ -342,7 +342,7 @@ test('★① 記録が 0件の 月：空の 表・0・「まだ 記録が あり
   page,
 }) => {
   await yoi(page, { T: dai({ dk_sales_settings: [{ company_id: CO, kaisha_shime_hi: null }] }) });
-  expect(await msg(page)).toBe('この月は まだ 記録が ありません。');
+  expect(await msg(page)).toBe('この月はまだ記録がありません');
   await expect(page.locator('#kamiMado .g-ookii')).toHaveText('0 円');
   const [t] = await hyou(page);
   expect(t.length).toBe(33);
@@ -379,7 +379,7 @@ test('★① 年の 読みだけ 失敗：年は「読めません」（数字�
     });
   expect(await nen()).toEqual({
     dai: '年間の合計（2027年1〜6月）',
-    naka: ['回数1', '実車 km1.0', '総走行 km2.0'],
+    naka: ['回数1', 'お客を乗せた km1.0', '走った全部の km2.0'],
   });
   // 前の 月までの 業務（2026-12-01〜）だけ 読めない
   await yoi(page, {
@@ -399,37 +399,32 @@ test('★① 年の 読みだけ 失敗：年は「読めません」（数字�
 
 // ---------- ② 止める ----------
 const TOME = [
-  ['手で 入れた 日が 読めない', { bad: ['dk_manual_days'] }, '手で 入れた 日の 記録が 読めない'],
-  ['実費が 読めない', { bad: ['dk_shift_edits'] }, '実費の 記録が 読めない'],
-  ['会社の 締め日が 読めない', { bad: ['dk_sales_settings'] }, '会社の 締め日が 読めない'],
+  ['手で入れた記録が 読めない', { bad: ['dk_manual_days'] }, '手で入れた記録を読めない'],
+  ['実費が 読めない', { bad: ['dk_shift_edits'] }, '経費を読めない'],
+  ['会社の締め日を読めない', { bad: ['dk_sales_settings'] }, '会社の締め日を読めない'],
   [
     '売上の 直しが 読めない 業務',
     { T: kura((T) => (T.dk_shift_edits[1].uriage_yen = -5)) },
-    '売上の 直しが 読めない 業務が 在る',
+    '売上の数が正しくない記録がある',
   ],
-  [
-    'お金の 記録が 読めない',
-    { bad: ['dk_day_extras'] },
-    '請求書・電子決済の 記録が 読めない',
-    'uri',
-  ],
-  ['業務が 読めない', { bad: ['dk_shifts'] }, '読み込みに 失敗したので 紙は 出せません'],
+  ['お金を読めない', { bad: ['dk_day_extras'] }, '請求書・電子決済を読めない', 'uri'],
+  ['業務が 読めない', { bad: ['dk_shifts'] }, '読み込めませんでした'],
   [
     '会社が 無い',
     {
       ato: 'S.myCompanies=function(){return Promise.resolve({ok:true,json:function(){return Promise.resolve([]);}});};',
     },
-    '会社が 登録されていない',
+    '会社が登録されていない',
   ],
   [
     '会社を 選ぶ 前',
     { ato: 'S.pickCompany=function(){return {mode:"many"};};' },
-    '会社を 選んでいない',
+    '会社を選んでいない',
   ],
   [
     '会社の 読みが 失敗',
     { ato: 'S.myCompanies=function(){return Promise.reject(new Error("x"));};' },
-    '会社の 読み込みに 失敗した',
+    '会社を読めない',
   ],
 ];
 for (const [na, o, ji, dake] of TOME) {
@@ -475,7 +470,7 @@ test('★② 月を 替えて 読む 間・読みが 失敗した 後・描く �
   });
   await page.click('#kamiSoukou');
   const h = await tomatta(expect, page, '★途中まで 描いた 数字が 残った★');
-  expect(h.msg).toContain('紙を 出せません：');
+  expect(h.msg).toContain('PDFを出せません：');
   expect(h.msg, '★英語の 訳を 画面に 出した★').not.toMatch(/undefined|TypeError|Cannot/);
   await page.evaluate(() => (window.KamiHyou.soukouTsuki = window.__moto));
   await page.click('#kamiUri');
@@ -516,7 +511,7 @@ test('★② 描いた 後に 転んだ 時（一覧の 描き）も 数字を �
   await tomatta(expect, page);
 });
 
-const NAI = '紙の 部品が 読めないので 出せません（画面を 開き直してください）';
+const NAI = 'PDFを出せません。開き直してください';
 test('★② 部品が 古い・無い（控えの js）＝空の 表を 出さず 止める★', async ({ page }) => {
   const JS = { status: 200, contentType: 'application/javascript; charset=utf-8' };
   const h = fs.readFileSync(path.join(__dirname, '..', '..', 'js', 'kami-hyou.js'), 'utf8');
@@ -563,7 +558,7 @@ test('★② 押した 時に 紙が 作れない＝黙らず 止める★', asy
     window.__uriageKane.dame = 'keisan';
     document.getElementById('kamiPdf').click();
   });
-  expect((await tomatta(expect, page)).msg).toBe('お金の 計算が できないので 紙は 出せません');
+  expect((await tomatta(expect, page)).msg).toBe('計算できないので、PDFを出せません');
   expect(await kazu(page)).toBe(0);
 });
 
@@ -580,7 +575,7 @@ test('★③ 2度 押しても PDF は 1枚・終われば 押せる（失敗・
   });
   expect(await kazu(page), '★2度押しで 2枚 作った★').toBe(1);
   await expect(page.locator(PDF)).toBeDisabled();
-  expect(await msg(page)).toBe('紙を 作っています…');
+  expect(await msg(page)).toBe('PDFを作っています…');
   // 古い kami-pdf.js＝呼ぶ 側の dekita を 呼ばない ⇒ 返事で 戻る
   await kaesu(page, 0);
   await expect(page.locator(PDF)).toBeEnabled();
@@ -616,7 +611,7 @@ test('★③ 作り終えたら（dekita）共有の 画面を 待たずに 押�
   await kaesu(page, 0);
   await page.waitForTimeout(100);
   await expect(page.locator(PDF)).toBeDisabled();
-  expect(await msg(page)).toBe('紙を 作っています…');
+  expect(await msg(page)).toBe('PDFを作っています…');
 });
 
 test('★③ 作って いる 間に 月を 替えて 読めない 月に 着いた＝止めた 訳を 残す・押せない まま★', async ({
@@ -627,7 +622,7 @@ test('★③ 作って いる 間に 月を 替えて 読めない 月に 着い
   await page.click(PDF);
   await page.evaluate(() => (window.__shippai = 'dk_shift_edits'));
   await page.click('#prevM');
-  await expect(page.locator('#kamiMsg')).toContainText('実費の 記録が 読めない');
+  await expect(page.locator('#kamiMsg')).toContainText('経費を読めない');
   const mae = await tomatta(expect, page);
   await page.evaluate(() => window.__d[0].opt.dekita());
   await kaesu(page, 0);
@@ -641,7 +636,7 @@ test('★③ 作って いる 間に 月を 替えて 読めない 月に 着い
   await page.click(PDF);
   await page.evaluate(() => (window.__shippai = 'dk_shift_edits'));
   await page.click('#prevM');
-  await expect(page.locator('#kamiMsg')).toContainText('実費の 記録が 読めない');
+  await expect(page.locator('#kamiMsg')).toContainText('経費を読めない');
   await kaesu(page, 1, 'kawatta');
   await page.waitForTimeout(100);
   expect((await tomatta(expect, page)).msg).toBe(mae.msg);
@@ -658,7 +653,7 @@ test('★③ 作って いる 間に 紙を 切り替えた＝すぐ 押せる�
   expect(await msg(page)).toBe('');
   await kaesu(page, 0, 'kawatta');
   await expect(page.locator('#kamiMsg')).toHaveText(
-    '紙を 選び直したので 送るのを 止めました（もう一度 押してください）'
+    'PDFを選び直したので、送っていません。もう一度押してください'
   );
   // ほかの 返事は 書かない
   await page.click(PDF);
@@ -681,7 +676,7 @@ test('★③ 作って いる 間に「もう一度読む」（同じ 月）＝�
   await page.click(PDF);
   await page.evaluate(() => (window.__shippai = 'dk_manual_days'));
   await page.click('#dkUnknownBarBtn');
-  await expect(page.locator('#kamiMsg')).toContainText('手で 入れた 日の 記録が 読めない');
+  await expect(page.locator('#kamiMsg')).toContainText('手で入れた記録を読めない');
   await kaesu(page, 1);
   await page.waitForTimeout(100);
   await tomatta(expect, page);
@@ -705,7 +700,7 @@ test('★③ 作って いる 間に 実費を 入れて お金が 読めなく 
   const i = page.locator('.yen[data-sid="s1"][data-f="toll"]');
   await i.fill('500');
   await i.dispatchEvent('change');
-  await expect(page.locator('#kamiMsg')).toContainText('紙は 出せません');
+  await expect(page.locator('#kamiMsg')).toContainText('PDFを出せません');
   const mae = await tomatta(expect, page);
   await page.evaluate(() => window.__d[0].opt.dekita());
   await kaesu(page, 0);
@@ -751,7 +746,7 @@ for (const kiri of [false, true]) {
     if (kiri) {
       await expect(page.locator(PDF)).toBeEnabled();
       await page.waitForFunction(() => window.__owari === 1, null, { timeout: 60000 });
-      await expect(page.locator('#kamiMsg')).toContainText('紙を 選び直した');
+      await expect(page.locator('#kamiMsg')).toContainText('PDFを選び直した');
       expect(await page.evaluate(() => window.__share)).toEqual([]);
     } else {
       await page.waitForFunction(() => window.__share.length === 1, null, { timeout: 60000 });
@@ -844,7 +839,7 @@ for (const [w, h] of HABA) {
     // 止めた 時の 長い 訳
     await page.evaluate(() => (window.__shippai = 'dk_shift_edits'));
     await page.click('#prevM');
-    await expect(page.locator('#kamiMsg')).toContainText('実費の 記録が 読めない');
+    await expect(page.locator('#kamiMsg')).toContainText('経費を読めない');
     expect(await page.evaluate(HAKARU, UE), '止めた 時').toEqual(ok);
   });
 }
@@ -852,21 +847,26 @@ for (const [w, h] of HABA) {
 // ---------- ⑤ 下の 一覧（J8b） ----------
 const kesu = (t) => t.replace(/\s+/g, ' ').trim();
 // 倉庫 kura() から 手で 書いた 数（名前・売上・回数と 距離・釦）
-const ONE = '1件 実車 1.0 km 総走行 2.0 km';
-const TWO = '2件 実車 2.0 km 総走行 4.0 km';
-const ZERO = '0件 実車 0.0 km 総走行 0.0 km';
-const KEI = ['合計', '36,200 円', '4件 実車 4.0 km 総走行 8.0 km引いた分 −800 円', ''];
+const ONE = '1件 お客を乗せた距離 1.0 km 走った全部の距離 2.0 km';
+const TWO = '2件 お客を乗せた距離 2.0 km 走った全部の距離 4.0 km';
+const ZERO = '0件 お客を乗せた距離 0.0 km 走った全部の距離 0.0 km';
+const KEI = [
+  '合計',
+  '36,200 円',
+  '4件 お客を乗せた距離 4.0 km 走った全部の距離 8.0 km経費 −800 円',
+  '',
+];
 const KURUMA = [
-  ['1号車', '17,000 円', TWO, '日ごと・実費を 入れる ▼'],
-  ['2号車', '13,500 円', TWO + '引いた分 −500 円', '日ごと・実費を 入れる ▼'],
-  ['3号車', '5,700 円', ZERO + '引いた分 −300 円', '日ごと・実費を 入れる ▼'],
+  ['1号車', '17,000 円', TWO, '日ごと・経費を入れる ▼'],
+  ['2号車', '13,500 円', TWO + '経費 −500 円', '日ごと・経費を入れる ▼'],
+  ['3号車', '5,700 円', ZERO + '経費 −300 円', '日ごと・経費を入れる ▼'],
   KEI,
 ];
 const HIGOTO = [
   ['12/21（月）', '10,000 円', ONE, '車ごと ▼'],
-  ['12/25（金）', '7,500 円', ONE + '引いた分 −500 円', '車ごと ▼'],
+  ['12/25（金）', '7,500 円', ONE + '経費 −500 円', '車ごと ▼'],
   ['1/5（火）', '7,000 円', ONE, '車ごと ▼'],
-  ['1/8（金）', '5,700 円', ZERO + '引いた分 −300 円', '車ごと ▼'],
+  ['1/8（金）', '5,700 円', ZERO + '経費 −300 円', '車ごと ▼'],
   ['1/10（日）', '6,000 円', ONE, '車ごと ▼'],
   KEI,
 ];

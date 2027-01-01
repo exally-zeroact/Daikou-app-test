@@ -110,7 +110,7 @@
             aki = true;
             continue;
           }
-          return { dame: true, riyuu: '締めの 変えた 記録から 期を 区切れません' };
+          return { dame: true, riyuu: '給料の締め日の履歴がおかしいため、計算できません' };
         }
         const kagi = p.start + '|' + p.end;
         if (seen[kagi]) continue;
@@ -170,7 +170,7 @@
       if (kk.dame) {
         out.dame = true;
         out.kaishaShime = true; // 画面の 字を 分ける 印（字で 分けない）
-        out.riyuu = kk.riyuu || '会社の 締め日が 読めません';
+        out.riyuu = kk.riyuu || '会社の締め日を読めません';
         return out;
       }
       const hi = kk.hi === undefined ? null : kk.hi;
@@ -206,9 +206,9 @@
         out.dame = true;
         out.uriage = true; // 払い方の 設定とは 別の 止め（画面の 字を 分ける 印・字で 分けない）
         out.riyuu =
-          '売上の 直しが 読めない 業務が ' +
+          '売上の数が正しくない記録が' +
           ctx.uriageDame.length +
-          '件 あります。下の 帯の「入力」で その 日の 車を 開いて 直してください';
+          '件あります。「入力」で直してください';
         return out;
       }
       // 役割の 決まりが 無くて 計算できない 人が 居れば 止める 2026-10-17（歩合0・保証0の 額で 出さない）
@@ -216,16 +216,16 @@
         out.dame = true;
         // 売上から 引く 物の 記録（何日から）の 止めは 2026-10-24 件J で 無くした（もう 読まない）
         out.yaku = true; // 払い方の 設定とは 別の 止め（画面の 字を 分ける 印・字で 分けない）
-        out.riyuu = ctx.yakuDameRiyuu || '役割の 決まりが 無くて 給料を 計算できない 人が 居ます';
+        out.riyuu = ctx.yakuDameRiyuu || '設定に無い役割の人がいるので、給料を計算できません';
         return out;
       }
       const kata = (ctx.settings && ctx.settings.periodKata) || {
         dame: true,
-        riyuu: '払い方の 設定が ありません',
+        riyuu: '給料の締め日が決まっていません',
       };
       if (kata.dame) {
         out.dame = true;
-        out.riyuu = kata.riyuu || '払い方の 設定が 読めません';
+        out.riyuu = kata.riyuu || '給料の締め日を読めません';
         out.tsushin = kata.tsushin === true;
         out.kiroku = kata.kiroku === true; // 締めの 変えた 記録を 読めなかった（画面の 字を 分ける 印）
         return out;
@@ -239,12 +239,13 @@
           if (r.aki) {
             out.aki = true;
             out.riyuu =
+              '給料の締め日を変えたため、' +
               y +
               '年' +
               m +
               '月（' +
               K.rangeLabel +
-              '）の 給料の 回が 締めの 変え方で 無くなっています（給料は 毎月 払う 決まり）';
+              '）の給料がありません';
           } else out.riyuu = r.riyuu;
           return out;
         }
@@ -271,12 +272,8 @@
         // ★締めの 変え方で 空いた 月（期が 0）★＝0円で 黙って 進まない・訳を 分ける（2026-10-19・対立役 直5）
         if (periods.length === 1 && periods[0].aki) {
           out.aki = true;
-          out.riyuu =
-            y +
-            '年' +
-            m +
-            '月分の 給料が 締めの 変え方で 無くなっています（給料は 毎月 払う 決まり）';
-        } else out.riyuu = '締めの 変えた 記録から 期を 区切れません';
+          out.riyuu = '給料の締め日を変えたため、' + y + '年' + m + '月分の給料がありません';
+        } else out.riyuu = '給料の締め日の履歴がおかしいため、計算できません';
         return out;
       }
       // ★★読んだ 日の 幅に 入りきらない 期間・給料の 回が 在れば 止める★★（叩き役 K-4：抜けた 日の 給料で 出さない）
@@ -292,14 +289,7 @@
         if (p0) {
           out.dame = true;
           out.haba = true;
-          out.riyuu =
-            '読んだ 日（' +
-            kk.kara +
-            '〜' +
-            kk.made +
-            '）に 入りきらない 給料の 回（' +
-            p0.rangeLabel +
-            '）が あります';
+          out.riyuu = '計算できない給料があります（' + p0.rangeLabel + '）';
           return out;
         }
       }
@@ -308,7 +298,7 @@
       if (ctx.genkinDame) {
         out.dame = true;
         out.genkin = true; // 画面の 字を 分ける 印（字で 分けない）
-        out.riyuu = '経費の 種類の 記録が 読めません';
+        out.riyuu = '経費を読めません';
         return out;
       }
       periods.forEach(function (p) {

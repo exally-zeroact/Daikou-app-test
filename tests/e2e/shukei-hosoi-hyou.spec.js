@@ -179,11 +179,12 @@ test('経費の 名前が 長い 会社＝内訳の 名前は 折れて 額に �
   await zenHaba(page, '長い 経費の 名前');
 });
 
-test('はじめの 長い 注は 残り、同じ 話の 注 3つは 無い', async ({ page }) => {
+test('説明の 注は 1つも 無い（2027-01-01 司さん「毎回説明うざい」）', async ({ page }) => {
   await hiraite(page);
   const ji = (await page.locator('#motoHyou').innerText()).replace(/\s+/g, '');
-  expect(ji.split('オーナーの車も入ります。').length - 1).toBe(1);
-  expect(ji).toContain('会社に残る分＝売上−給料−積立金');
+  expect(ji).toContain('会社に残る分'); // 表は 読めている
+  expect(ji).not.toContain('オーナーの車も入ります');
+  expect(ji).not.toContain('＝メーターの合計');
   expect(ji).not.toContain('お客さんを乗せた回数');
   expect(ji).not.toContain('しか分けていません');
 });

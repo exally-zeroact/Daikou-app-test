@@ -127,7 +127,7 @@ for (const [na, hyou, kitai] of [
       seikyu: '15,000',
       genkin: '45,000',
       nai: ['50,000', '45,999'],
-      shirase: '15,000円／アプリ 14,000円',
+      shirase: '15,000円／請求書アプリ 14,000円',
     },
   ],
   [
@@ -148,7 +148,12 @@ for (const [na, hyou, kitai] of [
       dk_meisai_gyoumu_goukei: [GY('s1', 4000), GY('s2', 5000)],
       dk_meisai_hi_goukei: [MS(9000)],
     },
-    { seikyu: '5,000', genkin: '55,000', nai: ['51,000'], shirase: '5,000円／アプリ 9,000円' },
+    {
+      seikyu: '5,000',
+      genkin: '55,000',
+      nai: ['51,000'],
+      shirase: '5,000円／請求書アプリ 9,000円',
+    },
   ],
   [
     // 車に 結べない 明細（手で 足した 3,000）を 事務所が 車に 打った 形（本番 10-24 と 同じ）
@@ -196,8 +201,8 @@ test('★請求書 ⑩ 食い違いの 知らせに 車に 結べない 額が �
   });
   // eslint-disable-next-line no-console
   console.log('★⑩★ 知らせ=' + JSON.stringify(r.shirase));
-  expect(r.shirase).toContain('10,000円／アプリ 11,000円');
-  expect(r.shirase, '★車に 結べない 4,000円 が 出ない★').toContain('車に 結べない 4,000円');
+  expect(r.shirase).toContain('10,000円／請求書アプリ 11,000円');
+  expect(r.shirase, '★車に 結べない 4,000円 が 出ない★').toContain('車が分からない分 4,000円');
 });
 
 // ★★⑪ 会社が 2つ 以上＝明細の 日の 額は 使えない・メーターで 押した 額は 業務の 鍵で この 会社の 分だけ 使う★★ 2026-10-30
@@ -230,5 +235,5 @@ test('★請求書 ⑪ 会社が 2つ＝この 会社の 業務の メーター�
     expect(ji, '★どの 会社か 決められない 明細の 日の 額（99,000）を 使った★').not.toContain(
       '99,000'
     );
-  expect(r.shirase).toContain('会社が 2つ 以上');
+  expect(r.shirase).toContain('どの会社の物か分かりません');
 });

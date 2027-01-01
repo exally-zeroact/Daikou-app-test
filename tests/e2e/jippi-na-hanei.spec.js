@@ -254,8 +254,8 @@ test('⑦ 売上表「日ごと」の 欄も「経費」だけ・打つと bridg
   const err = [];
   page.on('pageerror', (e) => err.push(e.message));
   await uriage(page, { kinds: ZERO_KINDS });
-  await page.locator('summary', { hasText: '一覧で 見る' }).click();
-  await page.locator('button.rmore', { hasText: '実費を 入れる' }).first().click();
+  await page.locator('summary', { hasText: '一覧で見る' }).click();
+  await page.locator('button.rmore', { hasText: '経費を入れる' }).first().click();
   const ran = page.locator('.dedit input.yen');
   await expect(ran.first()).toBeVisible();
   const r = await page.evaluate(() => ({
@@ -316,8 +316,8 @@ const GAKU_ARI = [
   { shift_id: 's2', toll_yen: 0, bridge_yen: 1520, other_yen: 0, hours: 8 },
 ];
 async function hiraku2(page) {
-  await page.locator('summary', { hasText: '一覧で 見る' }).click();
-  await page.locator('button.rmore', { hasText: '実費を 入れる' }).first().click();
+  await page.locator('summary', { hasText: '一覧で見る' }).click();
+  await page.locator('button.rmore', { hasText: '経費を入れる' }).first().click();
   await expect(page.locator('.dedit input.yen').first()).toBeVisible();
   return page.evaluate(() => ({
     f: [...document.querySelectorAll('.dedit input.yen')].map((i) => i.getAttribute('data-f')),
@@ -345,7 +345,7 @@ test('⑫ 全部 消した 会社に 額が 在る ⇒ 月次の 紙は その �
   // eslint-disable-next-line no-console
   console.log('★⑫★ ' + ari.replace(/\{[^}]*\}/g, '').slice(0, 300));
   expect(ari, '★引いた 額が 在るのに 名前が 無い★').toContain('経費');
-  expect(ari, '★引いて いるのに「引く物なし」★').not.toContain('引く物なし');
+  expect(ari, '★引いて いるのに「なし」★').not.toMatch(/経費\s*[\d,]+\s*なし/);
 });
 
 test('⑬ 消した 物の 欄に 0 を 打っても その 場では 欄が 消えない', async ({ page }) => {
@@ -410,8 +410,8 @@ test('⑯ 月次集計の 画面：会社が 付けた 名前の「（平日）�
 //   わざと壊す：uriage.html saveEdit の yomuEn の 門を 外す ⇒ ★赤 1本★（2026-10-30 実測）
 test('⑱ 売上表の 実費：崩れた 字は 送らない・「1,500」は 1500', async ({ page }) => {
   await uriage(page, { kinds: ZERO_KINDS });
-  await page.locator('summary', { hasText: '一覧で 見る' }).click();
-  await page.locator('button.rmore', { hasText: '実費を 入れる' }).first().click();
+  await page.locator('summary', { hasText: '一覧で見る' }).click();
+  await page.locator('button.rmore', { hasText: '経費を入れる' }).first().click();
   const ran = page.locator('.dedit input.yen').first();
   await expect(ran).toBeVisible();
   for (const ji of ['1-2', '1.5', '7 5']) {

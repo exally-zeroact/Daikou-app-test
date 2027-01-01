@@ -126,8 +126,8 @@ test('★年間／月ごと／日ごと で 切り替わり、合計は どれ�
   expect(r.head, '★Excel と 同じ 3つが ありません★').toEqual([
     '月',
     '回数',
-    '実車距離',
-    '総走行距離',
+    'お客を乗せた距離',
+    '走った全部の距離',
   ]);
   expect(r.rows.length, '★12ヶ月ぶん 出ていません★').toBe(13); // 12ヶ月 + 合計
   const tsuki1 = r.rows.find((x) => x[0] === '1月');
@@ -168,7 +168,7 @@ test('★年間／月ごと／日ごと で 切り替わり、合計は どれ�
   await page.waitForTimeout(500);
   r = await yomu(page);
   console.log('★日ごと（1月）★ ' + JSON.stringify(r));
-  expect(r.head[0], '★見出しに 月が 出ていません★').toBe('1月の 日');
+  expect(r.head[0], '★見出しに 月が 出ていません★').toBe('1月の日');
   expect(r.rows.length, '★1月に 走った 日の 数が 違います★').toBe(2 + 1); // 2日 + 合計
   expect(r.rows[0][0], '★日付の 出し方が 違います★').toBe('02日');
   expect(r.rows[0][1], '★1/2 の 回数が 違います★').toBe('18');

@@ -165,7 +165,7 @@ describe('止まる 訳＝描いた 時も 紙の 札を 押した 時も 同じ
 });
 
 describe('役割の 訳の 選び', () => {
-  const HOKA = '役割の 決まりが 無くて 給料を 計算できない 人が 居るので 紙は 出せません';
+  const HOKA = '設定に無い役割の人がいるので、PDFを出せません';
   const bun = (yakuDame) => {
     const c = gamen();
     c.SHIME_DAME = 'x';
@@ -216,50 +216,50 @@ describe('役割の 訳の 選び', () => {
 
 // ── 直る 手順と 合う 字（2027-01-01 J9e4c）──
 //   A＝読みの 失敗（「もう一度読む」と 書く）／B＝入って いる 値・列（書かない）。画面は tests/e2e/shukei-tome-kotoba.spec.js
-const TOMARU = 'それまで 月次の 売上・給料・紙は 出しません。';
-const OSU = '「もう一度読む」を 押してください。';
-const KAMI_OSU = '（「もう一度読む」を 押してください）';
+const TOMARU = '直るまで、数字とPDFは出しません';
+const OSU = '。「もう一度読む」を押してください';
+const KAMI_OSU = '。「もう一度読む」を押してください';
 
 describe('もとの 記録が 読めない 止め（jippiWake）', () => {
-  const M = 'メーターの 電子決済が 読めません（12月5日の 業務）';
-  const D = '電子決済の 打った 額を 読めません（12月5日 1号車）';
+  const M = 'メーターの電子決済を読めません（12月5日）';
+  const D = '電子決済の額を読めません（12月5日 1号車）';
   const KAGI = [{ shift_id: 's1', denshi_uchi_yen: null }]; // denshi_uchi_kieta が 無い
   const KAGI2 = [{ shift_id: 's1', denshi_uchi_kieta: null }];
   const kiroku = (na) => ({
-    err: na + 'の 記録が 読めません。' + TOMARU + OSU,
-    kami: na + 'の 記録が 読めないので 紙は 出せません' + KAMI_OSU,
-    hyou: na + 'の 記録が 読めません',
+    err: na + 'を読めません。' + TOMARU + OSU,
+    kami: na + 'を読めないので、PDFを出せません' + KAMI_OSU,
+    hyou: na + 'を読めません',
   });
   const DENSHI_A = {
-    err: '電子決済の 打った 額を 読めません（通信）。' + TOMARU + OSU,
-    kami: '電子決済の 打った 額を 読めません（通信）。紙は 出せません' + KAMI_OSU,
-    hyou: '電子決済の 打った 額を 読めません（通信）',
+    err: '電子決済の額を読めません。' + TOMARU + OSU,
+    kami: '電子決済の額を読めません。PDFを出せません' + KAMI_OSU,
+    hyou: '電子決済の額を読めません',
   };
   const LOAD_A = {
-    err: '読めなかった 記録が 在ります（通信）。' + TOMARU + OSU,
-    kami: '読めなかった 記録が 在ります（通信）。紙は 出せません' + KAMI_OSU,
-    hyou: '読めなかった 記録が 在ります（通信）',
+    err: '読めない記録があります。' + TOMARU + OSU,
+    kami: '読めない記録があります。PDFを出せません' + KAMI_OSU,
+    hyou: '読めない記録があります',
   };
   const METER_UTSU = {
-    err: M + '。入力で その 日の 車の 電子決済を 打ってください。' + TOMARU,
-    kami: M + '。紙は 出せません',
+    err: M + '。「入力」で電子決済を入れてください。' + TOMARU,
+    kami: M + '。PDFを出せません',
     hyou: M,
   };
-  const METER_NAI = { err: M + '。' + TOMARU, kami: M + '。紙は 出せません', hyou: M };
-  const DENSHI_B = { err: D + '。' + TOMARU, kami: D + '。紙は 出せません', hyou: D };
+  const METER_NAI = { err: M + '。' + TOMARU, kami: M + '。PDFを出せません', hyou: M };
+  const DENSHI_B = { err: D + '。' + TOMARU, kami: D + '。PDFを出せません', hyou: D };
   const KINDS_B = {
-    err: '経費の 種類の 記録が 読めません。' + TOMARU,
-    kami: '経費の 種類の 記録が 読めないので 紙は 出せません',
-    hyou: '経費の 種類の 記録が 読めません',
+    err: '経費を読めません。' + TOMARU,
+    kami: '経費を読めないので、PDFを出せません',
+    hyou: '経費を読めません',
   };
   const zenbu = { meter: M, denshi: D, gd: true, load: 1 }; // 下の 行の 訳を 全部 載せる＝順を 見る
   const GYOU = [
-    ['1 実費', { jippi: 1 }, kiroku('実費')],
-    ['1 手で 入れた 日', { teire: 1 }, kiroku('手で 入れた 日')],
-    ['1 勤務・売上・給料の もと', { kyotsu: 1 }, kiroku('勤務・売上・給料の もと')],
-    ['1 経費の 種類（失敗）', { kinds: 1, ek: null }, kiroku('経費の 種類')],
-    ['1 経費の 種類（配列で ない）', { ek: null }, kiroku('経費の 種類')],
-    ['1 が 2〜7 より 先', { ...zenbu, jippi: 1, sen: 'yomenai' }, kiroku('実費')],
+    ['1 入れた 経費', { jippi: 1 }, kiroku('経費')],
+    ['1 手で入れた記録', { teire: 1 }, kiroku('手で入れた記録')],
+    ['1 売上・給料の記録', { kyotsu: 1 }, kiroku('売上・給料の記録')],
+    ['1 経費（失敗）', { kinds: 1, ek: null }, kiroku('経費')],
+    ['1 経費（配列で ない）', { ek: null }, kiroku('経費')],
+    ['1 が 2〜7 より 先', { ...zenbu, jippi: 1, sen: 'yomenai' }, kiroku('経費')],
     ['2 線を 読めない', { sen: 'yomenai' }, DENSHI_A],
     ['2 印を 読めない', { ochi: 'yomenai' }, DENSHI_A],
     ['2 行の 鍵が 無い（kieta）', { edits: KAGI }, DENSHI_A],
@@ -286,18 +286,18 @@ describe('同じ 止めでも 読みの 失敗（A）か 入って いる 値（
   const kowasu = (na, gyo) => ({ te: (t) => (t[na] = [gyo]) });
   it('人の 記録：B＝「もう一度読む」を 書かない', () => {
     const r = hashiru(gamen(), kowasu('dk_hito_rireki', { employee_id: 'e1', from_date: 'x' }));
-    const kami = '歩合・最低保証・役割の 変えた 記録を 読めなかったので 紙は 出せません';
+    const kami = '従業員の歩合の履歴を読めないので、PDFを出せません';
     expect(r).toEqual({
-      err: '歩合・最低保証・役割の 変えた 記録を 読めませんでした。' + TOMARU,
+      err: '従業員の歩合の履歴を読めませんでした。' + TOMARU,
       kami,
       osu: kami,
     });
   });
   it('役割の 記録：B', () => {
     const r = hashiru(gamen(), kowasu('dk_yaku_rireki', { yaku: '2種', from_date: 'x' }));
-    const kami = '役割の 決まりの 変えた 記録を 読めなかったので 紙は 出せません';
+    const kami = '役割の歩合の履歴を読めないので、PDFを出せません';
     expect(r).toEqual({
-      err: '役割の 決まりの 変えた 記録を 読めませんでした。' + TOMARU,
+      err: '役割の歩合の履歴を読めませんでした。' + TOMARU,
       kami,
       osu: kami,
     });
@@ -308,30 +308,29 @@ describe('同じ 止めでも 読みの 失敗（A）か 入って いる 値（
       Object.assign(c, { SHIME_DAME: riyuu, SHIME_KAISHA: true, KAISHA_YOMI: { failed } });
       return mieru(c);
     };
-    const a = '会社の 締め日が 読めないので 紙は 出せません' + KAMI_OSU;
-    expect(f(1, '会社の 締め日を 読めませんでした（通信）')).toEqual({
-      err:
-        '会社の 締め日を 読めませんでした（通信）。末日には 倒さず 止めています。' + TOMARU + OSU,
+    const a = '会社の締め日を読めないので、PDFを出せません' + KAMI_OSU;
+    expect(f(1, '会社の締め日を読めませんでした')).toEqual({
+      err: '会社の締め日を読めませんでした。' + TOMARU + OSU,
       kami: a,
       osu: a,
     });
-    const b = '会社の 締め日が 読めないので 紙は 出せません';
-    expect(f(0, '会社の 締め日が 読めません')).toEqual({
-      err: '会社の 締め日が 読めません。末日には 倒さず 止めています。' + TOMARU,
+    const b = '会社の締め日を読めないので、PDFを出せません';
+    expect(f(0, '会社の締め日を読めません')).toEqual({
+      err: '会社の締め日を読めません。' + TOMARU,
       kami: b,
       osu: b,
     });
   });
   it('入りきらない 回（HABA）＝B・訳の 末尾の「。」は 1つ', () => {
     for (const riyuu of [
-      '読んだ 日に 入りきらない 給料の 回が あります',
-      '読んだ 日に 入りきらない 給料の 回が あります。',
+      '計算できない給料があります（12/26 〜 1/25）',
+      '計算できない給料があります（12/26 〜 1/25）。',
     ]) {
       const c = gamen();
       Object.assign(c, { SHIME_DAME: riyuu, SHIME_HABA: true });
-      const kami = '読んだ 日に 入りきらない 給料の 回が 在るので 紙は 出せません';
+      const kami = '計算できない給料があるので、PDFを出せません';
       expect(mieru(c)).toEqual({
-        err: '読んだ 日に 入りきらない 給料の 回が あります。' + TOMARU,
+        err: '計算できない給料があります（12/26 〜 1/25）。' + TOMARU,
         kami,
         osu: kami,
       });

@@ -437,7 +437,7 @@
 
       #kamiMado .g-kikan,
       #kamiMado .g-hi td:first-child,
-      #kamiMado .g-kuruma :is(th, td):not(:first-child) {
+      #kamiMado .g-kuruma td:not(:first-child) {
         white-space: nowrap;
       }
 
@@ -799,7 +799,7 @@
       <!-- ★★細かい 表と 実費を 直す 所は 畳む★★ 2026-10-05（消さない：入力の 画面が「売上表で 1回ずつ 直して」と 案内している） -->
       <details id="motoHyou" class="moto-hyou">
         <summary>
-          <span>一覧で 見る・実費を 直す</span><span class="ya" aria-hidden="true">▼</span>
+          <span>一覧で見る・経費を直す</span><span class="ya" aria-hidden="true">▼</span>
         </summary>
         <div>
           <!-- ★車ごと／日ごと の切り替え (2026-08-09 司さん「1日おきと車おきで見れないかん」)★ -->
@@ -838,7 +838,7 @@
     <!-- ★紙（A4のPDF）★ 2026-09-25 … vendor は 押した時だけ 読む（js/kami-pdf.js の中）
          ★本体より 前に 読む★ 2026-10-05：開いた 時に 紙を 描くので、後ろに 置くと 読み終わる 前に 描いて 落ちた -->
     <script src="js/kami-kumu.js"></script>
-    <script src="js/kami-hyou.js?v=e9596bc39d"></script>
+    <script src="js/kami-hyou.js?v=addd25c804"></script>
     <script src="js/pdf-okuru.js"></script>
     <script src="js/kami-pdf.js?v=4b8f55e1ed"></script>
     <script>
@@ -861,7 +861,7 @@
         //   前：読みが 失敗すると 手元の 記録が 空＝打つと 高速代・電子決済 などを 0 で 送って 倉庫を 上書きした
         var EDITS_DAME = false;
         var EDITS_DAME_JI =
-          '実費の 記録が 読めません。売上と 紙は 止めています（今 打つと 前に 入れた 額が 消える ので 実費も 打てません）。上の「もう一度読む」を 押してください。';
+          '経費を読めないので、売上を出せません。「もう一度読む」を押してください';
         var MD_DAME = false; // 手で 入れた 日（dk_manual_days）が 読めない 月
         var YOMICHU = false; // 読み込み中（実費を 書かない）
         // ★★この 月の 読みが 通ったか＝表・欄・保存の 門は これ 1つ★★ 2026-10-21（対立役 3回目 止め-2：
@@ -884,12 +884,12 @@
         // ★会社の 締め日が 読めない 時の 字★ 2026-10-24（末日に 倒さず 売上・紙・保存を 止める）
         function kaishaDameJi() {
           return (
-            ((KAISHA && KAISHA.riyuu) || '会社の 締め日が 読めません') +
-            '。末日には 倒さず 止めています。売上と 紙は 止めています。もう一度 開いてください。'
+            ((KAISHA && KAISHA.riyuu) || '会社の締め日を読めません') +
+            '。売上を出せません。開き直してください'
           );
         }
         var MD_DAME_JI =
-          '手で 入れた 日の 記録が 読めません。売上と 紙は 止めています。上の「もう一度読む」を 押してください。';
+          '手で入れた記録を読めないので、売上を出せません。「もう一度読む」を押してください';
         // ★★今の 日本時間（年・月・日の 欄が 日本時間に なる Date）★★ 2026-10-08（司さん「対応させろや」）
         //   日の 切り方を 給料（payroll-daily.js の 日本時間）と 入力の 画面に 揃える。日本の 端末では 1つも 変わらない
         function jstNow() {
@@ -957,9 +957,9 @@
           if (!m && KAISHA && KAISHA.dame) m = kaishaDameJi();
           if (!m && URIAGE_DAME)
             m =
-              '売上の 直しが 読めない 業務が ' +
+              '売上の数が正しくない記録が' +
               URIAGE_DAME +
-              '件 あります（合計に 入っていません）。下の 帯の「入力」で その 日の 車を 開いて 直してください。';
+              '件あります（合計に入っていません）。「入力」で直してください';
           $('err').textContent = m;
           $('err').style.display = m ? 'block' : 'none';
         }
@@ -972,7 +972,7 @@
             var st = r && r.status;
             if (st === 401 || st === 403) {
               var nm = (COMPANY && COMPANY.name) || '(会社が選ばれていません)';
-              return showErr(msg + ' ' + nm + ' には書き込めません。');
+              return showErr(msg + ' ' + nm + 'には保存できません');
             }
           } catch (_) {
             /* 名前が出せなくても、元の言い方はそのまま出す */
@@ -1160,7 +1160,7 @@
             var kai = kesuObi();
             no = OSHI = BAN;
             botan();
-            kamiMsg('紙を 作っています…');
+            kamiMsg('PDFを作っています…');
             KamiPdf.dasu(r.mai, r.na, {
               kai: kai,
               // 作り終えたら 釦を 戻す（共有の 画面を 開いた ままでも）
@@ -1191,36 +1191,33 @@
         };
         // ★お金が 読めない 時の 紙の 字★ 2026-12-20 U2b2 R7（訳ごと・開き直して 直る 時だけ「もう一度読む」）
         function kaneDameJi(dame) {
-          if (dame === 'yomikomi')
-            return '読み込みに 失敗したので 紙は 出せません（上の「もう一度読む」を 押してください）';
+          if (dame === 'yomikomi') return '読み込めませんでした。「もう一度読む」を押してください';
           if (dame === 'yomenai')
-            return '請求書・電子決済の 記録が 読めないので 紙は 出せません（上の「もう一度読む」を 押してください）';
-          if (dame === 'nai')
-            return '紙の 部品が 読めないので 出せません（画面を 開き直してください）';
-          if (dame === 'keisan') return 'お金の 計算が できないので 紙は 出せません';
-          if (dame === 'shurui') return '経費の 種類の 記録が 読めないので 紙は 出せません';
+            return '請求書・電子決済を読めないので、PDFを出せません。「もう一度読む」を押してください';
+          if (dame === 'nai') return 'PDFを出せません。開き直してください';
+          if (dame === 'keisan') return '計算できないので、PDFを出せません';
+          if (dame === 'shurui') return '経費を読めないので、PDFを出せません';
           if (dame === 'kaisha')
-            return '会社の 締め日が 読めないので 紙は 出せません（開き直してください）';
-          return String(dame) + '。紙は 出せません';
+            return '会社の締め日を読めないので、PDFを出せません。開き直してください';
+          return String(dame) + '。PDFを出せません';
         }
         // 紙を 出せない 訳
         function kamiRiyuu() {
           if (KAISHA && KAISHA.dame)
-            return '会社の 締め日が 読めないので 紙は 出せません（開き直してください）';
+            return '会社の締め日を読めないので、PDFを出せません。開き直してください';
           if (URIAGE_DAME)
-            return '売上の 直しが 読めない 業務が 在るので 紙は 出せません（下の 帯の「入力」で その 日の 車を 開いて 直してください）';
+            return '売上の数が正しくない記録があるので、PDFを出せません。「入力」で直してください';
           if (EDITS_DAME || MD_DAME)
             return (
-              (EDITS_DAME ? '実費' : '手で 入れた 日') +
-              'の 記録が 読めないので 紙は 出せません（上の「もう一度読む」を 押してください）'
+              (EDITS_DAME ? '経費' : '手で入れた記録') +
+              'を読めないので、PDFを出せません。「もう一度読む」を押してください'
             );
           if (!LOAD_NO) return KAISHA_MADA;
           if (YOMICHU) return '読み込み中…';
           if (KAMI_SHU === 'uri' && KANE && KANE.dame) return kaneDameJi(KANE.dame);
           return YOMIKOMI_DAME_JI;
         }
-        var YOMIKOMI_DAME_JI =
-          '読み込みに 失敗したので 紙は 出せません（上の「もう一度読む」を 押してください）';
+        var YOMIKOMI_DAME_JI = '読み込めませんでした。「もう一度読む」を押してください';
         var KAISHA_MADA = '読み込み中…'; // 会社が 決まる 前の 訳（loadCompany が 替える）
 
         // ---------- 画面の 表（数は 紙の マスの 字を そのまま・ここで 足さない）2026-12-27 J8a ----------
@@ -1286,8 +1283,8 @@
         function gyouEl(f, o) {
           [
             ['回数', o.kaisuu],
-            ['実車 km', o.jissha],
-            ['総走行 km', o.sou],
+            ['お客を乗せた km', o.jissha],
+            ['走った全部の km', o.sou],
           ].forEach(function (x) {
             var g = tsukuruEl('div', 'g-gyou');
             g.appendChild(tsukuruEl('span', '', x[0]));
@@ -1308,7 +1305,7 @@
         }
         function soukouEl(g) {
           var f = document.createDocumentFragment();
-          var KM = ['回数', '実車 km', '総走行 km'];
+          var KM = ['回数', 'お客を乗せた km', '走った全部の km'];
           if (g.nen) {
             var h = tsukuruEl('h2', '', '年間の合計');
             var made = g.nen.made === 1 ? '1月' : '1〜' + g.nen.made + '月';
@@ -1359,15 +1356,15 @@
             botan();
             kamiMsg(
               tsukuriChu()
-                ? '紙を 作っています…'
+                ? 'PDFを作っています…'
                 : ROWS.length
                   ? ''
-                  : 'この月は まだ 記録が ありません。'
+                  : 'この月はまだ記録がありません'
             );
           } catch (e) {
             tomeru(
               window.KamiHyou
-                ? '紙を 出せません：' +
+                ? 'PDFを出せません：' +
                     (window.dkErrJi
                       ? window.dkErrJi(e, '開き直してください')
                       : '開き直してください')
@@ -1433,8 +1430,8 @@
             .then(function (j) {
               if (!Array.isArray(j) || !j.length) {
                 $('sub').textContent = '会社が登録されていません';
-                showMsg('先に「会社設定」で会社を登録してください。');
-                kaishaNashi('会社が 登録されていないので 紙は 出せません');
+                showMsg('先に「会社設定」で会社を登録してください');
+                kaishaNashi('会社が登録されていないので、PDFを出せません');
                 return;
               }
               if (j === 'unknown') {
@@ -1445,8 +1442,8 @@
               var picked = DKSession.pickCompany(j, DKSession.rememberedCompanyId());
               if (picked.mode !== 'one') {
                 $('sub').textContent = '会社を選んでください';
-                showMsg('会社が複数あります。事務所の画面でどの会社を出すか選んでください。');
-                kaishaNashi('会社を 選んでいないので 紙は 出せません');
+                showMsg('「会社設定」で会社を選んでください');
+                kaishaNashi('会社を選んでいないので、PDFを出せません');
                 return;
               }
               COMPANY = picked.company;
@@ -1458,7 +1455,7 @@
             .catch(function () {
               $('sub').textContent = '';
               showErr('会社の読み込みに失敗しました。通信を確認してください。');
-              kaishaNashi('会社の 読み込みに 失敗したので 紙は 出せません（開き直してください）');
+              kaishaNashi('会社を読めないので、PDFを出せません。開き直してください');
             });
         }
 
@@ -1655,7 +1652,7 @@
               // ★会社の 締め日★（読めなかった＝通信も 列が 無いも 止める・末日に 倒さない）
               KAISHA =
                 ksYomi.failed > 0
-                  ? { dame: true, riyuu: '会社の 締め日を 読めませんでした（通信）' }
+                  ? { dame: true, riyuu: '会社の締め日を読めませんでした' }
                   : KaishaKikan.yomu(st0);
               // ★最初に 開いた 時は 今日の 月★（20日締めで 10/24 ⇒ 11月）
               if (!TSUKI_ERANDA && !KAISHA.dame) {
@@ -1937,9 +1934,9 @@
           URIAGE_DAME = dame;
           if (dame)
             showErr(
-              '売上の 直しが 読めない 業務が ' +
+              '売上の数が正しくない記録が' +
                 dame +
-                '件 あります（合計に 入っていません）。下の 帯の「入力」で その 日の 車を 開いて 直してください。'
+                '件あります（合計に入っていません）。「入力」で直してください'
             );
         }
 
@@ -1988,9 +1985,9 @@
           return (
             '<span class="ore">' +
             r.trip_count +
-            '件</span> <span class="ore">実車 ' +
+            '件</span> <span class="ore">お客を乗せた距離 ' +
             UriageAgg.km(r.actual_total_m) +
-            ' km</span> <span class="ore">総走行 ' +
+            ' km</span> <span class="ore">走った全部の距離 ' +
             UriageAgg.km(r.total_distance_m) +
             ' km</span>'
           );
@@ -2001,7 +1998,7 @@
             '<div class="rkazu">' +
             kazuJi(r) +
             '</div>' +
-            (r.deduct_yen ? '<div class="rhiku">引いた分 −' + money(r.deduct_yen) + '</div>' : '')
+            (r.deduct_yen ? '<div class="rhiku">経費 −' + money(r.deduct_yen) + '</div>' : '')
           );
         }
 
@@ -2038,7 +2035,7 @@
             '</div>' +
             '<div class="dedit">' +
             (s.isManual
-              ? '<div class="te">手で入れた分（下の 帯の「入力」で その 日の 車を 開いて 直せます）</div>'
+              ? '<div class="te">手で入れた分</div>'
               : // ★欄は 会社設定の 実費の 一覧★ 2026-10-20（前は「高速・橋・その他」固定＝司さん「経費に設定しとんのに」）
                 uteruKinds()
                   .map(function (k) {
@@ -2136,7 +2133,7 @@
           }
           if (!rows.length) {
             list.innerHTML = '';
-            showMsg('この月はまだ記録がありません。');
+            showMsg('この月はまだ記録がありません');
             return;
           }
           showMsg('');
@@ -2177,7 +2174,7 @@
                 // ★★中に 何が 在るか 名前に 書く★★ 2026-09-06（司さん「橋代や高速代など入力するタブは？」）
                 //   ★入れる 所は 前から 在りました★。ただ ★『日ごと ▼』の 中に 隠れていて 見つからない★。
                 //   ⇒ ★名前に 何が 出来るかを 書く★＝開かなくても 分かる。
-                openText: '日ごと・実費を 入れる ▼',
+                openText: '日ごと・経費を入れる ▼',
                 detail: r.shifts.map(shiftLine).join(''),
               });
             }
@@ -2275,17 +2272,17 @@
           if (!tsukiYometa()) {
             showErr(
               YOMICHU
-                ? '読み込み中です。読み終えてから もう一度 入れてください。'
+                ? '読み込み中です。終わってから、もう一度入れてください'
                 : EDITS_DAME
                   ? EDITS_DAME_JI
-                  : 'この 月の 記録を 読めていないので 保存しません。上の「もう一度読む」を 押してください。'
+                  : '保存していません。「もう一度読む」を押してください'
             );
             return;
           }
           // ★読めない 字は 送らない★ 2026-10-30（入力の 画面と 同じ 読み方＝JippiHozon.yomuEn）
           //   前は 崩れた 字（1-2・1.5）を seisuu で 黙って 1円 等に して 保存した。「1,000」は 1000
           if (JippiHozon.yomuEn(value) === undefined) {
-            showErr('金額は 0以上の 整数で 入れてください（空＝0）。保存していません。');
+            showErr('保存していません。1円単位で入れてください（マイナスは不可）');
             return;
           }
           var cur = (window.__editsById || {})[shiftId] || {};

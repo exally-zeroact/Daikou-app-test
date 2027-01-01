@@ -63,7 +63,7 @@
   function getsujiData(m, cars) {
     m = m || {};
     // ★払い方（締め）が 読めない 月は 紙を 作らない★ 2026-10-07（給料 0・残る分 0 を 印字しない）
-    if (m.dame) throw new Error(m.riyuu || '払い方の 設定が 読めません');
+    if (m.dame) throw new Error(m.riyuu || '給料の締め日を読めません');
     return {
       uriage: n(m.salesTotal),
       keihi: n(m.expense),

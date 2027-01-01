@@ -208,8 +208,8 @@ const kami = (page) =>
   });
 
 for (const [na, y, ji] of [
-  ['実費', ['dk_shift_edits'], '実費の 記録が 読めない'],
-  ['手で 入れた 日', ['dk_manual_days'], '手で 入れた 日の 記録が 読めない'],
+  ['実費', ['dk_shift_edits'], '経費を読めない'],
+  ['手で入れた記録', ['dk_manual_days'], '手で入れた記録を読めない'],
 ]) {
   test(`★${na}の 記録が 読めない 年は 売上・給料・紙を 出さない・訳を 出す★`, async ({ page }) => {
     await akeru(page, y);
@@ -289,7 +289,7 @@ test('★読めた 年から 実費が 読めない 年へ 送ると 細かい �
     window.__yomenai = ['dk_shift_edits'];
   });
   await page.click('#nextY');
-  await expect(page.locator('#err')).toContainText('実費の 記録が 読めません');
+  await expect(page.locator('#err')).toContainText('経費を読めません');
   await hyouOsu(page);
   const t = await mieru(page);
   expect(kazu(t, /62,000/g), '★止めた 年に 前の 年の 売上（62,000）が 残った★').toBe(0);
@@ -314,7 +314,7 @@ test('★古い 読みが 遅く 成功し 新しい 読みが 先に 失敗し�
   expect(await kami(page), '★古い 読みの 返事で 紙が 出た★').toBe(0);
   const t = await mieru(page);
   expect(kazu(t, /62,000/g), '★古い 読みの 返事で 売上が 出た★').toBe(0);
-  await expect(page.locator('#err')).toContainText('実費の 記録が 読めません');
+  await expect(page.locator('#err')).toContainText('経費を読めません');
 });
 
 // ★★上の 帯（請求書の 食い違い）・読み込み中に 押した 表★★（対立役 2回目 直す-1・直す-2）
@@ -330,7 +330,7 @@ test('★読めた 年から 止めの 年へ 送ると 請求書の 食い違�
     window.__yomenai = ['dk_shift_edits'];
   });
   await page.click('#nextY');
-  await expect(page.locator('#err')).toContainText('実費の 記録が 読めません');
+  await expect(page.locator('#err')).toContainText('経費を読めません');
   const t = await mieru(page);
   expect(kazu(t, /5,000円/g), '★止めた 年に 前の 年の 請求書の 額が 残った★').toBe(0);
   expect(kazu(t, /6,000円/g), '★止めた 年に 前の 年の 請求書の 額が 残った★').toBe(0);
@@ -346,7 +346,7 @@ test('★読み込み中に 表を 切り替えてから 止めで 返っても 
   await page.click('#nextY');
   await hyouOsu(page); // 読み込み中＝前の 計算で 表が 描き直される
   await page.waitForTimeout(2500); // 止めで 返る（押し直さない）
-  await expect(page.locator('#err')).toContainText('実費の 記録が 読めません');
+  await expect(page.locator('#err')).toContainText('経費を読めません');
   const t = await page.evaluate(() => {
     document.querySelectorAll('details').forEach((d) => {
       d.open = true;

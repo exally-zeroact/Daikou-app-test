@@ -314,7 +314,7 @@ describe('締めの 何日から', () => {
     });
     const mo = G.month(2026, 9, ctx, []);
     expect([mo.dame, mo.aki]).toEqual([true, true]);
-    expect(mo.riyuu).toContain('2026年9月分の 給料が 締めの 変え方で 無くなっています');
+    expect(mo.riyuu).toContain('給料の締め日を変えたため、2026年9月分の給料がありません');
     const yr = G.year(2026, ctx, []);
     expect([yr.total.dame, yr.total.aki]).toEqual([true, true]);
     // 変えた 日に ちょうど 始まる 期は 変えた 日の 月より 前の 月に しない（対立役 止1）

@@ -5,7 +5,7 @@
 //   ★物差し★
 //     ①4つの 札が 同じ 高さの 1行（上の 位置が 揃う）・札の 中で 字が 折れない
 //     ②390px では 横に 巻かずに 全部 見える（入らない 狭い 画面だけ 横に 巻ける）
-//     ③紙の「内わけ」の 列の 字は 背景に 対して 4.5:1 以上（WCAG AA）＝紙（PDF）も 同じ 部品
+//     ③紙の「内訳」の 列の 字は 背景に 対して 4.5:1 以上（WCAG AA）＝紙（PDF）も 同じ 部品
 //   ★わざと壊して 赤に なるのを 見た★ 直す 前の 版で 赤（2段・内わけ 1.8:1 前後）
 // ============================================================
 const { test, expect } = require('@playwright/test');
@@ -110,9 +110,7 @@ test('★320px：入らない 時は 札の 中で 折らず 1行の まま 横�
   if (m.makiNokori > 0) expect(['auto', 'scroll'], '★入らないのに 横に 巻けない★').toContain(ov);
 });
 
-test('★紙の「内わけ」の 字は 背景に 対して 4.5:1 以上（画面の 紙＝PDF の 紙）★', async ({
-  page,
-}) => {
+test('★紙の「内訳」の 字は 背景に 対して 4.5:1 以上（画面の 紙＝PDF の 紙）★', async ({ page }) => {
   await hiraku(page, 390);
   await page.selectOption('#kamiTsuki', '1');
   await page.waitForTimeout(300);
@@ -144,9 +142,7 @@ test('★紙の「内わけ」の 字は 背景に 対して 4.5:1 以上（画�
       return { r: 255, g: 255, b: 255, a: 1 };
     }
     const kami = document.querySelector('#kamiMado .dk-kami');
-    const th = Array.from(kami.querySelectorAll('th')).find(
-      (x) => x.textContent.trim() === '内わけ'
-    );
+    const th = Array.from(kami.querySelectorAll('th')).find((x) => x.textContent.trim() === '内訳');
     if (!th) return { kazu: 0, min: 0 };
     const tbl = th.closest('table');
     const i = Array.from(th.parentElement.children).indexOf(th);
@@ -160,8 +156,8 @@ test('★紙の「内わけ」の 字は 背景に 対して 4.5:1 以上（画�
     });
     return { kazu: tds.length, min: Math.min(...hi), hi };
   });
-  expect(r.kazu, '★内わけの 列が 見つからない（測れていない）★').toBeGreaterThanOrEqual(5);
-  expect(r.min, '★内わけの 字が 薄すぎる★ ' + JSON.stringify(r.hi)).toBeGreaterThanOrEqual(4.5);
+  expect(r.kazu, '★内訳の 列が 見つからない（測れていない）★').toBeGreaterThanOrEqual(3);
+  expect(r.min, '★内訳の 字が 薄すぎる★ ' + JSON.stringify(r.hi)).toBeGreaterThanOrEqual(4.5);
 });
 
 for (const haba of [280, 390, 1280])

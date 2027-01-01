@@ -147,17 +147,13 @@ test('★★月次集計の 日ごとは 見るだけ（打つ 欄が 無い）�
     ran: document.querySelectorAll('#dkBody input').length,
     gyou: document.querySelectorAll('#dkBody tr').length,
     ji: (document.getElementById('dkBody') || {}).textContent || '',
-    michi: (document.getElementById('dkMichi') || {}).textContent || '',
   }));
   // eslint-disable-next-line no-console
-  console.log(
-    '★月次集計の 日ごと★ ' + JSON.stringify({ ran: r.ran, gyou: r.gyou, michi: r.michi })
-  );
+  console.log('★月次集計の 日ごと★ ' + JSON.stringify({ ran: r.ran, gyou: r.gyou }));
   expect(r.ran, '★打つ 欄が 2か所に なっています★（打つ 所は 売上表の「入力」だけ）').toBe(0);
   expect(r.gyou, '★3月は 31日ぶん 出るはず★').toBe(31);
   expect(r.ji, '★3/1 の 1,000 が 出ていません★').toContain('1,000');
-  // ★★道順も 直した★★ 2026-09-08（入力は ★下の 帯★／売上表では ない）
-  expect(r.michi, '★打つ 所への 道順が 書いてありません★').toContain('下の 帯');
+  // 道順の 説明の 字は 2027-01-01 に 消した（司さん「毎回説明うざい」）
 });
 
 // ★★2026-09-08 … 月ごとも 見るだけ に した★★

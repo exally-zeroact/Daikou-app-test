@@ -179,16 +179,11 @@ test('★① 20日締め：10月＝9/21〜10/20（売上・実費・請求書・
 
   // 期間の 字・今日の 月（10/24 ⇒ 11月）
   const r = await page.evaluate(() => ({
-    note: document.getElementById('kikanNote').textContent,
-    noteMieru: getComputedStyle(document.getElementById('kikanNote')).display !== 'none',
     kamiTsuki: document.getElementById('kamiTsuki').value,
     opt10: [...document.querySelectorAll('#kamiTsuki option')][9].textContent,
   }));
   // eslint-disable-next-line no-console
   console.log('★字★ ' + JSON.stringify(r));
-  expect(r.noteMieru).toBe(true);
-  expect(r.note).toContain('20日');
-  expect(r.note).toContain('9/21 〜 10/20');
   expect(r.kamiTsuki, '★今日（10/24）の 月は 11月★').toBe('11');
   expect(r.opt10).toContain('9/21 〜 10/20');
 
@@ -394,11 +389,9 @@ test('★④ 末日の 会社（列が null）は 暦の 月の まま★', asyn
   const m10 = await gyou(page, 'tbody', '10月');
   expect(m10[1], '10月＝10/5＋10/25').toBe('60,000');
   const r = await page.evaluate(() => ({
-    note: getComputedStyle(document.getElementById('kikanNote')).display,
     kamiTsuki: document.getElementById('kamiTsuki').value,
     opt10: [...document.querySelectorAll('#kamiTsuki option')][9].textContent,
   }));
-  expect(r.note).toBe('none');
   expect(r.kamiTsuki).toBe('10');
   expect(r.opt10).toBe('10月');
 });
