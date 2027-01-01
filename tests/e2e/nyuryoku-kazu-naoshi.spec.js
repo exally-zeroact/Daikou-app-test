@@ -91,9 +91,9 @@ test('★④ 読めない 字は 送らず 字で 知らせる★', async ({ pag
     window.__calls.filter((x) => String(x.p).indexOf('dk_shift_edits') === 0)
   );
   expect(calls.length, '★読めない 字を 送った★').toBe(0);
-  await expect(page.locator('body')).toContainText('回数は 0以上の 整数で 入れてください');
+  await expect(page.locator('body')).toContainText('回数を小数なしで入れてください');
   await expect(page.locator('body')).toContainText(
-    '距離は 0以上の km の 数（小数は 1桁まで）で 入れてください'
+    '距離を0以上の数で入れてください（小数は1桁まで）'
   );
 });
 
@@ -109,7 +109,7 @@ test('★⑤ 距離の 小数 2桁は 送らず 字で 知らせる★', async (
   );
   expect(calls.length, '★小数 2桁を 送った★').toBe(0);
   await expect(page.locator('body')).toContainText(
-    '距離は 0以上の km の 数（小数は 1桁まで）で 入れてください'
+    '距離を0以上の数で入れてください（小数は1桁まで）'
   );
 });
 
@@ -133,7 +133,7 @@ test('★⑥ メーターの 3倍を 超える 数は すぐ 入り、欄の 下
   const F2 = await page.evaluate(() => window.__F);
   expect(F2.edits.find((x) => x.shift_id === S2).actual_total_m_naoshi).toBe(50000);
   await expect(chuui(c2)).toHaveCount(1);
-  await expect(chuui(c2)).toContainText('50km は メーター（12.3km）の 3倍を 超えています');
+  await expect(chuui(c2)).toContainText('50kmはメーター（12.3km）の3倍を超えています');
   await expect(page.locator('#err'), '★保存の 失敗の 箱に 出した★').not.toContainText('50km');
   // メーターの 3倍 以内（30km）に 直すと 注意は 消える
   await K.utsu(ran, '30');
@@ -168,12 +168,12 @@ test('★⑧ 読めない 字の 後に 正しい 数を 打つと 赤い 字が
   await K.utsu(ran, 'abc');
   await K.machi(page);
   await expect(page.locator('#err')).toContainText(
-    '距離は 0以上の km の 数（小数は 1桁まで）で 入れてください'
+    '距離を0以上の数で入れてください（小数は1桁まで）'
   );
   await K.utsu(ran, '50');
   await K.machi(page);
   await expect(page.locator('#err')).not.toContainText(
-    '距離は 0以上の km の 数（小数は 1桁まで）で 入れてください'
+    '距離を0以上の数で入れてください（小数は1桁まで）'
   );
   expect(await okuttaKazu(page)).toBe(1);
 });
@@ -193,7 +193,7 @@ test('★⑨ メーターが 0 の 業務は 300km を 超えると「1回の �
   await expect(chuui(c2)).toHaveCount(0);
   await K.utsu(ran, '301');
   await K.machi(page);
-  await expect(chuui(c2)).toContainText('301km は 1回の 目安（300km）を 超えています');
+  await expect(chuui(c2)).toContainText('301kmは1回分として多すぎます');
   await expect(chuui(c2)).not.toContainText('メーター（0km）');
 });
 
@@ -205,7 +205,7 @@ test('★⑩ 直しの 列を 通信で 読めない 時は 「読めません�
   });
   const c2 = await K.akeru(page, K.CAR2);
   await expect(c2.locator('input[data-kazu-sid]')).toHaveCount(0);
-  await expect(c2.locator('.kazu-yomenai')).toContainText('直しを 読めませんでした（通信）');
+  await expect(c2.locator('.kazu-yomenai')).toContainText('直した数を読めませんでした');
 });
 
 // ★⑪ 通信が 切れて 投げた 時も「読めませんでした」・列が 無い（400）線では 何も 出さない★（対立役 任1）

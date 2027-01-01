@@ -204,10 +204,8 @@ describe('apply-te-gyou の 守り', () => {
     expect(ny).toContain(
       'dk_meisai_gyou?select=id,shift_id,date,company,name,destination,amount,seq,te,chusha&'
     );
-    expect(ny).toContain("'直しました（請求書アプリの明細）'");
-    expect(ny).toContain(
-      '手で足した行＝ここで直すと請求書アプリにも入ります（売上は変わりません）'
-    );
+    expect(ny).toContain("'直しました' +");
+    expect(ny).not.toContain('手で足した行＝');
     const da = yomu('dashboard.html');
     const a = da.indexOf('var LABEL_KOTOWARI');
     const b = da.indexOf('\n        }', da.indexOf('function labelNoKotowari', a));

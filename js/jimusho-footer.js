@@ -88,7 +88,7 @@
     { k: 'kuruma', na: '車', href: 'kyuryo.html?henshu=1#kuruma' },
     { k: 'ryokin', na: '料金', href: 'ryokinhyou.html?henshu=1' },
     { k: 'hito', na: '従業員', href: 'kyuryo.html?henshu=1#emp' },
-    { k: 'jippi', na: '実費', href: 'dashboard.html?p=jippi' },
+    { k: 'jippi', na: '経費', href: 'dashboard.html?p=jippi' },
   ];
   const DASH_PANE = { kaisha: 1, jippi: 1 };
   const CHIP_KEY = 'dk_dash_chip';
@@ -180,7 +180,7 @@
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'dk-suteru';
-      b.textContent = '変えた所を 捨てて 移る';
+      b.textContent = '保存せずに移る';
       b.onclick = function () {
         iku(iki);
       };
@@ -201,7 +201,7 @@
       setTimeout(function () {
         kimeru({
           ok: false,
-          ji: '保存が 10秒 で 終わらなかったので、画面を 移りませんでした。通信を 確かめて もう一度 押してください。',
+          ji: '保存できたか分かりません。通信を確かめて、もう一度押してください',
         });
       }, 10000);
       try {
@@ -210,11 +210,11 @@
             kimeru(r && r.ok === false ? r : { ok: true });
           },
           function () {
-            kimeru({ ok: false, ji: '保存を 確かめられなかったので、画面を 移りませんでした。' });
+            kimeru({ ok: false, ji: '保存できたか分かりません。もう一度押してください' });
           }
         );
       } catch (_) {
-        kimeru({ ok: false, ji: '保存を 確かめられなかったので、画面を 移りませんでした。' });
+        kimeru({ ok: false, ji: '保存できたか分かりません。もう一度押してください' });
       }
     });
   }
@@ -233,7 +233,7 @@
     tomeru(true);
     const lb = btn ? btn.querySelector('.dk-foot-lb') || btn : null;
     const moto = lb ? lb.textContent : '';
-    if (lb) lb.textContent = '保存を 待っています…';
+    if (lb) lb.textContent = '保存を待っています…';
     // 欄を 離れた 時の 保存が 走り出すのを 1拍 待つ
     setTimeout(function () {
       mon().then(function (r) {
@@ -244,10 +244,7 @@
         MATSU = false;
         tomeru(false);
         if (lb) lb.textContent = moto;
-        shirase(
-          r.ji || '保存できなかった 物が あるので、画面を 移りませんでした。',
-          r.suteru ? iki : null
-        );
+        shirase(r.ji || '保存できていない物があります。確かめてください', r.suteru ? iki : null);
       });
     }, 0);
   }

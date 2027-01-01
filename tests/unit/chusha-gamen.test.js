@@ -47,7 +47,7 @@ describe('6b 入力の 画面の 駐車場代', () => {
     expect(c).toBeGreaterThan(b);
     expect(ny).toContain('(x.chusha === true');
     expect(ny).toContain('<span class="chusha-in" data-meisai-chusha="1">立替</span>');
-    expect(ny).toContain("'円（立替・売上に入れない）'");
+    expect(ny).toContain("'円（売上に入れない）'");
   });
 });
 

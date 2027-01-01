@@ -198,7 +198,7 @@ test('★★③ 走った 記録が 無い 日でも 入れる 所が 出る★�
   console.log('★記録が 無い 日★ ' + JSON.stringify(r));
   expect(r.ran, '★走っていない 日に 打つ 欄が 出ていません★').toBeGreaterThan(0);
   expect(r.sha.length, '★会社の 車が 出ていません★').toBeGreaterThan(0);
-  expect(r.msg, '★売上が 増えない 事が 書いてありません★').toContain('売上は 増えません');
+  expect(r.msg, '★記録が 無い 事が 書いてありません★').toContain('記録はありません');
   expect(r.btn, '★走った 日へ 飛ぶ ボタンが 出ていません★').not.toBe('none');
   expect(r.ji, '★飛び先の 日が 書いてありません★').toContain('9/20');
 });

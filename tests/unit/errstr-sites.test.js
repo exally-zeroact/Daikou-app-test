@@ -171,8 +171,8 @@ describe('ERRSTR ④ dkErrJi の 表', () => {
   const f = dkErrJiWo();
   const KITEI = 'うまくいきませんでした。少し待ってもう一度押してください';
   const DENPA = 'つながりませんでした。電波を確かめて、もう一度押してください';
-  const OFF = 'この会社は今止まっています。保存できません（管理者に連絡してください）';
-  const HANI = '入れた数が 入れられる範囲を超えています。数を確かめて入れ直してください';
+  const OFF = 'この会社は今止まっているので、保存できません。ダイコメにご連絡ください';
+  const HANI = '数が大きすぎます。確かめて入れ直してください';
   const HYOU = [
     ['new row violates row-level security policy', KITEI],
     ['TypeError: Cannot read properties of undefined', KITEI],
@@ -182,7 +182,7 @@ describe('ERRSTR ④ dkErrJi の 表', () => {
     ['料金表を 保存できませんでした', '料金表を 保存できませんでした'],
     ['dk_company_off / この会社は止まっています', OFF],
     [{ message: 'dk_company_off' }, OFF],
-    [{ code: 'not_owner' }, 'この会社の持ち主でないため、できませんでした'],
+    [{ code: 'not_owner' }, 'この会社の持ち主だけができます'],
     [{ reason: 'no_company' }, 'この会社が見つかりませんでした。ログインし直してください'],
     ['料金表を 保存できませんでした status=403', '料金表を 保存できませんでした status=403'],
     ['Wi-Fiのある所で開いてください', 'Wi-Fiのある所で開いてください'],
@@ -236,7 +236,7 @@ function michiWo(f, name) {
   vm.runInContext(kiridasu(f, name) + '; this.__f = ' + name + ';', sb);
   return sb;
 }
-const HANI5 = '入れた数が 入れられる範囲を超えています。数を確かめて入れ直してください';
+const HANI5 = '数が大きすぎます。確かめて入れ直してください';
 const HONBUN = JSON.stringify({
   code: '22003',
   details: null,

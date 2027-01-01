@@ -132,7 +132,7 @@ test('① 3画面で チップの 列が 残り 押した 物だけ 光る・帯
     ['kuruma', '車', /kyuryo\.html\?henshu=1#kuruma$/],
     ['ryokin', '料金', /ryokinhyou\.html\?henshu=1$/],
     ['hito', '従業員', /kyuryo\.html\?henshu=1#emp$/],
-    ['jippi', '実費', /dashboard\.html\?p=jippi$/],
+    ['jippi', '経費', /dashboard\.html\?p=jippi$/],
     ['kaisha', '会社', /dashboard\.html\?p=kaisha$/],
   ];
   for (const [k, na, iki] of KAZU) {
@@ -147,7 +147,7 @@ test('① 3画面で チップの 列が 残り 押した 物だけ 光る・帯
       '車',
       '料金',
       '従業員',
-      '実費',
+      '経費',
     ]);
     expect(r.on, '★' + na + 'が 光っていない★').toEqual([na]);
     expect(r.foot, '★' + na + 'の 画面で 帯の 会社設定が 光っていない★').toBe('dashboard.html');
@@ -280,7 +280,7 @@ test('⑥ 車 ↔ 従業員 を 直に 行き来しても 固まらない（チ�
   let r = await page.evaluate(() => ({
     tomari: [...document.querySelectorAll('[data-dkgo],[data-dkchip]')].filter((b) => b.disabled)
       .length,
-    matsu: document.body.textContent.indexOf('保存を 待っています') >= 0,
+    matsu: document.body.textContent.indexOf('保存を待っています') >= 0,
   }));
   // eslint-disable-next-line no-console
   console.log('★従業員→車★ ' + JSON.stringify(r));

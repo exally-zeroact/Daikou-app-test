@@ -199,14 +199,6 @@ describe('入力の 電子決済の 欄の 横（meterDenshiYen）', () => {
     const ex = [gyo('2026-03-01', 1000, 500, true)];
     expect(f(ex, [ex[0].shift_id])).toBe(0);
   });
-  it('字の 見本', () => {
-    const h = kansuu(ny, 'denshiMeterHintHtml');
-    expect(h({ denshiMeter: 5000 })).toContain(
-      'メーターの 分は 入れない（上の 行に 自動で 入っています）'
-    );
-    expect(h(null)).toBe('');
-    expect(h({})).toBe('');
-  });
   // 2026-12-18 PAYPAY-DISP 司さん「PayPayで清算おしたのにこっちに反映されてない」
   it('電子決済（メーター）の 行＝額を 見せるだけ・保存しない（data-f 無し）・読めない 時は 0円と 出さない', () => {
     const r = kansuu(ny, 'denshiMeterRowHtml');
@@ -222,10 +214,10 @@ describe('入力の 電子決済の 欄の 横（meterDenshiYen）', () => {
     expect(r({})).toBe('');
     expect(r({ denshiMeter: 0 })).toMatch(/fmeter">0<\/div>/);
   });
-  it('メーターの 車は 打つ 欄を「電子決済（それ以外）」・手で 入れた 日の 車は「電子決済」のまま', () => {
+  it('メーターの 車は 打つ 欄を「電子決済（メーター以外）」・手で 入れた 日の 車は「電子決済」のまま', () => {
     expect(ny).toContain('h += denshiMeterRowHtml(mi);');
     expect(ny).toContain(
-      "(mi && mi.denshiMeter !== undefined ? '電子決済（それ以外）' : '電子決済')"
+      "(mi && mi.denshiMeter !== undefined ? '電子決済（メーター以外）' : '電子決済')"
     );
   });
 });

@@ -190,21 +190,20 @@
   // ★［消す］［戻す］の 返りを 字に する★ 2026-12-04 K3+K5 定め11（車タブ・会社タブ の 1か所）
   //   ★HTTP の 成功だけで 成功に しない★＝返りの ok===true の 時だけ 一覧を 変える。生の 英語は 出さない
   const KESU_JI = {
-    not_owner: 'この会社の持ち主でないため、できませんでした',
-    dk_company_off: 'この会社は今止まっています。戻せません（管理者に連絡してください）',
-    no_user: 'ログインが切れました。ログインし直してください（何も変わっていません）',
+    not_owner: 'この会社の持ち主だけができます',
+    dk_company_off: 'この会社は今止まっているので、戻せません。ダイコメにご連絡ください',
+    no_user: 'ログインが切れました。ログインし直してください',
   };
   const KESU_DAME = 'うまくいきませんでした。もう一度押してください';
   function kesuKekka(kind, status, j) {
     const st = typeof status === 'number' ? status : 0;
     if (st >= 200 && st < 300 && j && j.ok === true) {
-      if (kind === 'modosu')
-        return { ok: true, ji: '戻しました。スマホでQRを読み直すと、また送れます' };
+      if (kind === 'modosu') return { ok: true, ji: '戻しました。スマホでQRを読み直してください' };
       const kesu = Number(j.kesu) || 0;
       const seki = Number(j.seki) || 0;
       return {
         ok: true,
-        ji: kesu === 0 && seki === 0 ? 'もう消してあります' : '消しました（記録は消えません）',
+        ji: kesu === 0 && seki === 0 ? 'もう消してあります' : '消しました',
         kesu: kesu,
         seki: seki,
       };

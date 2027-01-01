@@ -296,7 +296,6 @@
       <!-- パスワードを決めるためのメールを送る -->
       <div class="sec" id="send-view" style="display: none">
         <h2>パスワードを決め直す</h2>
-        <p class="sub">メールを送ります。</p>
         <label for="email2">メールアドレス</label>
         <input id="email2" type="email" inputmode="email" placeholder="例）info@example.com" />
         <button class="btn" id="sendBtn" type="button">メールを送る</button>
@@ -308,11 +307,7 @@
 
       <div class="sec sent" id="sent-view">
         <h2>メールを確認してください</h2>
-        <p>
-          <b id="sentTo"></b> にメールを送りました。<br />
-          メールを開いてリンクを押すと、パスワードを決める画面になります。<br /><br />
-          （届かない時は迷惑メールもご確認ください。登録していないアドレスにはメールは届きません。はじめての方はログインの画面の「新規登録」からどうぞ。）
-        </p>
+        <p><b id="sentTo"></b>にメールを送りました。届かない時はアドレスを確かめてください</p>
       </div>
 
       <!-- メールのリンクから戻ってきた時（# にトークンが付いている）だけ出す -->
@@ -321,12 +316,7 @@
         <label for="pw1">新しいパスワード</label>
         <input id="pw1" type="password" placeholder="6文字以上" autocomplete="new-password" />
         <label for="pw2">もう一度</label>
-        <input
-          id="pw2"
-          type="password"
-          placeholder="もう一度おなじものを"
-          autocomplete="new-password"
-        />
+        <input id="pw2" type="password" placeholder="同じパスワード" autocomplete="new-password" />
         <button class="btn" id="savePwBtn" type="button">決めて、はじめる</button>
         <div class="err" id="err3" style="display: none"></div>
       </div>
@@ -395,7 +385,7 @@
             /* ignore */
           }
           view('send-view');
-          err('err2', 'リンクの期限が切れました。もう一度メールを送ってください。');
+          err('err2', 'リンクの期限が切れました。もう一度メールを送ってください');
         } else if (cameFromMail) {
           mailTok = window.DKSession.parseHash(location.hash || '');
           try {
@@ -434,10 +424,7 @@
               b.disabled = false;
               b.textContent = 'ログイン';
               if (!res.ok || !res.j.access_token) {
-                return err(
-                  'err',
-                  'メールアドレスかパスワードが違います。はじめての方は「新規登録」を、忘れた時は「パスワードを忘れた」を押してください。'
-                );
+                return err('err', 'メールアドレスかパスワードが違います');
               }
               var now = Math.floor(Date.now() / 1000);
               window.DKSession.save({
@@ -450,7 +437,7 @@
             .catch(function () {
               b.disabled = false;
               b.textContent = 'ログイン';
-              err('err', 'ネットに繋がる所で、もう一度お試しください。');
+              err('err', 'つながりませんでした。電波を確かめて、もう一度押してください');
             });
         });
 
@@ -484,10 +471,10 @@
                 return err(
                   'err',
                   /already|exists/i.test(m)
-                    ? 'このアドレスは登録済みです。パスワードを入れて「ログイン」を押してください。分からない時は下の「パスワードを忘れた」から。'
+                    ? 'このアドレスは登録済みです。「ログイン」を押してください'
                     : /weak|at least|password/i.test(m)
                       ? 'パスワードは6文字以上にしてください'
-                      : '登録できませんでした。時間をおいてお試しください。'
+                      : '登録できませんでした。時間をおいてお試しください'
                 );
               }
               if (!res.j.access_token) {
@@ -506,7 +493,7 @@
             .catch(function () {
               b.disabled = false;
               b.textContent = '新規登録';
-              err('err', 'ネットに繋がる所で、もう一度お試しください。');
+              err('err', 'つながりませんでした。電波を確かめて、もう一度押してください');
             });
         });
 
@@ -562,8 +549,8 @@
                 return err(
                   'err2',
                   res.status === 429 || /rate_limit/.test(ec)
-                    ? '続けては送れません。1分ほど待ってから、もう一度押してください。'
-                    : '送れませんでした。時間をおいてお試しください。'
+                    ? '1分ほど待って、もう一度押してください'
+                    : '送れませんでした。時間をおいてお試しください'
                 );
               }
               $('sentTo').textContent = email;
@@ -572,7 +559,7 @@
             .catch(function () {
               b.disabled = false;
               b.textContent = 'メールを送る';
-              err('err2', 'ネットに繋がる所で、もう一度お試しください。');
+              err('err2', 'つながりませんでした。電波を確かめて、もう一度押してください');
             });
         });
 
@@ -590,7 +577,7 @@
             if (!s) {
               b.disabled = false;
               b.textContent = '決めて、はじめる';
-              return err('err3', '時間が経ちすぎました。もう一度メールを送ってください。');
+              return err('err3', '時間が経ちすぎました。もう一度メールを送ってください');
             }
             fetch(SB_URL + '/auth/v1/user', {
               method: 'PUT',
@@ -611,14 +598,14 @@
                       err(
                         'err3',
                         ec === 'same_password'
-                          ? '前と同じパスワードは使えません。別のパスワードを入れてください。'
+                          ? '前と同じパスワードは使えません。別のパスワードを入れてください'
                           : ec === 'weak_password'
                             ? 'パスワードは6文字以上にしてください'
-                            : '保存できませんでした。もう一度メールを送ってください。'
+                            : '保存できませんでした。もう一度メールを送ってください'
                       );
                     },
                     function () {
-                      err('err3', '保存できませんでした。もう一度メールを送ってください。');
+                      err('err3', '保存できませんでした。もう一度メールを送ってください');
                     }
                   );
                 }
@@ -629,7 +616,7 @@
               .catch(function () {
                 b.disabled = false;
                 b.textContent = '決めて、はじめる';
-                err('err3', 'ネットに繋がる所で、もう一度お試しください。');
+                err('err3', 'つながりませんでした。電波を確かめて、もう一度押してください');
               });
           });
         });

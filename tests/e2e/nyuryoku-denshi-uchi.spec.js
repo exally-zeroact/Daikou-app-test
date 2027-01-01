@@ -77,11 +77,7 @@ test('⑥ 空＝メーターの 額が 見本・欄は 1つ・案内の 字', as
   const i = car2(page);
   await expect(i).toHaveValue('');
   await expect(i).toHaveAttribute('placeholder', '2000');
-  expect(await hint(i)).toBe(
-    kiri(
-      '空＝メーターで［PayPayで精算］を 押した 額（2,000円）。違う 時は 打ち直せます（0＝なし）。打つ 時は メーターの 分も 含めた 合計を。'
-    )
-  );
+  expect(await hint(i)).toBe('');
   // 2026-12-26 案1：下の 説明文（#denshiNote を 含む）は 外した＝「メーターの 分も 含めた 合計」は 上の 欄の 下の 字が 言う
   await expect(page.locator('#denshiNote')).toHaveCount(0);
   expect(err).toEqual([]);
@@ -96,9 +92,7 @@ test('③ 打つ→送る→口→開き直しても 残る・空で null・0 �
   expect(b[0].shift_id).toBe(S2);
   expect(b[0].denshi_uchi_yen).toBe(2500);
   expect(b[0].denshi_yen, '★それ以外が 消えた★').toBe(0);
-  expect(await hint(car2(page))).toBe(
-    kiri('打った 額です（メーター 2,000円）。空に すると 2,000円に 戻ります。')
-  );
+  expect(await hint(car2(page))).toBe('メーター 2,000円');
   const F2 = await page.evaluate(() => window.__F);
   expect(ed(F2, S2).denshi_uchi_yen).toBe(2500);
   const p2 = await browser.newPage();
@@ -126,7 +120,7 @@ test('変な 字は 送らず 赤', async ({ page }) => {
   expect(await okuri(page)).toEqual([]);
   expect(await kuchi(page)).toEqual([]);
   await expect(page.locator('body')).toContainText(
-    '電子決済は 0以上の 整数（円）で（空＝メーター・0＝なし）。保存していません。'
+    '保存していません。電子決済を1円単位で入れてください（マイナスは不可）'
   );
 });
 
@@ -137,11 +131,7 @@ test('越え：送りは 止めず 知らせ・越えの 日も 空／0／下げ
   expect((await okuri(page))[0].denshi_uchi_yen).toBe(8000);
   await expect
     .poll(() => hint(car2(page)))
-    .toBe(
-      kiri(
-        '打った 額です（メーター 2,000円）。空に すると 2,000円に 戻ります。売上（7,400円）を 越えています。'
-      )
-    );
+    .toBe('メーター 2,000円。売上（7,400円）より多くなっています');
   for (const [v, x] of [
     ['7500', 7500],
     ['', null],
@@ -164,7 +154,7 @@ test('売上を 読めない 日も 送れる（知らせだけ）', async ({ pa
   await K.utsu(car2(page), '1000');
   await expect.poll(async () => (await okuri(page)).length).toBe(1);
   expect((await okuri(page))[0].denshi_uchi_yen).toBe(1000);
-  await expect.poll(() => hint(car2(page))).toContain('売上を 読めないので 比べられません。');
+  await expect.poll(() => hint(car2(page))).toContain('売上を読めないので、確かめられません');
 });
 
 test('Y＞0＝前の それ以外は 別に 足す（打った 日も）', async ({ page }) => {
@@ -172,19 +162,11 @@ test('Y＞0＝前の それ以外は 別に 足す（打った 日も）', async
     page,
     zai((F) => (ed(F, S2).denshi_yen = 700))
   );
-  expect(await hint(car2(page))).toBe(
-    kiri(
-      '空＝メーターで［PayPayで精算］を 押した 額（2,000円）。違う 時は 打ち直せます（0＝なし）。打つ 時は メーターの 分も 含めた 合計を（それ以外の 700円は 含めない）。前に それ以外 で 入れた 700円は 別に 足します。'
-    )
-  );
+  expect(await hint(car2(page))).toBe('前に入れた電子決済700円は別に足します（ここには入れない）');
   await K.utsu(car2(page), '2500');
   await expect
     .poll(() => hint(car2(page)))
-    .toBe(
-      kiri(
-        '打った 額です（メーター 2,000円）。空に すると 2,000円に 戻ります。前に それ以外 で 入れた 700円は 別に 足します。'
-      )
-    );
+    .toBe('メーター 2,000円。前に入れた電子決済700円は別に足します（ここには入れない）');
   expect((await okuri(page))[0].denshi_yen, '★それ以外が 消えた★').toBe(700);
 });
 
@@ -214,9 +196,7 @@ test('④ 別の 回に 打った＝空の 回は ph 0／0 を 打った 回は 
     c1.locator('.kai[data-kai-sid="' + sid + '"] input[data-f="denshi_uchi_yen"]');
   await expect(kai(K.S1)).toHaveValue('1800');
   await expect(kai(K.S9)).toHaveAttribute('placeholder', '0');
-  expect(await hint(kai(K.S9))).toBe(
-    kiri('この 車は この日 別の 回に 打った 額だけを 使います（空の 回は 0円）。')
-  );
+  expect(await hint(kai(K.S9))).toBe(kiri('別の回に入れた額だけで計算します（空の回は0円）'));
   // 0円・0回の 回は 外す 釦が 在る ⇒ 0 を 打った 回は 無い（倉庫の K2 と 同じ）
   await expect(c1.locator('[data-hazusu-sid="' + S8 + '"]')).toHaveCount(1);
 });
@@ -245,9 +225,7 @@ test('① 空に 戻せなかった 印＝赤／その 日に 1回 打つと 口
   const c1 = await K.akeru(page, K.CAR1);
   const kai = (sid) =>
     c1.locator('.kai[data-kai-sid="' + sid + '"] input[data-f="denshi_uchi_yen"]');
-  const AKA = kiri(
-    'メーターの 電子決済が 変わった 時に、打った 額を 空に 戻せませんでした。空に するか 打ち直して ください。'
-  );
+  const AKA = kiri('メーターの額が変わりました。電子決済を入れ直してください');
   expect(await hint(kai(K.S9))).toBe(AKA);
   await K.utsu(kai(K.S9), '500');
   await expect.poll(() => kuchi(page)).toEqual([{ p_shift_id: K.S9 }]);
@@ -271,7 +249,7 @@ test('① 口が 転ぶと 赤の まま（保存は 通る）', async ({ page }
   await expect.poll(async () => (await kuchi(page)).length).toBe(1);
   expect((await okuri(page))[0].denshi_uchi_yen).toBe(900);
   await K.machi(page);
-  expect(await hint(car2(page))).toContain('空に 戻せませんでした');
+  expect(await hint(car2(page))).toContain('電子決済を入れ直してください');
 });
 
 test('② 空に 戻した 額を 前に 出す・同じ 額の 打ち直しでも 口で 消える', async ({ page }) => {
@@ -280,15 +258,11 @@ test('② 空に 戻した 額を 前に 出す・同じ 額の 打ち直しで�
     zai((F) => (ed(F, S2).denshi_uchi_kieta = 1500))
   );
   expect(await hint(car2(page))).toBe(
-    kiri(
-      'メーターが 変わったので 打った 額（1,500円）を 空に 戻しました。空＝メーターで［PayPayで精算］を 押した 額（2,000円）。違う 時は 打ち直せます（0＝なし）。打つ 時は メーターの 分も 含めた 合計を。'
-    )
+    'メーターの額が変わったので、入れた額（1,500円）を消しました'
   );
   await K.utsu(car2(page), '1500');
   await expect.poll(() => kuchi(page)).toEqual([{ p_shift_id: S2 }]);
-  await expect
-    .poll(() => hint(car2(page)))
-    .toBe(kiri('打った 額です（メーター 2,000円）。空に すると 2,000円に 戻ります。'));
+  await expect.poll(() => hint(car2(page))).toBe('メーター 2,000円');
   const F2 = await page.evaluate(() => window.__F);
   expect(ed(F2, S2).denshi_uchi_kieta).toBe(null);
 });
@@ -296,7 +270,7 @@ test('② 空に 戻した 額を 前に 出す・同じ 額の 打ち直しで�
 test('読めない 線＝欄は 閉じて 赤・無い 線＝今の 2欄', async ({ page, browser }) => {
   await hiraku(page, zai(), { denshiSen: 'yomenai' });
   await expect(car2(page)).toBeDisabled();
-  expect(await hint(car2(page))).toBe(kiri('電子決済を 読めません。開き直してください。'));
+  expect(await hint(car2(page))).toBe(kiri('電子決済を読めません。開き直してください'));
   const p2 = await browser.newPage();
   await K.nyuryokuWoHiraku(p2, zai(), HI, {});
   const c = await K.akeru(p2, K.CAR2);

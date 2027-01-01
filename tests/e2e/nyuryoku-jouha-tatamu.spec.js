@@ -53,7 +53,7 @@ test('★①② 乗車の 履歴は 畳んだ まま・見出しで 開く・も
   await expect(d).toHaveCount(1);
   const mi = d.locator('summary.jouha-midashi');
   await expect(mi).toBeVisible();
-  await expect(mi).toContainText('乗車の 履歴（2件）');
+  await expect(mi).toContainText('乗車の履歴（2件）');
   await expect(mi).toContainText('▼');
   await expect(d).not.toHaveAttribute('open', '');
   await expect(d.locator('input[data-jouha-sid]').first()).toBeHidden();

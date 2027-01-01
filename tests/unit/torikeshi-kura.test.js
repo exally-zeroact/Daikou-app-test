@@ -150,7 +150,7 @@ describe('④ 入力の 画面', () => {
     expect(c).toBeGreaterThan(b);
     expect(ny).toContain('var tk = torikeshiYomu(stT.failed > 0, res[16]);');
     expect(ny).toContain('[stE, stK, stX, stM, stEmp, stW, stP, stG].forEach(function (st) {');
-    expect(ny).toContain("el.textContent = on ? '取消の 記録が 読めませんでした' : '';");
+    expect(ny).toContain("el.textContent = on ? '取り消した記録を読めませんでした' : '';");
   });
   it('torikeshiYomu：失敗・1000行＝null（帯）・shift_id ごと', () => {
     const f = kansuu('torikeshiYomu');
@@ -209,7 +209,7 @@ describe('④ 入力の 画面', () => {
     );
     expect(h).toContain('<span class="flabel">23:05・4.3km・¥3,200</span>');
     expect(h).toContain('<span class="flabel">—・—・—</span>');
-    expect(h.split('事務所の直しを外しました').length).toBe(2);
+    expect(h.split('事務所で直した額を、元に戻しました').length).toBe(2);
     expect(f({ shift_id: 'nai' })).toBe('');
     expect(f(null)).toBe('');
   });

@@ -226,7 +226,7 @@ test('★★⑤ 前の日／次の日 で 動く★★', async ({ page }) => {
   //   ⇒ ★日付が 変わるまで 待つ★
   await expect(page.locator('#hiSel')).toHaveValue('2026-09-01', { timeout: 15000 });
   // ★知らせは 後から 出る★ので それも 出るまで 待つ
-  await expect(page.locator('#msg')).toContainText('記録が ありません', {
+  await expect(page.locator('#msg')).toContainText('記録はありません', {
     timeout: 15000,
   });
   const a = await page.evaluate(() => ({
@@ -243,7 +243,7 @@ test('★★⑤ 前の日／次の日 で 動く★★', async ({ page }) => {
   console.log('★前の日★ ' + JSON.stringify(a));
   expect(a.hi, '★前の日に 動いていません★').toContain('2026-09-01');
   expect(a.pp, '★別の 日の 電子決済 が 残っています★').toBe('');
-  expect(a.msg, '★記録が 無い 日に 何も 言っていません★').toContain('記録が ありません');
+  expect(a.msg, '★記録が 無い 日に 何も 言っていません★').toContain('記録はありません');
 
   await page.click('#nextD');
   // ★戻った 日の 数字が 出るまで 待つ（秒で 待たない）★

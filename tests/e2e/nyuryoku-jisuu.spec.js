@@ -192,7 +192,7 @@ test('★④ 畳んだ 見出しに 入れ漏れの 印（乗った人なし・�
   // 走っていない 日に 乗った人が 居て 売上が 無い 車＝売上 未入力
   await K.nyuryokuWoHiraku(page, F, '2026-08-03');
   await expect(K.kuruma(page, K.CAR2).locator('.sha-atama .shirushi')).toContainText([
-    '売上 未入力',
+    '売上がまだ',
   ]);
 });
 
@@ -257,12 +257,12 @@ test('★⑦ どの 車にも 付いていない 人・記録の 無い 車の �
   });
   await K.nyuryokuWoHiraku(page, F, HI);
   const kara = K.kuruma(page, '');
-  await expect(kara.locator('.sha-atama')).toContainText('車が 決まっていない 人');
-  await expect(kara.locator('.sha-atama .shirushi')).toContainText(['車が 決まっていない']);
+  await expect(kara.locator('.sha-atama')).toContainText('車が決まっていない人');
+  await expect(kara.locator('.sha-atama .shirushi')).toContainText(['車が決まっていない']);
   await K.akeru(page, '');
   await expect(kara.locator('[data-del-emp="' + K.SABURO + '"]')).toHaveCount(1);
   const nai = K.kuruma(page, 'nai-kuruma');
-  await expect(nai.locator('.sha-atama .shirushi')).toContainText(['この日の 記録なし']);
+  await expect(nai.locator('.sha-atama .shirushi')).toContainText(['この日の記録なし']);
 });
 
 // わざと壊す（2026-10-23 実測）：hozonDekinai の akeru を 消す ⇒ 畳んだ まま ★赤★
@@ -279,7 +279,7 @@ test('★⑧ 保存が 失敗したら その 車を 開く（畳んだ 所で �
   await expect(c1).not.toHaveClass(/\baku\b/);
   await page.waitForTimeout(1300);
   await expect(c1).toHaveClass(/\baku\b/);
-  await expect(page.locator('#err')).toContainText('時数を 保存できませんでした');
+  await expect(page.locator('#err')).toContainText('時間を保存できませんでした');
 });
 
 test('★⑨ 新しい 車を 足す・手入力を 消す（給料の 画面から 移した 口）★', async ({ page }) => {
@@ -297,7 +297,7 @@ test('★⑨ 新しい 車を 足す・手入力を 消す（給料の 画面か
   // 同じ 名前は 作らない
   page.once('dialog', (d) => d.accept('3号車'));
   await page.click('#btnNewCar');
-  await expect(page.locator('#err')).toContainText('もう あります');
+  await expect(page.locator('#err')).toContainText('もうあります');
 
   // 2号車に 手で 売上を 入れてから 消す
   const c2 = await K.akeru(page, K.CAR2);
@@ -380,7 +380,7 @@ test('★⑤ 乗った人の 時数の 崩れた 字は 送らない★', async 
     // eslint-disable-next-line no-console
     console.log('★⑤★ ' + ji + ' ' + JSON.stringify(await jikan()));
     expect(await jikan(), '★乗った人の 時数に「' + ji + '」を 送った★').toEqual(mae);
-    await expect(page.locator('#err')).toContainText('時数は');
+    await expect(page.locator('#err')).toContainText('時間を0より大きい数で');
   }
   await K.utsu(ran, '6.5');
   await K.machi(page);

@@ -67,7 +67,10 @@ describe('★メールのリンクは「パスワードを決める時」だけ�
     const i = LOGIN.indexOf('/auth/v1/recover');
     expect(i).toBeGreaterThan(-1);
     const around = LOGIN.slice(i, i + 2000);
-    expect(around, '失敗の形に error 欄は無い＝j.error で見ると失敗が「送りました」になる').not.toMatch(/j && j\.error\b/);
+    expect(
+      around,
+      '失敗の形に error 欄は無い＝j.error で見ると失敗が「送りました」になる'
+    ).not.toMatch(/j && j\.error\b/);
     expect(around).toContain('res.status === 429');
   });
 
@@ -108,7 +111,7 @@ describe('★メールのリンクは「パスワードを決める時」だけ�
 describe('★はじめての人が迷子にならないこと★', () => {
   it('「はじめて／パスワードを忘れた」の入口がある', () => {
     expect(LOGIN).toContain('id="toSetPw"');
-    expect(LOGIN).toContain('はじめて');
+    expect(LOGIN).toContain('新規登録');
   });
 
   it('ログインに戻れる', () => {

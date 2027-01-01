@@ -220,7 +220,10 @@
       // ★2026-11-20 司さん「メールとパスワードは常に同時」★
       //   パスワードを決め直すリンク（type=recovery）と古いマジックリンク（type=magiclink）の
       //   トークンはここで保存しない＝パスワードを決めるまで入った事にしない（login.html が持って決めさせる）。
-      if (fromHash && /(?:^|[#&])type=(?:recovery|magiclink)(?:&|$)/.test(String(global.location.hash || ''))) {
+      if (
+        fromHash &&
+        /(?:^|[#&])type=(?:recovery|magiclink)(?:&|$)/.test(String(global.location.hash || ''))
+      ) {
         fromHash = null;
       }
       if (fromHash) {
@@ -513,12 +516,7 @@
       el.style.display = 'flex';
       const msg = global.document.getElementById(id + 'Msg');
       if (msg)
-        msg.textContent =
-          'いま読めなかった物があります（' +
-          st.failed +
-          '件）。数字は「' +
-          UNKNOWN_TEXT +
-          '」で出しています。';
+        msg.textContent = '読めない物が' + st.failed + '件あります（「' + UNKNOWN_TEXT + '」の所）';
       const b = global.document.getElementById(id + 'Btn');
       if (b && typeof onRetry === 'function') b.onclick = onRetry;
     } catch (_) {

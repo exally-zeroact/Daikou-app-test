@@ -17,7 +17,7 @@
 //
 //   ★★この 試験で 見つけた 穴（2026-11-14 実測）★★
 //     欄を 止める（disabled）と blur で もう一度 change が 出て、同じ 控えで rpc を 2回 送っていた
-//     （本物の 倉庫は 2回目を chigau で 断る＝直ったのに「別の 画面で 直されていました」と 嘘の 字）
+//     （本物の 倉庫は 2回目を chigau で 断る＝直ったのに「他の画面で変わりました」と 嘘の 字）
 //     ⇒ MEISAI_MACHI（返事を 待つ 行）を 止める 前に 立てる。無いと ②⑤⑥⑦ が 赤（9本）
 //   ★★わざと壊して 赤に なるのを 見た（2026-11-14 実測・戻して cmp 一致）★★
 //     load で 明細の 日を 見ない ⇒ ① 赤／同じ 額の 門を 外す ⇒ ③ 赤／欄を 止めない ⇒ ⑦ 赤
@@ -173,11 +173,11 @@ test('★★① その 日・その 車の 明細だけ 1行ずつ（別の 日�
   const ji = await page.locator('.sha', { hasText: '4987' }).locator('.meisai-gyou').textContent();
   expect(ji).toContain('山田商店 山田（駅前）');
   expect(ji).toContain('09/02');
-  expect(ji).toContain('請求書アプリの 明細（2行）');
+  expect(ji).toContain('請求書の明細（2件）');
   await expect(
     page.locator('.sha', { hasText: '4987' }).locator('.meisai-gyou .kai-ttl'),
     '★明細の 見出しが 無い（上の 欄の 説明と 見分けられない）★'
-  ).toHaveText('請求書アプリの 明細（2行）');
+  ).toHaveText('請求書の明細（2件）');
 });
 
 test('★★② 直す＝rpc に 額と 控えを 1回・読み直す・外した 件数を 言う★★', async ({ page }) => {
@@ -197,7 +197,7 @@ test('★★② 直す＝rpc に 額と 控えを 1回・読み直す・外し�
   const kekka = await page.locator('[data-meisai-kekka]').textContent();
   expect(kekka).toContain('直しました');
   expect(kekka).toContain('売上（1件）');
-  expect(kekka).toContain('請求書の 額（2件）');
+  expect(kekka).toContain('請求書の額（2件）');
   expect(await errJi(page)).toBe('');
 });
 
@@ -214,7 +214,7 @@ test('★★②b うち 0（請求書 なし）を 外した 数は 分けて �
   await utsu(page, 'm1', '3,500');
   await okutta(page);
   const kekka = await page.locator('[data-meisai-kekka]').textContent();
-  expect(kekka).toContain('請求書の 額（2件・うち 請求書なし（0）と 打っていた 1件）');
+  expect(kekka).toContain('請求書の額（2件・うち0円 1件）');
   expect(kekka).not.toContain('売上（');
 });
 
@@ -232,11 +232,11 @@ test('★★④ 読めない 字は 送らず 赤い 字★★', async ({ page }
   for (const ji of ['-5', '1.5', '1e3', '9999999999']) {
     await utsu(page, 'm1', ji);
     expect((await okutta(page)).length, '★読めない「' + ji + '」を 送った★').toBe(0);
-    expect(await errJi(page), '★「' + ji + '」で 赤い 字が 出ない★').toContain('0以上の 整数');
+    expect(await errJi(page), '★「' + ji + '」で 赤い 字が 出ない★').toContain('金額を1円単位で');
   }
   // 正しい 額を 打てば 字は 消える
   await utsu(page, 'm1', '3100');
-  expect(await errJi(page)).not.toContain('0以上の 整数');
+  expect(await errJi(page)).not.toContain('金額を1円単位で');
 });
 
 test('★★⑤ chigau＝打った 額は 入れず 読み直した 額・訳の 字★★', async ({ page }) => {
@@ -244,17 +244,17 @@ test('★★⑤ chigau＝打った 額は 入れず 読み直した 額・訳の
   await utsu(page, 'm1', '3500');
   expect((await okutta(page)).length).toBe(1);
   expect(await gyou(page, 'm1').inputValue(), '★読み直した 額（3200）で ない★').toBe('3200');
-  expect(await errJi(page)).toContain('別の 画面で 直されていました');
+  expect(await errJi(page)).toContain('他の画面で変わりました');
   await expect(page.locator('[data-meisai-kekka]'), '★断られたのに「直しました」★').toHaveCount(0);
 });
 
 for (const [na, kotae, kitai] of [
-  ['5xx', { status: 503, json: { message: 'x' } }, '届いたか 分かりません'],
-  ['通信', { tsuushin: true }, '届いたか 分かりません'],
-  ['返事が 読めない', { status: 200 }, '届いたか 分かりません'],
-  ['401', { status: 401, json: {} }, 'ログインが 切れました'],
-  ['404', { status: 404, json: {} }, '仕組みが まだ ありません'],
-  ['not_yours', { status: 200, json: { ok: false, reason: 'not_yours' } }, '何も 変わっていません'],
+  ['5xx', { status: 503, json: { message: 'x' } }, '直せたか分かりません'],
+  ['通信', { tsuushin: true }, '直せたか分かりません'],
+  ['返事が 読めない', { status: 200 }, '直せたか分かりません'],
+  ['401', { status: 401, json: {} }, 'ログインが切れました'],
+  ['404', { status: 404, json: {} }, '今は使えません'],
+  ['not_yours', { status: 200, json: { ok: false, reason: 'not_yours' } }, '直せませんでした'],
 ]) {
   test('★★⑥ ' + na + ' の 字（届いたか 分からない 時は 言い切らない）★★', async ({ page }) => {
     await hiraku(page, { kotae });
@@ -264,7 +264,7 @@ for (const [na, kotae, kitai] of [
     // eslint-disable-next-line no-console
     console.log('★⑥ ' + na + '★ ' + JSON.stringify(e));
     expect(e).toContain(kitai);
-    if (kitai === '届いたか 分かりません') expect(e).not.toContain('何も 変わっていません');
+    if (kitai === '直せたか分かりません') expect(e).not.toContain('直せませんでした');
     await expect(page.locator('[data-meisai-kekka]')).toHaveCount(0);
   });
 }

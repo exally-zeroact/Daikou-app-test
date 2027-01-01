@@ -9,7 +9,7 @@ const BUHIN = fs.readFileSync(
   'utf8'
 );
 const URL_ = '/daikome-admin.html';
-const KIGEN = 'リンクの期限が切れました。もう一度メールを送ってください。';
+const KIGEN = 'リンクの期限が切れました。もう一度メールを送ってください';
 const TSUNAGARAN = 'つながりませんでした。少し待ってから、もう一度押してください。';
 test.use({ serviceWorkers: 'block' });
 
@@ -216,7 +216,7 @@ for (const [na, kotae, fuda, ran, ji] of [
     [422, 'same_password'],
     '#setPwCard',
     '#msg3',
-    '前と同じパスワードは使えません。別のパスワードを入れてください。',
+    '前と同じパスワードは使えません。別のパスワードを入れてください',
   ],
   ['弱い', [422, 'weak_password'], '#setPwCard', '#msg3', 'パスワードは6文字以上にしてください'],
   ['401', [401, 'bad_jwt'], '#sendCard', '#msg2', KIGEN],
@@ -229,7 +229,7 @@ for (const [na, kotae, fuda, ran, ji] of [
     'moji',
     '#sendCard',
     '#msg2',
-    '保存できませんでした。もう一度メールを送ってください。',
+    '保存できませんでした。もう一度メールを送ってください',
   ],
 ]) {
   test('送った答えが ' + na, async ({ page, context }) => {

@@ -73,23 +73,17 @@ describe('★出す・出さないの 境（ikiteru）＝消した 車は 記録
 
 describe('★［消す］［戻す］の 返りの 字（kesuKekka）★', () => {
   it.each([
-    ['kesu', 200, { ok: true, kesu: 1, seki: 1 }, true, '消しました（記録は消えません）'],
-    ['kesu', 200, { ok: true, kesu: 1, seki: 0 }, true, '消しました（記録は消えません）'],
+    ['kesu', 200, { ok: true, kesu: 1, seki: 1 }, true, '消しました'],
+    ['kesu', 200, { ok: true, kesu: 1, seki: 0 }, true, '消しました'],
     ['kesu', 200, { ok: true, kesu: 0, seki: 0 }, true, 'もう消してあります'],
-    ['modosu', 200, { ok: true }, true, '戻しました。スマホでQRを読み直すと、また送れます'],
-    [
-      'kesu',
-      200,
-      { ok: false, reason: 'not_owner' },
-      false,
-      'この会社の持ち主でないため、できませんでした',
-    ],
+    ['modosu', 200, { ok: true }, true, '戻しました。スマホでQRを読み直してください'],
+    ['kesu', 200, { ok: false, reason: 'not_owner' }, false, 'この会社の持ち主だけができます'],
     [
       'modosu',
       200,
       { ok: false, reason: 'dk_company_off' },
       false,
-      'この会社は今止まっています。戻せません（管理者に連絡してください）',
+      'この会社は今止まっているので、戻せません。ダイコメにご連絡ください',
     ],
     [
       'kesu',

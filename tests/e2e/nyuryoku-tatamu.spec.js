@@ -67,18 +67,18 @@ test('★④ 読めない・打てない 時は 畳んだ 見出しに 印★', 
   });
   await K.nyuryokuWoHiraku(page, F, HI);
   await expect(K.kuruma(page, K.CAR1).locator('.sha-atama .shirushi')).toContainText([
-    '売上が 読めない',
+    '売上が読めない',
   ]);
   // 回ごとの 売上の 欄で 打ち直せる（給料の 画面へ 案内しない）
   const c1 = await K.akeru(page, K.CAR1);
   await expect(c1).not.toContainText('時数を入れる');
   await K.utsu(c1.locator('input[data-uri-sid="' + K.S1 + '"]'), '9000');
   await K.machi(page);
-  await expect(c1.locator('.sha-atama .shirushi', { hasText: '売上が 読めない' })).toHaveCount(0);
+  await expect(c1.locator('.sha-atama .shirushi', { hasText: '売上が読めない' })).toHaveCount(0);
 
   // 保存が 頼る 読み（手で 入れた 日）が 読めない ⇒ 打てない 印（畳んだ まま 見える）
   await K.nyuryokuWoHiraku(page, K.zairyou(), HI, { yomenai: ['dk_manual_days'], tomeOk: true });
   await expect(K.kuruma(page, K.CAR2).locator('.sha-atama .shirushi')).toContainText([
-    '打てません',
+    '入力できません',
   ]);
 });

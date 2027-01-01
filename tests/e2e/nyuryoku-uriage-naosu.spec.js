@@ -87,7 +87,7 @@ test('1回だけ 走った 車の 売上を 直せる（「8,000」＝8000・空
   expect(p.map((x) => x.b.uriage_yen)).toEqual([8000, null]);
   expect(Object.keys(p[0].b), '売上の 保存で 実費の 列を 送った').not.toContain('toll_yen');
   await utsu(page, '-1');
-  await expect(page.locator('#err')).toContainText('0以上の 整数');
+  await expect(page.locator('#err')).toContainText('売上を1円単位で');
   p = await posts(page);
   expect(p, '読めない 字で 送った').toHaveLength(2);
 });

@@ -129,8 +129,7 @@ test('★★① 空の 欄の 見本＝メーターで 請求書を 押した �
   expect(await page.evaluate(() => window.__gYonda), '★窓を 読んでいません★').toBeGreaterThan(0);
   expect(d1.value, '★打っていないのに 字が 入っている★').toBe('');
   expect(d1.ph, '★2回 走った 車の 見本が 回の 合計（3,000＋2,000）で ない★').toBe('5000');
-  expect(d1.hint).toContain('5,000円');
-  expect(d1.hint).toContain('空＝メーター');
+  expect(d1.hint, '★空の 時に 説明の 字が 残っています★').toBe('');
   expect(d2.ph, '★日を 動かした 明細（999）を 混ぜた か、額が 違う★').toBe('4500');
 });
 
@@ -144,7 +143,7 @@ test('★★② 0 は「0」・打った 額は その まま（見本の 字で
   // eslint-disable-next-line no-console
   console.log('★②★ ' + JSON.stringify({ d1: [d1.value, d1.hint], d2: [d2.value, d2.hint] }));
   expect(d1.value, '★打った 額が 出ない★').toBe('7000');
-  expect(d1.hint).toContain('打った 額');
+  expect(d1.hint).toContain('メーター');
   expect(d1.hint, '★打った 時の メーターの 額が 出ない★').toContain('5,000円');
   expect(d2.value, '★0 を 空に 描いた（メーターの 額と 読まれる）★').toBe('0');
 });
@@ -175,7 +174,7 @@ test('★★③ 空に すると null・0 は 0 を 送る★★', async ({ page
   await page.waitForTimeout(600);
   const ato = await ueNoRan(page, '1466');
   expect(ato.ph, '★空に した 後の 見本が メーターの 額で ない★').toBe('4500');
-  expect(ato.hint).toContain('空＝メーター');
+  expect(ato.hint).toBe('');
 });
 
 test('★★③-2 読めない 字（-5・1.5・1e3）は 送らず 赤い 字（黙って メーターの 額に しない）★★', async ({
@@ -198,7 +197,7 @@ test('★★③-2 読めない 字（-5・1.5・1e3）は 送らず 赤い 字�
     expect(r.length, '★読めない「' + ji + '」を 送った（null＝メーターの 額で 保存される）★').toBe(
       0
     );
-    expect(err, '★読めない「' + ji + '」で 赤い 字が 出ない★').toContain('0以上の 整数');
+    expect(err, '★読めない「' + ji + '」で 赤い 字が 出ない★').toContain('マイナスは不可');
   }
   // 形の 崩れた 字（3-000）＝欄の value は 空・badInput（Android の Chrome 等）＝空と 読んで メーターの 額を 送らない（対立役 止1）
   await page.evaluate(() => {
@@ -214,7 +213,7 @@ test('★★③-2 読めない 字（-5・1.5・1e3）は 送らず 赤い 字�
   // eslint-disable-next-line no-console
   console.log('★③-2★ 3-000 ' + JSON.stringify(bad) + ' 送った=' + rBad.length);
   expect(rBad.length, '★形の 崩れた「3-000」を 空（null）で 送った★').toBe(0);
-  expect(await errJi(), '★形の 崩れた「3-000」で 赤い 字が 出ない★').toContain('0以上の 整数');
+  expect(await errJi(), '★形の 崩れた「3-000」で 赤い 字が 出ない★').toContain('マイナスは不可');
   // 直して 打てば 送り、赤い 字は 消える
   await d2.i.fill('4800');
   await d2.i.dispatchEvent('change');
@@ -222,7 +221,7 @@ test('★★③-2 読めない 字（-5・1.5・1e3）は 送らず 赤い 字�
   const r = await page.evaluate(() => window.__okutta || []);
   expect(r.length, '★直した 額を 送っていない★').toBeGreaterThan(0);
   expect(JSON.parse(r[r.length - 1].body).seikyu_yen).toBe(4800);
-  expect(await errJi(), '★直した 後も 赤い 字が 残る★').not.toContain('0以上の 整数');
+  expect(await errJi(), '★直した 後も 赤い 字が 残る★').not.toContain('マイナスは不可');
 });
 
 test('★★③-3 空の 欄に 崩れた 字（3-000）＝change が 来ない＝離れた 時に 赤い 字・空に 戻すと 送る・正しい 字は 1回だけ★★', async ({
@@ -247,7 +246,7 @@ test('★★③-3 空の 欄に 崩れた 字（3-000）＝change が 来ない�
   console.log('★③-3★ 空から 3-000 ' + JSON.stringify(st) + ' 送った=' + (await okutta()).length);
   expect((await okutta()).length, '★崩れた 字を 送った★').toBe(0);
   expect(await errJi(), '★空の 欄に 崩れた 字を 打っても 赤い 字が 出ない★').toContain(
-    '0以上の 整数'
+    'マイナスは不可'
   );
   // 赤い 字の 後に 欄を 空に して 離れる（change は 来ない）＝空（null）で 送り 赤い 字は 消える
   await kara();
@@ -259,7 +258,7 @@ test('★★③-3 空の 欄に 崩れた 字（3-000）＝change が 来ない�
   const r1 = await okutta();
   expect(r1.length, '★空に 戻しても 送らない（赤い 字が 残る）★').toBe(1);
   expect(JSON.parse(r1[0].body).seikyu_yen).toBe(null);
-  expect(await errJi(), '★空に 戻した 後も 赤い 字が 残る★').not.toContain('0以上の 整数');
+  expect(await errJi(), '★空に 戻した 後も 赤い 字が 残る★').not.toContain('マイナスは不可');
   // 正しい 字は change で 1回だけ（離れた 時に 二重に 送らない）
   await kara();
   await d2.i.click();
@@ -294,7 +293,7 @@ test('★★⑤ 別の 回に 打った 車＝空の 回の 見本は 0（打っ
   // eslint-disable-next-line no-console
   console.log('★⑤★ ' + JSON.stringify([ph, hint]));
   expect(ph, '★空の 回に メーターの 額を 見せた（月次では 0円）★').toBe('0');
-  expect(hint).toContain('別の 回に 打った 額だけ');
+  expect(hint).toContain('別の回に入れた額だけ');
   // 1回目を 空に 戻すと 2回目の 見本は メーターの 額（2,000）に 戻る
   const ichi = page
     .locator('.sha', { hasText: '4987' })
@@ -341,7 +340,7 @@ test('★★⑥ 請求書：「3,000」「１２００」は 読む・「1-2」�
   // eslint-disable-next-line no-console
   console.log('★⑥★ 1-2 送った=' + r.length + ' 字=' + JSON.stringify(await errJi(page)));
   expect(r.length, '★「1-2」を 送った（12 や 空で 保存される）★').toBe(0);
-  expect(await errJi(page)).toContain('0以上の 整数');
+  expect(await errJi(page)).toContain('マイナスは不可');
 });
 
 test('★★⑦ 実費（メーターの 車）：崩れた 字は 送らず 赤い 字・「1,500」は 1500★★', async ({
@@ -355,14 +354,12 @@ test('★★⑦ 実費（メーターの 車）：崩れた 字は 送らず 赤
     // eslint-disable-next-line no-console
     console.log('★⑦★ ' + ji + ' 送った=' + r.length);
     expect(r.length, '★崩れた「' + ji + '」を 送った（黙って 0円や 1円で 保存）★').toBe(0);
-    expect(await errJi(page), '★「' + ji + '」で 赤い 字が 出ない★').toContain(
-      '金額は 0以上の 整数'
-    );
+    expect(await errJi(page), '★「' + ji + '」で 赤い 字が 出ない★').toContain('金額を1円単位で');
   }
   const r = await utsu(page, i, '1,500');
   expect(r.length, '★「1,500」を 送っていない★').toBe(1);
   expect(JSON.parse(r[0].body).toll_yen, '★「1,500」を 1500 と 読まない★').toBe(1500);
-  expect(await errJi(page), '★正しく 打った 後も 赤い 字が 残る★').not.toContain('0以上の 整数');
+  expect(await errJi(page), '★正しく 打った 後も 赤い 字が 残る★').not.toContain('マイナスは不可');
   // 空は 今まで 通り 0
   const r0 = await utsu(page, i, '');
   expect(JSON.parse(r0[0].body).toll_yen).toBe(0);
@@ -383,7 +380,7 @@ test('★★⑧ 手で 入れる 日の 車：売上・回数・請求書・実�
       r.length,
       '★手で 入れる 日の ' + f + ' に 崩れた 字を 送った（黙って 0 や 1 で 保存）★'
     ).toBe(0);
-    expect(await errJi(page)).toContain('0以上の 整数');
+    expect(await errJi(page)).toContain('マイナスは不可');
   }
   // 崩れた 字を 打った 4つの 欄を 全部 直す（直さない 欄の 赤い 字は 残る＝正しい）
   for (const [f, ji, kitai, kagi] of [
@@ -399,7 +396,7 @@ test('★★⑧ 手で 入れる 日の 車：売上・回数・請求書・実�
       kitai
     );
   }
-  expect(await errJi(page), '★正しく 打った 後も 赤い 字が 残る★').not.toContain('0以上の 整数');
+  expect(await errJi(page), '★正しく 打った 後も 赤い 字が 残る★').not.toContain('マイナスは不可');
 });
 
 test('★★⑨ 時数：「1-2」を 1時間に しない（送らず 赤い 字）★★', async ({ page }) => {
@@ -412,7 +409,7 @@ test('★★⑨ 時数：「1-2」を 1時間に しない（送らず 赤い �
     // eslint-disable-next-line no-console
     console.log('★⑨★ ' + ji + ' 送った=' + r.length + ' 字=' + JSON.stringify(await errJi(page)));
     expect(r.length, '★「' + ji + '」を 時数で 送った（1 や 15 時間）★').toBe(0);
-    expect(await errJi(page)).toContain('時数は');
+    expect(await errJi(page)).toContain('時間を0以上の数で');
   }
   const r2 = await utsu(page, i, '1.5');
   expect(r2.length, '★「1.5」を 送っていない★').toBe(1);
@@ -442,7 +439,7 @@ test('★★⑩ 手で 入れる 日の 時数・距離：「1-2」「1,5」は 
     expect(r.length, '★' + f + ' の「' + ji + '」を 送っていない★').toBe(1);
     expect(JSON.parse(r[0].body)[kagi], '★' + f + ' の「' + ji + '」の 読み方が 違う★').toBe(kitai);
   }
-  expect(await errJi(page), '★正しく 打った 後も 赤い 字が 残る★').not.toContain('0以上の 数');
+  expect(await errJi(page), '★正しく 打った 後も 赤い 字が 残る★').not.toContain('0以上の数');
 });
 
 // ★★⑫ 打つ 欄に 数の 欄（type=number）を 戻さない★★（対立役 10-30 任3）
@@ -501,7 +498,7 @@ test('★★⑭ メーターの 売上の 直し：「7 5」を 75円に しな�
     // eslint-disable-next-line no-console
     console.log('★⑭★ ' + ji + ' 送った=' + r.length);
     expect(r.length, '★売上に「' + ji + '」を 送った★').toBe(0);
-    expect(await errJi(page)).toContain('売上は 0以上の 整数');
+    expect(await errJi(page)).toContain('売上を1円単位で');
   }
   const r = await utsu(page, i, '9,800');
   expect(r.length, '★「9,800」を 送っていない★').toBe(1);

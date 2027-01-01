@@ -260,7 +260,7 @@ describe('③ 入力の 画面', () => {
   it('確かめ1 現金1,800・請求書3,000・電子決済2,500の日＝3行・時刻順・請求書の 行に 欄なし', () => {
     const f = kansuu('jouhaRirekiHtml', mae({ jouha: { s1: sanbon() } }));
     const h = f({ ids: ['s1'] }, 'd1');
-    expect(h).toContain('乗車の 履歴（3件）');
+    expect(h).toContain('乗車の履歴（3件）');
     // 2026-12-26 案1：左＝時刻と 支払・その 下に 場所／請求書は 額を 右に 出す（欄なし）
     const i1 = h.indexOf('19:10 現金<small>駅前→山手</small>');
     const i2 = h.indexOf(
@@ -269,12 +269,12 @@ describe('③ 入力の 画面', () => {
     const i3 = h.indexOf('21:05 電子決済<small>駅前→山手</small>');
     expect(i1 > 0 && i1 < i2 && i2 < i3).toBe(true);
     expect((h.match(/data-jouha-sid=/g) || []).length).toBe(2);
-    expect(h).toContain('請求書の 行で 直します');
+    expect(h).toContain('請求書の明細で直します');
     expect(h).toContain('data-jouha-seq="1" data-jouha-hikae="1800"');
     expect(h).toContain('data-jouha-seq="3" data-jouha-hikae="2500"');
     // 電子決済は 押す 前に 字で 出す
     expect((h.match(/data-jouha-denshi="1"/g) || []).length).toBe(1);
-    expect(h).toContain('打った電子決済の額は消えます（もう一度打って下さい）');
+    expect(h).toContain('直すと、入れた電子決済の額が消えます');
     expect(h).not.toContain('PayPay');
   });
   it('確かめ2 印「事務所で直した（メーター 1,800円）」は 効いている 行だけ', () => {
@@ -314,8 +314,8 @@ describe('③ 入力の 画面', () => {
         ],
       })
     )({ ids: ['s1', 's9'] }, 'd1');
-    expect(h).toContain('この乗車は始めの時刻が無いので直せません');
-    expect(h).toContain('この勤務は合計が無いので直せません');
+    expect(h).toContain('時刻の記録が無いので直せません');
+    expect(h).toContain('合計の記録が無いので直せません');
     expect((h.match(/data-jouha-sid=/g) || []).length).toBe(1);
     expect(h.indexOf('18:00')).toBeLessThan(h.indexOf('19:00'));
     expect(h.indexOf('19:00')).toBeLessThan(
@@ -324,7 +324,7 @@ describe('③ 入力の 画面', () => {
   });
   it('読めない＝赤の 訳・欄なし／窓が 無い 線＝履歴ごと 出さない／乗車 0＝出さない', () => {
     let h = kansuu('jouhaRirekiHtml', mae({ jouha: {}, joutai: 'yomenai' }))({ ids: ['s1'] }, 'd1');
-    expect(h).toContain('乗車の 履歴を 読めませんでした');
+    expect(h).toContain('乗車の履歴を読めませんでした');
     expect(h).not.toContain('data-jouha-sid');
     h = kansuu('jouhaRirekiHtml', mae({ jouha: { s1: sanbon() }, joutai: 'nai' }))(
       { ids: ['s1'] },
@@ -341,37 +341,28 @@ describe('③ 入力の 画面', () => {
   });
 
   const jiF = () =>
-    kansuu(
-      'jouhaNaosuJi',
-      kakusu('JOUHA_WAKE') + "var MEISAI_WAKARAN = '届いたか 分かりません。';\n"
-    );
+    kansuu('jouhaNaosuJi', kakusu('JOUHA_WAKE') + "var MEISAI_WAKARAN = '直せたか分かりません';\n");
   it('返事の 字（紙 _v1b 網 h）・英語の 誤り文を 出さない', () => {
     const f = jiF();
     const r200 = { ok: true, status: 200 };
-    expect(f(r200, { ok: true, uriage_hazushita: 0 }).ji).toBe(
-      '直しました（乗車の 額・業務の 合計）。'
-    );
+    expect(f(r200, { ok: true, uriage_hazushita: 0 }).ji).toBe('直しました');
     expect(f(r200, { ok: true, denshi: true, uriage_hazushita: 1 }).ji).toBe(
-      '直しました（乗車の 額・業務の 合計）。打った電子決済の額は消えました（もう一度打って下さい）。事務所が 前に 打っていた 売上（1件）は、この 直しで 外しました。'
+      '直しました。電子決済の額が消えました。入れ直してください。前に入れた売上（1件）は消しました'
     );
-    expect(f(r200, { ok: false, reason: 'chigau' }).ji).toContain(
-      '他で直されました。開き直して下さい'
-    );
-    expect(f(r200, { ok: false, reason: 'invoice' }).ji).toContain('請求書の乗車は明細で直します');
-    expect(f(r200, { ok: false, reason: 'no_trip' }).ji).toContain('開き直して下さい');
-    expect(f(r200, { ok: false, reason: 'no_shift' }).ji).toContain('開き直して下さい');
-    expect(f(r200, { ok: false, reason: 'no_key' }).ji).toContain(
-      'この乗車は始めの時刻が無いので直せません'
-    );
+    expect(f(r200, { ok: false, reason: 'chigau' }).ji).toContain('他の画面で変わりました');
+    expect(f(r200, { ok: false, reason: 'invoice' }).ji).toContain('請求書の明細で直してください');
+    expect(f(r200, { ok: false, reason: 'no_trip' }).ji).toContain('開き直してください');
+    expect(f(r200, { ok: false, reason: 'no_shift' }).ji).toContain('開き直してください');
+    expect(f(r200, { ok: false, reason: 'no_key' }).ji).toContain('時刻の記録が無いので直せません');
     expect(f(r200, { ok: false, reason: 'no_total' }).ji).toContain(
-      'この勤務は合計が無いので直せません'
+      '合計の記録が無いので直せません'
     );
     expect(f(r200, { ok: false, reason: 'not_yours' }).ok).toBe(false);
-    expect(f({ ok: false, status: 404 }, null).ji).toContain('まだ ありません');
+    expect(f({ ok: false, status: 404 }, null).ji).toContain('今は使えません');
     expect(f({ ok: false, status: 500 }, { message: 'relation does not exist' }).ji).toBe(
-      '届いたか 分かりません。'
+      '直せたか分かりません'
     );
-    expect(f(r200, { ok: false, reason: 'something_new' }).ji).toBe('届いたか 分かりません。');
+    expect(f(r200, { ok: false, reason: 'something_new' }).ji).toBe('直せたか分かりません');
   });
 
   // saveJouha を 偽の 周りで 動かす（rpc は 返事を 待たせる）
@@ -380,7 +371,7 @@ describe('③ 入力の 画面', () => {
     const mae2 =
       'var SESS = {}; var COMPANY = { company_id: "c1" }; var HI = "2099-12-01"; var JOUHA_MACHI = {}; var JOUHA_KEKKA = null; var JOUHA_AKETA = {};\n' +
       'var ERR_KAGI = {}; var MEISAI_MAX = 2147483647; var DETA = { d1: { ids: ["s1"] } };\n' +
-      'var MEISAI_WAKARAN = "届いたか 分かりません。";\n' +
+      'var MEISAI_WAKARAN = "直せたか分かりません";\n' +
       'var JippiHozon = { seiri: function (s) { return String(s).trim(); }, yomuEn: function (t) { return /^[0-9]+$/.test(t) ? Number(t) : undefined; } };\n' +
       'function yomenaiNara() { return false; } function errNuru() {} function akeru() {}\n' +
       'var document = { querySelector: function () { return null; } }; var CSS = { escape: String };\n' +
@@ -418,17 +409,17 @@ describe('③ 入力の 画面', () => {
     k.st.kaesu();
     await p;
     expect(k.st.load).toBe(1);
-    expect(k.st.kekka.ji).toBe('直しました（乗車の 額・業務の 合計）。');
+    expect(k.st.kekka.ji).toBe('直しました');
     // 返事の 後は また 送れる
     k.f(k.inp('2100'));
     expect(k.st.okuri.length).toBe(2);
   });
-  it('確かめ4 別の 窓で 先に 直した（chigau）→「他で直されました」・読み直す', async () => {
+  it('確かめ4 別の 窓で 先に 直した（chigau）→「他の画面で変わりました」・読み直す', async () => {
     const k = saveKankyou({ ok: false, reason: 'chigau', ima: 2500 });
     const p = k.f(k.inp('2000'));
     k.st.kaesu();
     await p;
-    expect(k.st.err[0]).toContain('他で直されました');
+    expect(k.st.err[0]).toContain('他の画面で変わりました');
     expect(k.st.load).toBe(1);
   });
   it('f マイナス・字・2147483647越え＝送らない／空＝元の 額／同じ 額＝送らない／0円は 送れる', () => {

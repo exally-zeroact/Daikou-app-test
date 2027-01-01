@@ -114,6 +114,6 @@ test('使わない 印の 業務が 在る 車は「使わない 印」と 書�
   );
   const d3 = r.find((x) => (x.na || '').trim() === '1173');
   expect(d3, '1173 の 箱が 無い').toBeTruthy();
-  expect(d3.hint).toContain('使わない');
-  expect(d3.hint).not.toContain('メーターの 記録が ありません');
+  expect(d3.hint).toContain('使いません');
+  expect(d3.hint).not.toContain('メーターの記録はありません');
 });

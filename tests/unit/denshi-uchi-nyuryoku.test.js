@@ -98,15 +98,13 @@ describe('欄の 字（denshiMi）', () => {
       ph: '',
       aka: true,
       dis: true,
-      hint: '電子決済を 読めません。開き直してください。',
+      hint: '電子決済を読めません。開き直してください',
     });
   });
   it('① 空に 戻せなかった 印（同じ 車の 別の 回でも）＝赤', () => {
     const r = tsukuru({ ochi: { a2: true } })(SH, ['a1'], ed({}), 3000);
     expect(r.aka).toBe(true);
-    expect(r.hint).toBe(
-      'メーターの 電子決済が 変わった 時に、打った 額を 空に 戻せませんでした。空に するか 打ち直して ください。'
-    );
+    expect(r.hint).toBe('メーターの額が変わりました。電子決済を入れ直してください');
     expect(tsukuru({ ochiNg: true })(SH, ['a1'], ed({}), 3000).aka).toBe(true);
   });
   it('②＋⑥ 空に 戻した 額を 前に・空は メーターの 額を ph に', () => {
@@ -114,63 +112,53 @@ describe('欄の 字（denshiMi）', () => {
     const r = tsukuru({ edits: E })(SH, ['a1', 'a2'], E.a1, 3000);
     expect(r.ph).toBe('3000');
     expect(r.aka).toBeUndefined();
-    expect(r.hint).toBe(
-      'メーターが 変わったので 打った 額（1,500円）を 空に 戻しました。' +
-        '空＝メーターで［PayPayで精算］を 押した 額（3,000円）。違う 時は 打ち直せます（0＝なし）。打つ 時は メーターの 分も 含めた 合計を。'
-    );
+    expect(r.hint).toBe('メーターの額が変わったので、入れた額（1,500円）を消しました');
   });
   it('⑥ Y＞0＝それ以外を 含めない・別に 足す', () => {
     const E = { a1: ed({ denshi_yen: 700 }), a2: ed({}) };
     const r = tsukuru({ edits: E })(SH, ['a1', 'a2'], E.a1, 3000);
-    expect(r.hint).toBe(
-      '空＝メーターで［PayPayで精算］を 押した 額（3,000円）。違う 時は 打ち直せます（0＝なし）。打つ 時は メーターの 分も 含めた 合計を（それ以外の 700円は 含めない）。' +
-        '前に それ以外 で 入れた 700円は 別に 足します。'
-    );
+    expect(r.hint).toBe('前に入れた電子決済700円は別に足します（ここには入れない）');
   });
   it('③ 打った（X 在る・Y＞0）', () => {
     const E = { a1: ed({ denshi_uchi_yen: 2500, denshi_yen: 700 }), a2: ed({}) };
     const r = tsukuru({ edits: E })(SH, ['a1'], E.a1, 3000);
     expect(r.ph).toBe('');
     expect(r.hint).toBe(
-      '打った 額です（メーター 3,000円）。空に すると 3,000円に 戻ります。前に それ以外 で 入れた 700円は 別に 足します。'
+      'メーター 3,000円。前に入れた電子決済700円は別に足します（ここには入れない）'
     );
   });
   it('③ 打った（X 読めない）', () => {
     const E = { a1: ed({ denshi_uchi_yen: 0 }) };
-    expect(tsukuru({ edits: E })(SH, ['a1'], E.a1, null).hint).toBe(
-      '打った 額です（メーターの 額は 読めません）。'
-    );
+    expect(tsukuru({ edits: E })(SH, ['a1'], E.a1, null).hint).toBe('メーターの額を読めません');
   });
   it('③ 越え＝打った 額＋請求書（打った 物）＞売上 で 知らせ（止めない）', () => {
     const E = { a1: ed({ denshi_uchi_yen: 15000, seikyu_yen: 6000 }), a2: ed({}) };
     const r = tsukuru({ edits: E })(SH, ['a1'], E.a1, 3000);
-    expect(r.hint).toBe(
-      '打った 額です（メーター 3,000円）。空に すると 3,000円に 戻ります。売上（20,000円）を 越えています。'
-    );
+    expect(r.hint).toBe('メーター 3,000円。売上（20,000円）より多くなっています');
     expect(r.aka).toBeUndefined();
     // ちょうど 売上＝越えない
     const E2 = { a1: ed({ denshi_uchi_yen: 14000, seikyu_yen: 6000 }), a2: ed({}) };
-    expect(tsukuru({ edits: E2 })(SH, ['a1'], E2.a1, 3000).hint).not.toContain('越えて');
+    expect(tsukuru({ edits: E2 })(SH, ['a1'], E2.a1, 3000).hint).not.toContain('より多く');
   });
   it('③ 越え＝請求書が 打たれて いなければ メーターの 請求書（GYO_SEIKYU）で 比べる', () => {
     const E = { a1: ed({ denshi_uchi_yen: 15000 }), a2: ed({}) };
     const g = { edits: E, gyoSeikyu: { a1: 3000, a2: 2001 } };
-    expect(tsukuru(g)(SH, ['a1'], E.a1, 3000).hint).toContain('売上（20,000円）を 越えています。');
+    expect(tsukuru(g)(SH, ['a1'], E.a1, 3000).hint).toContain(
+      '売上（20,000円）より多くなっています'
+    );
     g.gyoSeikyu = { a1: 3000, a2: 2000 };
-    expect(tsukuru(g)(SH, ['a1'], E.a1, 3000).hint).not.toContain('越えて');
+    expect(tsukuru(g)(SH, ['a1'], E.a1, 3000).hint).not.toContain('より多く');
   });
   it('③ 売上を 読めない 日＝比べられない 知らせ', () => {
     const E = { a1: ed({ denshi_uchi_yen: 100 }) };
     const r = tsukuru({ edits: E })(Object.assign({}, SH, { dame: true }), ['a1'], E.a1, 3000);
-    expect(r.hint).toBe(
-      '打った 額です（メーター 3,000円）。空に すると 3,000円に 戻ります。売上を 読めないので 比べられません。'
-    );
+    expect(r.hint).toBe('メーター 3,000円。売上を読めないので、確かめられません');
   });
   it('④ 別の 回に 打った＝ph 0', () => {
     const E = { a1: ed({ denshi_uchi_yen: 2500 }), a2: ed({}) };
     expect(tsukuru({ edits: E })(SH, ['a2'], E.a2, 3000)).toEqual({
       ph: '0',
-      hint: 'この 車は この日 別の 回に 打った 額だけを 使います（空の 回は 0円）。',
+      hint: '別の回に入れた額だけで計算します（空の回は0円）',
     });
   });
   it('⑤ X 読めない・空＝赤だが 閉じない（dis なし）', () => {
@@ -179,7 +167,7 @@ describe('欄の 字（denshiMi）', () => {
     expect(r.aka).toBe(true);
     expect(r.dis).toBeUndefined();
     expect(r.hint).toBe(
-      'メーターの 電子決済を 読めません（打てば その 額を 使います）。前に それ以外 で 入れた 400円は 別に 足します。'
+      'メーターの電子決済を読めません。額を入れてください。前に入れた電子決済400円は別に足します（ここには入れない）'
     );
   });
 });

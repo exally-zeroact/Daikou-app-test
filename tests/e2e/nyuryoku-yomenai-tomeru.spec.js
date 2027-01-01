@@ -223,7 +223,7 @@ for (const [na, yomenai, hi, sel] of [
     );
     expect(await oseruKazu(page), '★読めないのに 押せる 欄が 在る★').toBe(0);
     await expect(page.locator('#tomeJi'), '★打てない 訳が 車の 上に 見えない★').toBeVisible();
-    await expect(page.locator('#tomeJi')).toContainText('読めません');
+    await expect(page.locator('#tomeJi')).toContainText('を読めないので、入力できません');
     await utsuMuri(page, sel, '500');
     expect(await okuttaKazu(page), '★読めないのに 倉庫へ 送った（前の 額を 上書きする）★').toBe(0);
   });
@@ -490,9 +490,9 @@ test('★返事が 来ない 保存は 時間切れで 字を 出し、返事が
   await page.waitForTimeout(1000); // 時間切れ 済み・返事は まだ
   // 読み込み中は 上の 止めの 字が 時間切れの 訳を 出す（貼り付いた 箱には 重ねない・9回目 直す-1）
   expect(await tomeJi(page), '★倉庫に 入ったか 分からない 事を 客に 黙った★').toContain(
-    '返事が 来ません'
+    '保存できたか分かりません'
   );
-  expect(await errJi(page), '★同じ 訳が 2か所に 出た★').not.toContain('返事が 来ません');
+  expect(await errJi(page), '★同じ 訳が 2か所に 出た★').not.toContain('保存できたか分かりません');
   expect(await oseruKazu(page), '★返事の 前に 読み直して 打たせた★').toBe(0);
   await page.waitForTimeout(3500); // 返事が 来て 読み直す
   expect(await oseruKazu(page), '★返事が 来ても 打てない まま★').toBeGreaterThan(0);
@@ -523,7 +523,7 @@ test('★2つの 欄が 失敗し 後の 1つだけ 直っても 前の 失敗�
 test('★売上の 打ち方の 間違いの 字は 正しく 打ち直して 保存できたら 消える★', async ({ page }) => {
   await hiraku(page, [], '2026-09-02');
   await utsuMuri(page, '#shaList [data-uri-sid]', '-5');
-  expect(await errJi(page)).toContain('0以上の 整数');
+  expect(await errJi(page)).toContain('マイナスは不可');
   await utsuMuri(page, '#shaList [data-uri-sid]', '30000');
   expect(await errJi(page), '★保存できたのに 間違いの 字が 残る★').toBe('');
 });
@@ -557,7 +557,7 @@ test('★読み込み待ちの 間は 売上の 返事が 来ても 売上の �
     expect(await oseruKazu(page), '★読み込み中なのに 押せる 欄が 在る★').toBe(0);
     expect(await tomeJi(page)).toContain('読み込み中です');
     expect(await tomeJi(page), '★読み込み中に「読めません」と 違う 字★').not.toContain(
-      '読めません'
+      '入力できません'
     );
   } finally {
     SH.pop();
@@ -597,7 +597,7 @@ test('★返事の 来ない 保存の 止めの 字は 赤いまま★', async 
   });
   await hiErabu(page, '2026-09-03');
   await page.waitForTimeout(1500);
-  expect(await tomeJi(page)).toContain('返事が 来ません');
+  expect(await tomeJi(page)).toContain('保存できたか分かりません');
   expect(await tomeKurasu(page), '★本物の 止めが 灰色に なった★').toContain('err');
 });
 
@@ -637,7 +637,7 @@ test('★時間切れの 後に 同じ 業務の 次を 打っても 1つ目の 
   });
   await utsuMuri(page, '#shaList [data-sid][data-f="toll"]', '2000');
   await page.waitForTimeout(1000);
-  expect(await errJi(page)).toContain('返事が 来ません');
+  expect(await errJi(page)).toContain('保存できたか分かりません');
   await page.evaluate(() => {
     window.__osoiHozon = 0;
   });
@@ -724,11 +724,11 @@ test('★読み込み中に 欄へ 字が 入っても 送らず 字は「読み
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => window.__calls.length), '★読み込み中に 送った★').toBe(0);
   expect(await tomeJi(page)).toContain('読み込み中です');
-  expect(await tomeJi(page)).not.toContain('読めません');
+  expect(await tomeJi(page)).not.toContain('入力できません');
 });
 
 // ★★断りの 字・上の 字・字の 消え方★★ 2026-10-21（対立役 6回目 直す-1・直す-2・直す-3）
-// 直す-1：403 の「◯◯ には書き込めません」が、日を 変えると 会社名の 無い 字に 置き換わった（95d3f3e で 入った 後退）
+// 直す-1：403 の「◯◯ には保存できません」が、日を 変えると 会社名の 無い 字に 置き換わった（95d3f3e で 入った 後退）
 test('★403 で 断られた 会社名つきの 字は 日を 変えても 残る★', async ({ page }) => {
   await hiraku(page, [], '2026-09-02');
   await page.evaluate(() => {
@@ -736,13 +736,13 @@ test('★403 で 断られた 会社名つきの 字は 日を 変えても 残�
     window.__hozonDameNo = 403;
   });
   await utsuMuri(page, '#shaList [data-sid][data-f="toll"]', '2000');
-  expect(await errJi(page)).toContain('には書き込めません');
+  expect(await errJi(page)).toContain('には保存できません');
   await page.evaluate(() => {
     window.__hozonDame = false;
   });
   await hiErabu(page, '2026-09-03');
   expect(await errJi(page), '★日を 変えたら 会社名の 手がかりが 消えた★').toContain(
-    'には書き込めません'
+    'には保存できません'
   );
 });
 
@@ -761,7 +761,9 @@ test('★返事待ちで 止まって いる 間は 車の 上の 字に 時間�
   });
   await hiErabu(page, '2026-09-03');
   await page.waitForTimeout(1200);
-  expect(await tomeJi(page), '★上の 字に 時間切れの 訳が 無い★').toContain('返事が 来ません');
+  expect(await tomeJi(page), '★上の 字に 時間切れの 訳が 無い★').toContain(
+    '保存できたか分かりません'
+  );
   expect(await tomeJi(page)).toContain('読み込み直して');
   const r = await page.evaluate(() => {
     const e = document.getElementById('tomeJi');
@@ -776,11 +778,11 @@ test('★返事待ちで 止まって いる 間は 車の 上の 字に 時間�
 test('★売上の 打ち方の 間違いの 字は 日を 往復したら 消える★', async ({ page }) => {
   await hiraku(page, [], '2026-09-02');
   await utsuMuri(page, '#shaList [data-uri-sid]', '-5');
-  expect(await errJi(page)).toContain('0以上の 整数');
+  expect(await errJi(page)).toContain('マイナスは不可');
   await hiErabu(page, '2026-09-03');
   await hiErabu(page, '2026-09-02');
   expect(await errJi(page), '★欄の 字は 消えたのに 間違いの 字が 残る★').not.toContain(
-    '0以上の 整数'
+    'マイナスは不可'
   );
 });
 
@@ -821,7 +823,7 @@ test('★保存の 失敗の 後に 打ち方の 間違いが 来たら 間違�
   });
   expect(await errJi(page)).toContain('保存できませんでした');
   await utsuMuri(page, '#shaList [data-uri-sid]', '-5');
-  expect(await errJi(page), '★後から 来た 間違いの 字が 出ない★').toContain('0以上の 整数');
+  expect(await errJi(page), '★後から 来た 間違いの 字が 出ない★').toContain('マイナスは不可');
 });
 
 // ★★同じ 日に 留まる 間の 時間切れ★★ 2026-10-21（対立役 7回目 直す-A・直す-B・直す-C）
@@ -829,7 +831,11 @@ test('★保存の 失敗の 後に 打ち方の 間違いが 来たら 間違�
 const kireUe = (page) =>
   page.evaluate(() => {
     const e = document.getElementById('err');
-    if (!e || getComputedStyle(e).display === 'none' || !/返事が 来ません/.test(e.textContent))
+    if (
+      !e ||
+      getComputedStyle(e).display === 'none' ||
+      !/保存できたか分かりません/.test(e.textContent)
+    )
       return null;
     const b = e.getBoundingClientRect();
     // 箱の 真ん中に 本当に 箱が 見えるか（隠れても「四角が 画面の 中」で 緑に しない・9回目 直す-2）
@@ -858,7 +864,7 @@ test('★同じ 日の 時間切れ：欄は 押せる まま・訳は 上に �
   );
   const u = await kireUe(page);
   expect(u, '★時間切れの 訳が 上に 出ない★').not.toBeNull();
-  expect(u.ji).toContain('返事が 来ません');
+  expect(u.ji).toContain('保存できたか分かりません');
   expect(u.top, '★訳が 画面の 外★').toBeGreaterThanOrEqual(0);
   expect(u.bottom, '★訳が 画面の 外★').toBeLessThanOrEqual(u.vh);
   expect(u.mannaka, '★訳の 箱が 何かの 裏に 隠れて いる★').toBe(true);
@@ -882,7 +888,7 @@ test('★時間切れの 後に 日を 変えても 上の 字に 時間切れ�
   await hiErabu(page, '2026-09-03');
   await page.waitForTimeout(300);
   expect(await tomeJi(page), '★日を 変えた 後の 上の 字に 時間切れの 訳が 無い★').toContain(
-    '返事が 来ません'
+    '保存できたか分かりません'
   );
 });
 
@@ -900,8 +906,8 @@ const yoso = (page) =>
       errMieru: mieru,
       tome: t ? t.textContent : '',
       // 時間切れの 字（同じ 日は 貼り付いた 箱・読み込み中は 上の 止めの 字が 出す＝箱には 重ねない）
-      ue: /返事が 来ません/.test(ji) ? ji : null,
-      ueMieru: /返事が 来ません/.test(ji) && mieru,
+      ue: /保存できたか分かりません/.test(ji) ? ji : null,
+      ueMieru: /保存できたか分かりません/.test(ji) && mieru,
       kireJi: document.querySelectorAll('#kireJi').length,
       oseru: Array.from(document.querySelectorAll('#shaList input')).filter((i) => !i.disabled)
         .length,
@@ -924,7 +930,7 @@ test('★10台の 日に 下の 車で 打っても 時間切れの 訳が 見�
   await page.locator(sel).press('Tab');
   await page.waitForTimeout(1800);
   const o = await yoso(page);
-  expect(o.ue).toContain('返事が 来ません');
+  expect(o.ue).toContain('保存できたか分かりません');
   expect(o.ueMieru, '★時間切れの 訳が 打った 所から 見えない★').toBe(true);
 });
 
@@ -961,7 +967,7 @@ test('★時間切れ→実費が 読めない 日へ→返事：二重に 出�
   });
   await utsuMuri(page, '#shaList [data-sid][data-f="toll"]', '2000');
   await page.waitForTimeout(1000);
-  expect((await yoso(page)).ue).toContain('返事が 来ません');
+  expect((await yoso(page)).ue).toContain('保存できたか分かりません');
   await page.evaluate(() => {
     window.__osoiHozon = 0;
     window.__yomenai = ['dk_shift_edits'];
@@ -969,10 +975,10 @@ test('★時間切れ→実費が 読めない 日へ→返事：二重に 出�
   await hiErabu(page, '2026-09-03');
   const b = await yoso(page);
   expect(b.ue, '★日を 変えた 後も 上の 別の 字が 残り 二重に 出た★').toBeNull();
-  expect(b.tome).toContain('返事が 来ません');
+  expect(b.tome).toContain('保存できたか分かりません');
   await page.waitForTimeout(4500);
   const c = await yoso(page);
-  expect(c.tome, '★読めない 訳が 時間切れの 字に 置き換わった まま★').toContain('実費');
+  expect(c.tome, '★読めない 訳が 時間切れの 字に 置き換わった まま★').toContain('経費');
   expect(c.ue).toBeNull();
   expect(c.oseru).toBe(0);
 });
@@ -1016,12 +1022,12 @@ test('★時間切れの 車が 返ったら 他の 車の 返事待ちでも �
   });
   await utsuMuri(page, '#shaList [data-dev="d2"][data-f="toll"]', '800');
   await hiErabu(page, '2026-09-04'); // 読み直しは 返事を 待つ
-  expect((await yoso(page)).tome).toContain('返事が 来ません');
+  expect((await yoso(page)).tome).toContain('保存できたか分かりません');
   await page.waitForTimeout(2500); // 1台目が 返る・2台目は まだ
   expect(
     (await yoso(page)).tome,
     '★1台目は 返ったのに 上は「返事が 来ません」の まま★'
-  ).not.toContain('返事が 来ません');
+  ).not.toContain('保存できたか分かりません');
 });
 
 // ★★訳の 箱は 1つ・全部 見える・欄を 覆わない★★ 2026-10-21（対立役 9回目 直す-1・直す-2・直す-3）
@@ -1050,9 +1056,9 @@ test('★時間切れ＋別の 車の 403：1つの 箱に 両方の 訳が 全�
     });
     await utsuMuri(page, '#shaList [data-dev="d8"][data-f="toll"]', '800');
     const o = await yoso(page);
-    expect(o.err).toContain('返事が 来ません');
+    expect(o.err).toContain('保存できたか分かりません');
     expect(o.err).toContain('読み込み直して');
-    expect(o.err).toContain('には書き込めません');
+    expect(o.err).toContain('には保存できません');
     expect(o.errMieru, `★${w}×${h}：訳の 箱が 隠れて いる★`).toBe(true);
     // 箱の 下の 端（出口の 字が 在る 所）も 見える
     const shita = await page.evaluate(() => {
@@ -1086,7 +1092,7 @@ test('★訳の 箱が 出て いる 間 Tab で 進めても 入った 欄は �
   await page.evaluate(() => {
     window.__hozonDame = false;
   });
-  expect((await yoso(page)).err).toContain('には書き込めません');
+  expect((await yoso(page)).err).toContain('には保存できません');
   await page.locator('#shaList [data-dev="d1"][data-f="toll"]').focus();
   let ooware = 0;
   for (let i = 0; i < 12; i++) {
@@ -1145,7 +1151,7 @@ test('★打って いる 間に 最初の 訳の 箱が 出ても 今の 欄は
       `★${w}×${h}：箱が 出る 前から 覆われて いる＝この 形を 測って いない★`
     ).toBe('mieru');
     await page.waitForTimeout(1000); // 403 が 返って 箱が 出る
-    expect((await yoso(page)).err).toContain('には書き込めません');
+    expect((await yoso(page)).err).toContain('には保存できません');
     expect(await ooware(page), `★${w}×${h}：箱が 出た 瞬間に 打って いる 欄を 覆った★`).toBe(
       'mieru'
     );
@@ -1207,7 +1213,7 @@ test('★2台が 同じ 403：字は 1回／違う 訳は 行を 分けて 並�
     window.__hozonDame = false;
   });
   const ji = (await yoso(page)).err;
-  expect(ji.split('には書き込めません').length - 1, '★同じ 字が 2回 出た★').toBe(1);
+  expect(ji.split('には保存できません').length - 1, '★同じ 字が 2回 出た★').toBe(1);
 });
 
 test('★違う 訳（403 と 打ち方の 間違い）は 行を 分けて 並ぶ★', async ({ page }) => {
@@ -1228,8 +1234,8 @@ test('★違う 訳（403 と 打ち方の 間違い）は 行を 分けて 並�
       gyou: e.innerText.split(String.fromCharCode(10)).filter((x) => x.trim()).length,
     };
   });
-  expect(o.ji).toContain('には書き込めません');
-  expect(o.ji).toContain('0以上の 整数');
+  expect(o.ji).toContain('には保存できません');
+  expect(o.ji).toContain('マイナスは不可');
   expect(o.gyou, '★違う 訳が 改行されずに つながった★').toBe(2);
 });
 
@@ -1262,10 +1268,10 @@ test('★上へ 戻って 見て いる 時に 箱が 出ても 画面は 跳ば
     expect(
       (await yoso(page)).err,
       '★上へ 戻る 前に 箱が 出た＝この 形を 測って いない★'
-    ).not.toContain('返事が 来ません');
+    ).not.toContain('保存できたか分かりません');
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(1500); // 時間切れの 箱が 出る
-    expect((await yoso(page)).err).toContain('返事が 来ません');
+    expect((await yoso(page)).err).toContain('保存できたか分かりません');
     const y = await page.evaluate(() => window.scrollY);
     expect(y, `★${w}×${h}：箱が 出た 時に 画面が ${y}px 跳んだ★`).toBeLessThan(5);
     await page.evaluate(() => {
@@ -1300,7 +1306,7 @@ test('★箱が 出て いる 間 見えて いる 欄で Tab しても 画面�
     await page.evaluate(() => {
       window.__hozonDame = false;
     });
-    expect((await yoso(page)).err).toContain('には書き込めません');
+    expect((await yoso(page)).err).toContain('には保存できません');
     // 上へ 戻り、画面の 上の 方（箱にも 帯にも 遠い）欄から Tab で 進む
     await page.evaluate(() => {
       const i = document.querySelector('#shaList [data-dev="d2"][data-f="toll"]');
@@ -1399,7 +1405,7 @@ test('★箱が 出て いる 間に 縦から 横へ 回しても 下の 余白
   });
   await utsuMuri(page, '#shaList [data-dev="d2"][data-f="toll"]', '800');
   await page.waitForTimeout(1200);
-  expect((await yoso(page)).err).toContain('返事が 来ません');
+  expect((await yoso(page)).err).toContain('保存できたか分かりません');
   await page.setViewportSize({ width: 568, height: 320 });
   await page.waitForTimeout(300);
   const r = await page.evaluate(() => {

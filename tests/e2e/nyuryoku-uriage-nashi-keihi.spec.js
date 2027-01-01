@@ -12,7 +12,7 @@
 const { test, expect } = require('@playwright/test');
 const K = require('./nyuryoku-souko.js');
 
-const JI = '売上がありません。売上を入れてから経費を入れてください。';
+const JI = '先に売上を入れてください';
 const HI2 = '2026-08-02'; // 1号車＝メーター 1回（11,200円）・2号車＝走っていない（手入力）
 
 function keikoku(loc) {

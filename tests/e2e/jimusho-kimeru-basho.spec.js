@@ -142,7 +142,7 @@ test('★★② 会社設定から 来たら 入口は 1つ＋チップの 列�
   // eslint-disable-next-line no-console
   console.log('★会社設定から 来た時（従業員）★ ' + JSON.stringify(r));
   expect(r.tabMieru, '★タブの 行が 出ています＝入口が 2つ★').toBe(false);
-  expect(r.chips, '★チップの 列が 違います★').toEqual(['会社', '車', '料金', '従業員', '実費']);
+  expect(r.chips, '★チップの 列が 違います★').toEqual(['会社', '車', '料金', '従業員', '経費']);
   expect(r.on, '★今 何を 決めているか 光っていません★').toEqual(['従業員']);
   expect(r.modoru, '★戻るが 残っています★').toEqual([]);
   expect(r.foot, '★帯で 会社設定が 光っていません★').toBe('dashboard.html');
@@ -215,7 +215,7 @@ test('★★③ 会社設定に チップ 4つと 入口が 在る★★', async
   // ★★中身を 変えました（黙って 数だけ 動かさない）★★ 2026-09-06
   //   ★前★ 4つ（会社／車／料金／従業員）
   //   ★今★ ★実費★を 足して 5つ（司さん「この項目…自由に決めれるん？」→「ウ」）
-  expect(r.chip, '★チップの 中身が 違います★').toEqual(['会社', '車', '料金', '従業員', '実費']);
+  expect(r.chip, '★チップの 中身が 違います★').toEqual(['会社', '車', '料金', '従業員', '経費']);
   expect(r.mieru.length, '★出ているのが 1つでは ありません★').toBe(1);
 
   // ★入口の 行き先★（ここが 崩れると 決められなく なる）
@@ -438,9 +438,7 @@ for (const [na, sel] of [
     await page.waitForTimeout(2000);
     const r = await page.evaluate(() => ({
       url: location.pathname,
-      aka: ((document.getElementById('dkUtsuruMsg') || {}).textContent || '').includes(
-        '画面を 移りませんでした'
-      ),
+      aka: ((document.getElementById('dkUtsuruMsg') || {}).textContent || '').includes('保存でき'),
       // ★待ちの 字が 元に 戻り、押せる★
       oseru: [...document.querySelectorAll('[data-dkchip],[data-dkgo]')].every((b) => !b.disabled),
       ji: (document.querySelector('[data-dkgo="shukei.html"] .dk-foot-lb') || {}).textContent || '',
@@ -516,7 +514,7 @@ test('★★⑩b 会社設定の チップは 書けなければ 移らずに �
     msg: (document.getElementById('dkUtsuruMsg') || {}).textContent || '',
   }));
   expect(r.url, '★書けなかったのに 移った★').toContain('dashboard');
-  expect(r.msg).toContain('画面を 移りませんでした');
+  expect(r.msg).toContain('保存でき');
 });
 
 // ★★⑪ 従業員／退職者の 切り替え・退職・復職★★ 2026-10-16（司さん）

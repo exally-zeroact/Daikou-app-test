@@ -362,6 +362,11 @@
         padding-right: 34px;
       }
 
+      /* 「時間」は 2文字＝数と重ならない幅 */
+      .fen .fjikan {
+        padding-right: 44px;
+      }
+
       /* 電子決済（メーター）＝見せるだけの 行（打てない） 2026-12-18 PAYPAY-DISP */
       .fmeter {
         background: #f3f6fa;
@@ -752,6 +757,11 @@
         overflow-wrap: anywhere;
       }
 
+      /* 出す字が無い時は行ごと出さない（余白を残さない） */
+      .hint:empty {
+        display: none;
+      }
+
       /* ★1行の 中の 並べ方（案1）★ */
       .fuku + .frow,
       .kai-ttl + .frow,
@@ -979,7 +989,7 @@
              会社の 車は 全部 上に 並ぶ＝ここは まだ 名前の 無い 車（アプリ無しで 走った 車）だけ -->
         <div id="newCarBox" style="display: none; margin-top: 10px">
           <button class="navb" id="btnNewCar" type="button" style="width: 100%">
-            ＋ 新しい車を 足す
+            ＋ 新しい車を足す
           </button>
         </div>
         <!-- ★★走った 日へ 飛ぶ★★ 2026-09-08（司さん「高速代とかどこに入れるんど」）
@@ -988,7 +998,7 @@
              ⇒ ★そう 書いて、走った 日へ 1押しで 行ける★ようにする。 -->
         <div id="hashittaHi" style="display: none; margin-top: 10px">
           <button class="navb" id="btnLastRun" type="button" style="width: 100%">
-            最後に 走った 日へ
+            最後の記録を見る
           </button>
         </div>
       </section>
@@ -1040,7 +1050,7 @@
         //   ⇒ 時間切れでは ★字を 出すだけ★。順番と 読み直しは 本物の 返事まで 待つ（止める 側に 倒す）。字は その 送りが 返った 時に だけ 消す
         var HOZON_MATSU_MS = 20000;
         var HOZON_KIRE_JI =
-          '保存の 返事が 来ません。倉庫に 入ったか 分からない ので、画面を 読み込み直して 確かめてください（返事が 来るまで、その 車の 次の 保存と 画面の 読み直しは 待っています）。';
+          '保存できたか分かりません。画面を読み込み直して、入っているか確かめてください';
         // 試験だけ 縮める（数で 1秒 以上の 時だけ 効く＝字や 0 で 毎回 すぐ 切れる 事は 無い）
         function matsuMs() {
           var m = Number(window.__DK_HOZON_MATSU_MS);
@@ -1166,8 +1176,7 @@
           if (d !== null && d !== undefined) akeru(d, true);
           errNuru();
         }
-        var YOMENAI_JI =
-          'の 記録が 読めません。今 打つと 前に 入れた 額が 消える ので、この 日は 打てません。上の「もう一度 読む」を 押してください。';
+        var YOMENAI_JI = 'を読めないので、入力できません。「もう一度読む」を押してください';
         var HI = ''; // 'YYYY-MM-DD'（今 見ている 日）
         var RAW = { shifts: [], labels: [], kinds: [] };
         var EDITS = {}; // shift_id → 手で入れた1行
@@ -1302,7 +1311,7 @@
             msg.parentNode.insertBefore(el, msg.nextSibling);
           }
           if (!el) return;
-          el.textContent = on ? '消した車が読めません（消した車も出ています）' : '';
+          el.textContent = on ? '消した車を読めません（消した車も並んでいます）' : '';
           el.style.display = on ? 'block' : 'none';
         }
         // ★駐車場代（立替）★ 2026-12-14 6番 6b（司さん 12-14「立て替えて客に後から請求するから売上から引く必要はない」）
@@ -1335,7 +1344,7 @@
             msg.parentNode.insertBefore(el, msg.nextSibling);
           }
           if (!el) return;
-          el.textContent = on ? '駐車場代が読めません（この日の駐車場代は出していません）' : '';
+          el.textContent = on ? '駐車場代を読めません' : '';
           el.style.display = on ? 'block' : 'none';
         }
         // ★取消の 記録が 読めない 帯★ 2026-12-18 TORIKESHI 件1（自分の 帯だけ・釦は 変えない）
@@ -1351,7 +1360,7 @@
             msg.parentNode.insertBefore(el, msg.nextSibling);
           }
           if (!el) return;
-          el.textContent = on ? '取消の 記録が 読めませんでした' : '';
+          el.textContent = on ? '取り消した記録を読めませんでした' : '';
           el.style.display = on ? 'block' : 'none';
         }
         // 窓の 行 → shift_id ごと（失敗・1000行＝読めない＝null）
@@ -1404,7 +1413,7 @@
               esc(en) +
               '</span>' +
               (x.jimusho_hazushi === true
-                ? '<span class="hint">事務所の直しを外しました</span>'
+                ? '<span class="hint">事務所で直した額を、元に戻しました</span>'
                 : '') +
               '</div>';
           });
@@ -1416,9 +1425,7 @@
           if (!el) return;
           var on = !!(CHUSHA && CHUSHA.yen);
           el.textContent = on
-            ? '駐車場代 ' +
-              Number(CHUSHA.yen).toLocaleString('ja-JP') +
-              '円（立替・売上に入れない）'
+            ? '駐車場代 ' + Number(CHUSHA.yen).toLocaleString('ja-JP') + '円（売上に入れない）'
             : '';
           el.style.display = on ? '' : 'none';
         }
@@ -1428,7 +1435,7 @@
             var st = r && r.status;
             if (st === 401 || st === 403) {
               var nm = (COMPANY && COMPANY.name) || '(会社が選ばれていません)';
-              return msg + ' ' + nm + ' には書き込めません。';
+              return msg + ' ' + nm + 'には保存できません';
             }
           } catch (_) {
             /* 名前が 出せなくても 元の 言い方は 出す */
@@ -1572,7 +1579,7 @@
             })
             .then(function (j) {
               if (j === 'unknown') {
-                $('sub').textContent = '会社が分かりません。もう一度ログインしてください。';
+                $('sub').textContent = '会社が分かりません。もう一度ログインしてください';
                 return;
               }
               var pick = DKSession.pickCompany(j);
@@ -1585,7 +1592,7 @@
               load();
             })
             .catch(function () {
-              $('sub').textContent = '会社が読めませんでした。';
+              $('sub').textContent = '会社を読めませんでした';
             });
         }
 
@@ -1598,7 +1605,7 @@
           });
           errNuru();
           YOMENAI = '読み込み中';
-          tomeruRan('読み込み中です。読み終わるまで 打てません。');
+          tomeruRan('読み込み中です');
           // 保存の 返事待ちが 残る 間は 読まない（読むと 保存 前の 写しで 記録を 置き換える）＝済んだら 読む
           if (HOZON_KAZU > 0) {
             LOAD_MACHI = true;
@@ -1843,8 +1850,8 @@
             .then(function (res) {
               if (no !== LOADNO) return; // ★古い 読みの 返事は 捨てる★
               var nai = [];
-              if (stE.failed) nai.push('実費');
-              if (stM.failed) nai.push('手で 入れた 日');
+              if (stE.failed) nai.push('経費');
+              if (stM.failed) nai.push('手で入れた日');
               YOMENAI = nai.join('・');
               [stE, stK, stX, stM, stEmp, stW, stP, stG].forEach(function (st) {
                 LOAD.tried += st.tried;
@@ -1962,19 +1969,19 @@
               // ★名簿・乗った人が 読めない 日は 乗った人の 欄を 出さず 訳を 出す★（黙って 空に すると 居ない 様に 見え、
               //   札を 押すと 別の 車の 人を 黙って 移した）
               var nn = [];
-              if (stEmp.failed) nn.push('従業員の 名簿');
+              if (stEmp.failed) nn.push('従業員の名簿');
               if (stW.failed) nn.push('乗った人');
               NORI_NG = nn.length
                 ? nn.join('・') +
-                  'の 記録が 読めないので、乗った人は ここに 出せません。上の「もう一度 読む」を 押してください。'
+                  'を読めないので、乗った人を出せません。「もう一度読む」を押してください'
                 : '';
               // ★入れ漏れの 印は 材料が 全部 読めた 時だけ★（自分の 車が 分からない まま 印を 出さない・対立役 A-4）
               var hn = nn.slice();
-              if (stP.failed) hn.push('給料の 設定（自分の 車）');
-              if (stE.failed) hn.push('実費・時間の 直し');
-              if (stM.failed) hn.push('手で 入れた 日');
+              if (stP.failed) hn.push('給料の設定');
+              if (stE.failed) hn.push('経費・時間');
+              if (stM.failed) hn.push('手で入れた日');
               HANTEI_NG = hn.length
-                ? hn.join('・') + 'が 読めないので、入れ漏れの 印は 出していません。'
+                ? hn.join('・') + 'を読めないので、入れ忘れを調べていません'
                 : '';
               render();
               DKSession.showUnknownBar(LOAD, load);
@@ -1982,9 +1989,9 @@
             .catch(function () {
               if (no !== LOADNO) return;
               // ★読めなかった 時も 前の 日の 欄を 押せる まま 残さない★（対立役 止1）
-              YOMENAI = 'この 日の 業務';
+              YOMENAI = 'この日の記録';
               chushaObi(false); // 全部 読めない 帯が 出る（駐車場代だけの 帯は 重ねない）
-              tomeruRan('この 日の 業務' + YOMENAI_JI);
+              tomeruRan('この日の記録' + YOMENAI_JI);
               DKSession.showUnknownBar({ tried: 1, failed: 1 }, load);
             });
         }
@@ -2023,10 +2030,7 @@
             //   ★司さん★「日付選んどんやけん入力するとこ出しとけや」
             //   ⇒ ★会社の 車を 全部 出す★（手で 入れた 1日ぶん＝dk_manual_days）
             //   ★売上は 0 の まま★＝走っていない 日に 売上は 立ちません。
-            showMsg(
-              'この日は 走った 記録が ありません。' +
-                '下に 会社の 車を 出しています。手で 入れた 分として 保存します（売上は 増えません）。'
-            );
+            showMsg('メーターの記録はありません');
             hashittaHiWoSagasu();
           } else {
             showMsg('');
@@ -2111,10 +2115,7 @@
             $('newCarBox').style.display = ''; // 車が 0台でも 新しい 車は 足せる
             // 車が 0台なのに「下に 会社の 車を 出しています」と 出さない（対立役 直4）
             if ((RAW.hazushi || []).length) $('shaList').innerHTML = hazushiDanHtml();
-            if (!RAW.shifts.length)
-              showMsg(
-                'この日は 走った 記録が ありません。会社の 車が 読めない か 登録が ない ので、打つ 欄を 出せません。'
-              );
+            if (!RAW.shifts.length) showMsg('車がありません。車を足すか、開き直してください');
             return;
           }
           CTX = ctxWoTsukuru();
@@ -2155,8 +2156,7 @@
           }
         }
         function hanteiNgHtml() {
-          var ji =
-            HANTEI_NG || (CTX ? '' : '入れ漏れの 印を 出せません（判じの 部品が 読めません）。');
+          var ji = HANTEI_NG || (CTX ? '' : '入れ忘れを調べられませんでした');
           return ji
             ? '<div class="hint" id="hanteiNg" style="margin-bottom:8px">' + esc(ji) + '</div>'
             : '';
@@ -2185,22 +2185,22 @@
           var usui = function (ji) {
             m.push('<span class="shirushi usui">' + esc(ji) + '</span>');
           };
-          if (YOMENAI) usui(YOMENAI === '読み込み中' ? '読み込み中' : '打てません');
-          if (sh && sh.dame) aka('売上が 読めない');
-          if (sh && hokaOf(sh).length) usui('合計を 表示中');
+          if (YOMENAI) usui(YOMENAI === '読み込み中' ? '読み込み中' : '入力できません');
+          if (sh && sh.dame) aka('売上が読めない');
+          if (sh && hokaOf(sh).length) usui('合計');
           if (!HANTEI_NG && CTX) {
             var r = JisuuHozon.noriNashi(CTX, HI);
-            if (r.cars.indexOf(dev) >= 0) aka(crew.length ? '時間0で 給料なし' : '乗った人なし');
+            if (r.cars.indexOf(dev) >= 0) aka(crew.length ? '時間0・給料なし' : '乗った人なし');
             if (
               crew.some(function (w) {
                 return r.hito.indexOf(w.employee_id) >= 0;
               })
             )
-              aka(dev ? 'この日の 記録なし' : '車が 決まっていない');
+              aka(dev ? 'この日の記録なし' : '車が決まっていない');
             if (dev && !sh) {
               var t = TEBIKI[dev] || {};
               if ((crew.length || Number(t.hours) > 0) && !(JippiHozon.seisuu(t.sales_yen) > 0))
-                aka('売上 未入力');
+                aka('売上がまだ');
             }
           }
           return m.join('');
@@ -2308,7 +2308,7 @@
         }
         // 越え：打った 額＋その 車日の 請求書の 使う 額 ＞ 売上（知らせだけ・送りは 止めない）
         function denshiKoe(sh) {
-          if (sh.dame) return '売上を 読めないので 比べられません。';
+          if (sh.dame) return '売上を読めないので、確かめられません';
           var uchi = 0;
           var seikyu = 0;
           var sUtta = shaSeikyuUtta(sh);
@@ -2320,17 +2320,21 @@
           });
           var z = Number(sh.fare_total_yen) || 0;
           return uchi + seikyu > z
-            ? '売上（' + z.toLocaleString('ja-JP') + '円）を 越えています。'
+            ? '売上（' + z.toLocaleString('ja-JP') + '円）より多くなっています'
             : '';
         }
         function denshiMi(sh, ids, e, X) {
           if (DENSHI_SEN === 'nai' || !sh) return null;
+          // 出す字が2つ以上の時だけ「。」でつなぐ（空は飛ばす）
+          var tsunagu = function (xs) {
+            return xs.filter(Boolean).join('。');
+          };
           if (DENSHI_SEN !== 'aru')
             return {
               ph: '',
               aka: true,
               dis: true,
-              hint: '電子決済を 読めません。開き直してください。',
+              hint: '電子決済を読めません。開き直してください',
             };
           var en = function (x) {
             return Number(x).toLocaleString('ja-JP') + '円';
@@ -2345,13 +2349,14 @@
             return {
               ph: '',
               aka: true,
-              hint: 'メーターの 電子決済が 変わった 時に、打った 額を 空に 戻せませんでした。空に するか 打ち直して ください。',
+              hint: 'メーターの額が変わりました。電子決済を入れ直してください',
             };
           var Y = 0;
           ids.forEach(function (id) {
             Y += Number(EDITS[id] && EDITS[id].denshi_yen) || 0;
           });
-          var yJi = Y > 0 ? '前に それ以外 で 入れた ' + en(Y) + 'は 別に 足します。' : '';
+          var yJi =
+            Y > 0 ? '前に入れた電子決済' + en(Y) + 'は別に足します（ここには入れない）' : '';
           var kieta = null;
           zen.forEach(function (id) {
             var k = EDITS[id] && EDITS[id].denshi_uchi_kieta;
@@ -2359,46 +2364,35 @@
           });
           var mae =
             kieta !== null
-              ? 'メーターが 変わったので 打った 額（' + en(kieta) + '）を 空に 戻しました。'
+              ? 'メーターの額が変わったので、入れた額（' + en(kieta) + '）を消しました'
               : '';
           var r;
           if (JippiHozon.denshiUtta(e))
             r = {
               ph: '',
-              hint:
-                (X === null
-                  ? '打った 額です（メーターの 額は 読めません）。'
-                  : '打った 額です（メーター ' +
-                    en(X) +
-                    '）。空に すると ' +
-                    en(X) +
-                    'に 戻ります。') +
-                yJi +
+              hint: tsunagu([
+                X === null ? 'メーターの額を読めません' : 'メーター ' + en(X),
+                yJi,
                 denshiKoe(sh),
+              ]),
             };
           else if (shaDenshiUtta(sh))
             r = {
               ph: '0',
-              hint: 'この 車は この日 別の 回に 打った 額だけを 使います（空の 回は 0円）。',
+              hint: '別の回に入れた額だけで計算します（空の回は0円）',
             };
           else if (X === null)
             r = {
               ph: '',
               aka: true,
-              hint: 'メーターの 電子決済を 読めません（打てば その 額を 使います）。' + yJi,
+              hint: tsunagu(['メーターの電子決済を読めません。額を入れてください', yJi]),
             };
           else
             r = {
               ph: String(X),
-              hint:
-                '空＝メーターで［PayPayで精算］を 押した 額（' +
-                en(X) +
-                '）。違う 時は 打ち直せます（0＝なし）。打つ 時は メーターの 分も 含めた 合計を' +
-                (Y > 0 ? '（それ以外の ' + en(Y) + 'は 含めない）' : '') +
-                '。' +
-                yJi,
+              hint: yJi, // 空の時の額は欄の中の薄い字で出る
             };
-          r.hint = mae + r.hint;
+          r.hint = tsunagu([mae, r.hint]);
           return r;
         }
         function denshiHintHtml(d) {
@@ -2468,10 +2462,6 @@
           return dame ? null : yen;
         }
         // 電子決済の 欄の 下の 字（メーターの 車だけ）2026-12-15 B
-        function denshiMeterHintHtml(mi) {
-          if (!mi || mi.denshiMeter === undefined) return '';
-          return '<span class="hint" data-denshi-meter="1">メーターの 分は 入れない（上の 行に 自動で 入っています）</span>';
-        }
         // ★★電子決済（メーター）の 行★★ 2026-12-18 PAYPAY-DISP（司さん「PayPayで清算おしたのにこっちに反映されてない」）
         //   見せるだけ（data-f 無し＝保存しない・計算は 今まで 通り＝メーターの 分＋打った 分）。
         //   請求書の 欄と 違い 打った 額で 置き換わらない（足す）ので 欄には 入れず 別の 行に 出す（司さん 12-15 ア＝分けて 見せる）
@@ -2479,7 +2469,7 @@
           if (!mi || mi.denshiMeter === undefined) return '';
           var naka =
             mi.denshiMeter === null
-              ? '<span style="color:#b3261e;font-weight:700">読めません（この 日を 開き直してください）</span>'
+              ? '<span style="color:#b3261e;font-weight:700">読めません。開き直してください</span>'
               : Number(mi.denshiMeter).toLocaleString('ja-JP');
           return (
             '<div class="frow" data-denshi-meter-row="1"><span class="flabel">電子決済（メーター）</span>' +
@@ -2488,7 +2478,6 @@
             '</div>' +
             (mi.denshiMeter === null ? '' : '<span class="en">円</span>') +
             '</div>' +
-            '<span class="hint">メーターで［PayPayで精算］を 押した 分・自動で 入っています（打たなくて よい）</span>' +
             '</div>'
           );
         }
@@ -2504,29 +2493,22 @@
           if (JippiHozon.seikyuUtta(e))
             return {
               ph: '',
-              hint: GYO_SEIKYU_NG
-                ? '打った 額です（空に すると メーターの 額に 戻ります）。'
-                : '打った 額です（メーターの 請求書 ' +
-                  en(meter) +
-                  '）。空に すると メーターの 額に 戻ります。',
+              hint: GYO_SEIKYU_NG ? 'メーターの額を読めません' : 'メーター ' + en(meter),
             };
           if (shaSeikyuUtta(sh))
             return {
               ph: '0',
-              hint: 'この 車は この日 別の 回に 打った 額だけを 使います（空の 回は 0円）。',
+              hint: '別の回に入れた額だけで計算します（空の回は0円）',
             };
           if (GYO_SEIKYU_NG)
             return {
               ph: '',
               ng: true,
-              hint: 'メーターの 請求書の 額を 読めませんでした（通信）。この 日を 開き直してください。',
+              hint: '請求書の額を読めませんでした。開き直してください',
             };
           return {
             ph: String(meter),
-            hint:
-              '空＝メーターで 請求書を 押した 額（請求書アプリの 明細・' +
-              en(meter) +
-              '）。違う 時は 打ち直せます（0＝請求書 なし）。',
+            hint: '', // 空の時の額は欄の中の薄い字で出る
           };
         }
         // 車の 上の 欄が 持つ 1行（別の 回にも 額が 在る＝合計 を 出すだけ の 時は 合わせた 物）
@@ -2612,7 +2594,7 @@
           if (JOUHA_JOUTAI === 'yomenai')
             return (
               '<div class="frow ji" data-jouha-ng="1"><span class="hint" style="color:#b3261e;font-weight:700">' +
-              '乗車の 履歴を 読めませんでした（通信）。この 日を 開き直すと 直せます。</span></div>'
+              '乗車の履歴を読めませんでした。開き直してください</span></div>'
             );
           var rows = [];
           sh.ids.forEach(function (id, ki) {
@@ -2650,7 +2632,7 @@
             esc(dev) +
             '"' +
             (aku ? ' open' : '') +
-            '><summary class="jouha-midashi"><span>乗車の 履歴（' +
+            '><summary class="jouha-midashi"><span>乗車の履歴（' +
             rows.length +
             '件）</span><span class="jouha-ya" aria-hidden="true">▼</span></summary>';
           if (JOUHA_KEKKA && JOUHA_KEKKA.dev === dev && JOUHA_KEKKA.hi === HI)
@@ -2688,16 +2670,16 @@
               );
             };
             if (pt !== 'cash' && pt !== 'denshi') {
-              h += mise('請求書の 行で 直します');
+              h += mise('請求書の明細で直します');
               return;
             }
             if (!t.started_at) {
-              h += mise('この乗車は始めの時刻が無いので直せません');
+              h += mise('時刻の記録が無いので直せません');
               return;
             }
             var g = goukei[t.shift_id];
             if (g === null || g === undefined) {
-              h += mise('この勤務は合計が無いので直せません');
+              h += mise('合計の記録が無いので直せません');
               return;
             }
             var v = String(Number(t.fare_yen) || 0);
@@ -2722,7 +2704,7 @@
               shirushi +
               (pt === 'denshi'
                 ? '<span class="hint" data-jouha-denshi="1">' +
-                  '直すと 打った電子決済の額は消えます（もう一度打って下さい）</span>'
+                  '直すと、入れた電子決済の額が消えます</span>'
                 : '') +
               '</div>';
           });
@@ -2736,7 +2718,7 @@
           if (MEISAI_GYOU_JOUTAI === 'yomenai')
             return (
               '<div class="frow ji" data-meisai-ng="1"><span class="hint" style="color:#b3261e;font-weight:700">' +
-              '請求書アプリの 明細の 行を 読めませんでした（通信）。この 日を 開き直すと 1行ずつ 直せます。</span></div>'
+              '請求書の明細を読めませんでした。開き直してください</span></div>'
             );
           var rows = [];
           sh.ids.forEach(function (id) {
@@ -2747,27 +2729,12 @@
           if (!rows.length) return '';
           var dis = YOMENAI ? ' disabled' : '';
           // ★手の行★ 2026-12-13 TEGYOU（請求書アプリで 手で 足した 車つきの 行＝te）。直しても 売上は 変わらない＝訳を 分けて 出す
-          var teAri = rows.some(function (x) {
-            return x.te === true;
-          });
-          var dkAri = rows.some(function (x) {
-            return x.te !== true;
-          });
           var h =
             '<div class="meisai-gyou" data-meisai-dev="' +
             esc(dev) +
-            '"><div class="kai-ttl">請求書アプリの 明細（' +
+            '"><div class="kai-ttl">請求書の明細（' +
             rows.length +
-            '行）</div>' +
-            (dkAri
-              ? '<div class="frow ji"><span class="hint">ここで 直すと 請求書アプリと 売上にも 入ります。' +
-                '</span></div>'
-              : '') +
-            (teAri
-              ? '<div class="frow ji"><span class="hint" data-meisai-te-hint="1">' +
-                '手で足した行＝ここで直すと請求書アプリにも入ります（売上は変わりません）' +
-                '</span></div>'
-              : '');
+            '件）</div>';
           if (MEISAI_KEKKA && MEISAI_KEKKA.dev === dev && MEISAI_KEKKA.hi === HI)
             h +=
               '<div class="frow ji"><span class="hint" data-meisai-kekka="1" style="font-weight:700">' +
@@ -2783,7 +2750,7 @@
               '<div class="frow"' +
               (x.te === true ? ' data-meisai-te="1"' : '') +
               '><span class="flabel">' +
-              esc(na || 'お客の 名前なし') +
+              esc(na || 'お客さんの名前なし') +
               (x.chusha === true
                 ? '<span class="chusha-in" data-meisai-chusha="1">立替</span>'
                 : '') +
@@ -2807,11 +2774,11 @@
         // ★★1台ぶん（畳んだ 見出し＋中身）★★
         function shaHitotsu(dev) {
           var sh = DETA[dev] || null;
-          var na = dev ? NAMAE[dev] || '車' : '車が 決まっていない 人';
+          var na = dev ? NAMAE[dev] || '車' : '車が決まっていない人';
           var naka = '';
           if (!dev) {
             naka +=
-              '<span class="keikoku">どの車に 乗ったか 決まっていません。✕ で 外して、乗った車の「＋ 乗った人」から 足し直してください。</span>';
+              '<span class="keikoku">乗った車が決まっていません。✕で外して、乗った車で足し直してください</span>';
           } else if (sh) {
             var hoka = hokaOf(sh);
             var fuku = sh.ids.length > 1 || sh.dame;
@@ -2829,10 +2796,7 @@
                   ? { meter: sh.meter_yen }
                   : { kaisu: sh.ids.length },
               hoka.length
-                ? 'この 車は この日 ' +
-                    sh.ids.length +
-                    '回 走り、別の 回にも 額が 入っています（上は 合計です）。' +
-                    '直す 時は 下の 回ごとの 欄で 直してください。'
+                ? 'この日は' + sh.ids.length + '回に分かれています。下で1回ずつ直してください'
                 : '',
               dev,
               seikyuMi(sh, sh.ids, shaUeNoE(sh, hoka.length > 0))
@@ -2845,8 +2809,8 @@
             if (fuku) naka += kaiHtml(sh, hoka.length > 0);
             else
               naka +=
-                '<div class="kai-ttl hashiri">走り</div>' +
-                jisuuMeterHtml(sh.runs[0], '時数（車の 時間）') +
+                '<div class="kai-ttl hashiri">走った記録</div>' +
+                jisuuMeterHtml(sh.runs[0], 'この車の時間') +
                 kazuMeterHtml(sh.runs[0], '') +
                 hazusuBtnHtml(sh.runs[0]) + // K2 2026-12-04
                 torikeshiHtml(sh.runs[0]); // TORIKESHI 2026-12-18
@@ -2868,7 +2832,7 @@
               esc(dev) +
               '"' +
               (TEBIKI[dev] ? '' : ' style="display:none"') +
-              '>この日の 手入力を 消す</button>';
+              '>この日に入れた分を消す</button>';
           }
           // ★畳む ▲★（12-22 司さん「ここにも閉じるボタン」「▲をつくって押したら閉じる方が統一感」）＝見出しの ▼ と 同じ 形
           naka +=
@@ -2912,7 +2876,7 @@
             var e = EDITS[s.shift_id] || {};
             var naoshi = e.uriage_yen !== null && e.uriage_yen !== undefined;
             var dameKai = UriageAgg.uriageOf(s, e) === null;
-            var kai = sh.runs.length > 1 ? i + 1 + '回目' : 'この 業務';
+            var kai = sh.runs.length > 1 ? i + 1 + '回目' : 'この仕事';
             var ji = hhmm(s.started_at);
             h +=
               '<div class="kai" data-kai-sid="' +
@@ -2933,14 +2897,16 @@
               (dameKai ? ' data-uri-dame="1"' : '') +
               '><span class="en">円</span></div>' +
               (dameKai
-                ? '<span class="hint" style="color:#b3261e;font-weight:700">この 回の 売上の 直しが 読めません（負の 数 など）。打ち直してください（空＝メーターの 額）。</span>'
-                : '<span class="hint">空＝メーターの 額（' +
-                  JippiHozon.seisuu(s.fare_total_yen) +
-                  '円）。</span>') +
+                ? '<span class="hint" style="color:#b3261e;font-weight:700">売上の数が正しくありません。入れ直してください</span>'
+                : naoshi
+                  ? '<span class="hint">メーター ' +
+                    JippiHozon.seisuu(s.fare_total_yen) +
+                    '円</span>'
+                  : '') +
               '</div>';
             if (jippiMo)
-              h += jippiHtml(s.shift_id, 'data-sid', e, '', seikyuMi(sh, [s.shift_id], e));
-            h += jisuuMeterHtml(s, '時数（' + kai + '）');
+              h += jippiHtml(s.shift_id, 'data-sid', e, '', seikyuMi(sh, [s.shift_id], e), true);
+            h += jisuuMeterHtml(s, '時間（' + kai + '）');
             h += kazuMeterHtml(s, '（' + kai + '）');
             h += hazusuBtnHtml(s); // K2 2026-12-04
             h += torikeshiHtml(s); // TORIKESHI 2026-12-18
@@ -2959,16 +2925,18 @@
           return (
             '<div class="frow"><span class="flabel">' +
             esc(label) +
-            '</span><div class="fen"><input class="finput fnum" inputmode="decimal" data-hours-sid="' +
+            '</span><div class="fen"><input class="finput fnum fjikan" inputmode="decimal" data-hours-sid="' +
             esc(s.shift_id) +
             '" value="' +
             esc(ima) +
             '" placeholder="' +
             (auto ? hrs(auto) : '') +
-            '"><span class="en">h</span></div><span class="hint">' +
+            '"><span class="en">時間</span></div><span class="hint">' +
             (auto
-              ? '空＝メーターの 記録から（' + hrs(auto) + 'h）。違う 時は 打ち直せます。'
-              : 'メーターの 時間が 読めません。働いた 時間を 入れてください。') +
+              ? ima !== ''
+                ? 'メーター ' + hrs(auto) + '時間'
+                : ''
+              : '時間を読めません。働いた時間を入れてください') +
             '</span></div>'
           );
         }
@@ -2979,9 +2947,9 @@
         function kazuMeterHtml(s, ato) {
           if (!KAZU_ARU)
             return KAZU_YOMENAI
-              ? '<div class="frow"><span class="flabel">回数・実車距離・総走行距離</span>' +
+              ? '<div class="frow"><span class="flabel">回数・距離</span>' +
                   '<span class="hint kazu-yomenai" style="color:#b3261e;font-weight:700">' +
-                  '直しを 読めませんでした（通信）。この 日を 開き直してください（給料は 入っている 直しの まま です）。</span></div>'
+                  '直した数を読めませんでした。開き直してください</span></div>'
               : '';
           var e = EDITS[s.shift_id] || {};
           var kmJi = function (m) {
@@ -2991,9 +2959,17 @@
           var h = '';
           [
             ['回数', 'trip_count', 'trip_count_naoshi', '回', 'numeric', '1', false],
-            ['実車距離', 'actual_total_m', 'actual_total_m_naoshi', 'km', 'decimal', '0.1', true],
             [
-              '総走行距離',
+              'お客を乗せた距離',
+              'actual_total_m',
+              'actual_total_m_naoshi',
+              'km',
+              'decimal',
+              '0.1',
+              true,
+            ],
+            [
+              '走った全部の距離',
               'total_distance_m',
               'total_distance_m_naoshi',
               'km',
@@ -3069,12 +3045,11 @@
             return kyori ? Math.round(x / 100) / 10 + 'km' : x + '回';
           };
           return (
-            '注意：' +
             ji(v) +
             (hikaku
-              ? ' は メーター（' + ji(m) + '）の 3倍を 超えています。'
-              : ' は 1回の 目安（' + ji(KAZU_JOGEN[col]) + '）を 超えています。') +
-            '打ち間違いなら 直してください。'
+              ? 'はメーター（' + ji(m) + '）の3倍を超えています。'
+              : 'は1回分として多すぎます。') +
+            '間違いなら直してください'
           );
         }
         // 欄の 下の 字（直した 数・メーター・注意）＝描く 時と 保存の 後で 同じ 1か所
@@ -3087,23 +3062,18 @@
           var naoshi = typeof v === 'number' && Number.isInteger(v) && v >= 0;
           var chuui = naoshi ? kazuChuui(col, meter, v) : '';
           return (
-            (naoshi
-              ? '直した 数です（メーター ' +
-                esc(meterJi) +
-                tani +
-                '）。空に すると メーターに 戻ります。'
-              : '空＝メーターの 数（' + esc(meterJi) + tani + '）。違う 時は 打ち直せます。') +
+            (naoshi ? 'メーター ' + esc(meterJi) + tani : '') +
             (chuui ? '<span class="kazu-chuui">' + esc(chuui) + '</span>' : '')
           );
         }
         // 手で 入れた 車の 時数（dk_manual_days.hours）＝★JippiHozon.saveTebiki と 同じ 写し・同じ 鍵で 書く★（対立役 A-3）
         function jisuuTebikiHtml(dev, t) {
           return (
-            '<div class="frow"><span class="flabel">時数（車の 時間）</span><div class="fen"><input class="finput fnum" inputmode="decimal" data-dev="' +
+            '<div class="frow"><span class="flabel">この車の時間</span><div class="fen"><input class="finput fnum fjikan" inputmode="decimal" data-dev="' +
             esc(dev) +
             '" data-f="hours" value="' +
             (Number(t && t.hours) > 0 ? esc(String(t.hours)) : '') +
-            '"><span class="en">h</span></div></div>'
+            '"><span class="en">時間</span></div></div>'
           );
         }
 
@@ -3126,13 +3096,13 @@
               : jibun
                 ? ''
                 : carHours > 0
-                  ? '<span class="nm-ji">車と 同じ ' + hrs(carHours) + 'h</span>'
-                  : '<span class="keikoku">車の 時間が 0 なので、時間を 入れないと 給料は 出ません</span>';
+                  ? '<span class="nm-ji">車と同じ ' + hrs(carHours) + '時間</span>'
+                  : '<span class="keikoku">時間を入れないと給料が出ません</span>';
             h +=
               '<div class="crewrow"><div class="nm">' +
-              esc(emp ? emp.name : '名簿に 居ない 人') +
+              esc(emp ? emp.name : '登録に無い人') +
               mei +
-              '</div><div class="fen"><input class="finput fnum" inputmode="decimal" aria-label="時間" data-wh-emp="' +
+              '</div><div class="fen"><input class="finput fnum fjikan" inputmode="decimal" aria-label="時間" data-wh-emp="' +
               esc(w.employee_id) +
               '" data-wh-dev="' +
               esc(dev) +
@@ -3142,7 +3112,7 @@
               //   自動で反映されるようにしとけよ、各々修正できるのは今の仕様でええけど」）＝placeholder（触っても 保存されない）
               '" placeholder="' +
               (!jibun && carHours > 0 ? hrs(carHours) : '') +
-              '"><span class="en">h</span></div><button class="xbtn" type="button" aria-label="外す" data-del-emp="' +
+              '"><span class="en">時間</span></div><button class="xbtn" type="button" aria-label="外す" data-del-emp="' +
               esc(w.employee_id) +
               '" data-del-dev="' +
               esc(dev) +
@@ -3161,9 +3131,7 @@
             return e && e.employee_id && e.active !== false;
           });
           if (!actives.length) {
-            return (
-              h + '<span class="hint">従業員が まだ いません（給料 → 従業員 で 足せます）。</span>'
-            );
+            return h + '<span class="hint">従業員がまだいません</span>';
           }
           // ★勤め始める 前の 日には 出さない★ 2026-10-19（明細と 同じ PayrollDaily.hajimatteIru）＝畳んだ 所に 出す
           var mada = [];
@@ -3197,7 +3165,7 @@
               .join('');
           if (mada.length) {
             h +=
-              '<details class="mada"><summary>勤め始める 前の 人（' +
+              '<details class="mada"><summary>まだ働き始めていない人（' +
               mada.length +
               '）</summary>' +
               mada
@@ -3232,8 +3200,7 @@
           });
           var a = document.activeElement;
           var hn = $('hanteiNg');
-          var hnJi =
-            HANTEI_NG || (CTX ? '' : '入れ漏れの 印を 出せません（判じの 部品が 読めません）。');
+          var hnJi = HANTEI_NG || (CTX ? '' : '入れ忘れを調べられませんでした');
           if (hn) {
             hn.textContent = hnJi;
             hn.style.display = hnJi ? '' : 'none';
@@ -3323,7 +3290,8 @@
             // ★この 画面の 日の 切り方（hiKey＝端末の 日）で★ 2026-10-07（前は UTC の 日付＝日本時間 0〜9時の 業務が 前の 日に なった）
             var hi = hiKey(new Date(x.started_at));
             if (hi === HI) return;
-            $('btnLastRun').textContent = '走った 日へ（' + hi.slice(5).replace('-', '/') + '）';
+            $('btnLastRun').textContent =
+              Number(hi.slice(5, 7)) + '/' + Number(hi.slice(8, 10)) + ' の記録を見る';
             $('btnLastRun').onclick = function () {
               HI = hi;
               hiWoDasu();
@@ -3350,7 +3318,7 @@
           if (hashitta && hashitta.dame) {
             h +=
               '<div class="frow"><span class="flabel">売上</span>' +
-              '<span class="hint" style="color:#b3261e;font-weight:700">売上の 直しが 読めません（負の 数 など）。下の 回ごとの 売上の 欄で 打ち直してください（空＝メーターの 額）。</span></div>';
+              '<span class="hint" style="color:#b3261e;font-weight:700">売上の数が正しくありません。下で入れ直してください</span></div>';
           } else if (hashitta && hashitta.meter !== undefined && !tomeru) {
             // 2026-10-14 司さん「金額の修正もできんやないか」＝メーターの 売上も 直せる（給料の 画面と 同じ 列 uriage_yen）
             //   空＝メーターの 額（薄い 字）。印は data-uri-sid（data-sid は 実費の 保存に 結ばれている）
@@ -3364,13 +3332,10 @@
               '" placeholder="' +
               JippiHozon.seisuu(hashitta.meter) +
               '" data-yomitori="1"><span class="en">円</span></div>' +
-              '<span class="hint">' +
               (naoshi
-                ? '直した 売上です（メーター ' +
-                  JippiHozon.seisuu(hashitta.meter) +
-                  '円）。空に すると メーターに 戻ります。'
-                : 'メーターから 読めています。違う 時は 打ち直せます（空＝メーターの 額）。') +
-              '</span></div>';
+                ? '<span class="hint">メーター ' + JippiHozon.seisuu(hashitta.meter) + '円</span>'
+                : '') +
+              '</div>';
           } else if (hashitta) {
             h +=
               '<div class="frow"><span class="flabel">売上</span>' +
@@ -3379,13 +3344,10 @@
               '" disabled data-yomitori="1" data-goukei="' +
               esc(dev) +
               '"><span class="en">円</span></div>' +
-              '<span class="hint">' +
               (hashitta.kaisu > 1
-                ? 'メーターから 読めています（' +
-                  hashitta.kaisu +
-                  '回 走った 合計）。売上を 直す 時は 下の 回ごとの 欄で 1回ずつ。'
-                : 'メーターから 読めています。') +
-              '</span></div>';
+                ? '<span class="hint">' + hashitta.kaisu + '回の合計（下で1回ずつ直せます）</span>'
+                : '') +
+              '</div>';
           } else {
             h +=
               '<div class="frow"><span class="flabel">売上</span>' +
@@ -3400,11 +3362,10 @@
               // 2026-10-14 司さん「なんで読み込んでないんど 訳分からんことすんなや」
               //   前は「読み取れていません」＝壊れて 読めない 様に 見えた。本当は その日 この 車の
               //   メーターの 記録が 無い（アプリで 走っていない）＝元の 数が 無い。そう 書く
-              '<span class="hint">' +
               ((RAW.tomeDevs || {})[key]
-                ? 'この日の メーターの 記録には「使わない」印が 付いています（給料・売上に 入れません）。売上などは 手で 入れます。'
-                : 'この日は メーターの 記録が ありません（アプリで 走っていない 車）。売上などは 手で 入れます。') +
-              '</span></div>';
+                ? '<span class="hint">この日のメーターの記録は使いません。売上を入れてください</span>'
+                : '') +
+              '</div>';
             // ★★回数・実車距離・総走行距離★★ 2026-10-05（司さん「車ごとに回数や実車距離や総走行距離を入れる欄」）
             //   ★読み取れていない 車だけ★（走った 車は メーターの 数を 使う）。距離は km で 打つ（しまうのは m）
             var kmOf = function (m) {
@@ -3420,9 +3381,16 @@
                 'numeric',
                 '1',
               ],
-              ['実車距離', 'actual_total_km', kmOf(e && e.actual_total_m), 'km', 'decimal', '0.1'],
               [
-                '総走行距離',
+                'お客を乗せた距離',
+                'actual_total_km',
+                kmOf(e && e.actual_total_m),
+                'km',
+                'decimal',
+                '0.1',
+              ],
+              [
+                '走った全部の距離',
                 'total_distance_km',
                 kmOf(e && e.total_distance_m),
                 'km',
@@ -3461,13 +3429,15 @@
 
         // ★★電子決済・請求書・実費★★（車の 欄と 回ごとの 欄の 両方で 使う）
         //   mi … メーターの 車の 請求書の 見本と 下の 字（seikyuMi）。手で 入れた 日の 車は 無し（メーターが 無い）
-        function jippiHtml(key, keyAttr, e, dis, mi) {
+        function jippiHtml(key, keyAttr, e, dis, mi, kaiGoto) {
           var h = '';
           // ★★電子決済★★（どちらの 車でも 打てる）
           // ★DENSHI1 在る 線（読めない 線も）の メーターの 車＝「電子決済」1つ（請求書の 欄の 写し）★
           if (mi && mi.denshi) {
             h +=
-              '<div class="frow"><span class="flabel">電子決済</span>' +
+              '<div class="frow"><span class="flabel">電子決済（この' +
+              (kaiGoto ? '回' : '日') +
+              'の合計）</span>' +
               '<div class="fen"><input class="finput fnum" inputmode="numeric" min="0"' +
               (mi.denshi.dis ? ' disabled' : dis) +
               ' ' +
@@ -3485,7 +3455,7 @@
             h += denshiMeterRowHtml(mi);
             h +=
               '<div class="frow"><span class="flabel">' +
-              (mi && mi.denshiMeter !== undefined ? '電子決済（それ以外）' : '電子決済') +
+              (mi && mi.denshiMeter !== undefined ? '電子決済（メーター以外）' : '電子決済') +
               '</span>' +
               '<div class="fen"><input class="finput fnum" inputmode="numeric" min="0"' +
               dis +
@@ -3496,7 +3466,6 @@
               '" data-f="denshi_yen" value="' +
               (JippiHozon.seisuu(e && e.denshi_yen) || '') +
               '"><span class="en">円</span></div>' +
-              denshiMeterHintHtml(mi) +
               '</div>';
           }
           // ★★請求書★★ 2026-10-06（司さん「請求書の額は 両方に 対応しろ」＝Excel の 入力シートと 同じく 車ごとに 打てる）
@@ -3556,7 +3525,7 @@
         //   ★欄の 今の 字で 決める★＝打った 時（保存の 返事を 待たずに）出す・消す
         //   区切り：上の 欄（.ran-ue）＝その 車の その日／回ごとの 欄（.kai）＝その 回
         //   売上が 読めない（負の 数・打ち方の 間違い）時は 出さない（0 と 決めつけない）
-        var KEIHI_JI = '売上がありません。売上を入れてから経費を入れてください。';
+        var KEIHI_JI = '先に売上を入れてください';
         function uriOfInp(i) {
           if (!i) return null;
           // メーターの 売上の 欄（空＝メーターの 額＝薄い 字）
@@ -3682,7 +3651,7 @@
           return (
             '<div class="frow"><button class="carkesu" type="button" data-hazusu-sid="' +
             esc(s.shift_id) +
-            '">この 回を 外す</button><span class="hint">間違って 分けた 回（0円・0回）を 給料・売上から 外します。後で 戻せます。</span></div>'
+            '">この回を消す</button></div>'
           );
         }
         function hazushiDanHtml() {
@@ -3691,7 +3660,7 @@
           });
           if (!xs.length) return '';
           var h =
-            '<div class="hazushi-dan" style="opacity:.7"><div class="kai-ttl">外した 回（給料・売上に 入れていません）</div>';
+            '<div class="hazushi-dan" style="opacity:.7"><div class="kai-ttl">消した回（給料・売上に入れていません）</div>';
           xs.forEach(function (s) {
             var ji = hhmm(s.started_at);
             var auto = PayrollDaily.carHoursOf(s, null);
@@ -3703,7 +3672,7 @@
                   '車'
               ) +
               (ji ? ' ' + esc(ji) + '〜' : '') +
-              (auto ? '・' + esc(hrs(auto)) + 'h' : '') +
+              (auto ? '・' + esc(hrs(auto)) + '時間' : '') +
               '</span><button class="carkesu" type="button" data-modosu-sid="' +
               esc(s.shift_id) +
               '">戻す</button></div>';
@@ -3711,17 +3680,14 @@
           return h + '</div>';
         }
         var HAZUSU_WAKE = {
-          has_trips:
-            'この 回には 代行・売上・回数（請求書の 明細）が 在るので 外せません（何も 変わっていません）。',
-          has_edits:
-            'この 回に 事務所で 入れた 額（売上の 直し・請求書・実費・回数や 距離の 直し）が 在ります。先に 空に してから 外してください（何も 変わっていません）。',
-          running: 'まだ 走っている 回は 外せません（何も 変わっていません）。',
-          no_shift: 'この 回が 見つかりません。読み直しました（何も 変わっていません）。',
-          no_company: '外せませんでした（何も 変わっていません）。',
-          no_user: 'ログインが 切れました。ログインし直してください（何も 変わっていません）。',
+          has_trips: '代行の記録がある回は消せません',
+          has_edits: '事務所で入れた数があります。先に空にしてください',
+          running: '走っている途中なので消せません',
+          no_shift: 'この回は見つかりません。画面を確かめてください',
+          no_company: 'うまくいきませんでした。もう一度押してください',
+          no_user: 'ログインが切れました。ログインし直してください',
         };
-        var HAZUSU_WAKARAN =
-          '届いたか 分かりません。読み直した 画面を 見てください（下の「外した 回」に 出ていれば 外れています）。';
+        var HAZUSU_WAKARAN = 'できたか分かりません。画面を確かめてください';
         function hazusuJi(r, j, hazusu) {
           if (r && r.ok && j && j.ok === true) return { ok: true };
           if (r && r.ok && j && j.ok === false && HAZUSU_WAKE[j.reason])
@@ -3731,12 +3697,12 @@
           if (st === 404)
             return {
               ok: false,
-              ji: '倉庫に 回を 外す 仕組みが まだ ありません（何も 変わっていません）。',
+              ji: '今は使えません。ダイコメにご連絡ください',
             };
           if (r && r.__body && /dk_company_off/.test(r.__body))
             return {
               ok: false,
-              ji: 'この 会社は 止まっています（何も 変わっていません）。',
+              ji: 'この会社は今止まっています。ダイコメにご連絡ください',
             };
           if (st >= 400 && st < 500) return { ok: false, ji: HAZUSU_WAKE.no_company };
           return { ok: false, ji: HAZUSU_WAKARAN };
@@ -3754,11 +3720,11 @@
             var auto = PayrollDaily.carHoursOf(s, EDITS[sid] || null);
             var msg =
               (NAMAE[s.device_id] || '車') +
-              ' の ' +
+              ' ' +
               (hhmm(s.started_at) || '') +
-              '〜 の 回（売上 0円・0回・' +
+              '〜（売上0円・' +
               hrs(auto) +
-              'h）を 給料・売上から 外します。よろしいですか？（下の「外した 回」から 戻せます）';
+              '時間）を消しますか？給料にも入らなくなります（後で戻せます）';
             if (!window.confirm(msg)) return;
           }
           HAZUSU_MACHI = true;
@@ -3933,34 +3899,26 @@
         }
         // 読み込み中は「読み込み中です」・読めない 時は「◯◯の 記録が 読めません…」（対立役 4回目 直す-C：読み込み中に「読めません」と 出た）
         function yomenaiJi() {
-          return YOMENAI === '読み込み中'
-            ? '読み込み中です。読み終わるまで 打てません。'
-            : YOMENAI + YOMENAI_JI;
+          return YOMENAI === '読み込み中' ? '読み込み中です' : YOMENAI + YOMENAI_JI;
         }
 
         // ★★明細の 行の 直しの 返事の 字★★ 2026-11-14 件⑧b（設計 4.1・倉庫の 関数 dk_meisai_naosu の reason）
         //   届いて 断られた＝何も 変わっていない と 言える。届いたか 分からない（5xx・通信・返事が 読めない）は 言い切らない
         var MEISAI_WAKE = {
-          chigau: '別の 画面で 直されていました。読み直しました（打った 額は 入れていません）。',
-          no_row: '別の 画面で 消されていました。読み直しました（打った 額は 入れていません）。',
-          deleted: '別の 画面で 消されていました。読み直しました（打った 額は 入れていません）。',
-          no_shift:
-            '入力の 代行と 結べない 行です（何も 変わっていません）。請求書アプリで 直してください。',
-          no_trip:
-            '入力の 代行と 結べない 行です（何も 変わっていません）。請求書アプリで 直してください。',
-          bad_ref:
-            '入力の 代行と 結べない 行です（何も 変わっていません）。請求書アプリで 直してください。',
-          not_daikome:
-            '入力の 代行と 結べない 行です（何も 変わっていません）。請求書アプリで 直してください。',
-          unknown_device:
-            '入力の 代行と 結べない 行です（何も 変わっていません）。請求書アプリで 直してください。',
-          no_company: '直せませんでした（何も 変わっていません）。',
-          not_yours: '直せませんでした（何も 変わっていません）。',
-          no_user: 'ログインが 切れました。ログインし直してください（何も 変わっていません）。',
-          bad_amount: '明細の 金額は 0以上の 整数で 入れてください（何も 変わっていません）。',
+          chigau: '他の画面で変わりました。もう一度入れてください',
+          no_row: '他の画面で消されました',
+          deleted: '他の画面で消されました',
+          no_shift: 'ここでは直せません。請求書アプリで直してください',
+          no_trip: 'ここでは直せません。請求書アプリで直してください',
+          bad_ref: 'ここでは直せません。請求書アプリで直してください',
+          not_daikome: 'ここでは直せません。請求書アプリで直してください',
+          unknown_device: 'ここでは直せません。請求書アプリで直してください',
+          no_company: '直せませんでした',
+          not_yours: '直せませんでした',
+          no_user: 'ログインが切れました。ログインし直してください',
+          bad_amount: '直せませんでした。金額を1円単位で入れてください（マイナスは不可）',
         };
-        var MEISAI_WAKARAN =
-          '届いたか 分かりません。読み直した 額を 見てください（打った 額が 出ていれば 直っています）。';
+        var MEISAI_WAKARAN = '直せたか分かりません。今の額を確かめてください';
         function meisaiNaosuJi(r, j) {
           var st = r && r.status;
           if (r && r.ok && j && j.ok === true) {
@@ -3971,25 +3929,19 @@
             // うち 0（＝請求書 なし）と 打っていた 数は 分けて 書く 2026-11-15 司さん
             if (Number(j.seikyu_hazushita) > 0)
               soto.push(
-                '請求書の 額（' +
+                '請求書の額（' +
                   Number(j.seikyu_hazushita) +
                   '件' +
                   (Number(j.seikyu_zero_hazushita) > 0
-                    ? '・うち 請求書なし（0）と 打っていた ' +
-                      Number(j.seikyu_zero_hazushita) +
-                      '件'
+                    ? '・うち0円 ' + Number(j.seikyu_zero_hazushita) + '件'
                     : '') +
                   '）'
               );
             return {
               ok: true,
               ji:
-                (j.te === true
-                  ? '直しました（請求書アプリの明細）' + (soto.length ? '。' : '')
-                  : '直しました（請求書アプリの 明細・代行の 料金・売上）。') +
-                (soto.length
-                  ? '事務所が 前に 打っていた ' + soto.join('・') + 'は、この 直しで 外しました。'
-                  : ''),
+                '直しました' +
+                (soto.length ? '。前に入れた' + soto.join('・') + 'は消しました' : ''),
             };
           }
           if (r && r.ok && j && j.ok === false && MEISAI_WAKE[j.reason])
@@ -3998,7 +3950,7 @@
           if (st === 404)
             return {
               ok: false,
-              ji: '倉庫に 明細を 直す 仕組みが まだ ありません（何も 変わっていません）。',
+              ji: '今は使えません。ダイコメにご連絡ください',
             };
           if (st >= 400 && st < 500) return { ok: false, ji: MEISAI_WAKE.not_yours };
           return { ok: false, ji: MEISAI_WAKARAN };
@@ -4022,7 +3974,7 @@
           var v = JippiHozon.yomuEn(t);
           if (v === undefined || v > MEISAI_MAX) {
             ERR_KAGI[kagi + ':katachi'] =
-              '明細の 金額は 0以上の 整数で 入れてください。保存していません。';
+              '保存していません。金額を1円単位で入れてください（マイナスは不可）';
             akeru(dev, true);
             errNuru();
             return;
@@ -4079,26 +4031,23 @@
         // ★★乗車の 履歴の 直しの 返事の 字★★ 2026-12-21 JOUHA（紙 _v1b 網 h・倉庫の 関数 dk_jouha_naosu の reason）
         //   届いて 断られた＝何も 変わっていない と 言える。届いたか 分からない（5xx・通信・返事が 読めない）は 言い切らない
         var JOUHA_WAKE = {
-          chigau: '他で直されました。開き直して下さい（打った 額は 入れていません）。',
-          invoice: '請求書の乗車は明細で直します（何も 変わっていません）。',
-          not_yours: '直せませんでした（何も 変わっていません）。',
-          no_shift: '開き直して下さい（何も 変わっていません）。',
-          no_trip: '開き直して下さい（何も 変わっていません）。',
-          no_key: 'この乗車は始めの時刻が無いので直せません（何も 変わっていません）。',
-          no_total: 'この勤務は合計が無いので直せません（何も 変わっていません）。',
-          no_user: 'ログインが 切れました。ログインし直してください（何も 変わっていません）。',
-          bad_amount: '乗車の 金額は 0以上の 整数で 入れてください（何も 変わっていません）。',
+          chigau: '他の画面で変わりました。もう一度入れてください',
+          invoice: '請求書の明細で直してください',
+          not_yours: '直せませんでした',
+          no_shift: '直せませんでした。開き直してください',
+          no_trip: '直せませんでした。開き直してください',
+          no_key: '時刻の記録が無いので直せません',
+          no_total: '合計の記録が無いので直せません',
+          no_user: 'ログインが切れました。ログインし直してください',
+          bad_amount: '直せませんでした。金額を1円単位で入れてください（マイナスは不可）',
         };
         function jouhaNaosuJi(r, j) {
           var st = r && r.status;
           if (r && r.ok && j && j.ok === true) {
-            var ji = '直しました（乗車の 額・業務の 合計）。';
-            if (j.denshi === true) ji += '打った電子決済の額は消えました（もう一度打って下さい）。';
+            var ji = '直しました';
+            if (j.denshi === true) ji += '。電子決済の額が消えました。入れ直してください';
             if (Number(j.uriage_hazushita) > 0)
-              ji +=
-                '事務所が 前に 打っていた 売上（' +
-                Number(j.uriage_hazushita) +
-                '件）は、この 直しで 外しました。';
+              ji += '。前に入れた売上（' + Number(j.uriage_hazushita) + '件）は消しました';
             return { ok: true, ji: ji };
           }
           if (r && r.ok && j && j.ok === false && JOUHA_WAKE[j.reason])
@@ -4107,7 +4056,7 @@
           if (st === 404)
             return {
               ok: false,
-              ji: '倉庫に 乗車の 額を 直す 仕組みが まだ ありません（何も 変わっていません）。',
+              ji: '今は使えません。ダイコメにご連絡ください',
             };
           if (st >= 400 && st < 500) return { ok: false, ji: JOUHA_WAKE.not_yours };
           return { ok: false, ji: MEISAI_WAKARAN };
@@ -4135,7 +4084,7 @@
           var v = JippiHozon.yomuEn(t);
           if (v === undefined || v > MEISAI_MAX) {
             ERR_KAGI[kagi + ':katachi'] =
-              '乗車の 金額は 0以上の 整数で 入れてください。保存していません。';
+              '保存していません。金額を1円単位で入れてください（マイナスは不可）';
             akeru(dev, true);
             errNuru();
             return;
@@ -4200,7 +4149,7 @@
             //   日を 動かすと 打った 字は 消える ので その 時も 消す（対立役 5回目 直す-3）
             delete ERR_KAGI[kagi + ':katachi'];
             ERR_KAGI[kagi + ':katachi'] =
-              '売上は 0以上の 整数で 入れてください（空に すると メーターの 額に 戻ります）。';
+              '保存していません。売上を1円単位で入れてください（マイナスは不可）';
             akeru(kagiNoKuruma(kagi), true);
             errNuru();
             return;
@@ -4223,7 +4172,7 @@
                 inp.disabled = !!YOMENAI;
                 hozonDekinai(
                   kagi + ':uriage',
-                  '売上を 保存できませんでした。通信を確認してください。',
+                  '売上を保存できませんでした。通信を確認してください。',
                   r
                 );
               });
@@ -4240,16 +4189,18 @@
           var dame;
           if (field === 'actual_total_km' || field === 'total_distance_km') {
             dame = JippiHozon.yomuKm(value) === undefined;
-            if (dame) ERR_KAGI[k] = '距離は 0以上の km の 数で 入れてください。保存していません。';
+            if (dame) ERR_KAGI[k] = '保存していません。距離を0以上の数で入れてください';
           } else if (field === 'hours') {
             dame = JippiHozon.yomuKm(value) === undefined;
-            if (dame) ERR_KAGI[k] = '時数は 0以上の 数で 入れてください。保存していません。';
+            if (dame) ERR_KAGI[k] = '保存していません。時間を0以上の数で入れてください';
           } else {
             dame = JippiHozon.yomuEn(value) === undefined;
             if (dame)
               ERR_KAGI[k] =
-                (field === 'trip_count' ? '回数' : '金額') +
-                'は 0以上の 整数で 入れてください（空＝0）。保存していません。';
+                '保存していません。' +
+                (field === 'trip_count'
+                  ? '回数を小数なしで入れてください（マイナスは不可）'
+                  : '金額を1円単位で入れてください（マイナスは不可）');
           }
           if (dame) akeru(kagiNoKuruma(kagi), true);
           errNuru();
@@ -4269,7 +4220,7 @@
             if (TEBIKI_HI !== hi0) {
               hozonDekinai(
                 kagi + ':' + field,
-                '日を 変えた ので 保存しませんでした。その 日を 開いて もう一度 入れてください。'
+                '日付が変わったので保存していません。もう一度入れてください'
               );
               return;
             }
@@ -4313,7 +4264,7 @@
             // ★変な 字は 送らない★（越え・売上を 読めないは 知らせだけ＝送りは 止めない・空／0／下げるも 必ず 通す）
             if (JippiHozon.seiri(value) !== '' && JippiHozon.yomuDenshi(value) === null) {
               ERR_KAGI[kagi + ':dkatachi'] =
-                '電子決済は 0以上の 整数（円）で（空＝メーター・0＝なし）。保存していません。';
+                '保存していません。電子決済を1円単位で入れてください（マイナスは不可）';
               akeru(kagiNoKuruma(kagi), true);
               errNuru();
               return;
@@ -4325,7 +4276,7 @@
             delete ERR_KAGI[kagi + ':skatachi'];
             if (JippiHozon.seiri(value) !== '' && JippiHozon.yomuSeikyu(value) === null) {
               ERR_KAGI[kagi + ':skatachi'] =
-                '請求書は 0以上の 整数（円）で 入れてください（空に すると メーターの 額・0＝請求書 なし）。保存していません。';
+                '保存していません。請求書を1円単位で入れてください（マイナスは不可）';
               akeru(kagiNoKuruma(kagi), true);
               errNuru();
               return;
@@ -4468,8 +4419,7 @@
             (JippiHozon.yomuKm(t) === undefined || JisuuHozon.yomuCarJikan(t) === undefined)
           ) {
             delete ERR_KAGI[kagi + ':hkatachi'];
-            ERR_KAGI[kagi + ':hkatachi'] =
-              '時数は 0 以上の 数で 入れてください（0＝0時間・空に すると メーターの 記録から 自動）。';
+            ERR_KAGI[kagi + ':hkatachi'] = '保存していません。時間を0以上の数で入れてください';
             akeru(kagiNoKuruma(kagi), true);
             errNuru();
             return;
@@ -4479,7 +4429,7 @@
           if (t !== '' && JisuuHozon.yomuCarJikan(t) === 0 && kurumaZeroNaraTomeru(shiftId)) {
             delete ERR_KAGI[kagi + ':hkatachi'];
             ERR_KAGI[kagi + ':hkatachi'] =
-              'この 車の この 日の 時間が 全部 0 に なります（売上・回数・距離が 在ります）。働いた 時間を 入れてください。';
+              '保存していません。この車の時間が0になります。働いた時間を入れてください';
             akeru(kagiNoKuruma(kagi), true);
             errNuru();
             return;
@@ -4495,7 +4445,7 @@
               .catch(function (r) {
                 hozonDekinai(
                   kagi + ':hours',
-                  '時数を 保存できませんでした。通信を確認してください。',
+                  '時間を保存できませんでした。通信を確認してください。',
                   r
                 );
               });
@@ -4512,10 +4462,9 @@
           if (v === undefined) {
             delete ERR_KAGI[kagi + ':' + col + ':katachi'];
             ERR_KAGI[kagi + ':' + col + ':katachi'] =
-              (col === 'trip_count_naoshi'
-                ? '回数は 0以上の 整数で 入れてください'
-                : '距離は 0以上の km の 数（小数は 1桁まで）で 入れてください') +
-              '（空に すると メーターの 数に 戻ります）。';
+              col === 'trip_count_naoshi'
+                ? '保存していません。回数を小数なしで入れてください（マイナスは不可）'
+                : '保存していません。距離を0以上の数で入れてください（小数は1桁まで）';
             akeru(kagiNoKuruma(kagi), true);
             errNuru();
             return;
@@ -4555,7 +4504,7 @@
                 hozonDekinai(
                   kagi + ':' + col,
                   (col === 'trip_count_naoshi' ? '回数' : '距離') +
-                    'を 保存できませんでした。通信を確認してください。',
+                    'を保存できませんでした。通信を確認してください。',
                   r
                 );
               });
@@ -4591,8 +4540,7 @@
               (JisuuHozon.yomuJikan(t) === null && parseFloat(t) !== 0))
           ) {
             delete ERR_KAGI[kagi + ':katachi'];
-            ERR_KAGI[kagi + ':katachi'] =
-              '時数は 0 より 大きい 数で 入れてください（空に すると 車と 同じ 時間）。';
+            ERR_KAGI[kagi + ':katachi'] = '保存していません。時間を0より大きい数で入れてください';
             akeru(dev, true);
             errNuru();
             return;
@@ -4622,7 +4570,7 @@
               .catch(function (r) {
                 hozonDekinai(
                   kagi,
-                  '乗った人を 保存できませんでした。通信を確認してください。',
+                  '乗った人を保存できませんでした。通信を確認してください。',
                   r,
                   dev
                 );
@@ -4665,13 +4613,8 @@
           var n = noriOf(dev).length;
           var msg =
             (NAMAE[dev] || '車') +
-            ' の この日の 手入力（売上・時数・実費）を 消します。' +
-            (n
-              ? '乗った人 ' +
-                n +
-                '人は 残ります（時間を 入れていない 人は 給料が 出なくなります）。'
-              : '') +
-            'よろしいですか？';
+            'のこの日に入れた分（売上・時間・経費）を消しますか？' +
+            (n ? '乗った人' + n + '人は残ります（時間が無い人は給料が出ません）' : '');
           if (!window.confirm(msg)) return;
           var hi0 = HI;
           var kagi = 'd:' + hi0 + ':' + dev;
@@ -4679,7 +4622,7 @@
             if (TEBIKI_HI !== hi0) {
               hozonDekinai(
                 kagi + ':kesu',
-                '日を 変えた ので 消しませんでした。その 日を 開いて もう一度 押してください。'
+                '日付が変わったので消していません。もう一度押してください'
               );
               return;
             }
@@ -4733,17 +4676,12 @@
           ) {
             hozonDekinai(
               'n:katachi',
-              '「' +
-                name +
-                '」は 消した車にあります。会社設定＞車の［消した車］から戻してください。'
+              '「' + name + '」は消した車にあります。「車」の画面で戻してください'
             );
             return;
           }
           if (aru) {
-            hozonDekinai(
-              'n:katachi',
-              '「' + name + '」の車は もう あります。上の 一覧から 選んでください。'
-            );
+            hozonDekinai('n:katachi', '「' + name + '」はもうあります');
             return;
           }
           // 印は 名前から 作らない（名前を 変えた 車と 重ならない）
@@ -4775,7 +4713,7 @@
                 kakiNaosu(dev);
               })
               .catch(function (r) {
-                hozonDekinai(kagi, '車を 足せませんでした。通信を確認してください。', r);
+                hozonDekinai(kagi, '車を足せませんでした。通信を確認してください。', r);
               });
           }).then(modosu, modosu);
         };
