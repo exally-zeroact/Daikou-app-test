@@ -93,4 +93,14 @@
     var aa = t.getAttribute && t.getAttribute('data-adj-add');
     if (aa) adjTasu(aa);
   });
+  // ★手当・控除の 打ちかけを 控える★（描き直しでは なく 写すだけ＝字の 位置は 動かない）
+  ['input', 'change'].forEach(function (na) {
+    document.addEventListener(na, function (ev) {
+      var t = ev.target;
+      if (!t || !t.getAttribute || !t.getAttribute('data-adj-f')) return;
+      var p = t.closest('[data-adj-panel]');
+      var a = p && ADJ_KAKI[adjKagi(p.getAttribute('data-adj-panel'))];
+      if (a) adjUtsusu(a, p);
+    });
+  });
 
