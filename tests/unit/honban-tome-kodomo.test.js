@@ -50,6 +50,9 @@ const DOUGU = [
   { f: 'apply-tebiki-mon.mjs', hiki: ['--musubu', '--ateru'] },
   { f: 'apply-tebiki-mon.mjs', hiki: ['--musubu-modosu', '--ateru'] },
   { f: 'apply-tebiki-mon.mjs', hiki: ['--mon-modosu', '--ateru'] },
+  // 2027-01-02 M1c-a 手の 額と 乗車の どちらが 後かの 記録（表 2つ・関数・引き金 6本・窓）
+  { f: 'apply-te-jun.mjs', hiki: ['--ateru'] },
+  { f: 'apply-te-jun.mjs', hiki: ['--modosu'] },
   // 2026-12-25 K1a 住所の 裏の 比べの 数を 受ける 倉庫・--tojiru（閉じる）も 書く 側
   { f: 'apply-jusho-kage.mjs', hiki: ['--ateru'] },
   { f: 'apply-jusho-kage.mjs', hiki: ['--tojiru'] },
@@ -76,6 +79,8 @@ function ne(ref) {
     'apply-tebiki-mon.sql',
     'apply-te-gyou-musubu.sql',
     'modosu-te-gyou-musubu.sql',
+    'apply-te-jun.sql',
+    'modosu-te-jun.sql',
     'apply-jusho-kage.sql',
     'apply-k2-shift-hazusu.sql',
   ])

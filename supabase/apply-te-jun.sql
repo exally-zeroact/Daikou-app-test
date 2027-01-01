@@ -8,6 +8,8 @@
 -- ============================================================
 
 set local lock_timeout = '3s';
+-- 控えを 取ってから 引き金が 付く までの 間に 入った 乗車・手の 額が 抜けない ように、先に 書き込みを 止める（読むのは 止めない）
+lock table daikome.dk_shifts, daikome.dk_trips, daikome.dk_shift_edits, daikome.dk_manual_days, daikou.meisai in share row exclusive mode;
 lock table daikou.meisai, daikome.dk_shifts, daikome.dk_trips, daikome.dk_shift_edits, daikome.dk_manual_days in share row exclusive mode;
 
 create table if not exists daikome.dk_te_jun (
