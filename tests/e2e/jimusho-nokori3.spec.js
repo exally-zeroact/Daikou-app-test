@@ -109,7 +109,7 @@ test('★★① 払い方で 要る 欄だけ 出る★★（10-07 締めの 形
     false,
     false,
   ]);
-  expect(a.msg, '★今の 区切りが 書いてありません★').toContain('1日〜10日／11日〜20日／21日〜末日');
+  expect(a.msg, '★説明の字が残っている★').toBe('');
 
   // ★月1回（何日かで 締める）★＝「何日に 締める」＋（月を またぐので）「何月分」
   await page.selectOption('#pMode', 'tsuki1');
@@ -130,23 +130,23 @@ test('★★① 払い方で 要る 欄だけ 出る★★（10-07 締めの 形
   // eslint-disable-next-line no-console
   console.log('★週★ ' + JSON.stringify(c));
   expect([c.hi, c.youbi, c.nazuke]).toEqual([false, true, true]);
-  expect(c.msg, '★区切りが 書いてありません★').toContain('月曜〜日曜の1週ごと');
+  expect(c.msg, '★説明の字が残っている★').toBe('');
 
   // ★毎日★＝欄は 何も 要らない
   await page.selectOption('#pMode', 'hi');
   await page.waitForTimeout(200);
   const d = await yomu();
   expect([d.hi, d.narabe, d.youbi, d.nazuke]).toEqual([false, false, false, false]);
-  expect(d.msg).toContain('1日ごと');
+  expect(d.msg, '★説明の字が残っている★').toBe('');
 });
 
 test('★★② 明細に出す の 2か所が 名前で 分かる★★', async () => {
   const SRC = yomuGamen(path.join(__dirname, '..', '..', 'kyuryo.html'));
   // ★消していない事★（2つとも 在る）＝別物なので 両方 要る
   expect(SRC.indexOf('明細に出す車'), '★人ごとの 側が ありません★').toBeGreaterThan(0);
-  // ★どちらに 効くかが 書いてある事★
-  expect(SRC.indexOf('会社ぜんぶ'), '★会社ぜんぶ と 書いていません★').toBeGreaterThan(0);
-  expect(SRC.indexOf('この人だけ'), '★この人だけ と 書いていません★').toBeGreaterThan(0);
+  // ★会社の側は「給料明細に出す車」・人の側は「人ごとに選ぶ」から移る★
+  expect(SRC.indexOf('>給料明細に出す車<'), '★会社の側がありません★').toBeGreaterThan(0);
+  expect(SRC.indexOf('人ごとに選ぶ'), '★人ごとに選ぶ がありません★').toBeGreaterThan(0);
 });
 
 // ★★見張りの 中身を 逆に しました（黙って 数だけ 動かさない）★★ 2026-11-04

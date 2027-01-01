@@ -98,7 +98,7 @@ describe('② ③ 決まりに 無い 役割', () => {
   it('役割が 空の 人も 決まりに 無い', () => {
     const c = P.buildCtx(raw({ employees: [emp('e1', '甲', ''), emp('e2', '乙', '1種')] }));
     expect(c.yakuDame.length).toBe(1);
-    expect(c.yakuDameRiyuu).toContain('甲（役割 なし）');
+    expect(c.yakuDameRiyuu).toContain('甲（役割なし）');
   });
 });
 
@@ -123,7 +123,7 @@ describe('⑤ 回数・距離を 役割の 率の 比で 分ける 日', () => {
     const c = P.buildCtx(raw({ employees: zenin, extra: { kaisu: 100 } }));
     const ids = c.yakuDame.map((x) => x.employee_id + ':' + x.wake).sort();
     expect(ids).toEqual(['e1:hi', 'e2:hi']);
-    expect(c.yakuDameRiyuu).toContain('等分');
+    expect(c.yakuDameRiyuu).toContain('「給料の設定」で役割を足すか');
   });
   it('人数で 等分なら 止めない', () => {
     const c = P.buildCtx(raw({ employees: zenin, extra: { kaisu: 100, bunpai: 'touwari' } }));

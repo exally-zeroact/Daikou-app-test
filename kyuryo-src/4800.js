@@ -21,7 +21,7 @@
     if (m === 'tsuki1') {
       var dTxt = String(($('pShimeHi') || {}).value || '').trim();
       // ★空は 0（末日）に しない★（対立役 ③）
-      if (!dTxt) return { dame: '何日に 締めるかを 入れてください' };
+      if (!dTxt) return { dame: '給料の締め日を入れてください' };
       var d = Number(dTxt);
       return { kata: nijuhachiShime({ kind: 'tsuki', hi: [d], nazuke: nz }) };
     }
@@ -39,5 +39,5 @@
     if (m === 'shuu')
       return { kata: { kind: 'shuu', youbi: Number(($('pYoubi') || {}).value), nazuke: nz } };
     if (m === 'hi') return { kata: { kind: 'hi' } };
-    return { dame: '払い方を 選んでください' };
+    return { dame: '給料の締め日を選んでください' };
   }

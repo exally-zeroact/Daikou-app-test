@@ -119,7 +119,7 @@ test('★共有シートが 使える台＝押すと 共有シートが 出る�
     '★共有に 渡す リンクに LINE の 外で 開く 印が ありません★'
   ).toBe('1');
   expect(d[0].text, '★誰の 分か 書いていません★').toContain(FIX.emps[0].name);
-  expect(d[0].text, '★本人にだけ と 言っていません★').toContain('本人にだけ');
+  expect(d[0].text, '★本人だけに と 言っていません★').toContain('本人だけに');
   expect(err, '★画面が 落ちました★').toEqual([]);
   await page.waitForTimeout(900);
   expect(await b.textContent(), '★字が 元に 戻っていません★').toContain('送る');

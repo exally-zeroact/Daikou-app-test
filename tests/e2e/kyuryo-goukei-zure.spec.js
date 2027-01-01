@@ -164,7 +164,7 @@ test('★月次集計：9月の 給料 ＝ 明細の 差引支給の 全員分�
     '★会社に 残る分が 式と 合わない★'
   ).toBeLessThanOrEqual(1);
   expect(r.obiMieru, '★明細に 載らない 手当・控除の 帯が 出ない★').toBe(true);
-  expect(r.obi).toBe('明細に載らない手当・控除が1件あります（合計に入れていません）');
+  expect(r.obi).toBe('明細に出ていない手当・控除が1件あります（合計に入れていません）');
   expect(err).toEqual([]);
 });
 
@@ -210,6 +210,6 @@ test('★給料タブ：みんなの給料 ＝ 明細の 紙の 合計の 全員
   expect(wa, '★明細の 紙の 合計の 和が 物差しと 違う★').toBe(MEISAI[0]);
   expect(r.minna, '★みんなの給料が 明細の 和と 違う★').toBe(MEISAI[0]);
   expect(r.obiMieru, '★明細に 載らない 手当・控除の 帯が 出ない★').toBe(true);
-  expect(r.obi).toBe('明細に載らない手当・控除が1件あります（合計に入れていません）');
+  expect(r.obi).toBe('明細に出ていない手当・控除が1件あります（合計に入れていません）');
   expect(err).toEqual([]);
 });

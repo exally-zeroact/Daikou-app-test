@@ -6,7 +6,7 @@
     if ((SET && SET.yomenai) || (LOAD && LOAD.failed > 0)) {
       return (
         '<div class="card noprint nori-obi"><span class="note" style="margin:0">' +
-        '読めない 記録が あるので、乗った人の 入れ漏れは 確かめていません。</span></div>'
+        '読めない記録があるので、乗った人の入れ忘れを調べていません</span></div>'
       );
     }
     var more = (PERIOD.dates || []).filter(function (d) {
@@ -15,7 +15,7 @@
     });
     if (!more.length) return ''; // ★無い 時は 出さない★ 2026-12-27（案1）
     return (
-      '<div class="card noprint nori-obi"><div class="nnari"><span>乗った人の入れ漏れ</span>' +
+      '<div class="card noprint nori-obi"><div class="nnari"><span>乗った人の入れ忘れ</span>' +
       more
         .map(function (d) {
           return (

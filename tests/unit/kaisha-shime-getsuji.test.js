@@ -272,7 +272,7 @@ describe('④ 2月が 割れない', () => {
 describe('⑤ 締め日が 読めない ⇒ 止める（末日に 倒さない）', () => {
   const c = utsusu(FIX.payrollSettings);
   it('dame を 渡すと 月も 年も 止まる・訳が 出る', () => {
-    const k = { dame: true, riyuu: '会社の 締め日（kaisha_shime_hi）を 読めませんでした' };
+    const k = { dame: true, riyuu: '会社の締め日を読めませんでした' };
     const x = G.month(2026, 10, c.ctx, c.pays, k);
     expect(x.dame).toBe(true);
     expect(x.kaishaShime).toBe(true);

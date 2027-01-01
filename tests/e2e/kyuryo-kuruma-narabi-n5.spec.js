@@ -153,7 +153,7 @@ test('2 番目に 3 を 打つ＝1,2,3 で 重なり0・要求は 1回で 全部
 test('返事を 捨てた 後に もう1回＝倉庫の 番号が 重ならない（S1）', async ({ page }) => {
   await hiraku(page, 'abort');
   await utsu(page, B, 3); // 倉庫には 書けた が 返事が 来ない
-  await expect(page.locator('#err')).toContainText('並びの保存を確かめられませんでした');
+  await expect(page.locator('#err')).toContainText('順番を保存できたか確かめられませんでした');
   // 読み直して 倉庫に 合わせた 並び
   expect((await narabi(page)).map((x) => x.id)).toEqual([A, C, B]);
   await utsu(page, A, 3);
@@ -165,7 +165,7 @@ test('返事を 捨てた 後に もう1回＝倉庫の 番号が 重ならな�
 test('保存 失敗（500）＝赤字と 元の 並び', async ({ page }) => {
   await hiraku(page, 'fail');
   await utsu(page, B, 3);
-  await expect(page.locator('#err')).toContainText('並びの保存を確かめられませんでした');
+  await expect(page.locator('#err')).toContainText('順番を保存できたか確かめられませんでした');
   const r = await narabi(page);
   expect(r.map((x) => x.id)).toEqual([A, B, C]);
   expect(r.map((x) => x.n)).toEqual(['1', '2', '3']);
@@ -331,7 +331,7 @@ test('札の 行が 無い 車は 送らない・その 車を 動かすと 保�
   expect(await page.evaluate((c) => window.__KURA.some((l) => l.device_id === c), C)).toBe(false);
   await utsu(page, C, 1);
   expect((await posts(page)).length, '★行の 無い 車を 動かして 送った★').toBe(1);
-  await expect(page.locator('#err')).toContainText('先に名前を');
+  await expect(page.locator('#err')).toContainText('先に車の名前を');
   expect((await narabi(page)).map((x) => x.id)).toEqual([B, A, C]);
   expect(err).toEqual([]);
 });

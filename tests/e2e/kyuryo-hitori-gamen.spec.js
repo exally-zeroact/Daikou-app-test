@@ -30,10 +30,9 @@ const JIRO = '46a60d53-02b7-47ef-829e-6fd03cee1a31';
 const SHIRO = '68a78ad3-922c-4caa-88a6-699af99d821f';
 const AKA = 'rgb(179, 38, 30)'; // 事務所の 赤 #b3261e
 const KURUMA = (n) => '00000000-0000-4000-9000-00000000000' + n;
-const DOUGU = 'PDFの道具が読めませんでした。通信を確認してもう一度押してください。';
-const KUMENAI = '紙の大きさを確かめられませんでした。もう一度読み込んでください。';
-const HAIRANAI =
-  '手当・控除が 多すぎて 明細の 紙に 入りません（下が 切れます）。手当・控除を まとめてください。';
+const DOUGU = 'PDFを作れませんでした。通信を確認して、もう一度押してください';
+const KUMENAI = '明細の大きさを確かめられませんでした。読み込み直してください';
+const HAIRANAI = '手当・控除が多すぎて明細に入りません。まとめてください';
 
 // ── 見本の データ ──
 function hashiru(f, n, hi, jikan, yen) {
@@ -250,10 +249,10 @@ test('① 手当・控除 あり＝行と 日ごとの 全部の ますが 手�
     '手当|＋ 500 円',
     '前借り|− 10,000 円',
     '控除|− 200 円',
-    '差引支給|26,050 円',
+    '差引支給額|26,050 円',
     '時間|28.50 時間',
   ]);
-  expect(g.mida).toEqual(['日付', '金額', '時間', '時間（全台）', '1号車', '2号車', '3号車']);
+  expect(g.mida).toEqual(['日付', '金額', '時間', '全部の車の時間', '1号車', '2号車', '3号車']);
   expect(g.hi).toEqual([
     '8/1(土)|9,000|9.00|16.00|9,800|7,400|',
     '8/2(日)|9,500|9.50|9.50|11,200||',
@@ -279,7 +278,7 @@ test('② 手当・控除 なし＝差引支給と 時間だけ', async ({ page 
     return f;
   });
   const g = await yomu(page);
-  expect(g.gyou).toEqual(['差引支給|32,750 円', '時間|28.50 時間']);
+  expect(g.gyou).toEqual(['差引支給額|32,750 円', '時間|28.50 時間']);
   expect(g.gaku).toBe('32,750 円');
 });
 
@@ -296,7 +295,7 @@ for (const [na, yen, gaku] of [
     expect(g.gyou).toEqual([
       '働いた分|32,750 円',
       '前借り|− ' + yen.toLocaleString('en-US') + ' 円',
-      '差引支給|' + gaku,
+      '差引支給額|' + gaku,
       '時間|28.50 時間',
     ]);
     expect(g.gaku).toBe(gaku);
@@ -353,13 +352,13 @@ test('⑥ 辞めた 人・途中で 入った 人＝働いた 日だけ 出る',
   };
   await hiraku(page, naosu, 1280, SHIRO);
   const s = await yomu(page);
-  expect(s.gyou).toEqual(['差引支給|6,300 円', '時間|7.00 時間']);
+  expect(s.gyou).toEqual(['差引支給額|6,300 円', '時間|7.00 時間']);
   expect(s.hi[0]).toBe('8/1(土)|6,300|7.00|16.00|9,800|7,400|');
   expect(s.hi[2]).toBe('8/3(月)||||||');
   expect(s.hi[10]).toBe('合計|6,300|7.00|16.00|9,800|7,400|');
   await page.selectOption('#hitoSel', 'shin');
   const n = await yomu(page);
-  expect(n.gyou).toEqual(['差引支給|14,250 円', '時間|10.00 時間']);
+  expect(n.gyou).toEqual(['差引支給額|14,250 円', '時間|10.00 時間']);
   expect(n.hi[0]).toBe('8/1(土)||||||');
   expect(n.hi[2]).toBe('8/3(月)|14,250|10.00|20.00|60,000|40,000|');
   expect(n.hi[10]).toBe('合計|14,250|10.00|20.00|60,000|40,000|');
@@ -372,7 +371,7 @@ test('⑦ 日給を 使った 人は「うち 日給 2日」が 出る', async (
     return f;
   });
   const g = await yomu(page);
-  expect(g.gyou).toEqual(['差引支給|24,000 円', '時間|18.50 時間']);
+  expect(g.gyou).toEqual(['差引支給額|24,000 円', '時間|18.50 時間']);
   await expect(page.locator('.ms-uchi')).toContainText('うち 日給 2日');
 });
 
@@ -532,7 +531,7 @@ test('⑩ 読み込み中・読めない ⇒ .ms は 0・名前は 残る・読�
   await nashi(page);
   await page.evaluate(() => window.__hanasu[0]());
   await expect(page.locator('#dkUnknownBar')).toBeVisible();
-  await expect(page.locator('#slips .card.nokori')).toContainText('読めない 記録が ある');
+  await expect(page.locator('#slips .card.nokori')).toContainText('読めない記録がある');
   await nashi(page);
   await page.evaluate(() => (window.__mode = ''));
   await page.click('[data-pidx="0"]');
@@ -574,7 +573,7 @@ test('⑪ 手当・控除 120件 ⇒ [PDF] の 上に 赤い 知らせ・押し�
   expect(h.y + h.height, '★知らせが [PDF] の 下に 在る★').toBeLessThanOrEqual(b.y);
   expect(await kire(page)).toEqual([]);
   await PDF(page).click();
-  await expect(page.locator('#err')).toContainText('多すぎて 明細の 紙に 入りません');
+  await expect(page.locator('#err')).toContainText('多すぎて明細に入りません');
   await expect(PDF(page), '★止めた 後も 押せない★').toBeEnabled();
   expect(await kazu(page)).toEqual({ h: 0, s: 0, p: 0, d: 0 });
 });
@@ -770,7 +769,9 @@ for (const [na, kowasu] of [
     await expect(PDF(page)).toBeDisabled();
     if (na === '作る 所') await tsukuriHajime(page, 1);
     await page.clock.runFor(31000);
-    await expect(page.locator('#err')).toContainText('30秒 かかっても終わりませんでした');
+    await expect(page.locator('#err')).toContainText(
+      '時間がかかりすぎたため、PDFを作れませんでした'
+    );
     await expect(PDF(page), '★30秒 過ぎても 押せない★').toBeEnabled();
     expect(await kazu(page)).toMatchObject({ h: 0, s: 0, p: 0 });
   });

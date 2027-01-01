@@ -104,7 +104,7 @@ describe('役割の 決まりの 何日から', () => {
     ]) {
       const c = P.buildCtx(raw({ yakuRireki: bad }));
       expect(c.yakuDame.some((x) => x.wake === 'yakuRireki')).toBe(true);
-      expect(c.yakuDameRiyuu).toContain('役割の 決まりの 変えた 記録を 読めませんでした');
+      expect(c.yakuDameRiyuu).toContain('役割の歩合の履歴を読めない');
     }
   });
   it('⑤-2 倉庫の numeric が 字で 来ても 数に 直す', () => {
@@ -136,8 +136,8 @@ describe('役割の 決まりの 何日から', () => {
     expect(c.yakuDame.filter((x) => x.wake === 'yakuNokori').map((x) => x.role)).toEqual(['3種']);
     // 字は 給料と 月次集計（shukei.html）の 両方に 出る。読んだ 後に 足された 役割でも 嘘に ならない 文（2026-12-27 K1-S）
     expect(c.yakuDameRiyuu).toBe(
-      '設定に 無い 役割 「3種」 の 変えた 記録が 在ります。給料の 明細・紙は 止めています。' +
-        '開き直しても 出る 時だけ、「給料の 設定」の 役割ごとの 決まりで その 記録を 消してください（名前を 直した 後なら「保存する」で 直ります）。'
+      '設定に無い役割「3種」の履歴が残っているので、給料を止めています。' +
+        '開き直して「給料の設定」で「保存する」を押してください。まだ出る時だけ、その履歴を消してください'
     );
   });
   it('⑦-3 設定の 行に 在る 役割の 名前（残り物を 消す 前の 門が 見る・2026-12-27 K1-S）', () => {

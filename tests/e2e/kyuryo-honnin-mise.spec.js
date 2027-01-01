@@ -196,13 +196,13 @@ test('⑥ 幅を 変えても 絵は 作り直さず 縮め直す だけ（右�
   expect(m.page, '★ページが 横に 送られる★').toBeLessThanOrEqual(0);
 });
 
-test('⑦ 絵の 道具（pdf.js）が 読めない 時は 絵の 所に 訳（見本と 同じ「プレビュー作成に失敗：」）', async ({
+test('⑦ 絵の 道具（pdf.js）が 読めない 時は 絵の 所に 訳（見本と 同じ「見本を作れませんでした：」）', async ({
   page,
 }) => {
   await page.route('**/vendor/pdf.min.js', (r) => r.fulfill({ status: 404, body: '' }));
   await page.setViewportSize({ width: 390, height: 844 });
   await hiraku(page, null, null, true);
-  await expect(page.locator('#hnKami .li-empty')).toContainText('プレビュー作成に失敗：');
+  await expect(page.locator('#hnKami .li-empty')).toContainText('見本を作れませんでした：');
   await expect(page.locator('#hnKami.inv-loading')).toHaveCount(0);
   // 押す PDF は 絵と 別＝押せば 保存できる（道具は pdf-lib）
   await expect(page.locator('#hnPdf')).toBeEnabled();

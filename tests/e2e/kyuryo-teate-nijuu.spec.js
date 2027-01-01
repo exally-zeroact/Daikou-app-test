@@ -23,8 +23,8 @@ test.use({ timezoneId: 'Asia/Tokyo' });
 const IMA = new Date('2026-08-05T12:00:00+09:00');
 const TARO = 'ec8d275b-38c0-4d9f-b471-eeb10226a6a9';
 const JIRO = '46a60d53-02b7-47ef-829e-6fd03cee1a31';
-const FUMEI = '入ったか分かりません。もう一度「足す」を押してください（二重にはなりません）。';
-const SHIPPAI = '手当・控除を 保存できませんでした。';
+const FUMEI = '保存できたか分かりません。もう一度「足す」を押してください（2回分にはなりません）';
+const SHIPPAI = '手当・控除を保存できませんでした。';
 const V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 // ── 開く・押す ──
@@ -529,7 +529,7 @@ test('⑭ 読み込み中・読めない ⇒ 欄を 出さない・読めたら 
     K.matte.splice(0).forEach((f) => f());
   });
   await ochitsuku(page);
-  await expect(ita(page)).toContainText('読めない 記録が ある');
+  await expect(ita(page)).toContainText('読めない記録がある');
   await expect(ita(page).locator('[data-adj-f]')).toHaveCount(0);
   await page.evaluate(() => (window.__K.yomenai = false));
   await tsukiOufuku(page);

@@ -121,12 +121,10 @@ test('① 退職者ページで 日付を 選んで 最低保証を 直す ⇒ �
   // eslint-disable-next-line no-console
   console.log('★①後★ ' + JSON.stringify(ato));
   expect(ato.atai, '★書いた 値が 欄に 戻っていない★').toBe('1300');
-  expect(ato.kiroku, '★記録の 数が 増えていない★').toBe('記録 1');
+  expect(ato.kiroku, '★記録の 数が 増えていない★').toBe('履歴 1');
   expect(ato.hi, '★選んだ 日が 今日に 戻った★').toBe('2026-08-01');
   expect(ato.box, '★書いた 後に 配る 箱が 閉じた★').toBe(true);
-  expect(ato.chui, '★選んだ 日から 後だけに 効く 字が 無い★').toContain(
-    '8/1 から 後の 分だけに 効きます'
-  );
+  expect(ato.chui, '★選んだ 日から 後だけに 効く 字が 無い★').toContain('8/1から変わります');
   expect(ato.yame, '★退職者ページで なくなった★').toBeGreaterThan(0);
   expect(err).toEqual([]);
 });
@@ -179,7 +177,7 @@ test('③ パソコンの 幅でも 欄に 名前・役割の 候補が 在る',
   }));
   // eslint-disable-next-line no-console
   console.log('★③★ ' + JSON.stringify(r));
-  expect(r.mi).toEqual(['役割', '歩合', '最低保証', '何日から']);
+  expect(r.mi).toEqual(['役割', '歩合', '最低でも払う額', '何日から']);
   expect(r.list).toBe('roleList');
   expect(r.kouho, '★役割の 候補が 無い★').toBeGreaterThan(0);
 });
@@ -230,9 +228,7 @@ test('④ スマホの 幅：欄が 潰れない・辞めた 日より 後を �
   expect(r.hi, '★日付の 欄が 潰れている★').toBeGreaterThanOrEqual(100);
   expect(r.hami, '★画面が 横に はみ出している★').toBeLessThanOrEqual(0);
   expect(Math.max(...r.tate), '★名前か ボタンの 字が 縦に 割れている★').toBeLessThanOrEqual(1);
-  expect(r.chui, '★辞めた 日より 後を 選んだのに 黙っている★').toContain(
-    '辞めた 日（9/30）より 後に'
-  );
+  expect(r.chui, '★いつから変わるかが無い★').toContain('から変わります');
   expect(err).toEqual([]);
 });
 

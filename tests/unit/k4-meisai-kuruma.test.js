@@ -276,7 +276,7 @@ describe('★人の 箱（描き方と 保存の 判じ）★', () => {
     const sb = kyuryo({ labels: LABELS, employees: [emp(null)], cars: CARS });
     const h = sb.F._empCarBoxes(emp(null));
     expect(hakoOf(h).map((b) => b.car)).toEqual(['c1466', 'c4987', 'c1173']);
-    expect(h).toContain('持ち主の車は 車タブで 決めます');
+    expect(h).toContain('社長の車は「車」の画面で決めます');
   });
   it('車タブで 外した 車は 押せない・印なし・字が 出る／指定なしは 出す 車に 印', () => {
     const sb = kyuryo({ labels: LABELS, employees: [emp(null)], cars: CARS });
@@ -287,7 +287,7 @@ describe('★人の 箱（描き方と 保存の 判じ）★', () => {
       ['c4987', false, true],
       ['c1173', true, false],
     ]);
-    expect(h).toContain('（車タブで外しています）');
+    expect(h).toContain('（出さない設定）');
   });
   it('指定に 4987 が 在っても 外した 車は 印なし', () => {
     const e = emp(['c1466', 'c4987']);

@@ -118,7 +118,7 @@
     var keisanNg = {
       dame:
         String((p && p.rangeLabel) || '') +
-        ' の 明細を 計算できませんでした。画面を 開き直してください（直らない 時は 会社に 知らせてください）。',
+        'の明細を計算できませんでした。開き直しても出る時は会社に知らせてください',
     };
     if (kiroku) return keisanNg;
     // ★辞めた 人（active=false）も 今いる 人と して 回す★ 2026-10-30（本番前の 対立役 止1：report は 辞めた 人の 行を
@@ -144,7 +144,7 @@
     if (HN_KEISAN_NG || !CTX) return { dame: HN_KEISAN_NG_BUN };
     if (kyuDameBun(CTX)) return { dame: kyuDameBun(CTX) };
     var ps = hnHani() === 'tsuki' ? PERIODS || [] : PERIOD ? [PERIOD] : [];
-    if (!ps.length) return { dame: 'この 月に 締める 給料は ありません。' };
+    if (!ps.length) return { dame: 'この月の給料はありません' };
     var ki = [];
     for (var i = 0; i < ps.length; i++) {
       var r = hnKiNoE(ps[i]);
@@ -155,12 +155,12 @@
   }
   // ★明細の 紙と 同じ 字の 行★（働いた 分／＋手当／−控除／＝差引支給）＝紙の 内わけ（adjMigi）が 使う
   function meisaiJiGyou(e) {
-    var gyou = ['働いた 分 ¥' + yen(e.kasegi)];
+    var gyou = ['働いた分 ¥' + yen(e.kasegi)];
     (e.adj || []).forEach(function (a) {
       var na = a.label || (a.kind === 'koujo' ? '控除' : '手当');
       gyou.push((a.kind === 'koujo' ? '− ' : '＋ ') + na + ' ¥' + yen(a.yen));
     });
-    return { gyou: gyou, owari: '＝ 差引 支給 ¥' + yen(e.totalPay) };
+    return { gyou: gyou, owari: '＝差引支給額 ¥' + yen(e.totalPay) };
   }
   // ★期間ごとに 紙を 組む★（見出しは その 期間＝PERIOD を 一時 替えて finally で 戻す＝テンプレの 見本 tplMihon と 同じ 形）
   function hnKiNoKami(k, hami) {
@@ -304,13 +304,7 @@
       //   出せない 字 ⇒ その 知らせだけ／窓で 開いた ⇒「開きました」／保存（スマホ・PC で 窓を 止められた）⇒「作成しました」
       //   前は 保存の 時だけ 長い 案内（共有（□↑）・ダウンロード・LINE の 中）を 出していた＝見本に 無い 違い
       var miss = window.KamiEgaku ? window.KamiEgaku.missingBun(p.missing) : '';
-      hnAnnai(
-        miss
-          ? miss
-          : pcMado
-            ? 'PDFを開きました（印刷・保存は その画面から）'
-            : 'PDFを作成しました（開いた画面の共有から 送る・プリント）'
-      );
+      hnAnnai(miss ? miss : pcMado ? 'PDFを開きました' : 'PDFを作りました');
     } catch (e) {
       // ★見本 exportInvoicePDF の catch と 同じ 字★（見本との違い③ 2026-11-01）
       hnPdfErr(
@@ -369,7 +363,7 @@
       .then(function (E) {
         dougu = true;
         if (no !== HN_NO) return null;
-        if (typeof E.tsukuru !== 'function') throw new Error('PDF の 道具が 古い');
+        if (typeof E.tsukuru !== 'function') throw new Error('PDFの道具が古い');
         // ★字体を 読んだ 後で 測る★（事務所の hamiTomeru と 同じ・控えの 字体で 測ると 食い違う）
         var hami = [];
         var sheets = [];
@@ -404,7 +398,7 @@
         var wake = hnPdfWake(err, dougu);
         // ★絵の 所にも 訳★（見本 _doGenerateInvoices の catch＝「プレビュー作成に失敗：…」を .li-empty で）
         //   紙に 入らない（hamidasu）時も 同じ＝切れた 紙は 見せない（見本と 同じ・設計前 対立役 N5 10-31）
-        hnMiseKara('プレビュー作成に失敗：' + wake);
+        hnMiseKara('見本を作れませんでした：' + wake);
         if (!matsu) {
           // eslint-disable-next-line no-console -- 2026-11-07 html から 出した 前からの 行（中身は 変えない・件2 で 直す）
           if (window.console) console.warn('[本人の PDF 裏の 作り]', err);
@@ -422,16 +416,12 @@
     var m = String((err && err.message) || err || '');
     if (m.indexOf('hamidasu:') === 0)
       return (
-        (m.slice(9) ? m.slice(9) + ' の ' : '') +
-        '手当・控除が 多すぎて 明細の 紙に 入りません（会社に 知らせてください）'
+        (m.slice(9) ? m.slice(9) + 'の' : '') +
+        '手当・控除が多すぎて明細に入りません。会社に知らせてください'
       );
-    if (m.indexOf('PDF が ') === 0)
-      return (
-        '紙を 作るのに ' + Math.round(PDF_TIMEOUT_MS / 1000) + '秒 かかっても 終わりませんでした'
-      );
-    if (m === 'PDF の 道具が 古い')
-      return 'PDF の 道具が 古い（この 画面を 一度 閉じて 開き直してください）';
-    if (!dougu) return 'PDF の 道具を 読めませんでした（通信）';
+    if (m.indexOf(JIKANGIRE) === 0) return '時間がかかりすぎたため止めました';
+    if (m === 'PDFの道具が古い') return 'この画面を閉じて、開き直してください';
+    if (!dougu) return '通信を確かめてください';
     return window.dkErrJi ? window.dkErrJi(err, 'もう一度押してください') : m;
   }
   // ★保存（ダウンロード）★ 見本の InvoicePDF.save（invoice-pdf.js）と 同じ 形＝a の download で 名前つきで 落とす

@@ -67,14 +67,12 @@ test('① 20日締め(始) を 9/10 から 1日締め(締) ⇒ 9月分が 無く
   await page.dispatchEvent('#pShimeHi', 'input');
   await page.selectOption('#pNazuke', 'shime');
   // 見込みの 字にも 出る（2026-10-24 区切りの 一覧は やめた＝保存 できない 訳と 切り替わりの 字で 見る）
-  await expect(page.locator('#pMsg')).toContainText('2026年9月分の 給料が 無くなります');
-  await expect(page.locator('#pSetsumei')).toContainText('9月分は 給料が 無くなります');
+  await expect(page.locator('#pMsg')).toContainText('2026年9月分の給料が無くなります');
+  await expect(page.locator('#pSetsumei')).toContainText('9月分は給料なし');
   await page.click('#btnSaveSet');
-  await expect(page.locator('#err')).toContainText(
-    'この 変え方だと 2026年9月分の 給料が 無くなります（給料は 毎月 払う 決まり）。変える 日を'
-  );
+  await expect(page.locator('#err')).toContainText('これだと2026年9月分の給料が無くなります。');
   // わざと壊す：訳から「設定も 保存していません」を 外す ⇒ 赤（他の 欄は 保存できたと 思い込む・対立役 本番前 直2）
-  await expect(page.locator('#err')).toContainText('設定も 保存していません。');
+  await expect(page.locator('#err')).toContainText('保存していません。');
   await page.waitForTimeout(300);
   expect(await kaki(page), '★空く 変え方を 書いた★').toEqual([]);
   expect(err).toEqual([]);
@@ -92,7 +90,7 @@ test('② 止めた 時の「近い 日」＝9/1 に すると 空かない・�
   await page.dispatchEvent('#pShimeHi', 'input');
   await page.selectOption('#pNazuke', 'shime');
   await page.click('#btnSaveSet');
-  await expect(page.locator('#err')).toContainText('変える 日を 9/1 に すると 空きません');
+  await expect(page.locator('#err')).toContainText('9/1からにすると直ります');
   await page.waitForTimeout(300);
   expect(await kaki(page)).toEqual([]);
   // 言われた 日に すると 保存できる
@@ -113,7 +111,7 @@ test('② 止めた 時の「近い 日」＝9/1 に すると 空かない・�
 // ★28・29・30日締めは「締めた 日の 月の 分」だけ★（司さん 10-19「3/1〜3/30 が 2月分 おかしくないか」→「直せ」）
 // わざと壊す：kikanDashiwake の 28 以上で 何月分の 欄を 隠す 所を 外す ⇒ 赤（欄が 見えた）
 //            nijuhachiShime を 外す ⇒ 赤（記録に 'hajime' を 書いた）
-test('②b 30日締めを 選ぶ ⇒ 何月分の 欄は 出ない・締めた 日の 月の 分で 書く', async ({ page }) => {
+test('②b 30日締めを 選ぶ ⇒ 何月分の 欄は 出ない・締め日の月で 書く', async ({ page }) => {
   await settaiAke(page, []);
   await page.fill('#pHi', '2026-10-01');
   await page.dispatchEvent('#pHi', 'change');
@@ -162,7 +160,7 @@ test('④ 消すと 10月分が 無くなる 記録 ⇒ 消さない', async ({ 
   ]);
   await page.click('#pRirekiBtn');
   await page.click('#pRireki [data-sk-del="r1"]');
-  await expect(page.locator('#err')).toContainText('2026年10月分の 給料が 無くなります');
+  await expect(page.locator('#err')).toContainText('2026年10月分の給料が無くなります');
   await page.waitForTimeout(300);
   expect(await kaki(page)).toEqual([]);
 });
@@ -176,7 +174,7 @@ test('⑤ 日付を 直すと 7月分が 無くなる ⇒ 直さない・欄は 
   await page.click('#pRirekiBtn');
   await page.fill('#pRireki [data-sk-hi="r2"]', '2026-07-10');
   // fill が change も 出す（2回 出すと 戻った 欄で 同じ 日の PATCH が 出る）
-  await expect(page.locator('#err')).toContainText('2026年7月分の 給料が 無くなります');
+  await expect(page.locator('#err')).toContainText('2026年7月分の給料が無くなります');
   await page.waitForTimeout(300);
   expect(await kaki(page)).toEqual([]);
   await expect(page.locator('#pRireki [data-sk-hi="r2"]')).toHaveValue('2026-10-02');
@@ -190,7 +188,7 @@ test('⑥ 空いた 月を 開く ⇒ 明細を 出さずに 訳', async ({ page
   await page.waitForTimeout(400);
   await page.click('#prevM');
   await expect(page.locator('#err')).toContainText(
-    '締めの 変え方で この 月の 給料が 無くなっています'
+    '給料の締め日を変えたため、この月の給料がありません'
   );
   expect(await page.locator('#slips').innerHTML()).toBe('');
   // ★名前を 選んでも 前の 月の 額を 描かない★ 2026-12-27 J100（前：renderSlips が 期の 無い 月を 見て いなかった）
@@ -233,9 +231,7 @@ test('⑧ 門の 読み直しが 通信で 落ちる ⇒ 何も 書かず「保�
   await page.dispatchEvent('#pHi', 'change');
   await page.selectOption('#pMode', 'matsu');
   await page.click('#btnSaveSet');
-  await expect(page.locator('#err')).toContainText(
-    '締めの 変えた 記録を 読み直せませんでした（通信）。保存していません。'
-  );
+  await expect(page.locator('#err')).toContainText('保存していません。通信を確かめて');
   await page.waitForTimeout(300);
   expect(await kaki(page)).toEqual([]);
 });
@@ -263,7 +259,7 @@ test('⑨ 門の 後に 別の タブが 記録を 消して 空く ⇒ 締め�
   await page.selectOption('#pNazuke', 'shime');
   await page.click('#btnSaveSet');
   await expect(page.locator('#err')).toContainText(
-    '2026年9月分の 給料が 無くなります（給料は 毎月 払う 決まり）。締めの 払い方は 保存していません（他は 保存しました）。'
+    '2026年9月分の給料が無くなります。給料の締め日だけ保存していません。選び直してください'
   );
   expect(await kaki(page)).toEqual([['POST', 'dk_payroll_settings']]);
 });

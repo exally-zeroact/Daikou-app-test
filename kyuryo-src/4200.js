@@ -34,7 +34,7 @@
     var minus = REP.employees.filter(function (e) {
       return PayrollDaily.haraiGaku(e.totalPay) < 0;
     }).length;
-    $('haraiNote').textContent = minus ? '差引支給が マイナスの 人 ' + minus + '人を 含みます' : '';
+    $('haraiNote').textContent = minus ? '給料がマイナスの人が' + minus + '人います' : '';
     c.hidden = false;
   }
   // ★会社に残る分の 1行★ 2026-12-27（引く 額は − を 付ける・0 は そのまま）

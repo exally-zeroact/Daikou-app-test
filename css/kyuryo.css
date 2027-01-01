@@ -495,8 +495,8 @@ td:first-child {
 
   /* 歩合・最低保証・並び は横に3つ並べる（1枚が縦に長くなりすぎない） */
   .emp-pane td[data-l='歩合'],
-  .emp-pane td[data-l='最低保証'],
-  .emp-pane td[data-l='並び'] {
+  .emp-pane td[data-l='最低でも払う額'],
+  .emp-pane td[data-l='順番'] {
     display: inline-block;
     width: auto;
     margin-right: 14px;
@@ -585,7 +585,7 @@ td:first-child {
   }
 
   .role-pane td[data-l='歩合'],
-  .role-pane td[data-l='最低保証'] {
+  .role-pane td[data-l='最低でも払う額'] {
     display: inline-block;
     width: auto;
     margin-right: 14px;
@@ -646,13 +646,13 @@ td:first-child {
     white-space: normal;
   }
 
-  .car-pane td[data-l='今の呼び方'] {
+  .car-pane td[data-l='車'] {
     font-weight: 800;
     font-size: 16px;
   }
 
   .car-pane td[data-l='名前'],
-  .car-pane td[data-l='並び'] {
+  .car-pane td[data-l='順番'] {
     display: inline-block;
     width: auto;
     margin-right: 14px;
@@ -2564,7 +2564,7 @@ td.taishoku-ran {
     content: none;
   }
 
-  body.jimusho .car-body td[data-l='今の呼び方'] {
+  body.jimusho .car-body td[data-l='車'] {
     display: contents;
   }
 
@@ -2575,7 +2575,7 @@ td.taishoku-ran {
     font-size: 20px;
   }
 
-  body.jimusho .car-body td[data-l]:not([data-l='今の呼び方']) {
+  body.jimusho .car-body td[data-l]:not([data-l='車']) {
     grid-row: 1;
   }
 
@@ -2785,16 +2785,16 @@ td.taishoku-ran {
     grid-column: 2 / 4;
   }
 
-  body.jimusho .car-body td[data-l='']:not([data-l='今の呼び方']) {
+  body.jimusho .car-body td[data-l='']:not([data-l='車']) {
     grid-column: 4;
   }
 
-  body.jimusho .car-body td:is([data-l='並び'], [data-l='明細に出す']):not([data-l='今の呼び方']) {
+  body.jimusho .car-body td:is([data-l='順番'], [data-l='明細に出す']):not([data-l='車']) {
     grid-row: 2;
     grid-column: 2;
   }
 
-  body.jimusho .car-body td:is([data-l='明細に出す']):not([data-l='今の呼び方']) {
+  body.jimusho .car-body td:is([data-l='明細に出す']):not([data-l='車']) {
     grid-column: 3 / -1;
   }
 
@@ -3043,6 +3043,13 @@ td.taishoku-ran {
 
   body.jimusho .ms-hi > .ms-kara {
     display: none;
+  }
+
+  /* 夜の割増が付かない日の知らせ（その日の行の下） */
+  body.jimusho .ms-yoru {
+    padding: 0 0 6px;
+    color: var(--muted);
+    font-size: 13px;
   }
 
   body.jimusho .ms-hi.ms-mida > .ms-pool {

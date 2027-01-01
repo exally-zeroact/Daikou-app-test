@@ -3,7 +3,7 @@
   //   ★日付が 在る 直し＝その場で 記録を 書く（列は 変えない）／日付が 空＝列を 直して「保存する」★
   var YAKU_HI = {}; // 役割 → 選んだ 日（既定は 今日の 日本時間・空＝最初から）
   var YAKU_RIREKI_HIRAKU = {};
-  var YAKU_RIREKI_NA = { rate: '歩合', floor: '最低保証' };
+  var YAKU_RIREKI_NA = { rate: '歩合', floor: '最低でも払う額' };
   function yakuHi(r) {
     hiHiGawari();
     if (Object.prototype.hasOwnProperty.call(YAKU_HI, r)) return YAKU_HI[r];
@@ -58,9 +58,6 @@
   }
   function yakuHiNoChui(r) {
     var h = '';
-    var ex = (SET && SET.pay_extra && SET.pay_extra.roles && SET.pay_extra.roles[r]) || null;
-    if (ex && Array.isArray(ex.dankai) && ex.dankai.length)
-      h += '<div class="th-sub">段階歩合が 在る 日は 段階の 率が 勝ちます</div>';
     if (yakuHi(r)) return h;
     var l = yakuRirekiNo(r)
       .map(function (x) {
@@ -68,9 +65,7 @@
       })
       .sort();
     if (!l.length) return h;
-    return (
-      h + '<div class="th-sub">空（最初から）＝' + esc(l[0]) + ' より 前の 日だけに 効きます</div>'
-    );
+    return h + '<div class="th-sub">' + esc(l[0]) + 'より前の分</div>';
   }
   // 決まり（今 画面に 在る 役割の 読み込んだ 時の 名前）に 無い 役割の 記録
   // ★給料の 設定を 読めて いないか（書く・消す 口は 全部 送る 前に これ 1つを 見る）★ K1
@@ -107,11 +102,11 @@
         if (g.roles && (typeof g.roles !== 'object' || Array.isArray(g.roles)))
           throw new Error('roles');
         return PayrollDaily.yakuNoNa(g).indexOf(y) >= 0
-          ? '給料の 設定が 他の 画面で 変わりました（開き直してください）。'
+          ? '他の画面で変わりました。開き直してください'
           : '';
       })
       .catch(function () {
-        return '給料の 設定を 読めませんでした（開き直してください）。';
+        return '給料の設定を読めませんでした。開き直してください';
       });
   }
   function yakuRirekiNoGyou(r, retsu) {
@@ -124,25 +119,20 @@
       '<tr class="rireki-tr"><td colspan="5"><div class="rireki-waku"><b>' +
       esc(r) +
       (retsu
-        ? ' の 変えた 記録</b>（その 日から 次の 記録の 日まで 効く。一番 古い 記録より 前は 最初からの 値＝歩合 ' +
-          esc(retsu.rate) +
-          '・最低保証 ' +
-          esc(retsu.floor) +
-          '）'
-        : ' の 変えた 記録</b><div class="rolewarn">設定に 無い 役割の 記録です。開き直しても 出る 時だけ 消してください。</div>');
+        ? 'の変えた履歴</b>'
+        : 'の変えた履歴</b><div class="rolewarn">もう無い役割の履歴です。開き直してもまだ出る時だけ消してください</div>');
     if (!Array.isArray(RAW.yakuRireki))
       return (
-        h +
-        '<div class="rolewarn">記録を 読めませんでした。開き直してください。</div></div></td></tr>'
+        h + '<div class="rolewarn">履歴を読めませんでした。開き直してください</div></div></td></tr>'
       );
-    if (!l.length) h += '<div class="th-sub">まだ 記録は ありません。</div>';
+    if (!l.length) h += '<div class="th-sub">まだ履歴はありません</div>';
     l.forEach(function (x) {
       h +=
         '<div class="rireki-r"><input type="date" data-yk-hi="' +
         esc(x.rireki_id) +
         '" value="' +
         esc(String(x.from_date).slice(0, 10)) +
-        '"> から ' +
+        '">から ' +
         esc(YAKU_RIREKI_NA[x.key] || x.key) +
         ' <input class="txt" data-yk-v="' +
         esc(x.rireki_id) +
@@ -170,10 +160,8 @@
   }
   function yakuRirekiErr(msg, x) {
     if (x && x.r && x.r.status === 409)
-      return showErr(
-        'その 役割の 同じ 欄に 同じ 日の 記録が もう 在ります。そちらを 直すか 消してください。'
-      );
-    if (x && x.zero) return showErr(msg + '（書けた 行が ありません。開き直してください）');
+      return showErr('同じ日の履歴がもうあります。そちらを直すか消してください');
+    if (x && x.zero) return showErr(msg + '開き直してください');
     return saveErr(msg, x && x.r);
   }
   function yakuRirekiOwari(msg, flashMsg) {
@@ -213,20 +201,15 @@
       renderRoles();
     };
     if (!COMPANY) return;
-    if (yakuKimariYomenai())
-      return modosu('給料の 設定を 読めませんでした（開き直してください）。');
+    if (yakuKimariYomenai()) return modosu('給料の設定を読めませんでした。開き直してください');
     if (!Array.isArray(RAW.yakuRireki))
-      return modosu('役割の 変えた 記録を 読めていないので 保存しません。開き直してください。');
+      return modosu('履歴を読めないので保存していません。開き直してください');
     // ★まだ 倉庫に 無い 役割（足したばかり・名前を 直した 後）は 書かせない★
     if (!SET || SET.yomenai || !SET.company_id || YAKU_YOMI.indexOf(r) < 0 || yakuMotoNo(r) !== r)
-      return modosu(
-        '「' +
-          r +
-          '」は まだ 保存していない 役割です。先に「保存する」を 押してから 日付を 入れて 直してください。'
-      );
+      return modosu('「' + r + '」はまだ保存していません。先に「保存する」を押してください');
     var atai = yakuRirekiAtai(v);
-    if (atai === null) return modosu('半角の 数を 入れてください（0 以上）。何も 書いていません。');
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(hi)) return modosu('日付を 入れてください。');
+    if (atai === null) return modosu('保存していません。0以上の数を入れてください');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(hi)) return modosu('日付を入れてください');
     var aru = yakuRirekiNo(r).filter(function (x) {
       return x.key === key && String(x.from_date).slice(0, 10) === hi;
     })[0];
@@ -245,7 +228,7 @@
       return p
         .then(function (x) {
           x.yaku = r;
-          return yakuRirekiOwari('保存できませんでした。', hi + ' から 保存しました')(x);
+          return yakuRirekiOwari('保存できませんでした。', hi + 'から保存しました')(x);
         })
         .catch(function () {
           modosu('保存できませんでした。');
@@ -273,45 +256,42 @@
     });
     q('[data-yk-hi]', function (i) {
       i.onchange = function () {
-        if (yakuKimariYomenai())
-          return showErr('給料の 設定を 読めませんでした（開き直してください）。');
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(i.value)) return showErr('日付を 入れてください。');
+        if (yakuKimariYomenai()) return showErr('給料の設定を読めませんでした。開き直してください');
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(i.value)) return showErr('日付を入れてください');
         matsu('ykh', function () {
           return rirekiKaku(
             'dk_yaku_rireki?rireki_id=eq.' + encodeURIComponent(i.getAttribute('data-yk-hi')),
             'PATCH',
             { from_date: i.value }
           )
-            .then(yakuRirekiOwari('日付を 直せませんでした。', '日付を 直しました'))
+            .then(yakuRirekiOwari('日付を直せませんでした。', '日付を直しました'))
             .catch(function () {
-              showErr('日付を 直せませんでした。');
+              showErr('日付を直せませんでした。');
             });
         });
       };
     });
     q('[data-yk-v]', function (i) {
       i.onchange = function () {
-        if (yakuKimariYomenai())
-          return showErr('給料の 設定を 読めませんでした（開き直してください）。');
+        if (yakuKimariYomenai()) return showErr('給料の設定を読めませんでした。開き直してください');
         var atai = yakuRirekiAtai(i.value);
-        if (atai === null) return showErr('数を 入れてください（空に する 時は「消す」）。');
+        if (atai === null) return showErr('数を入れてください');
         matsu('ykv', function () {
           return rirekiKaku(
             'dk_yaku_rireki?rireki_id=eq.' + encodeURIComponent(i.getAttribute('data-yk-v')),
             'PATCH',
             { value: atai }
           )
-            .then(yakuRirekiOwari('値を 直せませんでした。', '値を 直しました'))
+            .then(yakuRirekiOwari('直せませんでした。', '直しました'))
             .catch(function () {
-              showErr('値を 直せませんでした。');
+              showErr('直せませんでした。');
             });
         });
       };
     });
     q('[data-yk-del]', function (b) {
       b.onclick = function () {
-        if (yakuKimariYomenai())
-          return showErr('給料の 設定を 読めませんでした（開き直してください）。');
+        if (yakuKimariYomenai()) return showErr('給料の設定を読めませんでした。開き直してください');
         b.disabled = true;
         var y = b.getAttribute('data-yk-nokori'); // 残り物の 行だけ 在る（役割の 名前）
         (y === null ? Promise.resolve('') : yakuNokoriKesanai(y))
@@ -327,12 +307,12 @@
                   encodeURIComponent(b.getAttribute('data-yk-del')) +
                   (y === null ? '' : '&yaku=eq.' + encodeURIComponent(y)),
                 'DELETE'
-              ).then(yakuRirekiOwari('記録を 消せませんでした。', '記録を 消しました'));
+              ).then(yakuRirekiOwari('履歴を消せませんでした。', '履歴を消しました'));
             });
           })
           .catch(function () {
             b.disabled = false;
-            showErr('記録を 消せませんでした。');
+            showErr('履歴を消せませんでした。');
           });
       };
     });
@@ -348,7 +328,7 @@
   $('btnAddRole').onclick = function () {
     // ★変えた 記録を 読めない 時は 足させない★（残った 記録と 同じ 名前を 作れる・対立役 3回目 直3）
     if (!Array.isArray(RAW.yakuRireki))
-      return showErr('役割の 変えた 記録を 読めていないので 足せません。開き直してください。');
+      return showErr('履歴を読めないので足せません。開き直してください');
     var st = PayrollDaily.normSettings(SET, RAW.shimeRireki);
     var i = 1;
     while (
@@ -381,28 +361,24 @@
   $('btnSaveSet').onclick = function () {
     if (!COMPANY) return;
     // ★設定を 読めなかった（通信）時は 保存しない★ 2026-10-07（既定の 値で 本物の 行を 上書きしない・対立役 ②）
-    if (yakuKimariYomenai())
-      return showErr('給料の 設定を 読めませんでした（開き直してください）。');
+    if (yakuKimariYomenai()) return showErr('給料の設定を読めませんでした。開き直してください');
     var st = PayrollDaily.normSettings(SET, RAW.shimeRireki);
     // ★締めの 変えた 記録を 読めて いない 時は 保存しない★ 2026-10-19（列だけ 直すと 記録との 食い違いが 見えない）
     if (!Array.isArray(RAW.shimeRireki))
-      return showErr('締めの 変えた 記録を 読めていないので 保存しません。開き直してください。');
+      return showErr('給料の締め日の履歴を読めないので保存していません。開き直してください');
     if (hiHiGawariTomeru()) return;
     var shHi = shimeHi();
-    if (shHi && !/^\d{4}-\d{2}-\d{2}$/.test(shHi))
-      return showErr('何日からの 日付を 入れてください。');
+    if (shHi && !/^\d{4}-\d{2}-\d{2}$/.test(shHi)) return showErr('「何日から」を入れてください');
     var shKaku = !!shHi && SHIME_SAWATTA; // ★日付が 在って 欄を 触った 時だけ 記録を 書く★
     // ★最初からの 形（列）が 読めない 時は 記録を 書いても 止まった まま★＝空で 直して もらう（対立役 2回目 直4）
     if (shHi && !shimeRetsuKata())
-      return showErr(
-        '最初からの 払い方が 読めないので、何日からの 記録では 直せません。「何日から」を 空にして 払い方を 選び直し、保存してください。'
-      );
+      return showErr('保存していません。「何日から」を空にして、給料の締め日を選び直してください');
     // ★★締めの 形を 確かめてから 保存★★ 2026-10-07（壊れた 形・何月分 無しは 保存しない）
     var sk = shimeKataYomu();
     if (sk.dame) return showErr(sk.dame);
     if (sk.kata) {
       var chk = PayrollPeriod.seiki(sk.kata);
-      if (!chk.ok) return showErr('払い方を 保存できません：' + chk.riyuu);
+      if (!chk.ok) return showErr('給料の締め日を保存できません：' + chk.riyuu);
     }
     // ★★「何日から」が 空で 払い方が 変わる 時は 1回 止めて 知らせる★★ 2026-10-24（司さん「おけ」）
     //   空＝最初から＝過去の 月の 区切りも 変わる（記録が 無い 会社は 全部の 月）。前は 何も 言わずに 書き換えた（対立役 B）
@@ -417,12 +393,11 @@
                 .map(function (x) {
                   return String(x.from_date).slice(0, 10);
                 })
-                .sort()[0] + ' より 前の 日'
-            : '今までの 全部の 月';
+                .sort()[0] + 'より前の分'
+            : '今までの全部の月';
         return showErr(
-          '「何日から」が 空です＝' +
-            mae +
-            'の 払い方が 変わります（給料の 区切りも 変わります）。よければ もう一度「保存する」を 押してください。今日から 変える 時は「何日から」に 日付を 入れてください。'
+          mae +
+            'の締め日と給料の区切りが変わります。今日から変える時は「何日から」を入れてください。このままでよければ、もう一度「保存する」を押してください'
         );
       }
     }
@@ -479,7 +454,7 @@
     )
       .then(function (r) {
         if (r && (r.status === 401 || r.status === 403))
-          throw new Error('ログインが 切れました。ログインし直してから 保存してください。');
+          throw new Error('保存していません。ログインが切れたので、ログインし直してください');
         if (!r || !r.ok) throw new Error('yomenai');
         return r.json();
       })
@@ -488,20 +463,15 @@
         var mae = tokiMs(SET && SET.updated_at);
         var ima = tokiMs(rows[0] && rows[0].updated_at);
         if (mae !== ima)
-          throw new Error(
-            '給料の 設定が 他の 画面で 変わりました。上書き しない 様に 止めました。画面を 開き直してから もう一度 直してください。'
-          );
+          throw new Error('他の画面で変わったので、保存していません。開き直してください');
       })
       .catch(function (e) {
         throw new Error(
           e && e.message && e.message !== 'yomenai'
             ? window.dkErrJi
-              ? window.dkErrJi(
-                  e,
-                  '給料の 設定を 確かめられませんでした。保存していません。もう一度 押してください。'
-                )
+              ? window.dkErrJi(e, '保存していません。もう一度押してください')
               : e.message
-            : '給料の 設定を 確かめられませんでした（通信）。保存していません。もう一度 押してください。'
+            : '保存していません。通信を確かめて、もう一度押してください'
         );
       });
     // ★月が 空く 締めの 変え方は 保存しない★（設定も 書かない・2026-10-19 月が 空く 件）
@@ -517,9 +487,7 @@
       // ★変えた 記録を 読めていない 時は 直さない★（記録の 役割の 名前を 一緒に 直せない・10-18）
       if (!Array.isArray(RAW.rireki) || !Array.isArray(RAW.yakuRireki))
         return Promise.reject(
-          new Error(
-            '変えた 記録を 読めていないので 役割の 名前を 直せません。開き直してください。設定も 保存していません。'
-          )
+          new Error('履歴を読めないので、保存していません。開き直してください')
         );
       return DKSession.rest(SESS, 'rpc/dk_yaku_namae_naoshi', {
         method: 'POST',
@@ -535,13 +503,11 @@
               var w =
                 (j && YAKU_NAOSHI_WAKE[j.reason]) ||
                 (r.status === 401 || r.status === 403
-                  ? 'ログインが 切れました。ログインし直してください'
+                  ? 'ログインが切れました。ログインし直してください'
                   : r.status === 404
-                    ? '倉庫に 名前を 直す 仕組みが まだ ありません'
-                    : '倉庫に 届きませんでした');
-              throw new Error(
-                '役割の 名前を 直せませんでした（' + w + '）。設定も 保存していません。'
-              );
+                    ? '今は使えません'
+                    : '通信できませんでした');
+              throw new Error('役割の名前を直せませんでした（' + w + '）。保存していません');
             }
             // 倉庫は もう 直った＝控えを 今の 名前から 始め直し、手元の 人の 役割も 揃える
             (RAW.employees || []).forEach(function (e) {
@@ -558,7 +524,7 @@
             return rirekiNoYakuNaoshi(yMap).then(function (ok) {
               if (!ok)
                 yakuRirekiChui =
-                  '役割の 名前と 設定は 保存しましたが、変えた 記録の 役割の 名前を 直しきれませんでした。今すぐ 従業員の「記録」で 直してください（直すまで、その 日から 後の 給料は 止まるか、名前を 入れ替えた 時は 前の 役割の 決まりで 出ます）。';
+                  '役割の名前が一部直っていません。今すぐ「従業員」の履歴で直してください（直すまで給料が正しく出ません）';
               // 役割の 決まりの 記録は 倉庫の 関数が 同じ 取引で 直した＝読み直す
               return Promise.all([rirekiYomiNaoshi(), yakuRirekiYomiNaoshi()]).then(function () {
                 return j;
@@ -578,9 +544,9 @@
           showErr(
             e && e.message
               ? window.dkErrJi
-                ? window.dkErrJi(e, '役割の 名前を 直せませんでした。')
+                ? window.dkErrJi(e, '役割の名前を直せませんでした。')
                 : e.message
-              : '役割の 名前を 直せませんでした。'
+              : '役割の名前を直せませんでした。'
           );
           return null;
         }
@@ -602,7 +568,7 @@
         // ★締めの 記録（何日から）は 設定を 保存 できた 後に 書く★
         return shimeKirokuKaku(shHi, sk.kata)
           .catch(function () {
-            return '倉庫に 届きませんでした';
+            return '通信できませんでした';
           })
           .then(function (wake) {
             if (!wake) SHIME_SAWATTA = false; // 書けた＝読み直しで 欄を 倉庫の 形へ
@@ -610,15 +576,12 @@
             return shimeRirekiYomiNaoshi(!!wake).then(function () {
               // ★書く 直前の 比べ直しで 空く 月＝押し直しでは 通らない＝日を 選び直して もらう★（対立役 本番前2 小1）
               if (wake && wake.aki)
-                showErr(
-                  wake.aki +
-                    '締めの 払い方は 保存していません（他は 保存しました）。変える 日か 何月分の 呼び方を 選び直してください。'
-                );
+                showErr(wake.aki + '給料の締め日だけ保存していません。選び直してください');
               else if (wake)
                 showErr(
-                  '締めの 払い方は 保存できませんでした（' +
+                  '給料の締め日だけ保存できませんでした（' +
                     wake +
-                    '）。他は 保存しました。もう一度「保存する」を 押してください。'
+                    '）。もう一度「保存する」を押してください'
                 );
             });
           });

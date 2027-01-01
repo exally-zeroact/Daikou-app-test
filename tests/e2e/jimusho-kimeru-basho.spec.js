@@ -438,7 +438,9 @@ for (const [na, sel] of [
     await page.waitForTimeout(2000);
     const r = await page.evaluate(() => ({
       url: location.pathname,
-      aka: ((document.getElementById('dkUtsuruMsg') || {}).textContent || '').includes('保存でき'),
+      aka: ((document.getElementById('dkUtsuruMsg') || {}).textContent || '').includes(
+        '保存できていません'
+      ),
       // ★待ちの 字が 元に 戻り、押せる★
       oseru: [...document.querySelectorAll('[data-dkchip],[data-dkgo]')].every((b) => !b.disabled),
       ji: (document.querySelector('[data-dkgo="shukei.html"] .dk-foot-lb') || {}).textContent || '',
@@ -631,7 +633,7 @@ test('★★⑬ 退職が 書けない 時は 訳を 分けて 出し、ボタ�
   });
   const a = await taishokuOsu(page, '2026-09-30');
   expect(a.okutta, '★送っていない★').toBe(1);
-  expect(a.err, '★0行の 訳が 出ていない★').toContain('書けた 行が ありません');
+  expect(a.err, '★0行の 訳が 出ていない★').toContain('開き直してください');
   expect(a.err).not.toContain('通信');
   expect(a.nin, '★書けていないのに 従業員から 消えた★').toBe(nin);
   expect(a.kakuteiOseru, '★失敗の 後も ボタンが 押せない★').toBe(true);
@@ -671,7 +673,7 @@ test('★★⑬-2 先の 日は 辞めた日に できない（送らない）�
     nin: document.querySelectorAll('#empBody input[data-f="name"]').length,
   }));
   expect(r.okutta, '★先の 日を 送った★').toBe(0);
-  expect(r.err).toContain('今日より 先に できません');
+  expect(r.err).toContain('今日までの日付を入れてください');
   expect(r.nin).toBe(nin);
 });
 

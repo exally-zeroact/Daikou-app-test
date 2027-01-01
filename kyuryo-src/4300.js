@@ -28,8 +28,7 @@
         var tsuchi = document.createElement('div');
         tsuchi.className = 'err';
         tsuchi.style.display = 'block';
-        tsuchi.textContent =
-          '手当・控除が 多すぎて 明細の 紙に 入りません（下が 切れます）。手当・控除を まとめてください。';
+        tsuchi.textContent = '手当・控除が多すぎて明細に入りません。まとめてください';
         mado.appendChild(tsuchi);
       }
       // ★★PDF と 同じ 紙の 束★★ 2026-10-07（対立役：日だけで 分けて 車が 多いと 下が 切れた）
@@ -48,7 +47,7 @@
         var waku = document.createElement('div');
         waku.className = 'hn-kami-waku kami-oseru';
         waku.setAttribute('data-takasa-soto', '紙の見本'); // 押すと 大きく 見る 紙そのもの＝ボタンの 高さの 外（2026-12-13）
-        waku.title = '押すと PDF で 開きます';
+        waku.setAttribute('aria-label', 'PDF');
         waku.setAttribute('role', 'button');
         waku.onclick = (function (id) {
           return function () {

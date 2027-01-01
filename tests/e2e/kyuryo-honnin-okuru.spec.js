@@ -182,9 +182,7 @@ test('③ 記録が 在るのに 計算できない 期間が 在れば 1か月�
     };
   });
   await erabu(page, 'tsuki');
-  await expect(page.locator('#hnKami')).toContainText(
-    '10/11 〜 10/20 の 明細を 計算できませんでした'
-  );
+  await expect(page.locator('#hnKami')).toContainText('10/11 〜 10/20の明細を計算できませんでした');
   await expect(page.locator(KAMI), '★¥0 に 倒した 紙を 出した★').toHaveCount(0);
   await page.click('#hnPdf');
   await expect(page.locator('#hnPdfErr')).toContainText('計算できませんでした');

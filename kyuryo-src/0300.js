@@ -59,12 +59,11 @@
       box.id = 'hnGaibu';
       box.style.cssText =
         'position:fixed;inset:0;z-index:9999;background:#fff;padding:24px 16px;text-align:center;font-size:15px;line-height:1.7';
-      box.textContent =
-        'Safari／Chrome で 開いています。開かない 時は 下を 押すと ここで 見られます（ここでは PDF の 保存が できない 端末が あります）';
+      box.textContent = '開かない時は下を押してください';
       var b = document.createElement('button');
       b.id = 'hnGaibuKoko';
       b.type = 'button';
-      b.textContent = 'ここで 見る';
+      b.textContent = 'ここで見る';
       b.style.cssText = 'display:block;margin:16px auto 0;padding:10px 24px;font-size:15px';
       b.addEventListener('click', function () {
         if (box.parentNode) box.parentNode.removeChild(box);

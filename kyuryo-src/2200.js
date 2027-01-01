@@ -30,11 +30,11 @@
           // ★出来なかった事を 0件で 隠さない★（「0人 配った」に 見せない）
           if (!damatte)
             haifuErr(
-              '配れませんでした（' +
+              'QRを作れませんでした（' +
                 (window.dkErrJi
-                  ? window.dkErrJi({ reason: j && j.reason }, '理由不明')
-                  : (j && j.reason) || '理由不明') +
-                '）。もう一度 お試しください。'
+                  ? window.dkErrJi({ reason: j && j.reason }, '訳は分かりません')
+                  : (j && j.reason) || '訳は分かりません') +
+                '）。もう一度押してください'
             );
           return false;
         }
@@ -58,7 +58,7 @@
           b.disabled = false;
           b.textContent = '配る';
         }
-        if (!damatte) haifuErr('配れませんでした（通信）。もう一度 お試しください。');
+        if (!damatte) haifuErr('QRを作れませんでした。通信を確かめて、もう一度押してください');
         return false;
       });
   }
@@ -74,8 +74,7 @@
         var n = document.createElement('div');
         n.className = 'rolewarn';
         n.id = 'haifuMiseFurui';
-        n.textContent =
-          'この QR が 新しいか 確かめられませんでした。別の 画面で 作り直して いれば 使えません。';
+        n.textContent = 'このQRが新しいか確かめられませんでした';
         m.parentNode.insertBefore(n, m);
       }
     });

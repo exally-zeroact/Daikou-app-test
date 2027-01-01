@@ -9,7 +9,7 @@
       rel="icon"
       href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💴</text></svg>"
     />
-    <link rel="stylesheet" href="css/kyuryo.css?v=1d7cf97074" />
+    <link rel="stylesheet" href="css/kyuryo.css?v=25aab98479" />
   </head>
   <body>
     <div class="wrap">
@@ -38,7 +38,7 @@
         <button class="tab on" data-tab="slip">明細</button>
         <!-- ★★テンプレ★★ 2026-10-23（司さん「明細と時数を入れるの間にテンプレのボタンを作成して 全パターンをPDFで見て選べるように」）
              払い方（締めの 形）ごとの 明細の 紙を 実際の 紙で 見て 選ぶ。本人の 画面（?t=）には 出ない -->
-        <button class="tab" data-tab="tpl" data-kimeru="1">テンプレ</button>
+        <button class="tab" data-tab="tpl" data-kimeru="1">テンプレート</button>
         <!-- ★★「従業員」「給料の設定」も ここに 出す★★ 2026-10-06（司さん「どこで設定するか分からんやろが」）
              会社設定の チップからも 同じ 画面が 開く。本人の 画面（?t=）には 出ない。 -->
         <button class="tab" data-tab="emp" data-kimeru="1">従業員</button>
@@ -60,7 +60,7 @@
              ★前★ 全員の 明細が 縦に ずらっと 並び、1人 見るには 探して チェック。
              ⇒ 名前を 選ぶと ★その人の 明細だけ★ 出る。「明細を PDFで 見る」も その人だけ。 -->
         <div class="hitobar">
-          <select id="hitoSel" class="hito-sel" aria-label="名前で 選ぶ">
+          <select id="hitoSel" class="hito-sel" aria-label="名前で選ぶ">
             <option value="">全員</option>
           </select>
         </div>
@@ -111,21 +111,17 @@
                   <!-- ★人ごとに変えられる (2026-08-05・司さん指示)★
                        司さん「人によって変えれるの仕組みにしてないやないか」
                        空欄なら役割どおり。打てばその人だけ変わる。 -->
-                  <th>歩合<span class="th-sub">空欄=役割どおり</span></th>
-                  <th>最低保証<span class="th-sub">空欄=役割どおり</span></th>
+                  <th>歩合</th>
+                  <th>最低でも払う額</th>
                   <!-- ★何日から★ 2026-10-18（司さん「何日から変えれるかはユーザーが自由に指定できるように」）
                        役割・歩合・最低保証は この 日の 値を 出し、直すと この 日から 次の 変更まで 効く -->
-                  <th>何日から<span class="th-sub">空=最初から（記録より前）</span></th>
-                  <th>並び</th>
+                  <th>何日から</th>
+                  <th>順番</th>
                   <!-- ★その人だけの車 (2026-08-25・司さん指示)★
                        司さん「個人個人で給料明細に載せるかも選びたいんや
                                山田太郎は車1、山田花子は車2と3とかカスタムしたい」
                        ★何も付けなければ 会社の決まりどおり★ -->
-                  <th>
-                    明細に出す車<span class="th-sub"
-                      >この人だけ／何も付けない=会社の決まりどおり</span
-                    >
-                  </th>
+                  <th>明細に出す車</th>
                   <th>退職</th>
                 </tr>
               </thead>
@@ -145,9 +141,7 @@
              司さん「売上1,2.3とかもここで並べ変えや名前を決めれるようにしたら楽」
              今まで名前は売上表でしか付けられず、並びは決められなかった。 -->
         <div class="card car-pane">
-          <div class="title" style="font-weight: 800; margin-bottom: 4px">
-            給料明細に 出す 車の 売上
-          </div>
+          <div class="title" style="font-weight: 800; margin-bottom: 4px">給料明細に出す車</div>
           <!-- ★★車ごとの売上の 決めごとを 1か所に まとめた★★ 2026-09-03（司さん）
                司さん「給料明細の車ごとの売上は？ 自由に設定できるようにしたのに どこで設定するんど」
                ★実測（2026-09-03）★ 3つが ★別々の 場所★に 散っていた:
@@ -158,49 +152,44 @@
                ★押す手間は 増やしていません★（元から 1押しで 出来ていた物は そのまま）。 -->
           <label class="hako" style="margin: 0 0 10px">
             <input type="checkbox" id="showCarSales" style="width: 17px; height: 17px" />
-            <span>給料明細に 車ごとの売上を 載せる</span>
+            <span>給料明細に車ごとの売上を出す</span>
           </label>
           <div class="note" style="margin: 0 0 10px">
-            <b>人ごとに 変えたい</b>ときは
             <button type="button" class="linkbtn" id="toEmpTab" style="padding: 0 2px">
-              従業員 →「明細に出す車」
+              人ごとに選ぶ
             </button>
-            で 決めます。<br />
           </div>
           <div class="scroller">
             <table>
               <thead>
                 <tr>
-                  <th>今の呼び方</th>
-                  <th>名前<span class="th-sub">空欄=車1・車2…</span></th>
-                  <th>並び<span class="th-sub">小さい順</span></th>
+                  <th>車</th>
+                  <th>名前</th>
+                  <th>順番</th>
                   <!-- ★★同じ名前で 2か所 在り 混乱の元だった★★ 2026-09-06（司さん
                        「なぜここにも明細に出すチェック欄がある」）
                        ★別物です★ … ここは ★会社ぜんぶ★／従業員タブのは ★その人だけ★
                        ⇒ ★名前で 分かるように する★（消さない・中身も 変えない） -->
-                  <th>明細に出す<span class="th-sub">会社ぜんぶ／外すと出ません</span></th>
-                  <th><span class="th-sub">消した車は 下の「消した車」から 戻せます</span></th>
+                  <th>明細に出す</th>
+                  <th></th>
                 </tr>
               </thead>
               <tbody id="carBody" class="car-body"></tbody>
             </table>
           </div>
-          <div class="note" style="margin: 6px 0 0">
-            並びを変えると、この後に送られる記録から請求書の車の順が変わります。
-          </div>
           <span class="saved" id="carSaved"></span>
         </div>
 
         <div class="card">
-          <div class="title" style="font-weight: 800; margin-bottom: 4px">役割ごとの決まり</div>
+          <div class="title" style="font-weight: 800; margin-bottom: 4px">役割ごとの歩合</div>
           <div class="scroller role-pane">
             <table>
               <thead>
                 <tr>
                   <th>役割</th>
                   <th>何日から</th>
-                  <th>歩合（売上1hのうち）</th>
-                  <th>最低保証（1時間あたり）</th>
+                  <th>歩合（1時間の売上のうち）</th>
+                  <th>最低でも払う額（1時間）</th>
                   <th></th>
                 </tr>
               </thead>
@@ -213,7 +202,7 @@
           <!-- ★★ほかの 払い方★★ 2026-10-06（司さん「対応できるように対立でやれ」）
                日給・1回いくら・1kmいくら・段階・指定日。★空なら 使わない＝今の 給料の まま★。畳んで 置く -->
           <details id="hokaHarai" class="hoka-harai">
-            <summary>ほかの払い方</summary>
+            <summary>ほかの給料の決め方</summary>
             <div id="hokaBody"></div>
           </details>
         </div>
@@ -223,17 +212,17 @@
           <table>
             <tbody>
               <tr>
-                <td>もとにする売上</td>
+                <td>給料のもとにする売上</td>
                 <td>
                   <select id="poolMode">
-                    <option value="others_total">自分の車を除いた全部</option>
-                    <option value="all_total">自分の車も入れて全部</option>
-                    <option value="per_car">乗った車ごと</option>
+                    <option value="others_total">社長の車以外の売上全部</option>
+                    <option value="all_total">全部の車の売上</option>
+                    <option value="per_car">乗った車の売上だけ</option>
                   </select>
                 </td>
               </tr>
               <tr>
-                <td>自分の車</td>
+                <td>社長の車</td>
                 <td><select id="ownerDev"></select></td>
               </tr>
               <tr>
@@ -243,13 +232,13 @@
                 </td>
               </tr>
               <tr>
-                <td>積立（自分の売上から）</td>
+                <td>積立（社長の売上から）</td>
                 <td>
                   <span class="tani"><input class="hrs" id="resOwner" /><i>％</i></span>
                 </td>
               </tr>
               <tr>
-                <td>積立を引いてから時数で割る</td>
+                <td>積立を引いてから時間で割る</td>
                 <td style="text-align: left">
                   <input type="checkbox" id="resFirst" style="width: 17px; height: 17px" />
                 </td>
@@ -263,7 +252,7 @@
         </div>
 
         <div class="card kv-pane">
-          <div class="title" style="font-weight: 800; margin-bottom: 10px">明細の期間</div>
+          <div class="title" style="font-weight: 800; margin-bottom: 10px">給料の締め日</div>
           <!-- ★★払い方を 先に 選ぶ★★ 2026-09-06（司さん「明細の期間のやり方がまったく理解できない」）
                ★前★ 「何日から」「払い方」「日数」が ★同じ 重さで 3つ 並んでいた★
                  ⇒ どれが どれに 効くのか 見えない（月3回なら 2つとも 要らない）
@@ -276,29 +265,29 @@
                 <td>何日から</td>
                 <td>
                   <input type="date" class="hi-in" id="pHi" />
-                  <button class="btn ghost" type="button" id="pRirekiBtn">記録 0</button>
+                  <button class="btn ghost" type="button" id="pRirekiBtn">履歴 0</button>
                   <div class="th-sub" id="pHiChui"></div>
                 </td>
               </tr>
               <tr>
-                <td>払い方</td>
+                <td>払う回数</td>
                 <td>
                   <!-- ★★締めの 形を 選ぶ★★ 2026-10-07（司さん「この払い方がまだ対応できてないやろが」）
                        前は 月3回／月1回（何日から〜末日）／日数で切る の 3つ だけ だった -->
                   <select id="pMode">
                     <option value="" disabled>（選んでください）</option>
-                    <option value="thirds">月3回（10日・20日・末日 締め）</option>
-                    <option value="tsuki2">月2回（15日・末日 締め）</option>
-                    <option value="matsu">月1回（末日 締め）</option>
-                    <option value="tsuki1">月1回（何日かで 締める）</option>
-                    <option value="narabe">締め日を 並べる</option>
-                    <option value="shuu">週1回（曜日で 締める）</option>
+                    <option value="thirds">月3回（10日・20日・末日締め）</option>
+                    <option value="tsuki2">月2回（15日・末日締め）</option>
+                    <option value="matsu">月1回（末日締め）</option>
+                    <option value="tsuki1">月1回（日を選ぶ）</option>
+                    <option value="narabe">月に何回か（日を選ぶ）</option>
+                    <option value="shuu">週1回（曜日で締める）</option>
                     <option value="hi">毎日</option>
                   </select>
                 </td>
               </tr>
               <tr id="pShimeHiRow">
-                <td>何日に 締める</td>
+                <td>締め日</td>
                 <td>
                   <span class="tani"
                     ><input class="hrs" id="pShimeHi" inputmode="numeric" /><i>日</i></span
@@ -307,10 +296,10 @@
               </tr>
               <tr id="pNarabeRow">
                 <td>締め日</td>
-                <td><input class="txt" id="pNarabe" placeholder="例 5,15,25,末" /></td>
+                <td><input class="txt" id="pNarabe" placeholder="例 5,15,25,末日" /></td>
               </tr>
               <tr id="pYoubiRow">
-                <td>締める 曜日</td>
+                <td>締める曜日</td>
                 <td>
                   <select id="pYoubi">
                     <option value="0">日曜</option>
@@ -325,12 +314,12 @@
               </tr>
               <!-- ★★何月分と 呼ぶか★★（司さん 10-07「ユーザーに決めさせろや」）＝月を またぐ 時だけ・選ぶまで 保存しない -->
               <tr id="pNazukeRow">
-                <td>何月分と 呼ぶか</td>
+                <td>何月分にするか</td>
                 <td>
                   <select id="pNazuke">
                     <option value="">（選んでください）</option>
-                    <option value="shime">締めた 日の 月の 分</option>
-                    <option value="hajime">始まった 日の 月の 分</option>
+                    <option value="shime">締め日の月</option>
+                    <option value="hajime">始まりの日の月</option>
                   </select>
                 </td>
               </tr>
@@ -360,7 +349,7 @@
 
       <div id="paneTpl" style="display: none">
         <div class="card">
-          <h2>明細の テンプレ（払い方）</h2>
+          <h2>明細のテンプレート</h2>
           <!-- ★★今の 給料の 設定を 読んで 出す★★ 2026-10-24（司さん「今の給料設定は何日締めです。変えたい時は給料設定から
                変更して下さい。みたいに載せろ」）＝中身は renderTpl。札を 押すと 払い方が 給料の 設定の 欄に 入る（10-24 司さん「テンプレから選択して変えれないのはなぜか」・保存は 給料の 設定） -->
           <div class="note" id="tplIma" style="margin: 0 0 8px; font-size: 14px"></div>
@@ -384,7 +373,7 @@
          ★repo に 元から 在る 物★（dashboard.html が 会社URLの QR で 使っている 物と 同じ）
          ＝新しく 借りて きていません。 -->
     <script src="js/qrcode.min.js"></script>
-    <script src="js/kyuryo.js?v=020dbe2020"></script>
+    <script src="js/kyuryo.js?v=aa62a90c3b"></script>
     <!-- ★★事務所の 下の 帯（各ページへ 飛ぶ）★★ 2026-09-04（司さん）
          「この事務所だけ 他の アプリと 違う 型式なんを 同じに しろや」
          「フッター 作って 各ページに 飛ぶようにしろ」

@@ -200,7 +200,7 @@ describe('★画面がそろっていること★', () => {
   });
 
   it('★今どう出ているかを見せている★（付ける前に分かる）', () => {
-    expect(HTML).toContain('今の呼び方');
+    expect(HTML).toContain('data-l="車"');
   });
 
   it('★スマホでは1台1枚★（横スクロールさせない）', () => {
@@ -229,7 +229,7 @@ describe('★給料の設定が、スマホで横に流れないこと★', () =
   it('★役割の決まりも1行1枚★（画面ごとにバラバラにしない）', () => {
     expect(HTML).toMatch(/\.role-pane thead\s*\{\s*display: none/);
     expect(HTML).toContain('class="role-body"');
-    ['役割', '歩合', '最低保証', '消す'].forEach(function (l) {
+    ['役割', '歩合', '最低でも払う額', '消す'].forEach(function (l) {
       expect(HTML, 'data-l="' + l + '" が無い＝スマホで何の欄か分からない').toContain(
         'data-l="' + l + '"'
       );

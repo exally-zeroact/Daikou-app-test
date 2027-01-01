@@ -113,7 +113,9 @@ test.describe('iPhone', () => {
     );
     // 絵も 作れない（同じ 道具）＝描き終わりは 待たない
     await hiraku(page, undefined, undefined, true, { name: '𠮷田太郎' });
-    await expect(page.locator('#hnKami')).toContainText('プレビュー作成に失敗', { timeout: 30000 });
+    await expect(page.locator('#hnKami')).toContainText('見本を作れませんでした', {
+      timeout: 30000,
+    });
     await page.click('#hnPdf');
     await expect(page.locator('#hnPdfErr')).toBeVisible({ timeout: 30000 });
     // ★見本 exportInvoicePDF の catch と 同じ 形＝「PDF作成に失敗：」＋訳★（見本との違い③ 2026-11-01）
@@ -137,9 +139,7 @@ test('★本人の 明細：字体に 在る 名前なら 知らせない（い�
   await hiraku(page, undefined, undefined, false, { name: '髙橋太郎' });
   await page.click('#hnPdf');
   await expect.poll(() => page.evaluate(() => window.__mado.length), { timeout: 30000 }).toBe(1);
-  await expect(page.locator('#hnPdfAnnai')).toHaveText(
-    'PDFを開きました（印刷・保存は その画面から）'
-  );
+  await expect(page.locator('#hnPdfAnnai')).toHaveText('PDFを開きました');
 });
 
 // ★事務所の 給料の 画面「全員を 印刷」★（偽の 倉庫＝kyuryo-insatsu-erabu と 同じ 作り・1人の 名前に 字体に 無い 字）

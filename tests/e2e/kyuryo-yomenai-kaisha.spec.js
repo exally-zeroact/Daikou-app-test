@@ -17,7 +17,7 @@
 const { test, expect } = require('@playwright/test');
 const { openKyuryo } = require('./kyuryo-harness');
 
-const YOMENAI = '読めない 記録が あるので 出せません。上の「もう一度読む」を 押してください。';
+const YOMENAI = '読めない記録があるので出せません。「もう一度読む」を押してください';
 
 const koujo = (yomenai, osoi) => (f) => {
   const w = f.workHours[0];
@@ -75,9 +75,9 @@ test('読めた 時＝前と 同じ 数が 出る', async ({ page }) => {
     await expect(page.locator('#slips .ms')).toHaveCount(hito ? 1 : 0);
     const g = await miru(page);
     expect(g.kaisha).toBe(
-      '会社に残る分売上合計28,400 円積立− 1,420 円みんなの給料− 11,900 円会社に残る分15,080 円時数合計25.50 時間'
+      '会社に残る分売上合計28,400 円積立− 1,420 円みんなの給料− 11,900 円会社に残る分15,080 円時間の合計25.50 時間'
     );
-    expect(g.ji).toContain('マイナスの 人：テスト太郎 ¥-6,500');
+    expect(g.ji).toContain('マイナスの人：テスト太郎 ¥-6,500');
   }
 });
 

@@ -14,10 +14,7 @@
     }
     var url = haifuUrl(x);
     // ★誰の 分か 分かる 文にする★（渡し間違いを 防ぐ）
-    var bun =
-      (x.name || '') +
-      'さん の 給料明細です。' +
-      'この リンクは 本人にだけ お使いください（リンクが 鍵です）。';
+    var bun = (x.name || '') + 'さんの給料明細です。' + 'ほかの人に見せないでください';
     function moji(t) {
       if (botan) botan.textContent = t;
     }

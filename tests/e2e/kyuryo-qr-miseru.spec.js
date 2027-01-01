@@ -142,7 +142,7 @@ test('★見せる 窓に 鍵と 作り直しの 説明が 在る★', async ({ 
   await page.locator('[data-meisai-qr="ec8d275b-38c0-4d9f-b471-eeb10226a6a9"]').first().click();
   await page.waitForTimeout(800);
   const ji = await page.locator('#haifuMise').innerText();
-  ['リンクが 鍵', '本人にだけ', '作り直す'].forEach((k) => {
+  ['本人だけに渡してください', '本人だけに', '作り直す'].forEach((k) => {
     expect(ji, '★窓に「' + k + '」が ありません★').toContain(k);
   });
 });

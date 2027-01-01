@@ -3,7 +3,7 @@
 //   司さん 10-17「その日より前は前の値」・10-19「短い期は元の期の月に揃える」
 //   ★時計は 2026-10-07（日本時間）★・勤務は 9/25 と 10/5
 //   列＝20日締め（締めた 日の 月の 分）・記録＝10/1 から 末日締め
-//     ⇒ 10月分は 9/21〜9/30（短い・元の 期 9/21〜10/20 の 10月分）と 10/1〜10/31
+//     ⇒ 10月分は9/21〜9/30（短い・元の 期 9/21〜10/20 の 10月分）と 10/1〜10/31
 //
 //   ★物差し★（わざと 壊して 赤に なるのを 見た 物は 各 試験の 頭に 書く）
 // ============================================================
@@ -92,7 +92,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 // わざと壊す：normSettings に 記録を 渡さない（kyuryo の normSettings(SET, RAW.shimeRireki) を normSettings(SET)）⇒ 赤（9/21〜10/20 が 出た）
-test('① 10/1 から 末日締め ⇒ 10月分は 9/21〜9/30 と 10/1〜10/31・勤務は それぞれの 期に', async ({
+test('① 10/1 から 末日締め ⇒ 10月分は9/21〜9/30 と 10/1〜10/31・勤務は それぞれの 期に', async ({
   page,
 }) => {
   const err = [];
@@ -153,7 +153,7 @@ test('③ 何日からを 空（最初から）で 保存 ⇒ 列を 直し 記�
   await page.dispatchEvent('#pHi', 'change');
   expect(await page.inputValue('#pMode'), '★空なのに 列の 形（20日締め）で ない★').toBe('tsuki1');
   expect(await page.inputValue('#pShimeHi')).toBe('20');
-  await expect(page.locator('#pHiChui')).toContainText('2026-10-01 より 前の 日だけ');
+  await expect(page.locator('#pHiChui')).toContainText('2026-10-01より前の分が変わります');
   await page.selectOption('#pMode', 'matsu');
   // ★空で 払い方が 変わる＝1回目は 止めて「○日より 前の 日の 払い方が 変わります」・もう 一度で 保存★（2026-10-24）
   await page.click('#btnSaveSet');
@@ -164,7 +164,9 @@ test('③ 何日からを 空（最初から）で 保存 ⇒ 列を 直し 記�
     ).length,
     '★空で 1回目に 保存した★'
   ).toBe(0);
-  await expect(page.locator('#err')).toContainText('2026-10-01 より 前の 日の 払い方が 変わります');
+  await expect(page.locator('#err')).toContainText(
+    '2026-10-01より前の分の締め日と給料の区切りが変わります'
+  );
   await page.click('#btnSaveSet');
   await page.waitForTimeout(800);
   const o = await page.evaluate(() => window.__okutta);
@@ -323,7 +325,7 @@ test('④ 締めの 欄を 触らずに 保存 ⇒ 記録を 書かない／選�
   await page.dispatchEvent('#pHi', 'change');
   expect(await page.inputValue('#pMode')).toBe('tsuki1');
   expect(await page.inputValue('#pShimeHi')).toBe('20');
-  await expect(page.locator('#pHiChui')).toContainText('2026-10-01 の 記録まで');
+  await expect(page.locator('#pHiChui')).toHaveText('2026-09-15から変わります');
   // ★古い タブ★：別の 画面で 10/1 の 記録が 消された（倉庫は 空）。この 画面は 10/5 を 末日と 見た まま
   await page.fill('#pHi', '2026-10-05');
   await page.dispatchEvent('#pHi', 'change');
@@ -354,7 +356,7 @@ test('⑤ 記録を 読めない ⇒ 明細を 止め「開き直して」・保
   await openKyuryo(page, settei(MATSU, { __yomenai: ['dk_shime_rireki'] }), { matanai: true });
   await page.waitForTimeout(1500);
   await expect(page.locator('#err')).toContainText(
-    '締めの 変えた 記録を 読めなかったので 止めました（通信）。もう一度 開いてください。'
+    '給料の締め日の履歴を読めないので止めました。開き直してください'
   );
   expect(await page.locator('#slips').innerText()).not.toMatch(/円/);
   // ★止めた 時は 設定の 欄も 組まれない＝保存の 押し口を 直に 押して 門を 見る★
@@ -362,7 +364,7 @@ test('⑤ 記録を 読めない ⇒ 明細を 止め「開き直して」・保
   await page.evaluate(() => document.getElementById('btnSaveSet').click());
   await page.waitForTimeout(500);
   await expect(page.locator('#err')).toContainText(
-    '締めの 変えた 記録を 読めていないので 保存しません'
+    '給料の締め日の履歴を読めないので保存していません'
   );
   expect(await page.evaluate(() => window.__okutta.length)).toBe(0);
 });
@@ -373,10 +375,10 @@ test('⑥ 壊れた 記録 ⇒ 止める・記録の 一覧から 消せる', as
   await openKyuryo(page, settei(KOWARE), { ura: '?henshu=1#set', matanai: true });
   await page.waitForSelector('#pMode', { state: 'visible' });
   await page.waitForTimeout(1200);
-  await expect(page.locator('#err')).toContainText('締めの 変えた 記録（2026-10-01）が 読めません');
+  await expect(page.locator('#err')).toContainText('給料の締め日の履歴（2026-10-01）を読めません');
   await kakuWoHikaeru(page);
   await page.click('#pRirekiBtn');
-  await expect(page.locator('#pRireki')).toContainText('読めない 形');
+  await expect(page.locator('#pRireki')).toContainText('読めない履歴');
   await page.click('#pRireki [data-sk-del="r1"]');
   await page.waitForTimeout(600);
   const o = await page.evaluate(() => window.__okutta);
@@ -391,10 +393,7 @@ test('⑦ 確かめの 字に 切り替わりの 短い 期が 出る', async ({
   await page.dispatchEvent('#pHi', 'change');
   await page.selectOption('#pMode', 'matsu');
   // 2026-10-24 区切りの 一覧（#pMsg）は やめた＝保存の 下の 確かめの 字に 切り替わりの 月だけ 出す
-  await expect(page.locator('#pSetsumei')).toContainText('10月分は 9/21 〜 9/30 ／ 10/1 〜 10/31');
-  await expect(page.locator('#pSetsumei')).toContainText(
-    '月1回（末日締め）：1日〜末日の1回で明細を出します'
-  );
+  await expect(page.locator('#pSetsumei')).toContainText('10月分は9/21 〜 9/30 ／ 10/1 〜 10/31');
 });
 
 // わざと壊す：shimeKataIreru の「触った 欄は 戻さない」を 外す ⇒ 赤（選んだ 払い方が 黙って 捨てられた）
@@ -439,7 +438,7 @@ test('⑨ 最初からの 払い方（列）が 壊れた 会社は 日付在り
   await page.selectOption('#pMode', 'matsu');
   await page.click('#btnSaveSet');
   await page.waitForTimeout(500);
-  await expect(page.locator('#err')).toContainText('「何日から」を 空にして');
+  await expect(page.locator('#err')).toContainText('「何日から」を空にして');
   expect(await page.evaluate(() => window.__okutta.length)).toBe(0);
 });
 
@@ -454,7 +453,7 @@ test('⑩ 締めの 記録が 書けなかった ⇒ 選んだ 払い方を 残�
   await page.selectOption('#pMode', 'tsuki2');
   await page.click('#btnSaveSet');
   await page.waitForTimeout(800);
-  await expect(page.locator('#err')).toContainText('締めの 払い方は 保存できませんでした');
+  await expect(page.locator('#err')).toContainText('給料の締め日だけ保存できませんでした');
   expect(await page.inputValue('#pMode'), '★選んだ 払い方が 消えた★').toBe('tsuki2');
   await page.click('#btnSaveSet');
   await page.waitForTimeout(800);

@@ -104,15 +104,13 @@ async function nise(page, hajimete, mazeru) {
 
 // ★2026-10-20 司さん「パスワードは 4桁に しろ」★（前は 8文字 以上）
 //   わざと壊す：hnGo の /^[0-9]{4}$/ を 外す ⇒ 赤（abcd で 倉庫へ 送った）
-test('★① はじめて＝パスワードの 線（数字 4桁・確認）★', async ({ page }) => {
+test('★① はじめて＝パスワードの 線（数字4桁・確認）★', async ({ page }) => {
   await page.setViewportSize({ width: 430, height: 900 });
   await nise(page, true);
-  await expect(page.locator('#hnGo')).toHaveText('パスワードを 決める');
+  await expect(page.locator('#hnGo')).toHaveText('パスワードを決める');
   await expect(page.locator('#hnPw')).toHaveAttribute('inputmode', 'numeric');
   await expect(page.locator('#hnPw')).toHaveAttribute('maxlength', '4');
-  await expect(page.locator('#slips')).toContainText(
-    '銀行などの 暗証番号と 同じに しないでください'
-  );
+  await expect(page.locator('#slips')).toContainText('銀行と同じ番号は使わない');
   let okutta = 0;
   page.on('request', (q) => {
     if (q.url().includes('dk_kyuryo_pw_set')) okutta++;
@@ -120,11 +118,11 @@ test('★① はじめて＝パスワードの 線（数字 4桁・確認）★'
   await page.fill('#hnPw', 'abcd');
   await page.fill('#hnPw2', 'abcd');
   await page.click('#hnGo');
-  await expect(page.locator('#hnErr')).toContainText('数字 4桁');
+  await expect(page.locator('#hnErr')).toContainText('数字4桁');
   await page.fill('#hnPw', '123');
   await page.fill('#hnPw2', '123');
   await page.click('#hnGo');
-  await expect(page.locator('#hnErr')).toContainText('数字 4桁');
+  await expect(page.locator('#hnErr')).toContainText('数字4桁');
   await page.fill('#hnPw', '1234');
   await page.fill('#hnPw2', '1235');
   await page.click('#hnGo');
@@ -240,7 +238,7 @@ test('本人の 関数が 古い（売上の 直しの 印が 無い）時は �
   await page.fill('#hnPw', 'abcd1234');
   await page.click('#hnGo');
   await page.waitForTimeout(1200);
-  await expect(page.locator('#slips')).toContainText('売上の 直しを 読めなかった');
+  await expect(page.locator('#slips')).toContainText('売上を読めない');
 });
 
 // ★売上から 引く 物の 記録・設定は もう 使わない★ 2026-10-24 件J（入れた 実費は 全部 引く）
@@ -254,7 +252,7 @@ test('本人の 関数が 売上から 引く 物の 記録・設定を 返さ�
   await page.waitForTimeout(1200);
   expect(await kamiNoJi(page)).toContain('給料明細');
   expect(await kamiNoJi(page)).toContain(EMP.name); // 絵に した PDF の 字（2026-10-31）
-  await expect(page.locator('#slips')).not.toContainText('売上から 引く 物の 記録を 読めなかった');
+  await expect(page.locator('#slips')).not.toContainText('読めない');
 });
 
 // ★締めの 形の 記録を 返さない（古い 倉庫の 関数）★ 2026-10-19（列の 形で 黙って 区切らない）
@@ -266,7 +264,7 @@ test('本人の 関数が 締めの 記録を 返さない 時は 明細を 出�
   await page.click('#hnGo');
   await page.waitForTimeout(1200);
   await expect(page.locator('#slips')).toContainText(
-    '締めの 記録を 読めなかったので 出せません。会社に 知らせてください。'
+    '給料の締め日を読めないので出せません。会社に知らせてください'
   );
 });
 
@@ -299,11 +297,11 @@ test('締めの 変え方で 空いた 月は 本人の 明細を 出さずに �
   await page.waitForTimeout(800);
   await maeNoTsuki(page);
   await expect(page.locator('#slips')).toContainText(
-    '締めの 変え方で この 月の 給料が 無くなっています。会社に 知らせてください。'
+    'この月の給料を計算できません。会社に知らせてください'
   );
 });
 
-test('売上の 直しが 読めない 業務が 在れば 本人の 明細を 出さない（事務所と 同じ 門）', async ({
+test('売上の数が正しくない記録が在れば 本人の 明細を 出さない（事務所と 同じ 門）', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 430, height: 900 });
@@ -323,7 +321,7 @@ test('売上の 直しが 読めない 業務が 在れば 本人の 明細を �
   await page.fill('#hnPw', 'abcd1234');
   await page.click('#hnGo');
   await page.waitForTimeout(1200);
-  await expect(page.locator('#slips')).toContainText('売上の 直しが 読めない');
+  await expect(page.locator('#slips')).toContainText('売上の数が正しくない');
 });
 
 // ★本人の 関数が 古い（変えた 記録 rireki を 返さない）時は 明細を 出さない★ 2026-10-18（何日から・対立役）
@@ -348,7 +346,7 @@ test('本人の 関数が 古い（変えた 記録を 返さない）時は 明
   await page.fill('#hnPw', 'abcd1234');
   await page.click('#hnGo');
   await page.waitForTimeout(1200);
-  await expect(page.locator('#slips')).toContainText('変えた 記録を 読めませんでした');
+  await expect(page.locator('#slips')).toContainText('履歴を読めない');
 });
 
 // ============================================================
@@ -367,7 +365,7 @@ test('違う 時は「あと N回 間違えると 止まります」', async ({ 
   await verifyNoKotae(page, { ok: false, reason: 'bad_pw', nokori: 2 });
   await page.fill('#hnPw', '0000');
   await page.click('#hnGo');
-  await expect(page.locator('#hnErr')).toContainText('あと 2回 間違えると 止まります');
+  await expect(page.locator('#hnErr')).toContainText('あと2回間違えると止まります');
 });
 // わざと壊す：honninTomeru を 呼ばず err だけ ⇒ 赤（欄が 残って 打ち続けられる）
 test('止まった 時は 訳だけ 出して 欄を 消す（会社に 作り直しを 頼む）', async ({ page }) => {
@@ -376,7 +374,7 @@ test('止まった 時は 訳だけ 出して 欄を 消す（会社に 作り�
   await verifyNoKotae(page, { ok: false, reason: 'tomatta' });
   await page.fill('#hnPw', '0000');
   await page.click('#hnGo');
-  await expect(page.locator('#slips')).toContainText('3回 続けて 間違えたので 止めました');
+  await expect(page.locator('#slips')).toContainText('3回間違えたので止めました');
   await expect(page.locator('#hnPw')).toHaveCount(0);
 });
 test('作り直された リンク（no_token）は 新しい リンクを もらう 訳', async ({ page }) => {
@@ -385,7 +383,7 @@ test('作り直された リンク（no_token）は 新しい リンクを も�
   await verifyNoKotae(page, { ok: false, reason: 'no_token' });
   await page.fill('#hnPw', '1234');
   await page.click('#hnGo');
-  await expect(page.locator('#slips')).toContainText('この リンクは 作り直されました');
+  await expect(page.locator('#slips')).toContainText('このQRは古くなりました');
   await expect(page.locator('#hnPw')).toHaveCount(0);
 });
 // わざと壊す：get の tomatta を 見ない ⇒ 赤（「出せませんでした」で 止まる 訳が 出ない）
@@ -401,7 +399,7 @@ test('明細を 取る 途中で 止まったら 訳を 出す', async ({ page }
   );
   await page.fill('#hnPw', 'abcd1234');
   await page.click('#hnGo');
-  await expect(page.locator('#slips')).toContainText('3回 続けて 間違えたので 止めました');
+  await expect(page.locator('#slips')).toContainText('3回間違えたので止めました');
 });
 // わざと壊す：already_set で 2回目の 画面へ 回さない ⇒ 赤（はじめての 画面の まま）
 test('もう 決めた 人が 初回の リンクを 開き直したら 2回目の 画面へ', async ({ page }) => {
@@ -418,7 +416,7 @@ test('もう 決めた 人が 初回の リンクを 開き直したら 2回目�
   await page.fill('#hnPw2', '1234');
   await page.click('#hnGo');
   await expect(page.locator('#hnGo')).toHaveText('見る');
-  await expect(page.locator('#hnErr')).toContainText('もう パスワードを 決めてあります');
+  await expect(page.locator('#hnErr')).toContainText('もうパスワードを決めてあります');
   await expect(page.locator('#hnPw2')).toHaveCount(0);
 });
 // ★★もう 決めた 人が ホーム画面（c= 付きの リンク）から 開いたら、最初から「入れる」画面★★ 2026-10-21 司さん
@@ -449,7 +447,7 @@ test('もう 決めた 人が c= 付きの リンクを 開いたら 最初か�
   );
   await page.goto('/kyuryo.html?t=TOK&c=INIT12345');
   await expect(page.locator('#hnGo')).toHaveText('見る');
-  await expect(page.locator('#slips')).not.toContainText('はじめての 方');
+  await expect(page.locator('#slips')).not.toContainText('はじめての方');
   await expect(page.locator('#hnPw2')).toHaveCount(0);
   await expect(page.locator('#hnErr')).toBeHidden();
   expect(saguri, '開いた 時に 1回だけ 訊く').toBe(1);
@@ -466,7 +464,7 @@ test('作り直された c= 付きの リンクは 開いた 時に 新しい �
     })
   );
   await page.goto('/kyuryo.html?t=TOK&c=INIT12345');
-  await expect(page.locator('#slips')).toContainText('この リンクは 作り直されました');
+  await expect(page.locator('#slips')).toContainText('このQRは古くなりました');
   await expect(page.locator('#hnGo')).toHaveCount(0);
 });
 // 電波が 弱くて 探りが 返らない 時は 5秒で 打ち切って 今までの「はじめて」の 画面（欄が 出ないまま に しない）
@@ -478,7 +476,7 @@ test('開いた 時の 探りが 返らない 時は 5秒で はじめての 画
   });
   await page.goto('/kyuryo.html?t=TOK&c=INIT12345');
   await expect(page.locator('#slips')).toContainText('読み込み中');
-  await expect(page.locator('#hnGo')).toHaveText('パスワードを 決める', { timeout: 8000 });
+  await expect(page.locator('#hnGo')).toHaveText('パスワードを決める', { timeout: 8000 });
 });
 // 打ち切った 後に 遅れて 答えが 来ても 描き直さない（打っている 途中の 欄が 消えない）
 //   わざと壊す：答えの 側の「if (kaetta) return;」を 外す ⇒ 赤（遅れた no_token で 作り直しの 訳に 替わる）
@@ -493,10 +491,10 @@ test('打ち切った 後に 遅れて 来た 探りの 答えでは 描き直�
     });
   });
   await page.goto('/kyuryo.html?t=TOK&c=INIT12345');
-  await expect(page.locator('#hnGo')).toHaveText('パスワードを 決める', { timeout: 8000 });
+  await expect(page.locator('#hnGo')).toHaveText('パスワードを決める', { timeout: 8000 });
   await page.waitForTimeout(3000); // 遅れた 答え（6.5秒）が 届いた 後まで 待つ
-  await expect(page.locator('#hnGo')).toHaveText('パスワードを 決める');
-  await expect(page.locator('#slips')).not.toContainText('この リンクは 作り直されました');
+  await expect(page.locator('#hnGo')).toHaveText('パスワードを決める');
+  await expect(page.locator('#slips')).not.toContainText('このQRは古くなりました');
 });
 // 全角の 数字は 半角に 直して 送る（決める・入れる 両方で 同じ）
 test('全角の 数字で 決めても 半角で 送る', async ({ page }) => {

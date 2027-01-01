@@ -9,7 +9,7 @@
         function () {
           yoi({
             ok: false,
-            ji: '保存できなかった 物が あるので、画面を 移りませんでした。赤字を 見て 直してから もう一度 押してください。',
+            ji: '保存できていません。赤い字を直してから、もう一度押してください',
           });
         }
       );
@@ -37,7 +37,7 @@
       .then(function (j) {
         if (!Array.isArray(j) || !j.length) {
           $('sub').textContent = '会社が登録されていません';
-          showMsg('先に「会社設定」で会社を登録してください。');
+          showMsg('先に「会社設定」で会社を登録してください');
           return;
         }
         if (j === 'unknown') {
@@ -48,7 +48,7 @@
         var picked = DKSession.pickCompany(j, DKSession.rememberedCompanyId());
         if (picked.mode !== 'one') {
           $('sub').textContent = '会社を選んでください';
-          showMsg('会社が複数あります。事務所の画面でどの会社を出すか選んでください。');
+          showMsg('「会社設定」で会社を選んでください');
           return;
         }
         COMPANY = picked.company;
@@ -56,7 +56,7 @@
         loadMasters();
       })
       .catch(function () {
-        showErr('会社の読み込みに失敗しました。通信を確認してください。');
+        showErr('会社の読み込みに失敗しました。通信を確認してください');
       });
   }
 

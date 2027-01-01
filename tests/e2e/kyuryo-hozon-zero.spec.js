@@ -121,8 +121,8 @@ async function hiraku(page, kime, naosu) {
 }
 
 for (const [na, k, ji] of [
-  ['① 返りが 0行', 'zero', '書けた 行が ありません'],
-  ['② 返りに 別の 人の 行しか 無い', 'tanin', '書けた 行が ありません'],
+  ['① 返りが 0行', 'zero', '開き直してください'],
+  ['② 返りに 別の 人の 行しか 無い', 'tanin', '開き直してください'],
   ['③ 倉庫が 断った（403）', 'kotowaru', '保存できませんでした'],
   // 訳は その場で 作る（後から 読みに 行かない・対立役 6回目 中1）
   // ★ERRSTR 12-04★ 状態番号［500］は 画面に 出さない（console だけ・定め §3）＝次の 手の 日本語で 縛る
@@ -199,7 +199,7 @@ test('⑧ 名前が 書けず（遅れて）並びが 書けた ⇒ 名前だけ
   expect(
     ((await page.locator('#err').textContent()) || '').trim(),
     '★名前の 失敗の 訳が 並びの 成功で 消えた★'
-  ).toContain('書けた 行が ありません');
+  ).toContain('開き直してください');
   expect(r.rawNa).toBe(motoNa);
   expect(r.rawNarabi).toBe('7');
   expect(h.err).toEqual([]);
@@ -298,7 +298,7 @@ test('⑪「最初から」で 歩合を 送る 間に 日付を 今日へ 戻�
   expect(r.kyouNo, '★材料の 今日の 歩合が 0.9 で ない（試験が 空振り）★').toBe('0.9');
   expect(r.saisho, '★最初からの 歩合が 0.9（試験が 空振り）★').not.toBe('0.9');
   expect(r.hi).toBe(kyou);
-  expect(r.err).toContain('書けた 行が ありません');
+  expect(r.err).toContain('開き直してください');
   expect(r.ato, '★今日の 欄に 別の 日の 値が 出た★').toBe('0.9');
   expect(h.err).toEqual([]);
 });
@@ -321,7 +321,7 @@ for (const [f, ate] of [
     console.log('★⑫' + f + '★ ' + JSON.stringify(r));
     expect(r.okutta.map((x) => x.f)).toEqual([f]);
     expect(r.moto).not.toBe(ate);
-    expect(r.err).toContain('書けた 行が ありません');
+    expect(r.err).toContain('開き直してください');
     expect(r.ato, '★書けなかった 字が 欄に 残っている★').toBe(r.moto);
     expect(h.err).toEqual([]);
   });
@@ -356,7 +356,7 @@ test('⑬ 退職者ページの 最低保証が 0行 ⇒ 欄が 前の 値に �
   console.log('★⑬★ ' + JSON.stringify(r));
   expect(yameId.length).toBeGreaterThan(0);
   expect(r.okutta.map((x) => x.f)).toEqual(['pay_floor']);
-  expect(r.err).toContain('書けた 行が ありません');
+  expect(r.err).toContain('開き直してください');
   expect(r.ato, '★書けなかった 字が 欄に 残っている★').toBe(r.moto);
   expect(r.hiraita, '★直す 欄が 閉じた★').toBe(1);
   expect(h.err).toEqual([]);
@@ -522,9 +522,9 @@ test('⑰ 返事が 来ない 送りは 時間切れで 知らせ、打ち直し
         s2: r2.saved,
       })
   );
-  expect(r1.err, '★返事が 来ないのに 黙っている★').toContain('返事が来ません');
+  expect(r1.err, '★返事が 来ないのに 黙っている★').toContain('保存できたか分かりません');
   expect(r2.okutta.length, '★前の 返りを 待たずに 次を 送った（倉庫の 順が 入れ替わる）★').toBe(1);
-  expect(r2.err, '★返事が 来ない まま 知らせが 消えた★').toContain('返事が来ません');
+  expect(r2.err, '★返事が 来ない まま 知らせが 消えた★').toContain('保存できたか分かりません');
   expect(r2.saved).not.toContain('保存しました');
   expect(h.err).toEqual([]);
 });
@@ -557,7 +557,7 @@ test('⑲ 遅れて 着いた 返りの 後に 打ち直しを 送る（倉庫�
   r.raw = await page.locator(h.ran('name')).inputValue();
   // eslint-disable-next-line no-console
   console.log('★⑲★ ' + JSON.stringify({ e1, err: r.err, ran: r.ran, raw: r.raw, okuri: r.okuri }));
-  expect(e1, '★返事が 遅いのに 黙っている★').toContain('返事が来ません');
+  expect(e1, '★返事が 遅いのに 黙っている★').toContain('保存できたか分かりません');
   expect(r.okuri).toEqual(['name', 'name']);
   expect(r.ran).toBe('B');
   expect(r.raw, '★計算の 値が 最後に 打った 値で ない★').toBe('B');
@@ -610,7 +610,7 @@ test('⑱ 記録の 失敗の 訳は 別の 欄（名前）の 成功で 消え�
   const e3 = ((await page.locator('#err').textContent()) || '').trim();
   // eslint-disable-next-line no-console
   console.log('★⑱★ ' + JSON.stringify({ e2, e3 }));
-  expect(e2, '★記録の 失敗が 出ない（試験が 空振り）★').toContain('書けた 行が ありません');
+  expect(e2, '★記録の 失敗が 出ない（試験が 空振り）★').toContain('開き直してください');
   expect(e3, '★記録の 失敗の 訳が 名前の 成功で 消えた★').toBe(e2);
   expect(h.err).toEqual([]);
 });
@@ -637,8 +637,10 @@ test('㉑ 歩合の 返事が 来ない 間は 名前が 書けても 明細を 
   console.log(
     '★㉑★ ' + JSON.stringify({ err: r.err, saved: r.saved, meisai: meisai.slice(0, 120) })
   );
-  expect(r.err, '★返らない 歩合の 止めが 名前の 成功で 消えた★').toContain('返事が来ません');
-  expect(meisai, '★返事待ちなのに 明細が 出た★').toContain('返事が来ません');
+  expect(r.err, '★返らない 歩合の 止めが 名前の 成功で 消えた★').toContain(
+    '保存できたか分かりません'
+  );
+  expect(meisai, '★返事待ちなのに 明細が 出た★').toContain('保存できたか分かりません');
   expect(h.err).toEqual([]);
 });
 
@@ -661,8 +663,8 @@ test('㉒ 歩合を 打って 返りの 前に 明細を 開く ⇒ 止めて �
   const ato = ((await page.locator('#slips').textContent()) || '').replace(/\s+/g, ' ');
   // eslint-disable-next-line no-console
   console.log('★㉒★ ' + JSON.stringify({ naka: naka.slice(0, 80), ato: ato.slice(0, 80) }));
-  expect(naka, '★返りの 前に 明細が 出た（古い 歩合）★').toContain('保存しています');
-  expect(ato, '★返りの 後も 止めた まま★').not.toContain('保存しています');
+  expect(naka, '★返りの 前に 明細が 出た（古い 歩合）★').toContain('保存中です');
+  expect(ato, '★返りの 後も 止めた まま★').not.toContain('保存中です');
   expect(ato, '★返りの 後も 止めた まま★').not.toContain('止めています');
   // ひとりでに 描き直った 明細は 新しい 歩合の 額（札を 押し直した 明細と 同じ・対立役 11回目 止1）
   await page.click('.tab[data-tab="emp"]');
@@ -695,8 +697,8 @@ test('㉓ 日付付きで 歩合を 直して 記録の 送りが 返らない �
     r.okutta.map((x) => x.f),
     '★記録の 道を 通って いない（試験が 空振り）★'
   ).toEqual(['rireki']);
-  expect(r.err).toContain('返事が来ません');
-  expect(meisai, '★記録の 返事待ちなのに 明細が 出た★').toContain('返事が来ません');
+  expect(r.err).toContain('保存できたか分かりません');
+  expect(meisai, '★記録の 返事待ちなのに 明細が 出た★').toContain('保存できたか分かりません');
 });
 
 // ★㉔ 名前の 保存が 飛んで いる 間に 記録（今日の 日付の 歩合）が 0行 ⇒ 失敗の 訳は 名前の 成功の 後も 残る★（対立役 10回目 止2）
@@ -714,8 +716,8 @@ test('㉔ 名前の 保存中に 記録が 失敗 ⇒ 訳は 消えない', asyn
   const e2 = ((await page.locator('#err').textContent()) || '').trim();
   // eslint-disable-next-line no-console
   console.log('★㉔★ ' + JSON.stringify({ e1, e2 }));
-  expect(e1, '★記録の 失敗の 訳が 保存中の 字に 隠れた★').toContain('書けた 行が ありません');
-  expect(e2, '★記録の 失敗の 訳が 名前の 成功で 消えた★').toContain('書けた 行が ありません');
+  expect(e1, '★記録の 失敗の 訳が 保存中の 字に 隠れた★').toContain('開き直してください');
+  expect(e2, '★記録の 失敗の 訳が 名前の 成功で 消えた★').toContain('開き直してください');
 });
 
 // ★㉕ 保存中に 明細の PDF（printAll・2026-11-06 に「明細を PDFで 見る」は 消した）を 呼ぶ ⇒ 止めて 知らせ、返りの 後は その 字を 残さない★（対立役 11回目 止2）
@@ -742,8 +744,8 @@ test('㉕ 保存中に PDF を 押しても 返りの 後に 保存中の 字が
   expect(g1, '★保存中 なのに 合計を 出した★').toBe(false);
   // eslint-disable-next-line no-console
   console.log('★㉕★ ' + JSON.stringify({ e1, e2 }));
-  expect(e1, '★保存中に PDF が 止まらない★').toContain('保存しています');
-  expect(e2, '★保存が 終わった のに 保存中の 字が 残る★').not.toContain('保存しています');
+  expect(e1, '★保存中に PDF が 止まらない★').toContain('保存中です');
+  expect(e2, '★保存が 終わった のに 保存中の 字が 残る★').not.toContain('保存中です');
   expect(h.err).toEqual([]);
 });
 
@@ -768,9 +770,9 @@ test('㉖ 返事待ちの 間に 名前が 断られた 訳は 遅れた 返り�
   const e2 = ((await page.locator('#err').textContent()) || '').trim();
   // eslint-disable-next-line no-console
   console.log('★㉖★ ' + JSON.stringify({ e0, e1, e2 }));
-  expect(e0, '★返事待ちが 出ない（試験が 空振り）★').toContain('返事が来ません');
-  expect(e1).toContain('書き込めません');
-  expect(e2, '★断られた 訳が 遅れた 返りで 消えた★').toContain('書き込めません');
+  expect(e0, '★返事待ちが 出ない（試験が 空振り）★').toContain('保存できたか分かりません');
+  expect(e1).toContain('保存できません');
+  expect(e2, '★断られた 訳が 遅れた 返りで 消えた★').toContain('保存できません');
   expect(h.err).toEqual([]);
 });
 
@@ -799,7 +801,7 @@ test('㉗ 返事待ちが 片付いた 後に 売上が 読めない 警告が �
   const e2 = ((await page.locator('#err').textContent()) || '').trim();
   // eslint-disable-next-line no-console
   console.log('★㉗★ ' + JSON.stringify({ e1, e2 }));
-  expect(e1, '★返事待ちの 字が 出ない（試験が 空振り）★').toContain('返事が来ません');
+  expect(e1, '★返事待ちの 字が 出ない（試験が 空振り）★').toContain('保存できたか分かりません');
   expect(e2, '★売上が 読めない 警告が 赤い 字から 消えた★').toContain('読めない');
   expect(h.err).toEqual([]);
 });
@@ -828,7 +830,7 @@ test('㉘ 記録が 書けた 後も 読み直しが 終わるまで 明細を �
         ato: ato.slice(0, 60),
       })
   );
-  expect(naka, '★記録の 読み直しの 前に 明細が 出た（古い 歩合）★').toContain('保存しています');
+  expect(naka, '★記録の 読み直しの 前に 明細が 出た（古い 歩合）★').toContain('保存中です');
   expect(ato, '★読み直しの 後も 止めた まま★').not.toContain('止めています');
 });
 
@@ -986,7 +988,7 @@ function meisai(page) {
 // 止まって いる：字・紙 0・合計 無し・PDF も 断る
 async function tomatteIru(page, na) {
   const m = await meisai(page);
-  expect(m.zenbu, na + '★返事の 前に 明細が 出た★').toContain('保存しています。終わるまで');
+  expect(m.zenbu, na + '★返事の 前に 明細が 出た★').toContain('保存中です。終わるまで');
   expect(m.zenbu).not.toContain('従業員の欄');
   expect(m.kami, na + '★返事の 前に 紙が 出た★').toBe(0);
   expect(m.goukei, na + '★返事の 前に 合計が 出た★').toBe(null);
@@ -994,7 +996,7 @@ async function tomatteIru(page, na) {
     window.printAll(null);
   });
   await page.waitForTimeout(150);
-  expect((await meisai(page)).err, na + '★PDF が 止まらない★').toContain('保存しています');
+  expect((await meisai(page)).err, na + '★PDF が 止まらない★').toContain('保存中です');
 }
 // 札を 押し直した 明細と 同じ（＝ひとりでに 出た 物が 新しい）
 async function oshinaoshiToOnaji(page, na) {
@@ -1069,7 +1071,7 @@ const HOZON = [
     soft: true,
     mae: ['38,033', '19,633', '-11,053'],
     ato: MOTO,
-    shippai: '日付を 直せませんでした',
+    shippai: '日付を直せませんでした',
   },
   {
     na: 'b 人の 記録の 値',
@@ -1084,7 +1086,7 @@ const HOZON = [
     soft: true,
     mae: MOTO,
     ato: ['36,976', '18,576', '-9,996'],
-    shippai: '値を 直せませんでした',
+    shippai: '直せませんでした',
   },
   {
     na: 'b 人の 記録を 消す',
@@ -1099,7 +1101,7 @@ const HOZON = [
     soft: [],
     mae: ['38,033', '19,633', '-11,053'],
     ato: MOTO,
-    shippai: '記録を 消せませんでした',
+    shippai: '履歴を消せませんでした',
   },
   {
     na: 'c 人を 足す',
@@ -1137,7 +1139,7 @@ const HOZON = [
     mae: MOTO,
     ato: MOTO,
     miru: (m, a) => expect(a.zenbu, '★並びが 変わらない★').not.toBe(m.zenbu),
-    shippai: '並びの保存を確かめられませんでした',
+    shippai: '順番を保存できたか確かめられませんでした',
   },
   {
     na: 'e 車の 名前',
@@ -1180,7 +1182,7 @@ const HOZON = [
     soft: true,
     mae: ['49,650', '27,750', '-22,670'],
     ato: MOTO,
-    shippai: '日付を 直せませんでした',
+    shippai: '日付を直せませんでした',
   },
   {
     na: 'f 役割の 記録の 値',
@@ -1195,7 +1197,7 @@ const HOZON = [
     soft: true,
     mae: ['49,650', '27,750', '-22,670'],
     ato: ['75,150', '46,250', '-48,170'],
-    shippai: '値を 直せませんでした',
+    shippai: '直せませんでした',
   },
   {
     na: 'f 役割の 記録を 消す',
@@ -1210,7 +1212,7 @@ const HOZON = [
     soft: [],
     mae: ['49,650', '27,750', '-22,670'],
     ato: MOTO,
-    shippai: '記録を 消せませんでした',
+    shippai: '履歴を消せませんでした',
   },
   {
     // この 見本では 車を 消しても 額・名前は 変わらない＝止めと その 終わりだけ 見る
@@ -1280,7 +1282,7 @@ for (const x of HOZON) {
 const hitoriMs = async (page, gaku, na) => {
   const ms = page.locator('#slips .ms');
   await expect(ms, na + '★1人の 画面が 無い★').toHaveCount(1);
-  await expect(ms.locator('.ms-gyou.ms-tot'), na).toHaveText('差引支給' + gaku + ' 円');
+  await expect(ms.locator('.ms-gyou.ms-tot'), na).toHaveText('差引支給額' + gaku + ' 円');
   return ms.textContent();
 };
 for (const x of HOZON) {
@@ -1323,9 +1325,9 @@ test('㉛ 返事が 来ない ⇒ 訳を 出して 止めた まま・遅れて 
   await fuda(page, 'slip');
   await page.waitForTimeout(700);
   const m = await meisai(page);
-  expect(m.zenbu).toContain('保存の返事が来ません（1件）');
+  expect(m.zenbu).toContain('保存できたか分かりません（1件）');
   expect(m.zenbu).not.toContain('従業員の欄');
-  expect(m.err).toContain('保存の返事が来ません（1件）');
+  expect(m.err).toContain('保存できたか分かりません（1件）');
   expect(m.kami).toBe(0);
   const j = HITO_ATAI.json(h.cid);
   await kaesu(page, 'dk_hito_rireki', 'ok', j, { dk_hito_rireki: j });
@@ -1386,9 +1388,9 @@ test('㉞ テンプレの 札で 待って いても 見本が ひとりでに �
         .map((e) => String(e.textContent).replace(/\s+/g, ''))
         .join('|')
     );
-  expect(await yomu()).toContain('見本は出しません');
+  expect(await yomu()).toContain('見本を出せません');
   await kaesu(page, KURUMA, 'ok', []);
   const ato = await yomu();
-  expect(ato, '★見本が 戻らない★').not.toContain('見本は出しません');
+  expect(ato, '★見本が 戻らない★').not.toContain('見本を出せません');
   expect(ato).toContain('新しい車名');
 });

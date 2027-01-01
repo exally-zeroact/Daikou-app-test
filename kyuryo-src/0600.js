@@ -80,9 +80,7 @@
           hnFudaKesu();
           HONNIN.fuda = null;
           honninStart();
-          return honninErr(
-            '24時間 たったか、ほかの 端末で 何度も 入ったので、もう一度 パスワードを 入れてください。'
-          );
+          return honninErr('もう一度パスワードを入れてください');
         }
         if (!r || r.ok !== true) {
           // ★途中で 止まった・作り直された★ 2026-10-20（覚えた パスワードで 取り直す 間に 事務所が 作り直した 等）
@@ -95,8 +93,8 @@
             box.innerHTML =
               '<div class="card"><div class="msg">' +
               (taishoku
-                ? 'この 月は 働いた 日も 手当・控除も 無いので 出せません（辞めた 後の 月は、働いたか 手当・控除が 在る 月だけ 見られます）。'
-                : '出せませんでした。もう一度 開いてください。') +
+                ? 'この月の給料明細はありません'
+                : '出せませんでした。もう一度開いてください') +
               '</div></div>';
           // 辞めた 人が 働いた 月へ 戻れる＝月は 上の 並び（#hnBar・#slips の 外）で 選ぶ（対立役 K3・止4）
           return;
@@ -124,7 +122,7 @@
         if (!Array.isArray(r.adjustments)) {
           if (box)
             box.innerHTML =
-              '<div class="card"><div class="msg">手当・控除を 読めなかったので 出せません。会社に 知らせてください。</div></div>';
+              '<div class="card"><div class="msg">手当・控除を読めないので出せません。会社に知らせてください</div></div>';
           return;
         }
         RAW.adjustments = r.adjustments;
@@ -132,7 +130,7 @@
         if (!Array.isArray(r.shimeRireki)) {
           if (box)
             box.innerHTML =
-              '<div class="card"><div class="msg">締めの 記録を 読めなかったので 出せません。会社に 知らせてください。</div></div>';
+              '<div class="card"><div class="msg">給料の締め日を読めないので出せません。会社に知らせてください</div></div>';
           return;
         }
         RAW.shimeRireki = r.shimeRireki;
@@ -141,7 +139,7 @@
         if (r.uriageNaoshi !== true) {
           if (box)
             box.innerHTML =
-              '<div class="card"><div class="msg">売上の 直しを 読めなかったので 出せません。会社に 知らせてください。</div></div>';
+              '<div class="card"><div class="msg">売上を読めないので出せません。会社に知らせてください</div></div>';
           return;
         }
         // ★手入力の 日の 足した 実費を 返さない（古い 倉庫の 関数）時は 止める★ 2026-10-20（司さん「揃えろ」）
@@ -149,7 +147,7 @@
         if (r.tebikiJippi !== true) {
           if (box)
             box.innerHTML =
-              '<div class="card"><div class="msg">手入力の 日の 実費を 読めなかったので 出せません。会社に 知らせてください。</div></div>';
+              '<div class="card"><div class="msg">経費を読めないので出せません。会社に知らせてください</div></div>';
           return;
         }
         // ★回数・距離の 直しを 返さない（古い 倉庫の 関数）時は 止める★ 2026-10-25
@@ -157,7 +155,7 @@
         if (r.kazuNaoshi !== true) {
           if (box)
             box.innerHTML =
-              '<div class="card"><div class="msg">回数・距離の 直しを 読めなかったので 出せません。会社に 知らせてください。</div></div>';
+              '<div class="card"><div class="msg">回数・距離を読めないので出せません。会社に知らせてください</div></div>';
           return;
         }
         HN_YOMI = HN_Y + '-' + HN_M;
@@ -191,8 +189,8 @@
                 PERIODS.some(function (p) {
                   return p && p.aki;
                 })
-                  ? '締めの 変え方で この 月の 給料が 無くなっています。会社に 知らせてください。'
-                  : '締めの 変えた 記録から 期を 区切れないので 出せません。会社に 知らせてください。'
+                  ? 'この月の給料を計算できません。会社に知らせてください'
+                  : '給料の締め日がおかしいため計算できません。会社に知らせてください'
               ) +
               '</div></div>';
           return;
@@ -211,7 +209,7 @@
         if (!PERIODS.length) {
           if (box)
             box.innerHTML =
-              '<div class="card"><div class="msg">この 月に 締める 給料は ありません。</div></div>';
+              '<div class="card"><div class="msg">この月の給料はありません</div></div>';
           return;
         }
         // ★月3回は 今まで 通り 最初の 期★（今の 会社の 見え方を 変えない）・他は 今日を 含む 期
@@ -243,10 +241,10 @@
   }
   // ★締めの 変えた 記録から 期を 区切れない（PayrollPeriod が dame の 期を 返した）★ 2026-10-19
   var KIKAN_KOWARE_BUN =
-    '締めの 変えた 記録から 期を 区切れないので 止めました。「給料の 設定」の 明細の 期間で 記録を 直してください。';
+    '給料の締め日の履歴がおかしいため計算できません。「給料の設定」で直してください';
   // ★締めの 変え方で 空いた 月★（期が 0＝0円に しない・2026-10-19 月が 空く 件）
   var KIKAN_AKI_BUN =
-    '締めの 変え方で この 月の 給料が 無くなっています（給料は 毎月 払う 決まり）。「給料の 設定」の 明細の 期間の「記録」で 直してください。';
+    '給料の締め日を変えたため、この月の給料がありません。「給料の設定」の締め日の履歴で直してください';
   function kikanBun(ps) {
     return (ps || []).some(function (p) {
       return p && p.aki;

@@ -30,7 +30,10 @@ async function tplWoHiraku(page, naosu) {
   const tabs = await page.evaluate(() =>
     [...document.querySelectorAll('#tabs .tab')].map((b) => b.textContent.trim())
   );
-  expect(tabs.slice(0, 2), '★「明細」の 右に「テンプレ」が 無い★').toEqual(['明細', 'テンプレ']);
+  expect(tabs.slice(0, 2), '★「明細」の 右に「テンプレ」が 無い★').toEqual([
+    '明細',
+    'テンプレート',
+  ]);
   await page.click('.tab[data-tab="tpl"]');
   await expect(page.locator('#paneTpl')).toBeVisible();
   await page.waitForTimeout(500);
@@ -203,7 +206,7 @@ test('⑦ 見本は 今の 区切りの 外の 日も 読んで 組む（月1回
       /^15\(/.test((x.firstElementChild || {}).textContent.trim())
     );
     const ue = [...p.querySelectorAll('tbody tr')[0].children].map((x) => x.textContent.trim());
-    const k = ue.findIndex((x) => x.startsWith('時間') && !x.includes('全台'));
+    const k = ue.findIndex((x) => x.startsWith('時間'));
     return tr ? tr.children[k].textContent.trim() : null;
   });
   expect(r, '★月1回の 見本に 今の 区切りの 外（15日）の 時数が 無い★').toBe('8.00');
@@ -308,7 +311,7 @@ test('⑪ 見本の 紙と PDF には「見本」の 字が 載る', async ({ pa
       yomu: () => Promise.resolve(),
       dasu: (mai) => {
         window.__dasu.push(
-          mai.map((m) => m.el.textContent.indexOf('本物の 明細では ありません') >= 0)
+          mai.map((m) => (m.el.querySelector('.tpl-mihon-ji') || {}).textContent === '見本')
         );
         return Promise.resolve();
       },
@@ -316,7 +319,7 @@ test('⑪ 見本の 紙と PDF には「見本」の 字が 載る', async ({ pa
   });
   const gamen = await page.evaluate(() =>
     [...document.querySelectorAll('#tplGrid [data-paper]')].map(
-      (p) => p.textContent.indexOf('本物の 明細では ありません') >= 0
+      (p) => (p.querySelector('.tpl-mihon-ji') || {}).textContent === '見本'
     )
   );
   expect(gamen.length).toBe(5);
@@ -373,7 +376,7 @@ test('⑬ 見本の 材料に 計算 できない 所が ある 時は 見本を
     ji: document.querySelector('#tplGrid .tpl-thumb').textContent,
   }));
   expect(r.paper, '★見本の 材料が 計算 できないのに 見本を 出した★').toBe(0);
-  expect(r.ji).toContain('計算 できない');
+  expect(r.ji).toContain('計算できない');
 });
 
 // わざと壊す：tplErabu で SHIME_SAWATTA を 立てない ⇒ ⑤⑥ 赤

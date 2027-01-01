@@ -7,7 +7,7 @@
       return true;
     }
     if (!LP_YOMICHU) return false;
-    showErr('まだ 読み込み中です。読み終わってから もう一度 押してください。');
+    showErr('読み込み中です。終わってから、もう一度押してください');
     return true;
   }
   function printOne(ei) {
@@ -17,15 +17,13 @@
     var kiOne = PERIOD;
     if (DKSession.loadFailed(LOAD)) {
       yomiNaoshiObi(); // ★帯を 出す★（押す 所が 無い 文で 止めない・対立役 10-07）
-      showErr(
-        '読めなかった 物が あるので 明細の PDF は 作りません。上の「もう一度読む」を 押してください。'
-      );
+      showErr('読めない記録があるので、PDFを作れません。「もう一度読む」を押してください');
       return;
     }
     var box = document.getElementById('slip-' + ei);
     var emp = REP && REP.employees ? REP.employees[ei] : null;
     if (!box || !emp) {
-      showErr('その人の明細が見つかりません。');
+      showErr('その人の明細が見つかりません');
       return;
     }
     // ★中身から作った名前★（保存する時の既定のファイル名になる）

@@ -24,6 +24,15 @@
       '</div>'
     );
   }
+  // ★夜の割増が付かない日★ 計算（js/daiko-payroll.js の yRatio）と同じ材料をそのまま読む：
+  //   夜の割増を決めていて、乗った車のその日の時刻（span）が無い＝割合 0。額には触らない
+  function yoruNashi(c) {
+    if (!c.worked) return false;
+    var st = PayrollDaily.settingsOn(CTX, c.date);
+    if (!st || !st.extra || !st.extra.yakan) return false;
+    var y = PayrollDaily.dayInput(c.date, CTX).yakanByCar[String(c.car)];
+    return !(y && y.span > 0);
+  }
   function msHako(e, ei, carsAll) {
     var F = SLIP_F;
     var cars = showCarSalesNow() ? carsAll : [];
@@ -43,7 +52,7 @@
         });
       });
     }
-    gyou += msGyou('差引支給', yen(PayrollDaily.haraiGaku(e.totalPay)) + ' 円', ' ms-tot');
+    gyou += msGyou('差引支給額', yen(PayrollDaily.haraiGaku(e.totalPay)) + ' 円', ' ms-tot');
     gyou += msGyou('時間', hrs(e.totalHours) + ' 時間');
     // 車の 1ます（中身が 無い ますは 細い 画面では 出さない＝.ms-kara）
     var carMasu = function (x, atai) {
@@ -69,7 +78,7 @@
     var hi = msHi(
       ' ms-mida',
       '日付',
-      ['金額', '時間', '時間<br>（全台）'],
+      ['金額', '時間', '全部の車<br>の時間'],
       cars.map(function (x) {
         return '<span class="ms-car"><b>' + esc(x.car.label) + '</b></span>';
       })
@@ -85,6 +94,7 @@
           return carMasu(x, F.car(c, x.i));
         })
       );
+      if (yoruNashi(c)) hi += '<div class="ms-yoru">夜の割増なし（時刻がない）</div>';
     });
     hi += msHi(
       ' ms-tot',
@@ -138,10 +148,9 @@
       var ji = '';
       try {
         if (window.__paper.maisu(Number(el.getAttribute('data-ei'))).hamidasu)
-          ji =
-            '手当・控除が 多すぎて 明細の 紙に 入りません（下が 切れます）。手当・控除を まとめてください。';
+          ji = '手当・控除が多すぎて明細に入りません。まとめてください';
       } catch (_) {
-        ji = '紙の大きさを確かめられませんでした。もう一度読み込んでください。';
+        ji = '明細の大きさを確かめられませんでした。読み込み直してください';
       }
       el.textContent = ji;
       el.hidden = !ji;
@@ -191,10 +200,10 @@
       // 本人の 画面で 0人＝その 月に 働いた 日も 手当・控除も 無い（辞めた 人など）＝「登録して」は 嘘に なる
       // 事務所で 人は 居るのに 0人＝全員 この 期間より 後に 勤め始めた（「登録して」は 嘘・D の 本番前の 叩き N1）2026-10-20
       box.innerHTML = HONNIN
-        ? '<div class="card"><div class="msg">この 月は 働いた 日が ありません。</div></div>'
+        ? '<div class="card"><div class="msg">この月は働いた日がありません</div></div>'
         : CTX && CTX.employees.length
-          ? '<div class="card"><div class="msg">この 期間に 勤めて いた 人は いません。</div></div>'
-          : '<div class="card"><div class="msg">まず「従業員」で人を登録してください。</div></div>';
+          ? '<div class="card"><div class="msg">この期間の従業員はいません</div></div>'
+          : '<div class="card"><div class="msg">先に「従業員」で人を登録してください</div></div>';
       return;
     }
     var ubDame = kyuDameBun(CTX);
@@ -290,7 +299,7 @@
             : '<div class="noprint" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end">' +
               '<button class="btn ghost noprint" data-meisai-qr="' +
               esc(e.employee_id || '') +
-              '">QRを 見せる</button>' +
+              '">QRを見せる</button>' +
               '<button class="btn ghost noprint" data-meisai-okuru="' +
               esc(e.employee_id || '') +
               '">送る</button>' +
@@ -345,7 +354,7 @@
             });
           });
         }
-        html += row('時間（全台）', F.pool);
+        html += row('全部の車の時間', F.pool);
 
         html += '</tbody></table></div>';
 
@@ -394,7 +403,7 @@
     // ★★給料と 会社に残る分は 明細の 差引支給（人ごとに 丸めた 額）から★★ 2026-10-23 件G
     //   みんなの給料＝明細の 差引支給を 全員分 足した 額（REP.harai）＝月次集計の 回の 額と 同じ
     //   会社に残る分＝売上 − みんなの給料 − 積立（REP.nokori・決まりは js/payroll-daily.js の 1か所）
-    var nokoriTome = gakuDasu ? '' : yomeTome() || '計算 できない 物が あるので 出せません。';
+    var nokoriTome = gakuDasu ? '' : yomeTome() || '計算できない物があるので出せません';
     html +=
       '<div class="card noprint nokori"><h2>会社に残る分</h2>' +
       (nokoriTome
@@ -404,7 +413,7 @@
           nokoriGyou('積立', hikuYen(REP.reserveTotal + REP.reserveOwnerTotal)) +
           nokoriGyou('みんなの給料', hikuYen(REP.harai)) +
           nokoriGyou('会社に残る分', yen(REP.nokori) + ' 円', true) +
-          nokoriGyou('時数合計', hrs(REP.poolHoursTotal) + ' 時間')) +
+          nokoriGyou('時間の合計', hrs(REP.poolHoursTotal) + ' 時間')) +
       '</div>';
     // ★箱の 高さを 保って 入れ替える★ 2026-10-23（入れ替えた 直後は 紙の 箱が 空＝ページが 短く なり、
     //   幅を 測る 所で 巻いた 位置が その 底へ 詰められた。webkit 390×664 で 1147→469・kami-maki-zurenai）

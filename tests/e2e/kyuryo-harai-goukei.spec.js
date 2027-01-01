@@ -210,7 +210,7 @@ const KITAI = ['36,900 円', '16,000 円', '0 円']; // 2026-11-06 測った（1
 
 // ④ 差引支給が マイナスの 人が 居る ⇒ 額は「みんなの給料」と 同じ（変えない）・字で 一言（作った後 対立役 注2）
 //   わざと壊す：haraiNuru の minus の 一言を 外す ⇒ 赤
-test('④ マイナスの 人が 居る ⇒ 額は 下と 同じ・「マイナスの 人 1人を 含みます」', async ({
+test('④ マイナスの 人が 居る ⇒ 額は 下と 同じ・「給料がマイナスの人が1人います」', async ({
   page,
 }) => {
   const err = [];
@@ -240,10 +240,10 @@ test('④ マイナスの 人が 居る ⇒ 額は 下と 同じ・「マイナ�
   // eslint-disable-next-line no-console
   console.log('★マイナス★ ' + JSON.stringify({ gaku: r.gaku, note: r.note }));
   expect(r.shita, '★マイナスの 人の 知らせが 無い＝材料が 効いていない★').toContain(
-    '差引 支給が マイナスの 人'
+    '給料がマイナスの人'
   );
   expect(r.gaku).toBe(minnaNo(r.shita));
-  expect(r.note).toContain('差引支給が マイナスの 人 1人を 含みます');
+  expect(r.note).toContain('給料がマイナスの人が1人います');
   expect(err).toEqual([]);
 });
 

@@ -15,7 +15,7 @@ const T = 'dk_payroll_settings';
 const Y = 'dk_yaku_rireki';
 const SH = 'dk_shime_rireki';
 const EMP = 'ec8d275b-38c0-4d9f-b471-eeb10226a6a9';
-const JI = '給料の 設定を 読めませんでした（開き直してください）。';
+const JI = '給料の設定を読めませんでした。開き直してください';
 const USO = /設定に 無い 役割|消してください/;
 const ROLES = { 乙: { rate: 0.25, floor: 900 }, 甲: { rate: 0.3, floor: 1000 } };
 
@@ -400,7 +400,7 @@ test('読めた 時の 本当の 残りの 記録：残り物と 出て 消せ�
   await matsu(page);
   await tab(page, 'set');
   expect(await page.locator('#roleBody').innerText()).toContain(
-    '設定に 無い 役割の 記録です。開き直しても 出る 時だけ 消してください。'
+    'もう無い役割の履歴です。開き直してもまだ出る時だけ消してください'
   );
   await page.click('[data-yk-del="k-hei"]');
   await matsu(page);
@@ -486,6 +486,6 @@ test('本人の 画面（設定の 行が 無い）：本人の 画面の 字の
     hours: 5,
   }));
   await HONNIN.hiraku(page, null, null, true, { role: '丙' }, { settings: [], workHours });
-  await expect(page.locator('body')).toContainText('役割の 決まりが 無くて');
+  await expect(page.locator('body')).toContainText('設定に無い役割の人がいる');
   expect(await page.evaluate(() => document.body.innerText)).not.toContain(JI);
 });

@@ -26,7 +26,7 @@ const flat = (s) => String(s).replace(/\s+/g, ' ');
 describe('★②車ごとの売上を 載せる/載せない★', () => {
   it('設定の画面に 決めるところが在る', () => {
     expect(HTML, '★決めるところが無い★').toContain('id="showCarSales"');
-    expect(HTML, '★何のチェックか 人に分からない★').toContain('給料明細に 車ごとの売上を載せる');
+    expect(HTML, '★何のチェックか 人に分からない★').toContain('給料明細に車ごとの売上を出す');
   });
 
   it('保存すると 倉庫のその列に入る（新しい棚を作っていない）', () => {
@@ -54,12 +54,12 @@ describe('★②車ごとの売上を 載せる/載せない★', () => {
     expect(block, '★売上の行が中に入っていない★').toContain("'売上' + (n + 1)");
   });
 
-  it('★「時間（全台）」は そのまま出す★（司さんが言ったのは 売上だけ）', () => {
+  it('★「全部の車の時間」は そのまま出す★（司さんが言ったのは 売上だけ）', () => {
     const i = HTML.indexOf('if (SHOW_CAR_SALES) {');
-    const j = HTML.indexOf('時間（全台）', i);
+    const j = HTML.indexOf('全部の車の時間', i);
     const block = HTML.slice(i, j);
     // 旗の中括弧が 時間（全台）より前に閉じている＝時間は外に在る
-    expect(block, '★時間（全台）まで消している★').toContain('}');
+    expect(block, '★全部の車の時間まで消している★').toContain('}');
   });
 });
 

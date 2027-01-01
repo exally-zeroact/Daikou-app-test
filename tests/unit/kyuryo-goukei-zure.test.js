@@ -199,7 +199,9 @@ describe('★明細に 載らない 手当・控除の 帯★', () => {
     expect(reps.reduce((a, r) => a + r.meisaiGai.length, 0)).toBe(1);
   });
   it('帯の 字', () => {
-    expect(PD.meisaiGaiJi(1)).toBe('明細に載らない手当・控除が1件あります（合計に入れていません）');
+    expect(PD.meisaiGaiJi(1)).toBe(
+      '明細に出ていない手当・控除が1件あります（合計に入れていません）'
+    );
     expect(PD.meisaiGaiJi(0)).toBe('');
   });
   it('月次集計と 給料タブに 帯の 枠が 在り 数を 入れる', () => {

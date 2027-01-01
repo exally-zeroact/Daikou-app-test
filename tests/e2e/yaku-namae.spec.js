@@ -111,7 +111,7 @@ test('① 名前を 直して 保存＝先に 倉庫へ { 甲: 丙 } を 送り�
   // 手元の 人の 役割も 揃う＝明細が 止まらない
   await page.click('.tab[data-tab="slip"]');
   await page.waitForTimeout(600);
-  await expect(page.locator('#slips')).not.toContainText('役割の 決まりが 無くて');
+  await expect(page.locator('#slips')).not.toContainText('設定に無い役割の人がいる');
 });
 
 test('② 在る 名前には 直させない（欄は 元に 戻り、保存しても 倉庫の 関数は 呼ばない）', async ({
@@ -119,7 +119,7 @@ test('② 在る 名前には 直させない（欄は 元に 戻り、保存し
 }) => {
   await hiraku(page);
   await namae(page, '甲', '乙');
-  await expect(page.locator('#err')).toContainText('もう 在る 役割');
+  await expect(page.locator('#err')).toContainText('もうあります');
   await expect(page.locator('[data-role="甲"][data-f="name"]')).toHaveValue('甲');
   await hozon(page);
   const c = await calls(page);
@@ -136,7 +136,7 @@ test('③ 人の 居る 役割は 消させない（名前を 出す）・人の
     },
   });
   await page.click('[data-role-del="甲"]');
-  await expect(page.locator('#err')).toContainText('人が 居るので 消せません');
+  await expect(page.locator('#err')).toContainText('人がいるので消せません');
   await expect(page.locator('#err')).toContainText('テスト太郎');
   await expect(page.locator('[data-role-del="甲"]')).toHaveCount(1);
   // 辞めた 人（テスト四郎＝乙）も 数える
@@ -155,7 +155,7 @@ test('③-2 最後の 1つは 消させない', async ({ page }) => {
     },
   });
   await page.click('[data-role-del="甲"]');
-  await expect(page.locator('#err')).toContainText('1つは 残して');
+  await expect(page.locator('#err')).toContainText('1つ残して');
   await expect(page.locator('[data-role-del="甲"]')).toHaveCount(1);
 });
 
@@ -166,7 +166,7 @@ test('④ 倉庫が 断ったら 設定も 保存しない（訳を 出す）', 
   const c = await calls(page);
   expect(rpcPost(c)).toHaveLength(1);
   expect(setteiPost(c), '断られたのに 設定を 保存した').toHaveLength(0);
-  await expect(page.locator('#err')).toContainText('役割の 名前を 直せませんでした');
+  await expect(page.locator('#err')).toContainText('役割の名前を直せませんでした');
   await expect(page.locator('#err')).toContainText('見つかりません');
 });
 
@@ -223,7 +223,7 @@ test('⑧ 開いた 後に 別の 画面が 設定を 保存して いたら 止
   const c = await calls(page);
   expect(rpcPost(c), '変わったのに 名前を 直した').toHaveLength(0);
   expect(setteiPost(c), '変わったのに 上書きした').toHaveLength(0);
-  await expect(page.locator('#err')).toContainText('他の 画面で 変わりました');
+  await expect(page.locator('#err')).toContainText('他の画面で変わった');
   // 保存の ボタンは 戻る（押せない まま に しない）
   await expect(page.locator('#btnSaveSet')).toBeEnabled();
 });
@@ -238,7 +238,7 @@ test('⑧-2 変わって いなければ 保存する（自分の 前の 保存�
   await hozon(page);
   const c = await calls(page);
   expect(setteiPost(c)).toHaveLength(2);
-  await expect(page.locator('#err')).not.toContainText('他の 画面で');
+  await expect(page.locator('#err')).not.toContainText('他の画面で');
 });
 
 test('⑨ 保存を 続けて 2回 押しても 倉庫の 関数は 1回だけ', async ({ page }) => {
@@ -256,9 +256,7 @@ test('⑨ 保存を 続けて 2回 押しても 倉庫の 関数は 1回だけ',
 });
 
 // ★本番前 対立 2回目（2026-10-17）の 直す 件★
-test('⑩ この 画面で 消した 名前には 保存の 前に 直させない（倉庫には まだ 在る）', async ({
-  page,
-}) => {
+test('⑩ はまだ使えませんには 保存の 前に 直させない（倉庫には まだ 在る）', async ({ page }) => {
   await hiraku(page, {
     tweak: (F) => {
       F.settings[0].roles['丁'] = { rate: 0.2, floor: 800 };
@@ -266,11 +264,11 @@ test('⑩ この 画面で 消した 名前には 保存の 前に 直させな�
   });
   await page.click('[data-role-del="丁"]');
   await namae(page, '甲', '丁');
-  await expect(page.locator('#err')).toContainText('この 画面で 消した 名前');
+  await expect(page.locator('#err')).toContainText('はまだ使えません');
   await expect(page.locator('[data-role="甲"][data-f="name"]')).toHaveValue('甲');
 });
 
-test('⑪ 名前の 直しは 通り 設定の 保存だけ 落ちても、次の 保存で 自分を「他の 画面で 変わった」と 止めない', async ({
+test('⑪ 名前の 直しは 通り 設定の 保存だけ 落ちても、次の 保存で 自分を「他の画面で 変わった」と 止めない', async ({
   page,
 }) => {
   await hiraku(page, {
@@ -284,7 +282,7 @@ test('⑪ 名前の 直しは 通り 設定の 保存だけ 落ちても、次�
   await expect(page.locator('#err')).toContainText('保存できませんでした');
   await hozon(page);
   const c = await calls(page);
-  await expect(page.locator('#err')).not.toContainText('他の 画面で');
+  await expect(page.locator('#err')).not.toContainText('他の画面で');
   expect(rpcPost(c), '倉庫は もう 直った＝2回目は 名前の 直しを 送らない').toHaveLength(1);
   expect(setteiPost(c)).toHaveLength(2);
 });

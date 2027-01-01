@@ -95,7 +95,7 @@ test('★③ 昔の month_end ⇒ 明細を 出さずに 止める★', async ({
   }));
   // eslint-disable-next-line no-console
   console.log('★③★ ' + JSON.stringify(r));
-  expect(r.err, '★止めた 理由が 出ていない★').toContain('払い方の 設定が 読めない');
+  expect(r.err, '★止めた 理由が 出ていない★').toContain('給料の締め日を読めない');
   expect(r.kami, '★止めるべきなのに 明細が 出た★').toBe(0);
   expect(err).toEqual([]);
 });
@@ -142,7 +142,7 @@ test('★④ 設定：何月分を 選ばないと 保存しない・選ぶと p
     err: document.getElementById('err').textContent,
   }));
   expect(k0.n, '★日が 空なのに 保存した★').toBe(0);
-  expect(k0.err).toContain('何日に 締める');
+  expect(k0.err).toContain('締め日を入れてください');
   await page.fill('#pShimeHi', '20');
   await page.click('#btnSaveSet');
   await page.waitForTimeout(400);
@@ -157,17 +157,15 @@ test('★④ 設定：何月分を 選ばないと 保存しない・選ぶと p
   await page.waitForTimeout(200);
   // 2026-10-24 区切りの 一覧は やめた（司さん「締め日の下の区切りの説明書きいらん」）＝保存の 下の 確かめの 字で 見る
   const msg = await page.evaluate(() => document.getElementById('pSetsumei').textContent);
-  expect(msg, '★確かめの 字が 選んだ 形で ない★').toContain(
-    '月1回（20日締め）：前の月の21日〜20日の1回で明細を出します（締めた日の月の分）'
-  );
+  expect(msg, '★説明の字が残っている★').toBe('');
   // ★「何日から」が 空で 払い方が 変わる＝1回目は 止めて 知らせる・もう 一度で 保存★（2026-10-24 司さん「おけ」）
   await page.click('#btnSaveSet');
   await page.waitForTimeout(400);
   expect(await page.evaluate(() => window.__okutta.length), '★空で 1回目に 保存した★').toBe(0);
-  expect(await page.locator('#err').textContent()).toContain('「何日から」が 空です');
+  expect(await page.locator('#err').textContent()).toContain('「何日から」を入れてください');
   // 記録が 無い 会社＝今までの 全部の 月が 変わる と 言う（前は 黙って 書き換えた）
   expect(await page.locator('#err').textContent()).toContain(
-    '今までの 全部の 月の 払い方が 変わります'
+    '今までの全部の月の締め日と給料の区切りが変わります'
   );
   await page.click('#btnSaveSet');
   await page.waitForTimeout(400);
@@ -222,7 +220,7 @@ test('★⑤ 設定を 読めなかった（通信）⇒ 明細を 止め「開�
   const e1 = await page.evaluate(() => document.getElementById('err').textContent);
   // eslint-disable-next-line no-console
   console.log('★⑤★ ' + e1);
-  expect(e1, '★読めなかったのに「選び直して」と 案内した★').toContain('もう一度 開いて');
+  expect(e1, '★読めなかったのに「選び直して」と 案内した★').toContain('開き直して');
   // ★止めた 時は 設定の 欄も 組まれない＝押せる 物が 無い。それでも 保存の 押し口を 直に 押して 門を 見る★
   await page.evaluate(() => document.getElementById('btnSaveSet').click());
   await page.waitForTimeout(400);

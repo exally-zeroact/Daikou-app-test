@@ -180,7 +180,7 @@
         ? yomi.ok
           ? Period.rirekiKata(yomi.kata, shimeRows)
           : yomi
-        : { dame: true, riyuu: '区切りの 道具が 読めません' };
+        : { dame: true, riyuu: '開き直してください' };
       return out;
     } catch (_) {
       base.ownerDeviceId = '';
@@ -188,7 +188,7 @@
       base.periodEndMode = 'month_end';
       base.periodDays = 11;
       // ★読めない 時は 止める★（前は month_end に 倒して 黙って 進んだ・対立役 10-07）
-      base.periodKata = { dame: true, riyuu: '払い方の 設定が 読めません' };
+      base.periodKata = { dame: true, riyuu: '給料の締め日を読めません' };
       return base;
     }
   }
@@ -665,13 +665,13 @@
         return x && x.wake === 'rireki';
       })
     )
-      return '歩合・最低保証・役割の 変えた 記録を 読めませんでした。給料の 明細・紙は 止めています。もう一度 開いてください。';
+      return '従業員の歩合の履歴を読めないので、給料を止めています。開き直してください';
     if (
       l.some(function (x) {
         return x && x.wake === 'yakuRireki';
       })
     )
-      return '役割の 決まりの 変えた 記録を 読めませんでした。給料の 明細・紙は 止めています。もう一度 開いてください。';
+      return '役割の歩合の履歴を読めないので、給料を止めています。開き直してください';
     const nokori = l
       .filter(function (x) {
         return x && x.wake === 'yakuNokori';
@@ -681,36 +681,29 @@
       });
     if (nokori.length)
       return (
-        '設定に 無い 役割 ' +
+        '設定に無い役割' +
         nokori.slice(0, 5).join('・') +
-        ' の 変えた 記録が 在ります。給料の 明細・紙は 止めています。' +
-        '開き直しても 出る 時だけ、「給料の 設定」の 役割ごとの 決まりで その 記録を 消してください（名前を 直した 後なら「保存する」で 直ります）。'
+        'の履歴が残っているので、給料を止めています。' +
+        '開き直して「給料の設定」で「保存する」を押してください。まだ出る時だけ、その履歴を消してください'
       );
     if (
       l.some(function (x) {
         return x && x.wake === 'yomenai';
       })
     )
-      return '役割の 決まりを 確かめられませんでした。給料の 明細・紙は 止めています。もう一度 開いてください。';
+      return '役割の歩合を読めないので、給料を止めています。開き直してください';
     const na = [];
     l.forEach(function (x) {
-      const s = (x.name || '名前の 無い 人') + '（' + (x.role || '役割 なし') + '）';
+      const s = (x.name || '名前のない人') + '（' + (x.role || '役割なし') + '）';
       if (na.indexOf(s) < 0) na.push(s);
     });
-    const hi = l.some(function (x) {
-      return x.wake === 'hi';
-    });
     return (
-      '役割の 決まりが 無くて 給料を 計算できない 人が 居ます：' +
+      '設定に無い役割の人がいるので、給料を止めています：' +
       na.slice(0, 5).join('・') +
-      (na.length > 5 ? ' ほか ' + (na.length - 5) + '人' : '') +
+      (na.length > 5 ? ' ほか' + (na.length - 5) + '人' : '') +
       '（' +
       l.length +
-      '日ぶん）。給料の 明細・紙は 止めています。「給料の 設定 → 役割ごとの 決まり」で その 役割を 足すか、' +
-      (hi
-        ? '回数・距離の 分け方を 人数で 等分に するか、'
-        : 'その 人の 歩合と 最低保証を 両方 打つか、') +
-      '「従業員」で 役割を 決まりに 在る 物に 直してください。'
+      '日分）。「給料の設定」で役割を足すか、「従業員」で役割を変えてください'
     );
   }
 
@@ -1245,7 +1238,7 @@
     if (!rep) return 0;
     return n(rep.ownerShareTotal) + n(rep.staffTotalAll) - haraiGoukei(rep);
   }
-  // 明細の 日の 欄（日ごとに 丸めた 額）を 足すと 差引支給と 1円 ずれる 人か（注記を 出す 為・額は 変えない）
+  // 明細の 日の 欄（日ごとに 丸めた 額）を 足すと 差引支給と 1円 ずれる 人か（額は 変えない）
   function hiNoZure(e) {
     if (!e) return false;
     let s = 0;
@@ -1255,12 +1248,10 @@
     s += Math.round(n(e.teate)) - Math.round(n(e.koujo));
     return s !== haraiGaku(e.totalPay);
   }
-  const HI_ZURE_JI =
-    '日ごとの額は1円未満を丸めて出しています（合計は丸める前の額から出しています）';
   // 明細に 載らない 手当・控除の 帯の 字（月次集計・給料タブ で 同じ 字）
   function meisaiGaiJi(kensu) {
     return kensu > 0
-      ? '明細に載らない手当・控除が' + kensu + '件あります（合計に入れていません）'
+      ? '明細に出ていない手当・控除が' + kensu + '件あります（合計に入れていません）'
       : '';
   }
 
@@ -1323,7 +1314,6 @@
     haraiGoukei: haraiGoukei,
     nokoriGaku: nokoriGaku,
     hiNoZure: hiNoZure,
-    HI_ZURE_JI: HI_ZURE_JI,
     meisaiGaiJi: meisaiGaiJi,
   };
 

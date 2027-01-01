@@ -4,7 +4,7 @@
   //   ★記録が 無い 日（一番 古い 記録より 前）は 列の 値★＝記録0の 人は 今と 同じ
   var EMP_HI = {}; // 人 → 選んだ 日（既定は 今日の 日本時間・空＝最初から）
   var RIREKI_HIRAKU = {}; // 記録の 一覧を 開いた 人
-  var RIREKI_NA = { pay_rate: '歩合', pay_floor: '最低保証', role: '役割' };
+  var RIREKI_NA = { pay_rate: '歩合', pay_floor: '最低でも払う額', role: '役割' };
   function empHi(id) {
     hiHiGawari();
     if (Object.prototype.hasOwnProperty.call(EMP_HI, id)) return EMP_HI[id];
@@ -34,8 +34,8 @@
         return x.from_date;
       })
       .sort();
-    if (!l.length) return '';
-    return '<div class="th-sub">最初から＝' + esc(l[0]) + ' より 前の 日だけに 効きます</div>';
+    if (!l.length) return '<div class="th-sub">最初から</div>';
+    return '<div class="th-sub">' + esc(l[0]) + 'より前の分</div>';
   }
   function rirekiAtai(x) {
     if (x.value === null || x.value === undefined) return '';
@@ -50,26 +50,19 @@
     var h =
       '<tr class="rireki-tr"><td colspan="9"><div class="rireki-waku"><b>' +
       esc(e.name || '') +
-      ' の 変えた 記録</b>（その 日から 次の 記録の 日まで 効く。一番 古い 記録より 前は 最初からの 値＝役割 ' +
-      esc(e.role || '空') +
-      '・歩合 ' +
-      esc(e.pay_rate == null ? '役割どおり' : e.pay_rate) +
-      '・最低保証 ' +
-      esc(e.pay_floor == null ? '役割どおり' : e.pay_floor) +
-      '）';
+      'の変えた履歴</b>';
     if (!Array.isArray(RAW.rireki))
       return (
-        h +
-        '<div class="rolewarn">記録を 読めませんでした。開き直してください。</div></div></td></tr>'
+        h + '<div class="rolewarn">履歴を読めませんでした。開き直してください</div></div></td></tr>'
       );
-    if (!l.length) h += '<div class="th-sub">まだ 記録は ありません。</div>';
+    if (!l.length) h += '<div class="th-sub">まだ履歴はありません</div>';
     l.forEach(function (x) {
       h +=
         '<div class="rireki-r"><input type="date" data-rk-hi="' +
         esc(x.rireki_id) +
         '" value="' +
         esc(x.from_date) +
-        '"> から ' +
+        '">から ' +
         esc(RIREKI_NA[x.key] || x.key) +
         ' <input class="txt" data-rk-v="' +
         esc(x.rireki_id) +
@@ -78,7 +71,7 @@
         '" value="' +
         esc(rirekiAtai(x)) +
         '" placeholder="' +
-        (x.key === 'role' ? '役割の 名前' : '空＝役割どおり') +
+        (x.key === 'role' ? '役割の名前' : '役割どおり') +
         '"> <button class="btn ghost" type="button" data-rk-del="' +
         esc(x.rireki_id) +
         '">消す</button></div>';
@@ -122,10 +115,8 @@
   }
   function rirekiErr(msg, x) {
     if (x && x.r && x.r.status === 409)
-      return showErr(
-        'その 人の 同じ 欄に 同じ 日の 記録が もう 在ります。そちらを 直すか 消してください。'
-      );
-    if (x && x.zero) return showErr(msg + '（書けた 行が ありません。開き直してください）');
+      return showErr('同じ日の履歴がもうあります。そちらを直すか消してください');
+    if (x && x.zero) return showErr(msg + '開き直してください');
     return saveErr(msg, x && x.r);
   }
   function rirekiOwari(msg, flashMsg) {
@@ -138,10 +129,9 @@
   }
   // 選んだ 日から この 値（同じ 人・欄・日の 記録が 在れば 直す・無ければ 足す）
   function saveRireki(id, key, v, hi) {
-    if (yakuKimariYomenai())
-      return showErr('給料の 設定を 読めませんでした（開き直してください）。');
+    if (yakuKimariYomenai()) return showErr('給料の設定を読めませんでした。開き直してください');
     if (!Array.isArray(RAW.rireki))
-      return showErr('記録を 読めていないので 保存しません。開き直してください。');
+      return showErr('履歴を読めないので保存していません。開き直してください');
     var aru = rirekiNoHito(id).filter(function (x) {
       return x.key === key && x.from_date === hi;
     })[0];
@@ -161,7 +151,7 @@
           value: atai,
         });
     return p
-      .then(rirekiOwari('保存できませんでした。', hi + ' から 保存しました'))
+      .then(rirekiOwari('保存できませんでした。', hi + 'から保存しました'))
       .catch(function () {
         showErr('保存できませんでした。');
       })
@@ -170,9 +160,8 @@
   function rirekiNoBotan() {
     Array.prototype.forEach.call(document.querySelectorAll('[data-rk-hi]'), function (i) {
       i.onchange = function () {
-        if (yakuKimariYomenai())
-          return showErr('給料の 設定を 読めませんでした（開き直してください）。');
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(i.value)) return showErr('日付を 入れてください。');
+        if (yakuKimariYomenai()) return showErr('給料の設定を読めませんでした。開き直してください');
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(i.value)) return showErr('日付を入れてください');
         matsu('rkh', function () {
           return rirekiKaku(
             'dk_hito_rireki?rireki_id=eq.' + encodeURIComponent(i.getAttribute('data-rk-hi')),
@@ -181,17 +170,16 @@
               from_date: i.value,
             }
           )
-            .then(rirekiOwari('日付を 直せませんでした。', '日付を 直しました'))
+            .then(rirekiOwari('日付を直せませんでした。', '日付を直しました'))
             .catch(function () {
-              showErr('日付を 直せませんでした。');
+              showErr('日付を直せませんでした。');
             });
         });
       };
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-rk-v]'), function (i) {
       i.onchange = function () {
-        if (yakuKimariYomenai())
-          return showErr('給料の 設定を 読めませんでした（開き直してください）。');
+        if (yakuKimariYomenai()) return showErr('給料の設定を読めませんでした。開き直してください');
         matsu('rkv', function () {
           return rirekiKaku(
             'dk_hito_rireki?rireki_id=eq.' + encodeURIComponent(i.getAttribute('data-rk-v')),
@@ -200,17 +188,16 @@
               value: rirekiNoAtai(i.getAttribute('data-rk-key'), i.value),
             }
           )
-            .then(rirekiOwari('値を 直せませんでした。', '値を 直しました'))
+            .then(rirekiOwari('直せませんでした。', '直しました'))
             .catch(function () {
-              showErr('値を 直せませんでした。');
+              showErr('直せませんでした。');
             });
         });
       };
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-rk-del]'), function (b) {
       b.onclick = function () {
-        if (yakuKimariYomenai())
-          return showErr('給料の 設定を 読めませんでした（開き直してください）。');
+        if (yakuKimariYomenai()) return showErr('給料の設定を読めませんでした。開き直してください');
         b.disabled = true;
         matsu('rkd', function () {
           return rirekiKaku(
@@ -219,11 +206,11 @@
           )
             .then(function (x) {
               if (!x.ok) b.disabled = false;
-              return rirekiOwari('記録を 消せませんでした。', '記録を 消しました')(x);
+              return rirekiOwari('履歴を消せませんでした。', '履歴を消しました')(x);
             })
             .catch(function () {
               b.disabled = false;
-              showErr('記録を 消せませんでした。');
+              showErr('履歴を消せませんでした。');
             });
         });
       };
@@ -300,10 +287,11 @@
   }
   function _empCarBoxes(e) {
     var cars = _empHutsuuCars();
-    var chuu = ownerDev() ? '<span class="th-sub">持ち主の車は 車タブで 決めます</span>' : '';
+    var chuu = ownerDev() ? '<span class="th-sub">社長の車は「車」の画面で決めます</span>' : '';
     if (!cars.length) return '<span class="th-sub">まだ車がありません</span>' + chuu;
     var mine = empSlipCars(e.employee_id);
     return (
+      (mine ? '' : '<span class="th-sub">会社の決まり</span>') +
       cars
         .map(function (c) {
           var dasu = carShowsInSlip(c.device_id);
@@ -318,11 +306,12 @@
             (dasu ? '' : ' disabled') +
             '>' +
             esc(c.label) +
-            (dasu ? '' : '<span class="th-sub">（車タブで外しています）</span>') +
+            (dasu ? '' : '<span class="th-sub">（出さない設定）</span>') +
             '</label>'
           );
         })
-        .join('') + chuu
+        .join('') +
+      chuu
     );
   }
 
@@ -403,27 +392,22 @@
     if (r && f) return null; // その人だけで足りている＝役割は使われない
     if (!r && !f) {
       return (
-        'この役割の決まりがありません<br>このままだと この人の給料は <b>0円</b> になります。<br>' +
-        '「給料の設定 → 役割ごとの決まり」で <b>' +
+        '役割「' +
         esc(role) +
-        '</b> を足すか、この人の<b>歩合と最低保証</b>を打ってください。'
+        '」が設定にありません。<b>給料が0円</b>になります。「給料の設定」で役割を足してください'
       );
     }
     if (r) {
       return (
-        'この役割の決まりがありません<br><b>最低保証が 0円</b>として計算されます' +
-        '（打ってある歩合だけで出ます）。<br>' +
-        '「給料の設定 → 役割ごとの決まり」で <b>' +
+        '役割「' +
         esc(role) +
-        '</b> を足すか、この人の<b>最低保証</b>を打ってください。'
+        '」が設定にありません。<b>最低でも払う額を0円</b>で計算しています。「給料の設定」で役割を足してください'
       );
     }
     return (
-      'この役割の決まりがありません<br><b>歩合が 0</b>として計算されます' +
-      '（打ってある最低保証だけで出ます）。<br>' +
-      '「給料の設定 → 役割ごとの決まり」で <b>' +
+      '役割「' +
       esc(role) +
-      '</b> を足すか、この人の<b>歩合</b>を打ってください。'
+      '」が設定にありません。<b>歩合を0</b>で計算しています。「給料の設定」で役割を足してください'
     );
   }
 
@@ -449,8 +433,7 @@
 
   $('btnAddEmp').onclick = function () {
     if (!COMPANY) return;
-    if (yakuKimariYomenai())
-      return showErr('給料の 設定を 読めませんでした（開き直してください）。');
+    if (yakuKimariYomenai()) return showErr('給料の設定を読めませんでした。開き直してください');
     var roles = roleNames();
     matsu('add', function () {
       return DKSession.rest(SESS, 'dk_employees', {
@@ -529,10 +512,10 @@
   // 返事を 待つ 長さ（15秒）。試験だけ window.__EMP_MATSU_MS で 短くできる
   var EMP_MATSU_MS = Number(window.__EMP_MATSU_MS) > 0 ? Number(window.__EMP_MATSU_MS) : 15000;
   // 止めの 字の 頭（作る 所も 片付けを 判じる 所も これ 1つを 使う＝字を 言い換えても ずれない・対立役 11回目 中2）
-  var EMP_OSOI_ATAMA = '保存の返事が来ません';
+  var EMP_OSOI_ATAMA = '保存できたか分かりません';
   // 保存中（0.1秒 ほど）の 字＝明細・紙の 箱に だけ 出す。recalc は 赤い 字の 欄（#err）に 出さない
   //   （出すと 他の 操作の 失敗の 訳を 上書きして 消した・対立役 10回目 止2）
-  var EMP_HOZONCHU = '保存しています。終わるまで給料の明細・紙は止めています。';
+  var EMP_HOZONCHU = '保存中です。終わるまで給料の明細は出ません';
   function empTomeBun() {
     var kazu = 0;
     var osoi = 0;
@@ -545,7 +528,7 @@
         EMP_OSOI_ATAMA +
         '（' +
         osoi +
-        '件）。給料の明細・紙は止めています。電波を確かめてください。返事が来ないままなら画面を読み込み直して保存されたか確かめてください。'
+        '件）。給料の明細を止めています。電波を確かめて、画面を読み込み直し、入っているか確かめてください'
       );
     return kazu ? EMP_HOZONCHU : '';
   }
@@ -620,9 +603,9 @@
     var st = r && r.status;
     if (st === 401 || st === 403)
       return (
-        '保存できませんでした。 ' +
+        '保存できませんでした。' +
         ((COMPANY && COMPANY.name) || '(会社が選ばれていません)') +
-        ' には書き込めません。'
+        'には保存できません'
       );
     var wake = '';
     var jj = null;
@@ -700,10 +683,7 @@
             x.rows.some(function (e) {
               return e && e.employee_id === id;
             });
-          if (!kaketa)
-            return shippai(
-              '保存できませんでした。倉庫に 書けた 行が ありません。会社が 合っているか 確かめて、開き直してください。'
-            );
+          if (!kaketa) return shippai('保存できませんでした。開き直してください');
           // ★自分が 出した 訳だけ 消す・recalc より 前に★（recalc が 出す 明細・紙の 止めの 警告を 消さない・対立役 5回目 止2）
           if (EMP_ERR && EMP_ERR.kagi === kagi) {
             if (String($('err').textContent || '') === EMP_ERR.ji) showErr('');
@@ -735,7 +715,7 @@
         .catch(function () {
           // 通信が 切れた・返りが 読めない 時も 戻す（対立役 2回目 指3）
           try {
-            shippai('保存できませんでした。通信を 確かめて、もう一度 打ってください。');
+            shippai('保存できませんでした。通信を確かめて、もう一度入れてください');
           } catch (_) {
             matsuOwari(); // 列と 止めは 必ず 進める
           }

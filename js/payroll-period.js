@@ -163,16 +163,16 @@
   }
   // 締めの 形を 確かめて 整える（壊れて いれば dame）
   function seiki(sh) {
-    if (!sh || typeof sh !== 'object') return dame('締めの 形が 読めません');
+    if (!sh || typeof sh !== 'object') return dame('給料の締め日を読めません');
     if (sh.kind === 'hi') return { ok: true, kata: { kind: 'hi' } };
     if (sh.kind === 'tsuki') {
       if (!Array.isArray(sh.hi) || !sh.hi.length || sh.hi.length > 31)
-        return dame('締め日が 入っていません');
+        return dame('給料の締め日が入っていません');
       const seen = {};
       const hi = [];
       for (let i = 0; i < sh.hi.length; i++) {
         const h = sh.hi[i];
-        if (!seisu(h) || h < 0 || h > 31) return dame('締め日が おかしい: ' + h);
+        if (!seisu(h) || h < 0 || h > 31) return dame('給料の締め日がおかしい：' + h);
         const k = h === 31 ? 0 : h; // 31日締め ＝ 末日締め
         if (!seen[k]) {
           seen[k] = 1;
@@ -193,15 +193,15 @@
       //    1か月の 給料が 1〜58日に 振れた＝対立役 本番前6 止A・2026-10-19。司さんの「直せ」の 形に 戻した）
       if (kosu && hi.some((h) => h >= 28))
         return { ok: true, kata: { kind: 'tsuki', hi: hi, nazuke: 'shime' } };
-      if (kosu && !NAZUKE[sh.nazuke]) return dame('何月分と 呼ぶかが 決まっていません');
+      if (kosu && !NAZUKE[sh.nazuke]) return dame('何月分にするかが決まっていません');
       return { ok: true, kata: { kind: 'tsuki', hi: hi, nazuke: kosu ? sh.nazuke : 'shime' } };
     }
     if (sh.kind === 'shuu') {
-      if (!seisu(sh.youbi) || sh.youbi < 0 || sh.youbi > 6) return dame('締めの 曜日が おかしい');
-      if (!NAZUKE[sh.nazuke]) return dame('何月分と 呼ぶかが 決まっていません');
+      if (!seisu(sh.youbi) || sh.youbi < 0 || sh.youbi > 6) return dame('締める曜日がおかしい');
+      if (!NAZUKE[sh.nazuke]) return dame('何月分にするかが決まっていません');
       return { ok: true, kata: { kind: 'shuu', youbi: sh.youbi, nazuke: sh.nazuke } };
     }
-    return dame('知らない 締めの 形: ' + String(sh.kind));
+    return dame('給料の締め日を読めません');
   }
   // ★会社の 設定の 行から 締めの 形を 読む（ここ 1か所）★
   function yomu(row) {
@@ -209,7 +209,7 @@
       if (!row || typeof row !== 'object') return { ok: true, kata: { kind: 'thirds' } };
       // ★設定の 行を 読めなかった（通信）＝行が 無い（新しい 会社＝月3回）とは 別★（対立役 10-07 D）
       if (row.yomenai === true) {
-        const d = dame('給料の 設定を 読めませんでした（通信）');
+        const d = dame('給料の設定を読めませんでした。通信を確かめてください');
         d.tsushin = true; // ★文の 字でなく この 印で「開き直して」を 出す★（対立役 10-07 B）
         return d;
       }
@@ -219,9 +219,9 @@
       if (m === 'thirds' || m === '' || m === null || m === undefined)
         return { ok: true, kata: { kind: 'thirds' } };
       // ★昔の month_end／days・知らない 値 は 区切りを 黙って 変えない＝止める★（本番 0社・10-07）
-      return dame('払い方の 設定（' + String(m) + '）が 今の 作りでは 読めません');
+      return dame('給料の締め日の設定を読めません');
     } catch (_) {
-      return dame('払い方の 設定が 読めません');
+      return dame('給料の締め日を読めません');
     }
   }
 
@@ -343,7 +343,7 @@
       if (rows === undefined) return kata;
       if (!kata || kata.dame) return kata;
       if (!Array.isArray(rows)) {
-        const d = dame('締めの 変えた 記録を 読めませんでした（通信）');
+        const d = dame('給料の締め日の履歴を読めませんでした');
         d.tsushin = true;
         d.kiroku = true; // ★画面の 字を 分ける 印★（字で 分けない）
         return d;
@@ -352,16 +352,16 @@
       for (let i = 0; i < rows.length; i++) {
         const x = rows[i];
         const hi = x && typeof x.from_date === 'string' ? x.from_date.slice(0, 10) : '';
-        if (!hiOk(hi)) return dame('締めの 変えた 記録の 日付が 読めません');
+        if (!hiOk(hi)) return dame('給料の締め日の履歴の日付を読めません');
         const t = seiki(x.value);
-        if (!t.ok) return dame('締めの 変えた 記録（' + hi + '）が 読めません：' + t.riyuu);
+        if (!t.ok) return dame('給料の締め日の履歴（' + hi + '）を読めません：' + t.riyuu);
         l.push({ kara: hi, kata: t.kata });
       }
       l.sort(function (a, b) {
         return a.kara < b.kara ? -1 : a.kara > b.kara ? 1 : 0;
       });
       for (let i = 1; i < l.length; i++)
-        if (l[i].kara === l[i - 1].kara) return dame('締めの 変えた 記録が 同じ 日に 2つ あります');
+        if (l[i].kara === l[i - 1].kara) return dame('給料の締め日の履歴が同じ日に2つあります');
       const segs = [{ kara: '', kata: kata }];
       l.forEach(function (x) {
         // ★隣と 同じ 形は 1つに まとめる★（同じ 形の 記録で 期を 切らない）
@@ -370,7 +370,7 @@
       if (segs.length === 1) return kata;
       return { kind: 'rireki', segs: segs };
     } catch (_) {
-      return dame('締めの 変えた 記録が 読めません');
+      return dame('給料の締め日の履歴を読めません');
     }
   }
   // その 日に 効く 形（記録 無しの 形は その まま）
@@ -432,7 +432,7 @@
       const owari = new Date(y, m + 4, 1);
       for (; t < owari; t = addDays(t, 7)) shimebi.push(t);
     } else {
-      throw new Error('知らない 締めの 形');
+      throw new Error('給料の締め日を読めません');
     }
     shimebi.sort(function (a, b) {
       return a - b;
@@ -698,16 +698,16 @@
   function yomu(row) {
     try {
       if (row === null || row === undefined) return { ok: true, hi: null };
-      if (typeof row !== 'object') return dame('会社の 締め日が 読めません');
+      if (typeof row !== 'object') return dame('会社の締め日を読めません');
       if (!Object.prototype.hasOwnProperty.call(row, 'kaisha_shime_hi'))
-        return dame('会社の 締め日（kaisha_shime_hi）を 読めませんでした');
+        return dame('会社の締め日を読めませんでした');
       const v = row.kaisha_shime_hi;
       if (v === null) return { ok: true, hi: null };
       const x = typeof v === 'string' && /^\d+$/.test(v) ? Number(v) : v;
-      if (!seisu(x) || x < 1 || x > 28) return dame('会社の 締め日が おかしい: ' + String(v));
+      if (!seisu(x) || x < 1 || x > 28) return dame('会社の締め日がおかしい：' + String(v));
       return { ok: true, hi: x };
     } catch (_) {
-      return dame('会社の 締め日が 読めません');
+      return dame('会社の締め日を読めません');
     }
   }
 

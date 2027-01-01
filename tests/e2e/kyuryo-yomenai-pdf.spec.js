@@ -85,7 +85,7 @@ test('★手当・控除が 読めない ⇒ 明細の PDF を 作らず 止め�
   // eslint-disable-next-line no-console
   console.log('★止める★ ' + JSON.stringify(r));
   expect(r.bar, '★読めなかった 帯が 出ていない＝この 見張りは 何も 見ていない★').toBe(true);
-  expect(r.err, '★読めないのに 明細の PDF に 進んだ★').toContain('明細の PDF は 作りません');
+  expect(r.err, '★読めないのに 明細の PDF に 進んだ★').toContain('PDFを作れません');
   expect(r.msg, '★PDF を 作り始めた★').not.toContain('PDFを作っています');
   expect(err).toEqual([]);
 });
@@ -122,8 +122,8 @@ test('★手当・控除 90件（長い 名前）⇒ 明細の PDF を 作らず
   // eslint-disable-next-line no-console
   console.log('★はみ出す★ ' + JSON.stringify(r));
   expect(r.hami, '★はみ出すと 分かっていない＝この 見張りは 何も 見ていない★').toBe(true);
-  expect(r.err, '★はみ出すのに 明細の PDF に 進んだ★').toContain('多すぎて 明細の 紙に 入りません');
-  expect(r.gamen, '★画面に 知らせていない★').toContain('多すぎて 明細の 紙に 入りません');
+  expect(r.err, '★はみ出すのに 明細の PDF に 進んだ★').toContain('多すぎて明細に入りません');
+  expect(r.gamen, '★画面に 知らせていない★').toContain('多すぎて明細に入りません');
   expect(r.msg).not.toContain('PDFを作っています');
   expect(err).toEqual([]);
 });
@@ -164,7 +164,7 @@ test('★字体が 読めない（404）＋ 手当・控除 90件 ⇒ 印刷の 
   // eslint-disable-next-line no-console
   console.log('★404★ ' + JSON.stringify(r));
   expect(r.insatsu, '★切れた 明細を 印刷に 出した★').toBe(0);
-  expect(r.err).toContain('多すぎて 明細の 紙に 入りません');
+  expect(r.err).toContain('多すぎて明細に入りません');
   expect(err).toEqual([]);
 });
 
@@ -195,7 +195,7 @@ test('★字体 404 ＋ 手当・控除 0行 ⇒ 印刷 0回・道具が 読め�
   // eslint-disable-next-line no-console
   console.log('★404・0行★ ' + JSON.stringify(r));
   expect(r.insatsu, '★事務所なのに 印刷へ 落ちた★').toBe(0);
-  expect(r.err).toBe('PDFの道具が読めませんでした。通信を確認してもう一度押してください。');
+  expect(r.err).toBe('PDFを作れませんでした。通信を確認して、もう一度押してください');
   expect(r.err).not.toContain('入りません');
   expect(err).toEqual([]);
 });
@@ -225,7 +225,7 @@ test('★紙を 組めない（測る 所が 投げる）⇒ 文を 出して �
   }));
   // eslint-disable-next-line no-console
   console.log('★組めない★ ' + JSON.stringify(r));
-  expect(r.err, '★組めないのに 何も 知らせない★').toContain('組めませんでした');
+  expect(r.err, '★組めないのに 何も 知らせない★').toContain('作れませんでした');
   expect(r.msg, '★「作っています」の まま 止まった★').not.toContain('作っています');
   expect(r.insatsu, '★組めないのに 印刷へ 落ちた★').toBe(0);
 });
@@ -266,9 +266,7 @@ test('★printOne：手当・控除 90件 ⇒ 明細の PDF を 作らない★'
   }));
   // eslint-disable-next-line no-console
   console.log('★printOne★ ' + JSON.stringify(r));
-  expect(r.err, '★はみ出すのに printOne が PDF に 進んだ★').toContain(
-    '多すぎて 明細の 紙に 入りません'
-  );
+  expect(r.err, '★はみ出すのに printOne が PDF に 進んだ★').toContain('多すぎて明細に入りません');
   expect(await page.evaluate(() => window.__dasu), '★文を 出しながら PDF も 作った★').toBe(0);
   expect(await page.evaluate(() => window.__insatsu)).toBe(0);
   expect(r.msg).not.toContain('作っています');
@@ -300,8 +298,8 @@ for (const [na, osu] of [
     console.log('★作れない★ ' + JSON.stringify(r));
     expect(r.dasu, '★PDF を 作る 所まで 来ていない＝空回り★').toBe(1);
     expect(r.insatsu, '★作れなかった 紙を 印刷に 落とした★').toBe(0);
-    expect(r.err).toContain('明細の 紙を 作れませんでした');
-    expect(r.err).not.toContain('道具が読めませんでした');
+    expect(r.err).toContain('明細を作れませんでした');
+    expect(r.err).not.toContain('通信を確認して');
     expect(r.msg).not.toContain('作っています');
   });
 }
@@ -330,7 +328,7 @@ for (const [na, sousa, kitai] of [
       await zeninPdf(page);
       await page.click('[data-pidx="1"]');
     },
-    '画面が 変わった',
+    '画面が変わりました',
   ],
 ]) {
   test('★' + na + ' ⇒ 明細の PDF を 作らない★', async ({ page }) => {
