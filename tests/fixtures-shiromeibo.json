@@ -169,6 +169,10 @@
       "sha256": "124a670d4ec04946f5e08c7fead73b68e424e5adab14310bf384c4ba6e594e86",
       "kind": "実機（凍結）"
     },
+    "tests/fixtures/ryokin-manpai-mae-eca7ca2d3.json": {
+      "sha256": "f70684328f393083bd03aa584c99b2dc9979512fa735b1c87c6fe9df93618040",
+      "kind": "合成"
+    },
     "tests/fixtures/shimanami-Android.slim.json": {
       "sha256": "32e69db563b0f028ab80d5ce28ccc6dd28b9f770eff9dacdf8273888bf62019f",
       "kind": "実機（凍結）"
