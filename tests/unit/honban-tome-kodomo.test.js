@@ -39,6 +39,9 @@ const DOUGU = [
   { f: 'apply-meisai-naosu.mjs', hiki: ['--ateru'] },
   // 2026-12-13 TEGYOU 手の行を 結ぶ 関数 3本＋引き金（dk_te_gyou_*）・--k2 も 同じ 止めを 通る
   { f: 'apply-te-gyou.mjs', hiki: ['--ateru'] },
+  // 2027-01-02 M2b2a 控えを 知らない 古い 画面の 引き金
+  { f: 'apply-seikyu-mita-hikigane.mjs', hiki: ['--ateru'] },
+  { f: 'apply-seikyu-mita-hikigane.mjs', hiki: ['--modosu'] },
   // 2027-01-02 M1 手入力の 日の 門（--mon）・手の行を 結ぶ 直し 3b（--musubu）と 戻す
   { f: 'apply-tebiki-mon.mjs', hiki: ['--mon', '--ateru'] },
   { f: 'apply-tebiki-mon.mjs', hiki: ['--musubu', '--ateru'] },
@@ -63,6 +66,8 @@ function ne(ref) {
     'apply-home-city-kansuu.sql',
     'apply-meisai-naosu.sql',
     'apply-te-gyou.sql',
+    'apply-seikyu-mita-hikigane.sql',
+    'modosu-seikyu-mita-hikigane.sql',
     'apply-tebiki-mon.sql',
     'apply-te-gyou-musubu.sql',
     'modosu-te-gyou-musubu.sql',
