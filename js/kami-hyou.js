@@ -88,9 +88,6 @@
       .map(function (x) {
         return x.label;
       });
-    // ★期間の 名前は 画面が 出した 物を 優先★（GetsujiAgg の rangeLabel）
-    //   ＝同じ 区切りを 2か所で 作らない（食い違いの もと）
-    const ki = Array.isArray(d.kyuryoNamae) ? d.kyuryoNamae : K.kikan(k.year, k.month, k.settings);
     // ★画面の 案1（shukei.html）に 渡す 字★ 2026-12-27 J9b
     //   紙の マスと 同じ 変数から 作る＝ji（字）と su（紙と 同じ 丸めの 数・引く 字を 付けるか だけに 使う）
     const dai = ym(k);
@@ -136,24 +133,16 @@
           '</td><td class="uw">メーターの 合計 − 請求書 − 電子決済 − その場で現金の経費</td></tr>'
       );
 
-    // ★毎日 払い（期の 名前が 空）は 1行★（31行 並べない・対立役 10-07 ⑦）
-    const kai = ki.length
-      ? ki.map(function (na, i) {
-          return { na: na, ji: en((d.kyuryoKikan || [])[i]) };
-        })
-      : [{ na: '毎日 払い', ji: kyuryo }];
-    const kg = kai.map(function (x) {
-      return '<tr><td>' + esc(x.na) + '</td><td>' + x.ji + '</td></tr>';
-    });
     const tsumi = n(d.tsumitate);
     const tsumitate = en(tsumi);
     const ritsu = n((k.settings || {}).reserve_pool_rate) * 100;
     const ritsuJi = ritsu ? '（' + Math.round(ritsu * 10) / 10 + '%）' : '';
     h +=
-      '<div class="futatsu"><div><h2>② 給料（払う回ごと）</h2>' +
+      '<div class="futatsu"><div><h2>② 給料</h2>' +
+      // ★月の 合計 1行だけ★ 2027-01-01 J9f 司さん「月次の給料はまとめて見せたんでええやろ？」＝締めの 形が 何でも 同じ
       K.hyou(
-        ['<th>期間</th>', '<th>金額</th>'],
-        kg,
+        ['<th>項目</th>', '<th>金額</th>'],
+        [],
         '<tr class="sum"><td>合計</td><td>' + kyuryo + '</td></tr>'
       ) +
       '</div><div><h2>③ 会社に残る分</h2>' +
@@ -206,9 +195,6 @@
       tsumitate: gk(tsumitate, tsumi),
       nokori: gk(nokori, d.nokori),
       ritsuJi: ritsuJi,
-      kai: kai.map(function (x) {
-        return { na: x.na, ji: moji(x.ji) };
-      }),
       cars: gCars,
       // 赤字の 月・売上 0 の 月は 帯を 出さない（null）
       bou:

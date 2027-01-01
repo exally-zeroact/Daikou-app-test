@@ -89,7 +89,6 @@ const D = {
   denshi: 0,
   genkin: 510500,
   kyuryo: 0,
-  kyuryoKikan: [0, 0, 0],
   tsumitate: 32200,
   nokori: 611800,
   cars: CARS,
@@ -119,9 +118,12 @@ describe('★①月次集計★', () => {
     expect(s).toContain('積立金（5%）');
     expect(s).toContain('32,200');
   });
-  it('★給料の 区切りが 会社設定から★', () => {
-    expect(s).toContain('1〜10日');
-    expect(s).toContain('21日〜末日');
+  it('★給料は 月の 合計 1行だけ★（締めの 回を 並べない・2027-01-01 J9f）', () => {
+    const h = mai[0].el._html;
+    const kyu = h.slice(h.indexOf('② 給料'), h.indexOf('③ 会社に残る分'));
+    expect(kyu.match(/<tr/g).length).toBe(2); // 見出し＋合計
+    expect(kyu).toContain('<td>合計</td>');
+    expect(kyu).not.toMatch(/〜|払う回|毎日/);
   });
   // ★2026-12-24 KEIHI-GYOU★ 司さん「経費の欄も付け加えて計算して」。売上は もう 経費を 引いた 後＝二重引きに しない
   const san = (d) => {
@@ -557,8 +559,6 @@ describe('★月次集計の 画面に 渡す 字（gamen）★ 2026-12-27 J9b',
     denshi: 300,
     genkin: -200,
     kyuryo: 600.5,
-    kyuryoKikan: [600.5, 0],
-    kyuryoNamae: ['9/1 〜 9/15', '9/16 〜 9/30'],
     tsumitate: 50,
     nokori: 349.9,
     cars: [{ name: 'A&B<1>', uriage: 1000.4, jippi: 0.4 }],
@@ -578,20 +578,12 @@ describe('★月次集計の 画面に 渡す 字（gamen）★ 2026-12-27 J9b',
       tsumitate: { ji: '50', su: 50 },
       nokori: { ji: '350', su: 350 },
       ritsuJi: '（5%）',
-      kai: [
-        { na: '9/1 〜 9/15', ji: '601' },
-        { na: '9/16 〜 9/30', ji: '0' },
-      ],
       cars: [{ na: 'A&B<1>', uriage: '1,000', keihi: '0' }],
       bou: [349.9, 600.5, 50],
     });
   });
-  it('毎日 払い＝1行・締めの 期間は 題に・積立 0% は 字 無し', () => {
-    const g = kumu(
-      { kyuryoNamae: [] },
-      { kikanJi: '8/21 〜 9/20', settings: { reserve_pool_rate: 0 } }
-    ).gamen;
-    expect(g.kai).toEqual([{ na: '毎日 払い', ji: '601' }]);
+  it('締めの 期間は 題に・積立 0% は 字 無し', () => {
+    const g = kumu({}, { kikanJi: '8/21 〜 9/20', settings: { reserve_pool_rate: 0 } }).gamen;
     expect(g.dai).toBe('2026年 9月（8/21 〜 9/20）');
     expect(g.ritsuJi).toBe('');
   });
@@ -606,15 +598,14 @@ describe('★月次集計の 画面に 渡す 字（gamen）★ 2026-12-27 J9b',
       expect(kumu(o).gamen.bou, JSON.stringify(o)).toBeNull();
     expect(kumu({ nokori: 0 }).gamen.bou).toEqual([0, 600.5, 50]);
   });
-  // ★紙の HTML は 1バイトも 変えない★＝J9b の 前（60672cf53）の kami-hyou.js で 測った 指紋
-  it('紙の HTML の 指紋が J9b の 前と 同じ（1台・9台・毎日 払い）', () => {
+  // ★紙の HTML は 知らずに 変えない★＝2027-01-01 J9f（給料を 合計 1行に）で 測り直した 指紋
+  it('紙の HTML の 指紋が J9f と 同じ（1台・9台）', () => {
     const sha = (x) =>
       require('crypto').createHash('sha256').update(x.el._html).digest('hex').slice(0, 16);
     const kyu = Array.from({ length: 9 }, (_, i) => ({ name: i + '号', uriage: i, jippi: 0 }));
-    expect([sha(kumu()), sha(kumu({ cars: kyu })), sha(kumu({ kyuryoNamae: [] }))]).toEqual([
-      'cc7a5fb9b5dbea76',
-      '6756220ad1b4460d',
-      '58943e26e35bcee4',
+    expect([sha(kumu()), sha(kumu({ cars: kyu }))]).toEqual([
+      'd73892c8dcd3f471',
+      '5b85c8fb535831c4',
     ]);
   });
 });

@@ -71,15 +71,6 @@
       denshi: n(m.denshi),
       genkin: n(m.cash),
       kyuryo: n(m.payTotal),
-      // ★期間の 金額と 名前は 画面が 既に 持っている★（GetsujiAgg の out.periods）
-      //   ＝自分で 区切り直さない（payByPeriod という 名前は 無かった・実物は periods）
-      kyuryoKikan: (m.periods || []).map(function (p) {
-        return n(p.pay);
-      }),
-      // ★毎日 払いは 期の 行を 並べない★ 2026-10-07（31行は 紙に 入らない＝合計 1行）
-      kyuryoNamae: (m.kind === 'hi' ? [] : m.periods || []).map(function (p) {
-        return p.rangeLabel || p.name || '';
-      }),
       tsumitate: n(m.reserve),
       nokori: n(m.ownerShare),
       cars: cars || [],

@@ -1641,7 +1641,7 @@
     <script src="js/kane-hi.js"></script>
     <!-- ★紙（A4のPDF）★ 2026-09-25 … 押した時だけ vendor を読む（js/kami-pdf.js の中） -->
     <script src="js/kami-kumu.js"></script>
-    <script src="js/kami-hyou.js?v=9bd2c067f2"></script>
+    <script src="js/kami-hyou.js?v=e9596bc39d"></script>
     <script src="js/kami-shukei.js"></script>
     <script src="js/pdf-okuru.js"></script>
     <script src="js/kami-pdf.js"></script>
@@ -2494,9 +2494,7 @@
           gGyou(u, '電子決済', gYen(g.denshi));
 
           var ky = gSec(hidari, '給料');
-          g.kai.forEach(function (x) {
-            gGyou(ky, x.na, gYen(x));
-          });
+          // ★月の 合計 1行だけ★ 2027-01-01 J9f（回ごとは 細かい 表に 在る）
           gGyou(ky, '合計', gYen(g.kyuryo), 'g-kei');
 
           var no = gSec(migi, '会社に残る分');
