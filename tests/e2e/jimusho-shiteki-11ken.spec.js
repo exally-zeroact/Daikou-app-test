@@ -296,7 +296,7 @@ test('★★③-4 走った 日へ は 見ている 月の 中だけ★★', asy
   );
   // eslint-disable-next-line no-console
   console.log('★月の 中★ ' + ji);
-  expect(ji, '★見ている 月の 外（10/5）へ 飛ぶ★').toContain('09/20');
+  expect(ji, '★見ている 月の 外（10/5）へ 飛ぶ★').toContain('9/20 の');
 });
 
 // ★★走った 日へ は 日本時間 1日 0〜9時の 業務も 拾う★★ 2026-10-08（対立役：前は 時間帯 無しの 月の 頭＝倉庫は UTC と 読み 落ちた）
@@ -314,5 +314,5 @@ test('★★③-5 走った 日へ は 日本時間 1日 03:30 の 業務も 拾
   );
   // eslint-disable-next-line no-console
   console.log('★1日 03:30★ ' + ji);
-  expect(ji, '★日本時間 1日 0〜9時の 業務が 落ちた★').toContain('09/01');
+  expect(ji, '★日本時間 1日 0〜9時の 業務が 落ちた★').toContain('9/1 の');
 });

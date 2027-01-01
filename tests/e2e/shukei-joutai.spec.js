@@ -964,12 +964,12 @@ for (const fuda of ['uriM', 'soukouN', 'uriY'])
 
 // ---- 2026-12-31 J9e4a 読めない 時の 訳は 1回だけ・帯の 字は 本当の 事だけ ----
 for (const [na, bad, obi] of [
-  ['実費', ['dk_shift_edits'], /^読めない物が1件あります（「—」の所）$/],
-  ['締め日', ['dk_sales_settings'], /^読めない物が\d+件あります（「—」の所）$/],
+  ['実費', ['dk_shift_edits'], /^いま読めなかった物があります（1件）。$/],
+  ['締め日', ['dk_sales_settings'], /^いま読めなかった物があります（\d+件）。$/],
   [
     '会社の 後 ぜんぶ',
     ['dk_shift_edits', 'dk_sales_settings', 'dk_payroll_settings', 'dk_shifts', 'dk_employees'],
-    /^読めない物が[2-9]件あります（「—」の所）$/,
+    /^いま読めなかった物があります（[2-9]件）。$/,
   ],
 ])
   for (const width of [280, 390, 1280])
