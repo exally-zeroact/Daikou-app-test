@@ -159,8 +159,10 @@
         // 2026/05/02：_isIOS が未定義の可能性（呼出順序問題）対策で直接判定
         const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
         if (!isIOS) {
-          if (_btnSP) _btnSP.style.display = 'none';
-          if (_noteSP) _noteSP.style.display = 'none';
+          // ★2027-01-01: ここで許可の釦を隠さない。2回目に開いた時から、業務開始も許可の釦も
+          //   出ない画面になっていた（業務開始を隠した updateStartButtonsGate の後に、ここが許可の釦も隠す）。
+          //   どちらを出すかは updateStartButtonsGate の1か所で決める。
+          updateStartButtonsGate();
           return;
         }
         if (window.navigator.standalone !== true) {
