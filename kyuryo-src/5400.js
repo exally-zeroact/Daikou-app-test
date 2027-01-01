@@ -99,9 +99,9 @@
       '>同じ額で分ける</option></select></div>' +
       '<div class="hoka-lab">どの距離で計算するか</div><div class="hoka-gyou"><select data-hk="kyoriShu"><option value="jissha"' +
       (ex.kyoriShu === 'sou' ? '' : ' selected') +
-      '>お客を乗せた距離</option><option value="sou"' +
+      '>実車距離</option><option value="sou"' +
       (ex.kyoriShu === 'sou' ? ' selected' : '') +
-      '>走った全部の距離</option></select></div>' +
+      '>総走行距離</option></select></div>' +
       '<label class="empcar"><input type="checkbox" data-hk="kasanAto"' +
       (ex.kasanAto ? ' checked' : '') +
       '>1回・1kmの分は、最低でも払う額とは別に足す</label>' +
