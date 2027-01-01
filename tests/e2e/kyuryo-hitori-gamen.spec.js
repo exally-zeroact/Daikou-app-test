@@ -16,6 +16,8 @@
 //     額の 門（if (gakuDasu)）を 外す ⇒ ⑩ 赤（kyuryo-yomenai-kaisha は 14本 赤）／日の 赤（payByFloor）を 外す ⇒ ① 赤
 //     hamiNuru を 呼ばない ⇒ ⑪⑫⑭ 赤／data-haba を 残さない ⇒ ⑬ 赤（打った 字が 消えた）
 //     作っている 印（PDF_OSHI）を 釦の disabled だけに する ⇒ ⑮ 赤（描き直したら 押せた）
+//     css の「円」（.ms-car > b::after）を 消す ⇒ ⑧ 車の 在る 6本 赤／広い 形の content: none を 消す ⇒ ⑧ 1台・6台 赤
+//     「円」を 折れる 形（white-space: normal・幅 3em）に する ⇒ ⑧ 赤
 // ============================================================
 const { test, expect } = require('@playwright/test');
 const { openKyuryo } = require('./kyuryo-harness');
@@ -189,6 +191,33 @@ function kire(page) {
     return Array.from(new Set(out));
   });
 }
+// 車の 額の「円」（::after）＝kire は 字の 点しか 見ないので 箱（b）ごと 測る
+const enTani = (page) =>
+  page.evaluate(() => {
+    const masu = Array.from(
+      document.querySelectorAll('#slips .ms-hi:not(.ms-mida) > .ms-car:not(.ms-kara)')
+    );
+    const dame = [];
+    masu.forEach((m) => {
+      const b = m.querySelector('b');
+      b.style.alignSelf = 'flex-start'; // 長い 名前が 2行でも 額の 箱を 縦に 伸ばさず 測る
+      const r = b.getBoundingClientRect();
+      b.style.alignSelf = '';
+      const o = m.getBoundingClientRect();
+      const na = m.querySelector('i').getBoundingClientRect();
+      if (r.left < o.left - 1 || r.right > o.right + 1) dame.push('はみ出し ' + b.textContent);
+      if (r.height > parseFloat(getComputedStyle(b).fontSize) * 2)
+        dame.push('折れ ' + b.textContent);
+      if (na.width && na.right > r.left + 0.5) dame.push('重なり ' + b.textContent);
+    });
+    return {
+      kazu: masu.length,
+      tani: Array.from(
+        new Set(masu.map((m) => getComputedStyle(m.querySelector('b'), '::after').content))
+      ),
+      dame,
+    };
+  });
 // 1日 1行か（車の 名前が 見出しに 在る）／車を 下に 名前つきで 並べるか
 const ichigyou = (page) =>
   page.evaluate(() => {
@@ -407,6 +436,11 @@ for (const [n, hi1, kei] of [
           expect(k.ichi, w + 'px ' + JSON.stringify(k)).toBe(ichi);
           expect(k.midaNa, w + 'px 見出しの 車の 名前').toBe(ichi);
           expect(k.shitaNa, w + 'px 行の 車の 名前').toBe(!ichi);
+          // ★下に 並べる 時だけ 額に「円」★（時間（全台）の 真下で 時間に 見えない・合計の 行も）
+          const en = await enTani(page);
+          expect(en.kazu, '★車の 額が 無い＝何も 見ていない★').toBeGreaterThan(n);
+          expect(en.tani, w + 'px 額の 単位').toEqual([ichi ? 'none' : '" 円"']);
+          expect(en.dame, w + 'px 「円」の はみ出し・折れ').toEqual([]);
         }
         // 両方の 形を 見た（1台は 390 で 1行・6台は 280 で 下に 並ぶ）
         if (n === 1) expect(mita[390].ichi).toBe(true);
