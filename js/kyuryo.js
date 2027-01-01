@@ -8709,7 +8709,7 @@
   function jibunKakeru() {
     if (!COMPANY || JIBUN_KAKICHU) return null;
     if (yakuKimariYomenai()) {
-      showErr('給料の 設定を 読めませんでした（開き直してください）。');
+      showErr('給料の設定を読めませんでした。開き直してください');
       return null;
     }
     var l = jibunGyou();
