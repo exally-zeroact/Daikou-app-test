@@ -4532,8 +4532,16 @@
     var imaY = tplImaKata();
     var ue = $('tplIma');
     if (ue) {
-      ue.innerHTML = imaY.kata ? '' : '<span class="rolewarn">' + esc(imaY.dame) + '</span>';
-      ue.style.display = imaY.kata ? 'none' : '';
+      ue.innerHTML = imaY.kata
+        ? '今の給料の設定は <b>' +
+          esc(haraiNa(imaY.kata)) +
+          '</b> です。変えたい時は<button type="button" class="linkbtn" data-tpl-settei="1" style="padding: 0 2px">給料の設定</button>で変えてください'
+        : '<span class="rolewarn">' + esc(imaY.dame) + '</span>';
+      var sb = ue.querySelector('[data-tpl-settei]');
+      if (sb)
+        sb.onclick = function () {
+          tplSetteiHe();
+        };
     }
     var ima = imaY.kata || null;
     var narabi = (TPL_NARABI = tplNarabi());
@@ -6984,7 +6992,7 @@
     //   司さん「締め日の下の区切りの説明書きいらん。月2回に変えても保存するボタンの下の説明書が変わらない。
     //   この説明書は選択したものに関してリアルタイムで確認のための説明書として変わるようにしろ」
     //   ⇒ #pMsg（払い方の 下）は 区切りの 一覧を やめ、保存 できない 訳（空く 月・記録が 読めない）だけ
-    //   ⇒ #pSetsumei は 読めない 訳と 切り替わりの 短い 期 だけ（2027-01-01 司さん「説明の字を消す」＝区切りの 1文は 消した）
+    //   ⇒ #pSetsumei は 選んで いる 払い方の 名前と 期間（やり方の 説明では なく 確かめの 字＝消さない）＋切り替わりの 短い 期
     var se = $('pSetsumei');
     var setsu = function (ji, tsuika) {
       if (!se) return;
@@ -7011,10 +7019,11 @@
       setsu(r.riyuu);
       return;
     }
+    var bun = haraiKikan(r.kata);
     // ★記録と 合わせた 区切り★（何日から 2026-10-19＝選んだ 日から この 形に した 時の 本当の 区切り・切り替わりの 短い 期も 出る）
     var zen = shimeMitoshi(y.kata);
     if (zen && zen.dame) {
-      setsu('');
+      setsu(bun);
       if (ms) ms.textContent = zen.riyuu || '給料の締め日の履歴を読めません';
       return;
     }
@@ -7045,7 +7054,7 @@
         if (a !== kiri(r.kata) && (!imamade || a !== kiri(imamade)))
           kawari.push(t2.month + '月分は' + (a || '給料なし'));
       });
-    setsu('', kawari.length ? '切り替わりで' + kawari.join('、') + 'になります' : '');
+    setsu(bun, kawari.length ? '切り替わりで' + kawari.join('、') + 'になります' : '');
     // ★この 変え方で 空く 月＝保存 できない★（保存の 時は 倉庫から 読み直して もう一度 確かめる）
     var akiMae = shimeAkiNo(shimeRetsuKata(), RAW.shimeRireki) || [];
     var akiF = (zen ? PayrollPeriod.akiTsuki(zen) : []).filter(function (x) {
@@ -7170,6 +7179,25 @@
         .join('・') +
       '締め）'
     );
+  }
+  // 選んだ 払い方の 名前と 期間（#pSetsumei の 確かめの 字）
+  function haraiKikan(kata) {
+    var na = haraiNa(kata);
+    if (!na) return '';
+    if (kata.kind === 'thirds') return na + '：1日〜10日／11日〜20日／21日〜末日';
+    if (kata.kind === 'hi') return na + '：1日ごと';
+    var nz = kata.nazuke === 'hajime' ? '（始まった日の月の分）' : '（締めた日の月の分）';
+    if (kata.kind === 'shuu')
+      return na + '：' + YOUBI_NA[(kata.youbi + 1) % 7] + '曜〜' + YOUBI_NA[kata.youbi] + '曜' + nz;
+    var hi = kata.hi;
+    var n = hi.length;
+    var matsu = hi[n - 1] === 0; // 最後が 末日＝月を またがない
+    var ku = hi.map(function (h, i) {
+      var hajime =
+        i > 0 ? hi[i - 1] + 1 + '日' : matsu ? '1日' : '前の月の' + (hi[n - 1] + 1) + '日';
+      return hajime + '〜' + (h === 0 ? '末日' : h + '日');
+    });
+    return na + '：' + ku.join('／') + (matsu ? '' : nz);
   }
   function renderShimeRireki() {
     var l = Array.isArray(RAW.shimeRireki)
@@ -8357,9 +8385,9 @@
       '>その日の給料全部</option></select></div>' +
       '<div class="hoka-lab">決めた日と重なる時</div><div class="hoka-gyou"><select data-hk="kasane"><option value="kakeru"' +
       (ex.kasane === 'tasu' ? '' : ' selected') +
-      '>両方かける（1.1倍と1.5倍→1.65倍）</option><option value="tasu"' +
+      '>両方かける（1.1と1.5→1.65倍）</option><option value="tasu"' +
       (ex.kasane === 'tasu' ? ' selected' : '') +
-      '>足す（1.1倍と1.5倍→1.6倍）</option></select></div>' +
+      '>足す（1.1と1.5→1.6倍）</option></select></div>' +
       '</div>';
     $('hokaBody').innerHTML = h;
     Array.prototype.forEach.call(

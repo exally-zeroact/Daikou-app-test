@@ -223,8 +223,16 @@
     var imaY = tplImaKata();
     var ue = $('tplIma');
     if (ue) {
-      ue.innerHTML = imaY.kata ? '' : '<span class="rolewarn">' + esc(imaY.dame) + '</span>';
-      ue.style.display = imaY.kata ? 'none' : '';
+      ue.innerHTML = imaY.kata
+        ? '今の給料の設定は <b>' +
+          esc(haraiNa(imaY.kata)) +
+          '</b> です。変えたい時は<button type="button" class="linkbtn" data-tpl-settei="1" style="padding: 0 2px">給料の設定</button>で変えてください'
+        : '<span class="rolewarn">' + esc(imaY.dame) + '</span>';
+      var sb = ue.querySelector('[data-tpl-settei]');
+      if (sb)
+        sb.onclick = function () {
+          tplSetteiHe();
+        };
     }
     var ima = imaY.kata || null;
     var narabi = (TPL_NARABI = tplNarabi());

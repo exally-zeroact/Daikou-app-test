@@ -12,7 +12,7 @@
 //     ② 保存の 下の 字（#pSetsumei）が 選んだ 払い方に その場で 変わる（月2回 ⇔ 月3回・月1回 20日締め）
 //     ③ 給料の 設定に「従業員へ 配る」の 箱が 無い・明細の「QRを 見せる」から 配れる
 //     ④ テンプレの 見本は 払い方の 種類ごとに 1つ（同じ 払い方の 重なり 0）
-//     ⑤ 読めている時はテンプレートの上に字を出さない・読めない 時は 読めないと 出す
+//     ⑤ テンプレの 上に 今の 設定の 締め日の 字・設定が 違えば 字も 違う・読めない 時は 読めないと 出す
 //   ★★わざと壊して 赤（2026-10-24 手元 chromium 実測）★★
 //     直す 前の kyuryo.html（origin/main ced1bc49e）⇒ 9本 全部 赤（①〜⑤e）
 //     テンプレの 今の 形を 前の「shimeNoHiKata(今日) || 列の 形」に 戻す ⇒ ⑤d 赤（記録が 読めないのに 月3回と 言い切った・対立役 S1）
@@ -40,24 +40,29 @@ test('① 払い方の 下に 区切りの 一覧の 字が 無い', async ({ pa
   }
 });
 
-test('② どの締め日を選んでも保存の下に説明の字が出ない', async ({ page }) => {
+test('② 保存の 下の 確かめの字は 選んだ 払い方に その場で 変わる', async ({ page }) => {
   await openKyuryo(page, null, { ura: '?henshu=1#set' });
   await page.waitForSelector('#pMode', { state: 'visible' });
   const s = page.locator('#pSetsumei');
-  await expect(s).toHaveCount(1);
-  for (const m of ['thirds', 'tsuki2', 'matsu', 'hi']) {
-    await page.selectOption('#pMode', m);
-    await expect(s, m).not.toContainText('明細を出します');
-    await expect(s, m).not.toContainText('月別');
-    await expect(s, m).not.toContainText('回（');
-  }
+  await expect(s, '★保存の 下の 確かめの字（#pSetsumei）が 無い★').toHaveCount(1);
+  const gekkan3 = '月3回（10日・20日・末日締め）：1日〜10日／11日〜20日／21日〜末日';
+  await expect(s).toHaveText(gekkan3);
+  await page.selectOption('#pMode', 'tsuki2');
+  await expect(s).toHaveText('月2回（15日・末日締め）：1日〜15日／16日〜末日');
+  await page.selectOption('#pMode', 'thirds');
+  await expect(s).toHaveText(gekkan3);
   // 何月分にするかが決まっていない時は、止まる訳だけが出る
   await page.selectOption('#pMode', 'tsuki1');
   await page.fill('#pShimeHi', '20');
   await page.dispatchEvent('#pShimeHi', 'input');
   await expect(s).toHaveText('何月分にするかが決まっていません');
   await page.selectOption('#pNazuke', 'shime');
-  await expect(s).not.toContainText('決まっていません');
+  await expect(s).toHaveText('月1回（20日締め）：前の月の21日〜20日（締めた日の月の分）');
+  await page.selectOption('#pMode', 'shuu');
+  await page.selectOption('#pNazuke', 'shime');
+  await expect(s).toHaveText('週1回（日曜締め）：月曜〜日曜（締めた日の月の分）');
+  await page.selectOption('#pMode', 'hi');
+  await expect(s).toHaveText('毎日：1日ごと');
 });
 
 test('③ 給料の 設定に 配るの 箱が 無く、明細の「QRを 見せる」から 配れる', async ({ page }) => {
@@ -119,23 +124,28 @@ test('④ テンプレの 見本は 払い方の 種類ごとに 1つ', async ({
   expect(r.sort()).toEqual(['hi', 'shuu', 'tsuki1', 'tsuki2', 'tsuki3']);
 });
 
-test('⑤ 設定を読めている時はテンプレートの上に字を出さず、今の設定の札に印が付く', async ({
-  page,
-}) => {
+test('⑤ テンプレの 上に 今の 設定の 締め日と 変える所・今の設定の札に印', async ({ page }) => {
   await openKyuryo(page);
   await page.click('.tab[data-tab="tpl"]');
   const ue = page.locator('#tplIma');
-  await expect(ue).toBeHidden();
-  await expect(ue).toHaveText('');
+  await expect(ue).toBeVisible();
+  await expect(ue).toHaveText(
+    '今の給料の設定は 月3回（10日・20日・末日締め） です。変えたい時は給料の設定で変えてください'
+  );
   const on = page.locator('#tplGrid .tpl-card.on');
   await expect(on).toHaveCount(1);
   await expect(on.locator('.tpl-name')).toHaveText('月3回（10日・20日・末日締め）');
   await expect(on.locator('.tpl-desc')).toHaveText('（今の設定）');
+  // 給料の 設定へ 移る
+  await expect(ue.locator('[data-tpl-settei]')).toHaveCount(1);
+  await ue.locator('[data-tpl-settei]').click();
+  await expect(page.locator('#paneSet')).toBeVisible();
 });
 
-test('⑤b 設定が 20日締めなら 月1回の見本も20日締め', async ({ page }) => {
+test('⑤b 設定が 20日締めなら テンプレの上も 月1回の見本も 20日締め', async ({ page }) => {
   await openKyuryo(page, settei({ kind: 'tsuki', hi: [20], nazuke: 'shime' }));
   await page.click('.tab[data-tab="tpl"]');
+  await expect(page.locator('#tplIma')).toContainText('今の給料の設定は 月1回（20日締め） です');
   const na = await page.locator('#tplGrid .tpl-card[data-shurui="tsuki1"] .tpl-name').textContent();
   expect(na).toContain('20日締め');
   // 今の 払い方に ✓
@@ -178,6 +188,7 @@ test('⑤d 締めを 変えた 記録を 読めない 時も 読めないと 出
 test('⑤e 月4回（5・15・25・末日）の 会社は 月4回の 札が 1枚 足されて ✓', async ({ page }) => {
   await openKyuryo(page, settei({ kind: 'tsuki', hi: [5, 15, 25, 0] }));
   await page.click('.tab[data-tab="tpl"]');
+  await expect(page.locator('#tplIma')).toContainText('月4回（5日・15日・25日・末日締め）');
   await expect(page.locator('#tplGrid .tpl-card.on .tpl-name')).toHaveText(
     '月4回（5日・15日・25日・末日締め）'
   );

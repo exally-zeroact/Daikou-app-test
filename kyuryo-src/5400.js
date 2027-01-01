@@ -129,9 +129,9 @@
       '>その日の給料全部</option></select></div>' +
       '<div class="hoka-lab">決めた日と重なる時</div><div class="hoka-gyou"><select data-hk="kasane"><option value="kakeru"' +
       (ex.kasane === 'tasu' ? '' : ' selected') +
-      '>両方かける（1.1倍と1.5倍→1.65倍）</option><option value="tasu"' +
+      '>両方かける（1.1と1.5→1.65倍）</option><option value="tasu"' +
       (ex.kasane === 'tasu' ? ' selected' : '') +
-      '>足す（1.1倍と1.5倍→1.6倍）</option></select></div>' +
+      '>足す（1.1と1.5→1.6倍）</option></select></div>' +
       '</div>';
     $('hokaBody').innerHTML = h;
     Array.prototype.forEach.call(

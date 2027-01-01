@@ -911,6 +911,8 @@ select {
 .adj-form input,
 .adj-form select {
   font-size: 16px;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .adj-chui {
@@ -3292,5 +3294,32 @@ td.taishoku-ran {
 
   body.jimusho .ms-hibako {
     margin-top: 0;
+  }
+}
+
+/* 狭い画面で言葉の途中で折れない・はみ出さない（KOTOBA 給料 2027-01-01） */
+.adj-gyou {
+  display: flex;
+  align-items: center;
+}
+
+.adj-gyou .xbtn {
+  flex: none;
+  margin-left: auto;
+}
+
+.tpl-name,
+#tplIma,
+#pSetsumei,
+.hoka-lab,
+#hokaBody .empcar,
+#paneSet td {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+@media screen and (max-width: 340px) {
+  body.jimusho .hoka-nikkyu {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
