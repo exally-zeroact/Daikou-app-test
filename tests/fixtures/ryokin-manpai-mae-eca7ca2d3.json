@@ -1,0 +1,276 @@
+[
+  [
+    {
+      "aki": 300,
+      "n": 3
+    },
+    {
+      "ryokin": [1300, 1300, 1300],
+      "ds": 0,
+      "kyou": 0,
+      "hoka": 0,
+      "ji": "0c5b27a28c8a87b9",
+      "tsumeta": false,
+      "jimusho": 0
+    }
+  ],
+  [
+    {
+      "aki": 1200,
+      "n": 3
+    },
+    {
+      "ryokin": [1300, 1300, 1300],
+      "ds": 4,
+      "kyou": 2,
+      "hoka": 0,
+      "ji": "9a6ec00de11b4450",
+      "tsumeta": false,
+      "jimusho": 0
+    }
+  ],
+  [
+    {
+      "aki": 2500,
+      "n": 3
+    },
+    {
+      "ryokin": [1300, 1300, 1300],
+      "ds": 6,
+      "kyou": 3,
+      "hoka": 0,
+      "ji": "9a6ec00de11b4450",
+      "tsumeta": true,
+      "jimusho": 3
+    }
+  ],
+  [
+    {
+      "aki": 4000,
+      "n": 3
+    },
+    {
+      "ryokin": [1300, 1300, 1300],
+      "ds": 6,
+      "kyou": 3,
+      "hoka": 0,
+      "ji": "9a6ec00de11b4450",
+      "tsumeta": true,
+      "jimusho": 3
+    }
+  ],
+  [
+    {
+      "aki": 6000,
+      "n": 3
+    },
+    {
+      "ryokin": [1300, 1300, 1300],
+      "ds": 6,
+      "kyou": 3,
+      "hoka": 0,
+      "ji": "9a6ec00de11b4450",
+      "tsumeta": true,
+      "jimusho": 3
+    }
+  ],
+  [
+    {
+      "aki": 2500,
+      "n": 8,
+      "rich": 1
+    },
+    {
+      "ryokin": [1300, 1300, 1300, 1300, 1300, 1300, 1300, 1300],
+      "ds": 10,
+      "kyou": 5,
+      "hoka": 0,
+      "ji": "daea580f75cced3b",
+      "tsumeta": false,
+      "jimusho": 0
+    }
+  ],
+  [
+    {
+      "aki": 4500,
+      "n": 8,
+      "rich": 1
+    },
+    {
+      "ryokin": [1300, 1300, 1300, 1300, 1300, 1300, 1300, 1300],
+      "ds": 16,
+      "kyou": 8,
+      "hoka": 0,
+      "ji": "f10ed7a809437286",
+      "tsumeta": false,
+      "jimusho": 0
+    }
+  ],
+  [
+    {
+      "aki": 6000,
+      "n": 8,
+      "rich": 1
+    },
+    {
+      "ryokin": [1300, 1300, 1300, 1300, 1300, 1300, 1300, 1300],
+      "ds": 16,
+      "kyou": 8,
+      "hoka": 0,
+      "ji": "f10ed7a809437286",
+      "tsumeta": true,
+      "jimusho": 8
+    }
+  ],
+  [
+    {
+      "aki": 1200,
+      "n": 3,
+      "yomiNaoshi": 1
+    },
+    {
+      "ryokin": [1300, 1300, 1500],
+      "ds": 4,
+      "kyou": 2,
+      "hoka": 0,
+      "ji": "98d28733083a64ce",
+      "tsumeta": false,
+      "jimusho": 0
+    }
+  ],
+  [
+    {
+      "aki": 4000,
+      "n": 3,
+      "yomiNaoshi": 1
+    },
+    {
+      "ryokin": [1300, 1300, 1500],
+      "ds": 6,
+      "kyou": 3,
+      "hoka": 0,
+      "ji": "98d28733083a64ce",
+      "tsumeta": true,
+      "jimusho": 3
+    }
+  ],
+  [
+    {
+      "aki": 6000,
+      "n": 8,
+      "yomiNaoshi": 1,
+      "rich": 1
+    },
+    {
+      "ryokin": [1300, 1300, 1500, 1500, 1500, 1500, 1500, 1500],
+      "ds": 16,
+      "kyou": 8,
+      "hoka": 0,
+      "ji": "ab0ecdbc444014ef",
+      "tsumeta": true,
+      "jimusho": 8
+    }
+  ],
+  [
+    {
+      "aki": 32000,
+      "n": 8,
+      "fukuramu": 2500,
+      "rich": 1
+    },
+    {
+      "ryokin": [1300, 1300, 1300, 1300, 1300, 1300, 1300, 1300],
+      "ds": 16,
+      "kyou": 8,
+      "hoka": 8,
+      "ji": "f10ed7a809437286",
+      "tsumeta": true,
+      "jimusho": 8
+    }
+  ],
+  [
+    {
+      "aki": 36000,
+      "n": 8,
+      "fukuramu": 4500,
+      "rich": 1
+    },
+    {
+      "ryokin": [1300, 1300, 1300, 1300, 1300, 1300, 1300, 1300],
+      "ds": 16,
+      "kyou": 8,
+      "hoka": 7,
+      "ji": "f10ed7a809437286",
+      "tsumeta": false,
+      "jimusho": 0
+    }
+  ],
+  [
+    {
+      "aki": 40000,
+      "n": 12,
+      "fukuramu": 2500,
+      "rich": 1
+    },
+    {
+      "ryokin": [1300, 1300, 1300, 1300, 1300, 1300, 1300, 1300, 1300, 1300, 1300, 1300],
+      "ds": 24,
+      "kyou": 12,
+      "hoka": 12,
+      "ji": "2c1a59f4e3c843aa",
+      "tsumeta": true,
+      "jimusho": 12
+    }
+  ],
+  [
+    {
+      "aki": 48000,
+      "n": 8,
+      "fukuramu": 4500,
+      "rich": 1
+    },
+    {
+      "ryokin": [1300, 1300, 1300, 1300, 1300, 1300, 1300, 1300],
+      "ds": 16,
+      "kyou": 8,
+      "hoka": 8,
+      "ji": "f10ed7a809437286",
+      "tsumeta": true,
+      "jimusho": 8
+    }
+  ],
+  [
+    {
+      "aki": 52000,
+      "n": 12,
+      "fukuramu": 4500,
+      "rich": 1
+    },
+    {
+      "ryokin": [1300, 1300, 1300, 1300, 1300, 1300, 1300, 1300, 1300, 1300, 1300, 1300],
+      "ds": 24,
+      "kyou": 12,
+      "hoka": 10,
+      "ji": "2c1a59f4e3c843aa",
+      "tsumeta": false,
+      "jimusho": 0
+    }
+  ],
+  [
+    {
+      "aki": 60000,
+      "n": 8,
+      "fukuramu": 8000,
+      "rich": 1
+    },
+    {
+      "ryokin": [1300, 1300, 1300, 1300, 1300, 1300, 1300, 1300],
+      "ds": 16,
+      "kyou": 8,
+      "hoka": 7,
+      "ji": "f10ed7a809437286",
+      "tsumeta": false,
+      "jimusho": 0
+    }
+  ]
+]

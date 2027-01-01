@@ -253,6 +253,7 @@ const Meter = (() => {
     vehiclesEnabled: false,
     wait: { enabled: false, freeMins: 5, ratePerMin: 100 },
   };
+  const _RYOKIN_SHOKI = JSON.stringify(fareConfig); // 初期値の 字（ryokinIreru が 毎回 ここから）
 
   // 業務画面で ON/OFF された手動 surcharge の id Set
   let _activeSurchargeIds = new Set();
@@ -330,6 +331,14 @@ const Meter = (() => {
   }
   function getFareConfig() {
     return { ...fareConfig };
+  }
+  // ★代行を 始める 前に 料金を 丸ごと 入れ替える（A3a 7・2027-01-01）★
+  //   前の 料金の 残りを 混ぜない（初期値＋渡された 物の 写し）。凍結は 見ない＝走行中だけ 何もしない。
+  function ryokinIreru(config) {
+    if (state.running) return false;
+    if (!config || typeof config !== 'object') return false;
+    fareConfig = { ...JSON.parse(_RYOKIN_SHOKI), ...JSON.parse(JSON.stringify(config)) };
+    return true;
   }
 
   // ─── Worker B 連携 ───
@@ -1466,6 +1475,7 @@ const Meter = (() => {
     getMMStats,
     setFareConfig,
     getFareConfig,
+    ryokinIreru,
     calcFare,
     getNearestAddress,
     isAddressDataReady,

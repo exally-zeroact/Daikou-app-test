@@ -193,22 +193,81 @@
   //     totta_at   … ★この端末が 取りに行った日★（古さは こちらで 測る）
   //   ★端末は「いつの物か」を 知っているのに 見せていませんでした★＝
   //   ★持っているのに 渡していない★。画面に 出せるように ここで 残します。
-  function _yaku(config, updatedAt, tottaAt, updatedBy) {
+  //   kaisha＝どの 会社の 物か（取りに行った 時の 鍵・手元の 写しだけが 覚える）
+  function _yaku(config, updatedAt, tottaAt, updatedBy, kaisha) {
+    _nokosu(kaisha, {
+      config: config,
+      updated_at: updatedAt || null,
+      totta_at: tottaAt || new Date().toISOString(),
+      updated_by: updatedBy === undefined ? null : updatedBy,
+    });
+  }
+
+  // ★手元の 写し（A3d 1・2027-01-01）★ { kaisha, v }。端末に 焼けなくても 取れた 料金を 次の 業務で 使う
+  let _temoto = null;
+  // ★控えを 書く 口は ここ 1つ★（先に 手元・次に 端末）
+  function _nokosu(kaisha, v) {
+    _temoto = { kaisha: kaisha || null, v: _utsushi(v) };
     try {
       const ls = _ls();
       if (!ls) return;
-      ls.setItem(
-        K_CACHE,
-        JSON.stringify({
-          config: config,
-          updated_at: updatedAt || null,
-          totta_at: tottaAt || new Date().toISOString(),
-          updated_by: updatedBy === undefined ? null : updatedBy,
-        })
-      );
+      ls.setItem(K_CACHE, JSON.stringify(v));
     } catch (_) {
       /* 焼けなくても 今の走行は 続けられる */
     }
+  }
+
+  // ★会社が 変わった★（license-activate が 鍵を 書いた 直後に 呼ぶ・A3d 2）
+  //   前の 会社の 控えを 既定で 上書きする。消すだけだと Meter や 端末の 古い 設定の 額に 戻る。
+  //   取った 日は 無し（＝まだ 取れて いない）。
+  function kaishaKawatta() {
+    _nokosu(_get(K_COMPANY), {
+      config: totonoeru(null),
+      updated_at: null,
+      totta_at: null,
+      updated_by: null,
+    });
+  }
+
+  // 料金として 使えるか（A3a 2・js/business.js の _ryokinYoi と 同じ 決まり＝試験で 揃える）
+  function _yoi(c) {
+    if (!c || typeof c !== 'object') return false;
+    const ijou = (x, min) => typeof x === 'number' && isFinite(x) && x >= min;
+    return (
+      ijou(c.base_fare, 0) &&
+      ijou(c.base_distance_m, 0) &&
+      ijou(c.add_fare, 0) &&
+      ijou(c.add_distance_m, 1)
+    );
+  }
+  // 控え：手元（今の 会社の 物で 端末より 古くない）→ 端末。取った 日が 無い 物は 一番 古い
+  function _hikae() {
+    const off = yomuOffline();
+    const tanmatsu = off.moto === 'utsushi' && _yoi(off.config) ? off : null;
+    const temoto =
+      _temoto && _temoto.kaisha === (_get(K_COMPANY) || null) && _yoi(_temoto.v.config)
+        ? _temoto.v
+        : null;
+    if (!temoto) return tanmatsu;
+    if (!tanmatsu) return temoto;
+    const toki = (x) => {
+      const t = x.totta_at ? Date.parse(x.totta_at) : NaN;
+      return isFinite(t) ? t : -Infinity;
+    };
+    return toki(temoto) >= toki(tanmatsu) ? temoto : tanmatsu;
+  }
+  // ★次の 代行の 料金を 決める 口は ここ 1つ（A3a 6）★
+  //   業務の 料金 → 控え → null（＝Meter の まま）。返す 物は 写し
+  function kimeru(ryokin) {
+    const gyoumu = ryokin && _yoi(ryokin.config) ? ryokin : null;
+    const k = gyoumu || _hikae();
+    if (!k) return null;
+    return {
+      config: _utsushi(k.config),
+      totta_at: k.totta_at || null,
+      updated_by: k.updated_by || null,
+      moto: gyoumu ? 'ryokin' : 'utsushi',
+    };
   }
 
   // ★古さを 数える★（画面が そのまま 使える形で 返す）
@@ -313,11 +372,14 @@
     } catch (_) {
       return { ok: false, reason: 'bad_json' };
     }
+    // ★待つ 間に 会社が 変わった＝前の 会社の 答え。どこにも 残さない（A3d 3）★
+    if (!opts.urlToken && urlToken !== (_get(K_COMPANY) || ''))
+      return { ok: false, reason: 'kaisha' };
     if (!body || body.ok !== true) return { ok: false, reason: (body && body.reason) || 'ng' };
     // ★config が null＝棚に まだ 無い★。★写しを 消さない★（前の料金で 走り続ける）
     if (body.config == null) return { ok: false, reason: 'no_row' };
     const c = totonoeru(body.config);
-    _yaku(c, body.updated_at, null, body.updated_by || null);
+    _yaku(c, body.updated_at, null, body.updated_by || null, urlToken);
     return { ok: true, config: c, moto: 'souko', updated_at: body.updated_at || null };
   }
 
@@ -329,8 +391,8 @@
     opts = opts || {};
     const cfg = _cfg();
     const ato = totonoeru(config);
-    _yaku(ato, null); // ★まず 手元に 残す★
     const urlToken = opts.urlToken || _get(K_COMPANY) || '';
+    _yaku(ato, null, undefined, undefined, urlToken); // ★まず 手元に 残す★
     const deviceId = opts.deviceId || _get(DEVICE_ID_KEY) || '';
     if (!cfg) return { ok: false, reason: 'no_config', config: ato };
     if (!urlToken || !deviceId) return { ok: false, reason: 'not_activated', config: ato };
@@ -354,7 +416,7 @@
     }
     if (!body || body.ok !== true)
       return { ok: false, reason: (body && body.reason) || 'ng', config: ato };
-    _yaku(ato, body.updated_at, null, body.updated_by || null);
+    _yaku(ato, body.updated_at, null, body.updated_by || null, urlToken);
     return { ok: true, config: ato, updated_at: body.updated_at || null };
   }
 
@@ -469,6 +531,8 @@
     FURUI_NICHI: FURUI_NICHI,
     torikomu: torikomu,
     kakuMeter: kakuMeter,
+    kimeru: kimeru,
+    kaishaKawatta: kaishaKawatta,
     // 事務所側
     yomu: yomu,
     kaku: kaku,

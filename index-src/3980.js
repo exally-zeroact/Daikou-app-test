@@ -1074,14 +1074,37 @@
             _initAll();
             return;
           }
-          const utsushi = FareConfigStore.yomuOffline();
-          ateru(utsushi.config);
-          itsunoFuda(utsushi);
+          // ★次の 代行で 使う 料金を 見せる（A3c・2027-01-01）★ 表も 試算も Meter の 写しで 描く
+          const tsugi = ryokinTsugi();
+          ateru(tsugi.config);
+          itsunoFuda(tsugi.fuda);
           FareConfigStore.torikomu().then((r) => {
-            if (r && r.ok) ateru(r.config);
+            const t = ryokinTsugi(r);
+            if (r && r.ok) ateru(t.config);
             // ★取り直しても 取れなくても 出し直す★（古いままの時こそ 見せたい）
-            itsunoFuda(FareConfigStore.yomuOffline());
+            itsunoFuda(t.fuda);
           });
+        }
+
+        // 次の 代行の 料金（走行中は 今の 代行の 料金）と その 札。開いただけで 業務の 料金は 決めない（ryokinOku を 呼ばない）
+        //   totta＝取れた 答え（古い js が 混ざる 日は 今まで 通り それで 描く）
+        function ryokinTsugi(totta) {
+          const off = FareConfigStore.yomuOffline();
+          const mukashi = { config: totta && totta.ok ? totta.config : off.config, fuda: off };
+          try {
+            if (!_ryokinKuchi()) return mukashi;
+            const gyoumu = Business.ryokin();
+            const k = Meter.getState().running ? null : _ryokinIreru(gyoumu);
+            const moto = k || gyoumu; // 走行中も 業務の 料金なら その 日時
+            return {
+              config: JSON.parse(JSON.stringify(Meter.getFareConfig())), // ★深い 写し★ 画面で 触っても Meter は 同じ
+              fuda: moto
+                ? { totta_at: moto.totta_at, furusa: FareConfigStore.furusa(moto.totta_at) }
+                : off,
+            };
+          } catch (_) {
+            return mukashi;
+          }
         }
 
         // ★★いつの 料金表かを 出す（2026-08-30・監査役の指摘）★★

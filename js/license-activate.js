@@ -138,6 +138,25 @@
     return evaluate(running === true);
   }
 
+  // ★会社の 鍵を 書く 口は ここ 1つ（A3d 2・2027-01-01）★ 料金の 控えを 新しい 会社に 合わせる
+  //   違う 会社に 変わった → 前の 会社の 控えを 既定で 上書き → 取りに行く（待たない）
+  //   初めての 登録 → 控えは そのまま → 取りに行く（待たない）
+  //   同じ 会社・鍵が 書けなかった → 何もしない
+  function _kaishaOku(urlToken) {
+    const mae = _get(K_COMPANY);
+    _set(K_COMPANY, urlToken);
+    if (mae === urlToken || _get(K_COMPANY) !== urlToken) return;
+    try {
+      const S = global && global.FareConfigStore;
+      if (!S) return;
+      if (mae && typeof S.kaishaKawatta === 'function') S.kaishaKawatta();
+      const p = S.torikomu();
+      if (p && typeof p.catch === 'function') p.catch(function () {});
+    } catch (_) {
+      /* 料金で 転んでも 登録は 通す */
+    }
+  }
+
   // 会社url_tokenで署名トークンを取得しcache。台数上限は Edge Function が seat_limit で返す。
   async function activate(urlToken) {
     urlToken = (urlToken || '').trim();
@@ -157,7 +176,7 @@
     }
     if (j && j.ok && j.token) {
       _set(K_TOKEN, j.token);
-      _set(K_COMPANY, urlToken);
+      _kaishaOku(urlToken); // ★await を 挟まない★（前の 会社の 料金で 代行が 始まる 隙を 作らない）
       await _refresh();
       return { ok: true };
     }

@@ -371,6 +371,12 @@
           st && st.current_trip
             ? { ...st, current_trip: { ...st.current_trip, end_press: undefined } }
             : st;
+        // 料金を 変えた 人（メール等）は 写しに 出さない（2027-01-01）
+        if (st && st.ryokin)
+          dump.business_state = {
+            ...dump.business_state,
+            ryokin: { ...st.ryokin, updated_by: undefined },
+          };
         const tS = document.getElementById('tState');
         if (!st) row(tS, '（保存なし）', '-');
         else {

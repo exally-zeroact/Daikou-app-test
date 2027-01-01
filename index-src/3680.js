@@ -1,3 +1,46 @@
+      // [業務終了] 押下：Business.end() 発火 → 日報画面へ
+      function onBusinessEnd() {
+        // S3 (2026-05-10): 業務終了の確認 dialog (誤操作防止)
+        if (!confirm('業務を終了します。よろしいですか?')) return;
+        // ★センサーの許可は要求しない (2026-08-07・司さん指摘)★
+        //   司さん「事務所に戻るとOBDきれるのに警告のせいで業務終了が押せない」
+        //   iPhoneのアプリは★一度離れて戻るとセンサーの許可が切れる★。
+        //   その状態で業務終了を押すと、ここで止められて
+        //   「センサーを許可して」の警告が出るだけ＝★終われない★。
+        //   ★終わらせる操作に加速度センサーは要らない★（もう測った分を締めるだけ）。
+        //   許可が要るのは「これから測り始める」操作（業務開始・代行開始・再開）だけ。
+        if (typeof Business === 'undefined') return;
+        // 実車中・支払中は業務終了不可（保険・本来 screenIdle のみ表示なのでここに来ない）
+        if (appState === 'driving' || appState === 'fare') {
+          showToast('実車中・支払中は業務終了できません');
+          return;
+        }
+        try {
+          // B7 (2026-05-09): Worker B Viterbi 窓を flush して残値を distance_m に加算
+          if (typeof Meter !== 'undefined' && typeof Meter.businessEnd === 'function') {
+            Meter.businessEnd();
+          }
+          Business.end();
+          _syncAfterEnd(); // ★業務終了で送る（これが無いと上がるのは翌日）★
+          // fareConfig v2: 業務終了で surcharge ボタン群を非表示
+          try {
+            if (typeof renderSurchargeButtons === 'function') renderSurchargeButtons();
+          } catch (_) {}
+          // GPS / センサー蓄積を停止（D案・2026/05/06）
+          //   日報画面では位置・加速度・ジャイロを使わないので即停止
+          //   [続ける]で再開された時は onBusinessResume 側で startGPS() し直す
+          stopGPS();
+          appState = 'businessReport';
+          renderBusinessReport();
+          showScreen('businessReport');
+          document.getElementById('appbarTitle').textContent = '業務報告';
+          if (typeof dlog === 'function') dlog('[Business] end');
+        } catch (e) {
+          console.error('[Business] end error:', e);
+          showToast('業務終了に失敗しました');
+        }
+      }
+
       // [続ける] 押下：Business.resume() 発火 → 待機画面へ
       function onBusinessResume() {
         // 全ボタン共通：センサー未許可ならバナー表示してブロック

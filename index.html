@@ -8881,6 +8881,7 @@
           // 走行状態を復元
           appState = 'driving';
           window._ochiDsSavedAt = saved.saved_at; // ★CAND3b-B2★ 落ちた 時刻の 候補
+          _ryokinModosu(); // この 業務の 料金で 戻す（A3a 9）
           Meter.start();
           // ★CAND4b（12-18）★ 追加・値引き・割増を 控えから 戻す（Meter.start が 割増の 印を 既定に した 後）
           _nyuuryokuWoModosu(saved, raw);
@@ -10210,6 +10211,7 @@
           document.documentElement.style.filter = '';
           // GPS・計算・旧クラウド
           startGPS();
+          _ryokinNoru(); // この 代行の 料金を 決める（A3a 8・Meter.start の 直前）
           try {
             Meter.start();
           } catch (e) {
@@ -10256,6 +10258,73 @@
       }
 
       // ─── 業務管理ボタン処理（2026/05/01追加） ───
+
+      // ★★この 業務の 料金（A3a・2027-01-01・紙＝reports/daikome_ryokin_A3a_sadame_v10）★★
+      //   最初の 代行から 業務の 終わりまで 同じ 料金。決めるのは FareConfigStore.kimeru 1か所。
+      //   ★どれも 投げない★＝転んでも 代行は 今まで 通り 始まる。古い js が 混ざる 日は 何もしない。
+      function _ryokinKuchi() {
+        return (
+          typeof FareConfigStore !== 'undefined' &&
+          typeof FareConfigStore.kimeru === 'function' &&
+          typeof Meter !== 'undefined' &&
+          typeof Meter.ryokinIreru === 'function' &&
+          typeof Business !== 'undefined' &&
+          typeof Business.ryokinOku === 'function'
+        );
+      }
+      // 決めて Meter に 入れる。使った 物を 返す（null＝Meter の まま）
+      function _ryokinIreru(gyoumu) {
+        const k = FareConfigStore.kimeru(gyoumu);
+        return k && Meter.ryokinIreru(k.config) ? k : null;
+      }
+      // 代行を 始める 直前
+      function _ryokinNoru() {
+        try {
+          if (!_ryokinKuchi()) return;
+          const k = _ryokinIreru(Business.ryokin());
+          Business.ryokinOku({
+            config: Meter.getFareConfig(),
+            totta_at: k ? k.totta_at : null,
+            updated_by: k ? k.updated_by : null,
+          });
+        } catch (e) {
+          console.error('[料金] 代行の 前の 決めで 失敗:', e);
+        }
+      }
+      // 落ちた 代行を 戻す 直前（Business は まだ 読んで いない＝端末の 字を 読むだけ）
+      function _ryokinModosu() {
+        try {
+          if (!_ryokinKuchi()) return;
+          let bs = null;
+          try {
+            bs = JSON.parse(localStorage.getItem('daikou_business_state') || 'null');
+          } catch (_) {
+            bs = null; // 読めない＝控えで 決める
+          }
+          _ryokinIreru(bs && bs.active === true ? bs.ryokin : null);
+        } catch (e) {
+          console.error('[料金] 代行の 戻しの 前で 失敗:', e);
+        }
+      }
+      // Business.load の 直後：料金を 持たない 業務（前の 版で 始めた）に 付ける。取れた 事の 無い 料金は 付けない
+      function _ryokinTsukeru() {
+        try {
+          if (!_ryokinKuchi()) return;
+          const s = Business.getState();
+          const noru = !!Meter.getState().running;
+          if (!s.active || Business.ryokin() || !(s.trip_count > 0 || noru)) return;
+          const k = FareConfigStore.kimeru(null);
+          // 走行を 戻した 時は 取った 日が 無くても 手元だけで 覚える（後から 届いた 料金で 業務の 途中に 変えない）
+          if (!noru && (!k || !k.totta_at)) return;
+          Business.ryokinOku({
+            config: noru ? Meter.getFareConfig() : k.config,
+            totta_at: k ? k.totta_at : null,
+            updated_by: k ? k.updated_by : null,
+          });
+        } catch (e) {
+          console.error('[料金] 前の 版の 業務に 付ける 所で 失敗:', e);
+        }
+      }
 
       // [業務開始] 押下：Business.start() 発火 → 待機画面へ
       // 2026/05/01 仕様変更：[業務開始] で GPS・センサー許可・NoSleep を発火
@@ -13568,6 +13637,7 @@
         }
         if (typeof Business !== 'undefined') {
           Business.load();
+          _ryokinTsukeru(); // 前の 版で 始めた 業務に 今の 料金を 付ける（A3a 10）
           // ★前の日の業務が開きっぱなしなら気づかせる (2026-08-05)★
           //   業務終了を押し忘れると★業務開始が効かない★（active なら return false）ので、
           //   前の日の業務がそのまま続き、2晩ぶんが1つにまとまって日付がずれる。
@@ -18298,14 +18368,37 @@
             _initAll();
             return;
           }
-          const utsushi = FareConfigStore.yomuOffline();
-          ateru(utsushi.config);
-          itsunoFuda(utsushi);
+          // ★次の 代行で 使う 料金を 見せる（A3c・2027-01-01）★ 表も 試算も Meter の 写しで 描く
+          const tsugi = ryokinTsugi();
+          ateru(tsugi.config);
+          itsunoFuda(tsugi.fuda);
           FareConfigStore.torikomu().then((r) => {
-            if (r && r.ok) ateru(r.config);
+            const t = ryokinTsugi(r);
+            if (r && r.ok) ateru(t.config);
             // ★取り直しても 取れなくても 出し直す★（古いままの時こそ 見せたい）
-            itsunoFuda(FareConfigStore.yomuOffline());
+            itsunoFuda(t.fuda);
           });
+        }
+
+        // 次の 代行の 料金（走行中は 今の 代行の 料金）と その 札。開いただけで 業務の 料金は 決めない（ryokinOku を 呼ばない）
+        //   totta＝取れた 答え（古い js が 混ざる 日は 今まで 通り それで 描く）
+        function ryokinTsugi(totta) {
+          const off = FareConfigStore.yomuOffline();
+          const mukashi = { config: totta && totta.ok ? totta.config : off.config, fuda: off };
+          try {
+            if (!_ryokinKuchi()) return mukashi;
+            const gyoumu = Business.ryokin();
+            const k = Meter.getState().running ? null : _ryokinIreru(gyoumu);
+            const moto = k || gyoumu; // 走行中も 業務の 料金なら その 日時
+            return {
+              config: JSON.parse(JSON.stringify(Meter.getFareConfig())), // ★深い 写し★ 画面で 触っても Meter は 同じ
+              fuda: moto
+                ? { totta_at: moto.totta_at, furusa: FareConfigStore.furusa(moto.totta_at) }
+                : off,
+            };
+          } catch (_) {
+            return mukashi;
+          }
         }
 
         // ★★いつの 料金表かを 出す（2026-08-30・監査役の指摘）★★

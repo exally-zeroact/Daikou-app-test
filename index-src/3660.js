@@ -1,3 +1,70 @@
+      // ★★この 業務の 料金（A3a・2027-01-01・紙＝reports/daikome_ryokin_A3a_sadame_v10）★★
+      //   最初の 代行から 業務の 終わりまで 同じ 料金。決めるのは FareConfigStore.kimeru 1か所。
+      //   ★どれも 投げない★＝転んでも 代行は 今まで 通り 始まる。古い js が 混ざる 日は 何もしない。
+      function _ryokinKuchi() {
+        return (
+          typeof FareConfigStore !== 'undefined' &&
+          typeof FareConfigStore.kimeru === 'function' &&
+          typeof Meter !== 'undefined' &&
+          typeof Meter.ryokinIreru === 'function' &&
+          typeof Business !== 'undefined' &&
+          typeof Business.ryokinOku === 'function'
+        );
+      }
+      // 決めて Meter に 入れる。使った 物を 返す（null＝Meter の まま）
+      function _ryokinIreru(gyoumu) {
+        const k = FareConfigStore.kimeru(gyoumu);
+        return k && Meter.ryokinIreru(k.config) ? k : null;
+      }
+      // 代行を 始める 直前
+      function _ryokinNoru() {
+        try {
+          if (!_ryokinKuchi()) return;
+          const k = _ryokinIreru(Business.ryokin());
+          Business.ryokinOku({
+            config: Meter.getFareConfig(),
+            totta_at: k ? k.totta_at : null,
+            updated_by: k ? k.updated_by : null,
+          });
+        } catch (e) {
+          console.error('[料金] 代行の 前の 決めで 失敗:', e);
+        }
+      }
+      // 落ちた 代行を 戻す 直前（Business は まだ 読んで いない＝端末の 字を 読むだけ）
+      function _ryokinModosu() {
+        try {
+          if (!_ryokinKuchi()) return;
+          let bs = null;
+          try {
+            bs = JSON.parse(localStorage.getItem('daikou_business_state') || 'null');
+          } catch (_) {
+            bs = null; // 読めない＝控えで 決める
+          }
+          _ryokinIreru(bs && bs.active === true ? bs.ryokin : null);
+        } catch (e) {
+          console.error('[料金] 代行の 戻しの 前で 失敗:', e);
+        }
+      }
+      // Business.load の 直後：料金を 持たない 業務（前の 版で 始めた）に 付ける。取れた 事の 無い 料金は 付けない
+      function _ryokinTsukeru() {
+        try {
+          if (!_ryokinKuchi()) return;
+          const s = Business.getState();
+          const noru = !!Meter.getState().running;
+          if (!s.active || Business.ryokin() || !(s.trip_count > 0 || noru)) return;
+          const k = FareConfigStore.kimeru(null);
+          // 走行を 戻した 時は 取った 日が 無くても 手元だけで 覚える（後から 届いた 料金で 業務の 途中に 変えない）
+          if (!noru && (!k || !k.totta_at)) return;
+          Business.ryokinOku({
+            config: noru ? Meter.getFareConfig() : k.config,
+            totta_at: k ? k.totta_at : null,
+            updated_by: k ? k.updated_by : null,
+          });
+        } catch (e) {
+          console.error('[料金] 前の 版の 業務に 付ける 所で 失敗:', e);
+        }
+      }
+
       // [業務開始] 押下：Business.start() 発火 → 待機画面へ
       // 2026/05/01 仕様変更：[業務開始] で GPS・センサー許可・NoSleep を発火
       //   司さん仕様「業務開始から1日の総距離もほしい」に合致
@@ -212,49 +279,6 @@
             (e && e.stack) || '(no stack)'
           );
           showToast('業務開始に失敗しました');
-        }
-      }
-
-      // [業務終了] 押下：Business.end() 発火 → 日報画面へ
-      function onBusinessEnd() {
-        // S3 (2026-05-10): 業務終了の確認 dialog (誤操作防止)
-        if (!confirm('業務を終了します。よろしいですか?')) return;
-        // ★センサーの許可は要求しない (2026-08-07・司さん指摘)★
-        //   司さん「事務所に戻るとOBDきれるのに警告のせいで業務終了が押せない」
-        //   iPhoneのアプリは★一度離れて戻るとセンサーの許可が切れる★。
-        //   その状態で業務終了を押すと、ここで止められて
-        //   「センサーを許可して」の警告が出るだけ＝★終われない★。
-        //   ★終わらせる操作に加速度センサーは要らない★（もう測った分を締めるだけ）。
-        //   許可が要るのは「これから測り始める」操作（業務開始・代行開始・再開）だけ。
-        if (typeof Business === 'undefined') return;
-        // 実車中・支払中は業務終了不可（保険・本来 screenIdle のみ表示なのでここに来ない）
-        if (appState === 'driving' || appState === 'fare') {
-          showToast('実車中・支払中は業務終了できません');
-          return;
-        }
-        try {
-          // B7 (2026-05-09): Worker B Viterbi 窓を flush して残値を distance_m に加算
-          if (typeof Meter !== 'undefined' && typeof Meter.businessEnd === 'function') {
-            Meter.businessEnd();
-          }
-          Business.end();
-          _syncAfterEnd(); // ★業務終了で送る（これが無いと上がるのは翌日）★
-          // fareConfig v2: 業務終了で surcharge ボタン群を非表示
-          try {
-            if (typeof renderSurchargeButtons === 'function') renderSurchargeButtons();
-          } catch (_) {}
-          // GPS / センサー蓄積を停止（D案・2026/05/06）
-          //   日報画面では位置・加速度・ジャイロを使わないので即停止
-          //   [続ける]で再開された時は onBusinessResume 側で startGPS() し直す
-          stopGPS();
-          appState = 'businessReport';
-          renderBusinessReport();
-          showScreen('businessReport');
-          document.getElementById('appbarTitle').textContent = '業務報告';
-          if (typeof dlog === 'function') dlog('[Business] end');
-        } catch (e) {
-          console.error('[Business] end error:', e);
-          showToast('業務終了に失敗しました');
         }
       }
 

@@ -62,7 +62,13 @@ const BusinessF = function () {
     //   ⇒ 業務開始で ここに 控え、終了で 今の値との ★差★ を 履歴に 入れます。
     //   ★これも 保存・復元・初期化の 全部に 通すこと★（漏れると 開き直しで 差が 出せない）。
     mienai_base: null,
+    // ★この 業務の 料金（A3a・2027-01-01）★ { config, totta_at, updated_by }。最初の 代行で 入り、業務の 間 変わらない。
+    //   終了・続けるでは 触らない（同じ 業務＝同じ 料金）。getState・日報・送る 物には 出さない。
+    ryokin: null,
   };
+  // ★料金が 手元にしか 無い 印（A3a 5・端末には 書かない）★
+  //   null＝端末にも 在る／'mitoru'＝まだ 取れて いない 料金で 走った／'semai'＝端末の 空きが 無い
+  let _ryokinFuda = null;
   // ★前の 業務で 履歴に 積めなかった 報告＝持ち越し（2026-10-11）★
   //   ★state に 入れない★（state は 1秒ごとに 丸ごと 書くので、入れると 満杯の 端末で 今夜の 保存が
   //   先に 転び、開き直すと 途中の 件数の 晩が 事務所へ 届く＝taiketsu が 本物の business.js で 測った）。
@@ -157,6 +163,7 @@ const BusinessF = function () {
     _maeOku(_maeWoTsumu(mae));
     _hozonShippaiShiraseta = false; // 新しい 業務＝保存の 失敗を もう一度 知らせられる
     const now = Date.now();
+    _ryokinFuda = null;
     state = {
       active: true,
       start_time: now,
@@ -177,6 +184,7 @@ const BusinessF = function () {
       //   ★abandon() が 先に 走って 前業務を 積んだ 後★なので、ここで 控えれば
       //   前業務の 分は 入りません。取れない時は null＝差も null（0 と 書かない）。
       mienai_base: _mienaiNow(),
+      ryokin: null, // ★新しい 業務＝料金は 最初の 代行で 決める★
     };
     // ★設計変更宣言 (2026-05-14・business_distance_m を業務開始でも 0 リセット):
     //   通常は Meter.businessEnd() で 0 リセットされるが、abandon() 経由 (前業務 limbo) や
@@ -221,6 +229,7 @@ const BusinessF = function () {
   function end() {
     if (!state.active && !state.start_time) return null;
     if (state.ended && state.history_pushed) return getReport(); // 2回押しても増やさない
+    _ryokinAkiMiru(); // ★履歴を 書く 前に★ 空きが 無ければ 料金を 端末から 下ろす（A3a 5）
     // ★既に 終えて 積めていない 業務は ★時刻を 変えずに★ 積み直すだけ (2026-10-11)★
     //   前は 2回目の end() が end_time を 今に 書き直し、日報画面に いた 分だけ
     //   事務所へ 送る 勤務時間（elapsed_sec）が 伸びた。
@@ -325,6 +334,7 @@ const BusinessF = function () {
         return false;
       }
     }
+    _ryokinFuda = null;
     state = {
       active: false,
       start_time: null,
@@ -342,6 +352,7 @@ const BusinessF = function () {
       current_trip: null,
       history_pushed: false, // ★リセット後は「まだ積んでいない」★
       mienai_base: null, // ★業務が 無い間は 基準も 無い (2026-09-03)★
+      ryokin: null,
     };
     // ★ Phase 2: 業務破棄で business_active 完全停止
     if (typeof Meter !== 'undefined' && typeof Meter.setBusinessActive === 'function') {
@@ -1674,13 +1685,15 @@ const BusinessF = function () {
   // 取得・集計
   // ─────────────────────────────────────────
   function getState() {
-    return {
+    const s = {
       ...state,
       trips: [...state.trips],
       mae_tsumenai: _mae.slice(),
       // ★持ち越しが 手元に しか 無い（書けた 結果で 決める・見込みの 空きで 決めない）★
       mae_kakenai: _mae.length > 0 && !_maeKaketa,
     };
+    delete s.ryokin; // 料金の 口は ryokin() だけ
+    return s;
   }
 
   // 日報集計
@@ -1825,6 +1838,97 @@ const BusinessF = function () {
     }
   }
 
+  // ─── この 業務の 料金（A3a・紙＝daikome_ryokin_A3a_sadame_v10_2027-01-01.md） ───
+  const AKI_KEY = 'dk_yohaku'; // 空きを 確かめる 鍵（書いたら すぐ 消す）
+  const AKI_JI = 32 * 1024;
+  function _ryokinYoi(r) {
+    const c = r && typeof r === 'object' ? r.config : null;
+    if (!c || typeof c !== 'object') return false;
+    const ijou = (x, min) => typeof x === 'number' && isFinite(x) && x >= min;
+    return (
+      ijou(c.base_fare, 0) &&
+      ijou(c.base_distance_m, 0) &&
+      ijou(c.add_fare, 0) &&
+      ijou(c.add_distance_m, 1)
+    );
+  }
+  // 端末に 在る 同じ 業務の 料金（無い・読めない・別の 業務＝null）
+  function _ryokinTanmatsu() {
+    try {
+      const p = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      return p && p.start_time === state.start_time && _ryokinYoi(p.ryokin) ? p.ryokin : null;
+    } catch (_) {
+      return null;
+    }
+  }
+  // 手元に 無い 時だけ 端末から 拾う（別の 窓が 決めた 料金を 消さない）
+  function _ryokinHirou() {
+    if (state.ryokin || !state.start_time) return;
+    const r = _ryokinTanmatsu();
+    if (!r) return;
+    state.ryokin = r;
+    _ryokinFuda = null;
+  }
+  function _akiNoJiKesu() {
+    try {
+      localStorage.removeItem(AKI_KEY);
+    } catch (_) {
+      /* 消せなくても 業務は 止めない */
+    }
+  }
+  function _akiAru() {
+    try {
+      localStorage.setItem(AKI_KEY, 'x'.repeat(AKI_JI));
+      return true;
+    } catch (_) {
+      return false;
+    } finally {
+      _akiNoJiKesu();
+    }
+  }
+  // 空きが 無ければ 料金を 端末から 下ろす＝便・履歴・走行の 控えの 場所を 料金が 取らない
+  function _ryokinAkiMiru() {
+    _ryokinHirou();
+    if (!state.ryokin || _ryokinFuda === 'semai' || _akiAru()) return;
+    _ryokinFuda = 'semai';
+    save();
+  }
+  // この 業務の 料金（業務中だけ・写し）
+  function ryokin() {
+    _ryokinHirou();
+    return state.active === true && state.ryokin ? JSON.parse(JSON.stringify(state.ryokin)) : null;
+  }
+  // 代行を 始める 度に 呼ぶ。まだ 無ければ 決めて 保存、在れば 空きだけ 確かめて false
+  function ryokinOku(r) {
+    _ryokinHirou();
+    if (state.active !== true || !state.start_time) return false;
+    if (state.ryokin) {
+      _ryokinAkiMiru();
+      return false;
+    }
+    if (!_ryokinYoi(r)) return false;
+    state.ryokin = JSON.parse(
+      JSON.stringify({
+        config: r.config,
+        totta_at: r.totta_at || null,
+        updated_by: r.updated_by || null,
+      })
+    );
+    _ryokinFuda = !_akiAru() ? 'semai' : r.totta_at ? null : 'mitoru';
+    return save();
+  }
+  // 料金が 端末に 残るか（手元にしか 無い＝false）
+  function ryokinNokoru() {
+    return state.active === true && !!state.ryokin && _ryokinFuda === null;
+  }
+  // 端末に 書く 字。r＝載せる 料金（null＝鍵ごと 書かない＝今までの 字の まま）
+  function _hozonNoJi(r) {
+    const o = Object.assign({}, state);
+    if (r) o.ryokin = r;
+    else delete o.ryokin;
+    return JSON.stringify(o);
+  }
+
   function save() {
     try {
       return _saveHontai();
@@ -1833,10 +1937,24 @@ const BusinessF = function () {
     }
   }
   function _saveHontai() {
+    _ryokinHirou();
     try {
       // ★書く 前に 取消の 名簿を 当てる★（どの タブの 古い 控えも 取り消した 代行を 生き返らせない・件3 §2c）
       _torikeshiAteru();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      // 載せる 料金：手元だけの 印が 無ければ 今の 物・mitoru は 端末に 在る 物を そのまま・semai は 無し
+      const r =
+        !state.ryokin || _ryokinFuda === 'semai'
+          ? null
+          : _ryokinFuda === 'mitoru'
+            ? _ryokinTanmatsu()
+            : state.ryokin;
+      try {
+        localStorage.setItem(STORAGE_KEY, _hozonNoJi(r));
+      } catch (e) {
+        if (!r) throw e;
+        _ryokinFuda = 'semai'; // 料金を 下ろして もう一度（便の 記録を 先に 残す）
+        localStorage.setItem(STORAGE_KEY, _hozonNoJi(null));
+      }
       return true;
     } catch (e) {
       if (typeof dlog === 'function') dlog('[Business] save error: ' + e.message);
@@ -1925,6 +2043,7 @@ const BusinessF = function () {
     }
   }
   function _loadHontai() {
+    _akiNoJiKesu(); // 空きを 確かめる 途中で 落ちた 残り
     // 持ち越しは state と 別に 戻す（state が 無くても）
     // ★業務中の load()（便の 直し js/trip-edit.js）で 手元にしか 無い 持ち越しを 消さない★（10-11）
     //   書けて いない 手元の 分は 残して 読んだ 分と 足し合わせ、印は 書けた 結果でしか 下ろさない。
@@ -1944,6 +2063,10 @@ const BusinessF = function () {
       if (!raw) return false;
       const parsed = JSON.parse(raw);
       if (!parsed || typeof parsed !== 'object') return false;
+      // ★業務中の load()（便の 直し）では 手元の 料金と 印を 残す（端末が 何でも・A3a 1）★
+      const ryokinNokosu =
+        !!state.ryokin && !!state.start_time && state.start_time === parsed.start_time;
+      if (!ryokinNokosu) _ryokinFuda = null;
       // 必須プロパティ補完（バージョン差分対策）
       state = {
         active: !!parsed.active,
@@ -1971,6 +2094,7 @@ const BusinessF = function () {
         // ★2026-09-03★ ここを復元し忘れると、開き直したあとに
         //   ★業務開始からの 差が 出せなくなる★（積み上がった数を そのまま 入れてしまう）
         mienai_base: parsed.mienai_base || null,
+        ryokin: ryokinNokosu ? state.ryokin : _ryokinYoi(parsed.ryokin) ? parsed.ryokin : null,
       };
       // 名簿を 当て直す（名簿を 書いた 直後に 落ちた 端末も 開き直しで 揃う・件3 net c）
       _torikeshiAteru();
@@ -2180,6 +2304,7 @@ const BusinessF = function () {
     if (!history) return false;
     if (typeof history.start_time !== 'number') return false;
     // 履歴を state に書き戻す
+    _ryokinFuda = null;
     state = {
       active: true, // 再開なので active に戻す
       start_time: history.start_time,
@@ -2193,6 +2318,7 @@ const BusinessF = function () {
       trips: Array.isArray(history.trips) ? [...history.trips] : [],
       torikeshi_trips: Array.isArray(history.torikeshi_trips) ? [...history.torikeshi_trips] : [],
       last_meter_distance_m: 0, // Meter は再起動するためクリア
+      ryokin: null, // 端末に 同じ 業務の 料金が 在れば 保存の 前に 拾う
     };
     // ★設計変更宣言 (2026-05-14・restoreFromHistory でも Meter.business_distance_m を逆流):
     //   履歴から業務再開時、保存された total_distance_m を Meter 側にも復元して連続性を確保。
@@ -2255,6 +2381,10 @@ const BusinessF = function () {
       };
     },
     getReport,
+    // 料金（A3a）
+    ryokin,
+    ryokinOku,
+    ryokinNokoru,
     save,
     onHozonShippai,
     onKakesakiHenka,

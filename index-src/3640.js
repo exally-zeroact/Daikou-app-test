@@ -286,6 +286,7 @@
           document.documentElement.style.filter = '';
           // GPS・計算・旧クラウド
           startGPS();
+          _ryokinNoru(); // この 代行の 料金を 決める（A3a 8・Meter.start の 直前）
           try {
             Meter.start();
           } catch (e) {
