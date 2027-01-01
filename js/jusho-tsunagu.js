@@ -44,6 +44,7 @@
 
   const CACHE = 'jusho-f';
   const KEY_HOST = 'https://jusho.cache/';
+  const PAIR_KEY = KEY_HOST + 'meta/pair';
   const LRU_LS = 'jusho-f-lru';
   const WHY_LS = 'jusho-why-sent';
   const CAP_F = 40 * 1024 * 1024;
@@ -310,6 +311,7 @@
           for (const r of ks) {
             if (!yoi()) return; // 裏で 印が 無い（隠れた・止まった）→ 残りは 次の 起動で
             const u = typeof r === 'string' ? r : r.url;
+            if (u === PAIR_KEY) continue; // 最後の 良い 札と 一式（A1 S1）は 掃除の 外
             const p = keyParts(u);
             if (!p || !keep[p.sha]) await cDel(u);
             else if (!m[u]) m[u] = [0, p.len || 0];
@@ -435,7 +437,7 @@
       return true;
     }
     // 箱 → 確かめ（悪い → 消して 網）→ 網 → 確かめ → 箱へ。返り＝sochi の r か {ok:false, why|aborted|wait}
-    async function obtain(sha, start, len, signal, check) {
+    async function obtain(sha, start, len, signal, check, hakoDake) {
       const k = ckey(sha, start, len == null ? 'all' : len);
       const cb = await cGet(k);
       if (cb) {
@@ -446,6 +448,8 @@
         await cDel(k);
       }
       if (signal.aborted) return { ok: false, aborted: true };
+      // A1 S7 乗車中の kaku は この端末の 箱から だけ（網へは 行かない・失敗にも 数えない）
+      if (hakoDake && env.trip()) return { ok: false, wait: true };
       const url = env.base + sha;
       const fk = url + '#' + start;
       if (waiting(fk)) return { ok: false, wait: true };
@@ -484,10 +488,13 @@
         whyOnce('kaku');
         return;
       }
-      st.prep[pub()] = 1;
-      startOnce();
+      if (!env.trip()) {
+        st.prep[pub()] = 1;
+        startOnce();
+      }
       const kc = newCtl();
       st.kakuCtl = kc;
+      st.kakuHako = !!env.trip();
       // fetch には 本物の signal（どちらで 止めても 切る）
       const real = newCtl();
       const link = function () {
@@ -501,9 +508,16 @@
       if (st.ctl.signal.addEventListener) st.ctl.signal.addEventListener('abort', link);
       const signal = real.signal;
       try {
-        const r = await obtain(sha, 0, null, signal, function (b) {
-          return S.prepGi(b, sha, io, { set: ready.set, gen: ready.gen });
-        });
+        const r = await obtain(
+          sha,
+          0,
+          null,
+          signal,
+          function (b) {
+            return S.prepGi(b, sha, io, { set: ready.set, gen: ready.gen });
+          },
+          true
+        );
         if (signal.aborted || gen !== st.gen) return;
         if (r && r.ok) S.accept(ready, r);
       } finally {
@@ -595,13 +609,12 @@
       }
       if (!yoi()) return; // 仕事が 無くても 印は 持つ
       startOnce();
-      if (env.trip()) abortKaku();
+      if (env.trip() && !st.kakuHako) abortKaku(); // 箱から 読んで いる 分は 切らない
       if (st.busy) return;
       st.busy = true;
       const gen = st.gen;
       try {
         if (!st.ready.gi) {
-          if (env.trip()) return;
           await loadKaku();
           if (gen !== st.gen || !st.ready || !st.ready.gi) return;
           if (!yoi()) return;
@@ -711,14 +724,20 @@
 
   // ============================================================
   // J4c v2（2026-12-21）＝画面の 1つ（page）。定め＝C:/Users/zeroa/reports/daikome_j4c_v2_2026-12-21.md
-  //   要件1 pick(sp)＝同期。字は state 'on'・RUN6 一致・180秒 以内に 良く 読めた・答え ok・町 の 時だけ
+  //   要件1 pick(sp)＝同期。字は state 'on'・RUN6 一致・最後の 良い 読みが 寿命の 内（A1 S3）・答え ok・町 の 時だけ
   //     shadow＝数える（setTimeout 0）だけで null。他 → null（＝business は 今の 道）
   //   要件3 ban.json?t=今 を 始め・業務開始・見えている 間 60秒ごと → sets/<id>.json（sha256＝ban.metaSha）
   //     meta v3 だけ・meta.run＝端末の RUN6 → create の setMeta。読めない／古い → off
   //   要件5 送り＝K1b v2（自分の 倉庫の 関数へ・11個だけ・webdriver／DKConfig の 向き先 無し → 送らない）
   // ============================================================
   const BAN_EVERY = 60000;
-  const BAN_FRESH = 180000;
+  // A1（2027-01-01）圏外でも 最後の 良い 札で 続ける。定め＝reports/daikome_kengai_A1_v3_2027-01-01.md
+  const IKI_URA = 72 * 3600000; // 裏の 寿命
+  const IKI_OMOTE = 48 * 3600000; // 表の 寿命。切れる 前に 始めた 業務は 終わりまで・長くて IKI_NOBI 足す
+  const IKI_NOBI = 24 * 3600000;
+  const TOKEI_MODORI = 10 * 60000; // 時計が これより 戻った → 使わない
+  const YOMI_KIRU = 10000; // ban／sets の 網と 箱の 読みの 切れ
+  const PAIR_KAKU = 10 * 60000; // 同じ 札の t を 箱へ 書き直す 間（寿命は 短い 側へ だけ ずれる）
   const PAGE_TICK = 5000;
   const SUM_DAN = [20, 60, 200]; // 数の 送り＝越えた 一番 上の 段で 1通（値は 累計）
   const RUN6 = ['business', 'registry', 'kotae', 'tile', 'sochi', 'io'];
@@ -966,7 +985,6 @@
       set: null,
       at: null,
       metaSha: null,
-      goodAt: -Infinity,
       readAt: -Infinity,
       reading: null,
       run: env.run || null,
@@ -979,6 +997,15 @@
       satta: false, // pagehide の 後
       stop: null, // 止めた 公開（箱が 書けない 時も 効く）
       dan: null, // 受かった 数の 段
+      pair: null, // 最後に 良く 読めた 札と 一式 {ban, banS, setS, meta, t}（1つだけ）
+      sute: false, // 新しい 公開を 見た＝今の pair は もう 戻る 先に しない
+      mita: null, // この頁で 最後に 見た 札（これと 違う 箱の pair は 使わない）
+      modoshita: false, // 箱の pair を もう 見た（または 消した）
+      hakoNashi: false, // 箱の pair を 消し終えた
+      kaitaAt: -Infinity, // 箱へ 書いた t
+      kura: Promise.resolve(), // 箱の 書き・消しの 順
+      yomi: 0, // 読みの 番号（切った 古い 読みを 効かせない）
+      kiru: null, // 今の 網の 読みを 切る 口
     };
     function base() {
       return ps.set && ps.at && ps.runTag ? { set: ps.set, at: ps.at, run: ps.runTag } : null;
@@ -1086,82 +1113,259 @@
       inner.off();
       hanasu();
     }
-    // 裏で 印が 持てない → 今日の 住所のまま。止まりなら 読む 度に 知らせる（1日 1通）
-    function motenai(t) {
-      if (!ps.kage || motsu()) return false;
-      goOff(null);
-      ps.goodAt = t;
-      const y = tomari(koukai());
-      if (y) why(y.why === 'throw' ? 'throw' : 'killed');
-      return true;
-    }
-    function getText(url, opt) {
-      return env.fetch(url, opt).then(function (r) {
-        if (r.status === 404) return { st: 404 };
-        if (r.status !== 200) return { st: r.status };
-        return r.arrayBuffer().then(function (b) {
-          return { st: 200, bytes: new Uint8Array(b) };
+    // ---- 最後の 良い 札（pair）：箱 'jusho-f' の meta/pair に 1つだけ ----
+    function kagiru(p) {
+      return new Promise(function (ok) {
+        env.setTimeout(function () {
+          ok(null);
+        }, YOMI_KIRU);
+        p.then(ok, function () {
+          ok(null);
         });
       });
     }
-    async function readOnce() {
+    function hako(f) {
+      ps.kura = ps.kura.then(function () {
+        return kagiru(
+          Promise.resolve().then(async function () {
+            if (!env.caches) return;
+            // 箱が 無ければ 作らない（消す・読む だけの 時）
+            if (f.tsukuru || !env.caches.has || (await env.caches.has(CACHE)))
+              await f.suru(await env.caches.open(CACHE));
+          })
+        );
+      });
+      return ps.kura;
+    }
+    function wasureru() {
+      ps.pair = null;
+      ps.sute = false;
+      ps.modoshita = true;
+      kesuHako();
+    }
+    function kesuHako() {
+      if (ps.hakoNashi) return;
+      ps.kaitaAt = -Infinity;
+      hako({
+        suru: function (c) {
+          return c.delete(PAIR_KEY);
+        },
+      });
+      ps.hakoNashi = true;
+    }
+    function kaku(muri) {
+      const p = ps.pair;
+      if (!muri && Math.abs(p.t - ps.kaitaAt) < PAIR_KAKU) return;
+      ps.kaitaAt = p.t;
+      ps.hakoNashi = false;
+      const s = JSON.stringify({ ban: p.banS, set: p.setS, t: p.t });
+      hako({
+        tsukuru: true,
+        suru: function (c) {
+          return c.put(PAIR_KEY, new Response(s, { status: 200 }));
+        },
+      });
+    }
+    // ban の 字 → 良い 札だけ（off は {state:'off'}・形が 違う → null）
+    function banYomu(x) {
+      let b = null;
+      try {
+        b = JSON.parse(x);
+      } catch (e) {
+        return null;
+      }
+      if (!b || b.v !== 4) return null;
+      if (b.state === 'off') return b;
+      if (b.state !== 'shadow' && b.state !== 'on') return null;
+      return typeof b.set === 'string' &&
+        /^[0-9a-f]{16}$/.test(b.set) &&
+        typeof b.at === 'string' &&
+        /^[0-9a-f]{64}$/.test(b.metaSha || '')
+        ? b
+        : null;
+    }
+    // 一式の 字 → {meta}／{w: 訳}
+    async function setYomu(bytes, ban) {
+      let meta = null;
+      try {
+        if ((await sha256Hex(env.subtle, bytes)) !== ban.metaSha) throw new Error('sha');
+        meta = JSON.parse(new TextDecoder().decode(bytes));
+      } catch (e) {
+        meta = null;
+      }
+      if (!meta || meta.v !== 3) return { w: 'pointer' };
+      if (!ps.run || !sameRun6(meta.run, ps.run)) return { w: 'run' };
+      return { meta: meta };
+    }
+    function pcUra(ban) {
+      return ban.state === 'shadow' && env.os !== 'ios' && env.os !== 'android';
+    }
+    // 箱の pair を 1回だけ 戻す（網で 読めない 時だけ 呼ぶ）。中身が 合わない → 消す
+    async function modosu(g) {
+      if (ps.modoshita || ps.pair) return;
+      let x = null;
+      await hako({
+        suru: async function (c) {
+          const r = await c.match(PAIR_KEY);
+          if (r) x = await r.text();
+        },
+      });
+      if (g !== ps.yomi || ps.pair || ps.modoshita) return;
+      ps.modoshita = true;
+      if (x === null) return;
+      let o = null;
+      try {
+        o = JSON.parse(x);
+      } catch (e) {
+        o = null;
+      }
+      const ban = o && typeof o.set === 'string' && Number.isFinite(o.t) ? banYomu(o.ban) : null;
+      const m = ps.mita;
+      if (!ban || ban.state === 'off' || pcUra(ban)) return wasureru();
+      if (m && (m.set !== ban.set || m.at !== ban.at || m.metaSha !== ban.metaSha))
+        return wasureru();
+      const y = await setYomu(utf8(o.set), ban);
+      if (g !== ps.yomi) {
+        ps.modoshita = false;
+        return;
+      }
+      if (!y.meta) return wasureru();
+      ps.pair = { ban: ban, banS: o.ban, setS: o.set, meta: y.meta, t: o.t };
+      ps.kaitaAt = o.t;
+    }
+    // A1 S3 寿命。裏 72時間／表 48時間。表は 切れる 前に 始めた 業務の 間だけ あと 24時間まで
+    function fresh() {
+      const p = ps.pair;
+      if (!p) return false;
+      const d = env.now() - p.t;
+      if (d < -TOKEI_MODORI) return false;
+      if (p.ban.state === 'shadow') return d < IKI_URA;
+      if (d < IKI_OMOTE) return true;
+      if (d >= IKI_OMOTE + IKI_NOBI) return false;
+      const s = env.shift ? env.shift() : null;
+      return !!s && s.active === true && Number.isFinite(s.start) && s.start - p.t < IKI_OMOTE;
+    }
+    function furui() {
+      const d = env.now() - ps.readAt;
+      return d >= BAN_EVERY || d < 0; // 時計が 戻った → 待たずに 読む
+    }
+    function tomariWhy() {
+      const y = tomari(koukai());
+      if (y) why(y.why === 'throw' ? 'throw' : 'killed');
+    }
+    // pair を 使う。隠れて いる 間は 地図に 触らない。裏で 印が 持てない → 今日の 住所のまま
+    function tsukau(shiraseru) {
+      const p = ps.pair;
+      if (!p || !fresh()) {
+        goOff(null);
+        return;
+      }
+      const b = p.ban;
+      if (b.set !== ps.set || b.at !== ps.at) {
+        ps.set = b.set;
+        ps.at = b.at;
+        ps.metaSha = null;
+      }
+      setKage(b.state === 'shadow');
+      if (ps.satta || !env.visible()) return;
+      if (ps.kage && !motsu()) {
+        goOff(null);
+        if (shiraseru) tomariWhy(); // 網で 読めた 時だけ（1日 1通）
+        return;
+      }
+      if (ps.metaSha !== b.metaSha || (ps.state !== 'on' && ps.state !== 'shadow')) {
+        if (!inner.setMeta(b.set, p.meta, b.at)) {
+          goOff('pointer');
+          wasureru();
+          return;
+        }
+        ps.metaSha = b.metaSha;
+      }
+      ps.state = b.state;
+    }
+    // 10秒で 切る。切った 後に 返って きても 何も しない
+    function getText(url, opt) {
+      return new Promise(function (ok, ng) {
+        let owari = false;
+        let timer = null;
+        const ctl = env.AbortController ? new env.AbortController() : null;
+        const sumu = function (f, v) {
+          if (owari) return;
+          owari = true;
+          if (ps.kiru === kiru) ps.kiru = null;
+          if (timer !== null && env.clearTimeout) env.clearTimeout(timer);
+          f(v);
+        };
+        const kiru = function () {
+          if (owari) return;
+          sumu(ng, new Error('kiru'));
+          if (ctl) ctl.abort();
+        };
+        ps.kiru = kiru;
+        timer = env.setTimeout(kiru, YOMI_KIRU);
+        env
+          .fetch(url, Object.assign({}, opt, ctl ? { signal: ctl.signal } : null))
+          .then(function (r) {
+            if (r.status !== 200) return { st: r.status };
+            return r.arrayBuffer().then(function (b) {
+              return { st: 200, bytes: new Uint8Array(b) };
+            });
+          })
+          .then(
+            function (v) {
+              sumu(ok, v);
+            },
+            function (e) {
+              sumu(ng, e);
+            }
+          );
+      }).catch(function () {
+        return { st: 0 };
+      });
+    }
+    // つながらない・混んで いる＝保つ。他の 番号は 倉庫の 答え＝止める
+    function tamotsuSt(st) {
+      return st === 0 || st === 408 || st === 429 || st >= 500;
+    }
+    // A1 S2 の 表。g＝この 読みの 番号（切られたら 何も 書かない）
+    async function readOnce(g) {
       const t = env.now();
-      let r;
-      try {
-        r = await getText(env.host + 'ban.json?t=' + t, { cache: 'no-store' });
-      } catch (e) {
-        r = { st: 0 };
+      const r = await getText(env.host + 'ban.json?t=' + t, { cache: 'no-store' });
+      if (g !== ps.yomi) return;
+      if (tamotsuSt(r.st)) {
+        if (ps.sute)
+          wasureru(); // 新しい 公開を 見た 後＝古い 札へは 戻らない
+        else await modosu(g);
+        if (g === ps.yomi) tsukau();
+        return;
       }
-      if (r.st === 404) {
+      const ban = r.st === 200 ? banYomu(new TextDecoder().decode(r.bytes)) : null;
+      if (!ban || ban.state === 'off' || pcUra(ban)) {
         setKage(false);
-        ps.set = null;
-        ps.at = null;
-        goOff(null);
-        ps.goodAt = t;
+        if (r.st !== 200) {
+          ps.set = null;
+          ps.at = null;
+        }
+        goOff(r.st === 200 && !ban ? 'pointer' : null);
+        wasureru();
         return;
       }
-      if (r.st !== 200) {
-        if (env.now() - ps.goodAt >= BAN_FRESH) goOff(null);
-        return;
-      }
-      let ban = null;
-      try {
-        ban = JSON.parse(new TextDecoder().decode(r.bytes));
-      } catch (e) {
-        ban = null;
-      }
-      const okBan =
-        ban && ban.v === 4 && (ban.state === 'off' || ban.state === 'shadow' || ban.state === 'on');
-      if (!okBan) {
-        setKage(false);
-        goOff('pointer');
-        ps.goodAt = t;
-        return;
-      }
-      if (ban.state === 'off') {
-        setKage(false);
-        goOff(null);
-        ps.goodAt = t;
-        return;
-      }
-      if (
-        typeof ban.set !== 'string' ||
-        !/^[0-9a-f]{16}$/.test(ban.set) ||
-        typeof ban.at !== 'string' ||
-        !/^[0-9a-f]{64}$/.test(ban.metaSha || '')
-      ) {
-        setKage(false);
-        goOff('pointer');
-        ps.goodAt = t;
-        return;
-      }
+      ps.mita = ban;
+      let sumi = false; // 止まりを もう 知らせた
+      const onaji = function () {
+        const b = ps.pair && !ps.sute ? ps.pair.ban : null;
+        return !!b && b.set === ban.set && b.at === ban.at && b.metaSha === ban.metaSha;
+      };
+      const banS = new TextDecoder().decode(r.bytes);
+      const yokatta = function () {
+        const kawari = ps.pair.ban.state !== ban.state;
+        ps.pair.ban = ban;
+        ps.pair.banS = banS;
+        ps.pair.t = t;
+        kaku(kawari);
+        tsukau(!sumi);
+      };
       const ura = ban.state === 'shadow';
-      if (ura && env.os !== 'ios' && env.os !== 'android') {
-        setKage(false);
-        goOff(null);
-        ps.goodAt = t;
-        return;
-      }
       if (ban.set !== ps.set || ban.at !== ps.at) {
         // 裏だった → 新しい 一式を 読めるまで 答えも 数えも しない
         if (ps.state === 'shadow') {
@@ -1173,70 +1377,59 @@
         ps.at = ban.at;
         ps.metaSha = null;
       }
+      if (ps.pair && !onaji()) {
+        ps.sute = true;
+        kesuHako();
+      }
       setKage(ura);
-      if (motenai(t)) return;
-      if (ps.metaSha === ban.metaSha && (ps.state === 'on' || ps.state === 'shadow')) {
-        ps.state = ban.state;
-        ps.goodAt = t;
-        return;
+      if (ura && !ps.satta && env.visible() && !motsu()) {
+        goOff(null);
+        // 落ちて 休む 間は 札だけ 残す（A1 S5）。印が 書けない 端末は 何も しない
+        if (!tomari(koukai())) return;
+        tomariWhy();
+        sumi = true;
       }
-      let m;
-      try {
-        m = await getText(env.host + 'sets/' + ban.set + '.json');
-      } catch (e) {
-        m = { st: 0 };
-      }
+      if (onaji()) return yokatta();
+      const m = await getText(env.host + 'sets/' + ban.set + '.json');
+      if (g !== ps.yomi) return;
       if (m.st !== 200) {
-        if (m.st === 0) {
-          if (env.now() - ps.goodAt >= BAN_FRESH) goOff(null);
-          return;
+        if (tamotsuSt(m.st)) {
+          await modosu(g); // 開き直した 後＝箱の 一式が 同じ 公開なら それで 足りる
+          if (g !== ps.yomi) return;
+          if (onaji()) return yokatta();
         }
-        goOff('pointer');
-        ps.goodAt = t;
+        goOff(tamotsuSt(m.st) ? null : 'pointer');
+        wasureru();
         return;
       }
-      let meta = null;
-      try {
-        if ((await sha256Hex(env.subtle, m.bytes)) !== ban.metaSha) throw new Error('sha');
-        meta = JSON.parse(new TextDecoder().decode(m.bytes));
-      } catch (e) {
-        meta = null;
-      }
-      if (!meta || meta.v !== 3) {
-        goOff('pointer');
-        ps.goodAt = t;
+      const y = await setYomu(m.bytes, ban);
+      if (g !== ps.yomi) return;
+      if (!y.meta) {
+        goOff(y.w);
+        wasureru();
         return;
       }
-      if (!ps.run || !sameRun6(meta.run, ps.run)) {
-        goOff('run');
-        ps.goodAt = t;
-        return;
-      }
-      if (motenai(t)) return; // 待って いる 間に 隠れた・止まった
-      if (!inner.setMeta(ban.set, meta, ban.at)) {
-        goOff('pointer');
-        ps.goodAt = t;
-        return;
-      }
-      ps.metaSha = ban.metaSha;
-      ps.state = ban.state;
-      ps.goodAt = t;
+      ps.pair = {
+        ban: ban,
+        banS: banS,
+        setS: new TextDecoder().decode(m.bytes),
+        meta: y.meta,
+        t: t,
+      };
+      ps.sute = false;
+      ps.modoshita = true;
+      kaku(true);
+      tsukau(!sumi);
     }
     function read() {
       if (ps.reading) return ps.reading;
       ps.readAt = env.now();
-      ps.reading = readOnce().then(
-        function () {
-          ps.reading = null;
-        },
-        function () {
-          ps.reading = null;
-        }
-      );
+      const g = ++ps.yomi;
+      const owari = function () {
+        if (g === ps.yomi) ps.reading = null;
+      };
+      ps.reading = readOnce(g).then(owari, owari);
       return ps.reading;
-    }
-    function fresh() {
-      return env.now() - ps.goodAt < BAN_FRESH;
     }
     function count(sp, a, threw) {
       try {
@@ -1336,7 +1529,8 @@
         const id = env.idle();
         const rose = !!id.active && !ps.active;
         ps.active = !!id.active;
-        if (env.visible() && (rose || env.now() - ps.readAt >= BAN_EVERY)) read();
+        // 隠れて いても 読む（地図と 数えは 見えて いる 間だけ・A1 S5）
+        if (rose || furui()) read();
       } catch (e) {
         /* 黙る */
       }
@@ -1372,7 +1566,8 @@
         ps.satta = false;
         if (ps.kage) motsu(); // 仕事が 始まる 前に 同期で
         inner.start();
-        if (env.now() - ps.readAt >= BAN_EVERY) read();
+        if (ps.pair && !ps.sute) tsukau(); // 隠れて いる 間に 読めた 札を 使い始める
+        if (furui()) read();
       } else {
         inner.hidden();
         hanasu();
@@ -1386,6 +1581,16 @@
     function onPageshow() {
       ps.satta = false;
       if (ps.kage) motsu();
+    }
+    // つながった：返らない 読みと 地図の 待ちを 捨てて すぐ 読む（A1 S6）
+    function onOnline() {
+      if (ps.stopped) return null;
+      ps.yomi++;
+      if (ps.kiru) ps.kiru();
+      ps.reading = null;
+      inner.hidden();
+      inner._st.fail = {};
+      return read();
     }
     function setRun(run) {
       ps.run = run || null;
@@ -1404,6 +1609,7 @@
       stop: stop,
       onVisible: onVisible,
       onPagehide: onPagehide,
+      onOnline: onOnline,
       onPageshow: onPageshow,
       setRun: setRun,
       _ps: ps,
@@ -1461,6 +1667,11 @@
         idle: function () {
           return B.jushoIdle();
         },
+        // 業務の 始めと 続いて いるか（読む だけ）
+        shift: function () {
+          const b = B.getState();
+          return { start: b.start_time, active: !!b.active };
+        },
         today: function (sp) {
           const r = af && af.chimeiAt ? af.chimeiAt(sp.lat, sp.lng) : null;
           return r && typeof r.s === 'string' ? r.s : null;
@@ -1472,6 +1683,7 @@
       if (typeof g.addEventListener === 'function') {
         g.addEventListener('pagehide', p.onPagehide);
         g.addEventListener('pageshow', p.onPageshow);
+        g.addEventListener('online', p.onOnline);
       }
       if (doc && doc.addEventListener)
         doc.addEventListener('visibilitychange', function () {
@@ -1516,7 +1728,9 @@
     osOf: osOf,
     pick: pick,
     boot: boot,
-    BAN_FRESH: BAN_FRESH,
+    IKI_URA: IKI_URA,
+    IKI_OMOTE: IKI_OMOTE,
+    IKI_NOBI: IKI_NOBI,
     BAN_EVERY: BAN_EVERY,
     SUM_DAN: SUM_DAN,
     _reset: function () {

@@ -4,11 +4,11 @@
 //   見る 事：
 //     要件1 business の 押した 時＝pick が 字の 時だけ それ・他（null／空／物／Promise／投げる／無い）＝今の 道・便は 作られ 保存
 //     要件2 jushoIdle＝読む だけ（写し）
-//     要件3 ban.json → sets/<id>.json（sha）→ meta v3 → RUN6 → setMeta。読めない／古い（180秒）→ off
+//     要件3 ban.json → sets/<id>.json（sha）→ meta v3 → RUN6 → setMeta。読めない／古い（表 48時間・裏 72時間）→ off
 //     要件1 shadow＝null を 返し 後で 数える・20 で sum を 1回
 //     送り＝K1b v2（12-25・自分の 倉庫の 関数へ 11個・200 で 中身が true だけ 受かった）
 //     RUN6＝scripts/jusho-run.mjs と 同じ 数・runTag＝jusho-ban と 同じ
-//   わざと壊す：hook の typeof を 外す → Promise／物 が 住所に なり 赤／fresh を 見ない → 181秒 で 赤
+//   わざと壊す：hook の typeof を 外す → Promise／物 が 住所に なり 赤／fresh を 見ない → 48時間 で 赤
 // ============================================================
 'use strict';
 
@@ -293,15 +293,15 @@ describe('J4c 要件3 ban.json → meta → RUN6', () => {
     await b.p.read();
     expect(b.sent.filter((s) => s[0] === 'jusho-why')[0][1]['jusho.why']).toBe('run');
   });
-  it('180秒 古い → null（179秒 は 字）・読めない 網 は 180秒 まで 保つ', async () => {
+  it('48時間 古い → null（1秒前 は 字）・読めない 網 は 48時間 まで 保つ（A1 S3）', async () => {
     const r = rig();
     await r.p.read();
     r.p._inner.answer = ok('丸の内');
-    r.clock.t += 179000;
+    r.clock.t += 48 * 3600000 - 1000;
     expect(r.p.pick(SP)).toBe('丸の内');
     r.clock.t += 2000;
     expect(r.p.pick(SP)).toBeNull();
-    // 網が 落ちて いる 間の 読み → 180秒 を 越えたら off
+    // 網が 落ちて いる 間の 読み → 48時間 を 越えたら off
     r.net.down = true;
     await r.p.read();
     expect(r.p._ps.state).toBe('off');

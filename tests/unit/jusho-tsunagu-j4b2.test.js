@@ -399,6 +399,29 @@ describe('J4b2 要件4 時の 決まり（5秒・60秒・500m・便・隠れる�
     expect(r.tn.answer(sp(LA, LO))).toEqual({ ok: true, town: '千代田区丸の内' });
   });
 
+  it('A1 S7 便の 間でも 箱の kaku は 使う（網 0）・S1 掃除は 札の 組を 残す', async () => {
+    const caches = fakeCaches();
+    const ls = fakeLs();
+    const a = rig({ caches, ls });
+    a.tn.setMeta(A.set, A.meta);
+    await a.tn.tick();
+    expect(a.tn._st.ready.gi).not.toBeNull();
+    const pair = T.KEY_HOST + 'meta/pair';
+    const kuzu = T.ckey('9'.repeat(64), 0, 'all');
+    const c = await caches.open('jusho-f');
+    await c.put(pair, new Response('x'));
+    await c.put(kuzu, new Response('y'));
+    const b = rig({ caches, ls, trip: { v: { id: 1 } } });
+    b.tn.setMeta(A.set, A.meta);
+    await b.tn._st.cleaning;
+    expect(!!(await c.match(pair))).toBe(true);
+    expect(!!(await c.match(kuzu))).toBe(false);
+    await b.tn.tick();
+    expect(b.tn._st.ready.gi).not.toBeNull();
+    expect(
+      b.net.calls.filter((u) => String(u.url || u).includes(A.meta.files['kaku.bin']))
+    ).toEqual([]);
+  });
   it('便の 間は kaku を 取らない・kaku の 途中で 便が 始まる → やめる・便が 終わったら 取る', async () => {
     const trip = { v: { id: 1 } };
     const r = rig({ trip });

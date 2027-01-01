@@ -889,6 +889,7 @@
     "file": [
       "tests/unit/jusho-tsunagu-j4b2.test.js",
       "tests/unit/jusho-tsunagu-j4c.test.js",
+      "tests/unit/jusho-tsunagu-kengai.test.js",
       "tests/unit/jusho-tsunagu-p2a.test.js"
     ]
   },

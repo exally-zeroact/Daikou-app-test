@@ -230,7 +230,7 @@ describe('P2a-1 落ちた 公開は この端末で もう しない', () => {
     expect(d.kazu()).toMatchObject({ n: 1, town: 1, diff: 0, throw: 0 });
     expect(d.tomari()).toBeNull();
   });
-  it('葉が 揃う → 隠れる → 見える → 動かず 押さず → 落ちる → 次の 起動は 取り0・箱も 開かない・killed 1通', async () => {
+  it('葉が 揃う → 隠れる → 見える → 動かず 押さず → 落ちる → 次の 起動は 地図を 取らない・killed 1通', async () => {
     const d = tanmatsu();
     const a = await d.hiraku();
     await a.junbi();
@@ -244,14 +244,15 @@ describe('P2a-1 落ちた 公開は この端末で もう しない', () => {
     const b = await d.hiraku();
     await b.junbi();
     expect(b.state()).toBe('off');
-    expect(d.gets).toEqual([]);
-    expect(d.opens).toBe(0);
+    // A1 S5（2027-01-01）落ちた 後も 札と 一式の 字は 1回 取って 残す（箱は その 1つだけ）。地図は 取らない
+    expect(d.gets).toEqual([`sets/${SET_A}.json`]);
+    expect(d.opens).toBe(1);
     expect(d.tomari()).toEqual({ k: `${SET_A}|${AT1}`, why: 'killed' });
     expect(d.whys()).toEqual(['killed']);
     await b.osu();
     expect(d.kazu()).toBeNull();
   });
-  it('箱の 掃除の 途中で 落ちる → 次は 箱にも 網にも 触らない', async () => {
+  it('箱の 掃除の 途中で 落ちる → 次は 掃除も 地図も しない', async () => {
     const d = tanmatsu();
     let ikiNoToki = null;
     d.onKeys = () => {
@@ -264,9 +265,9 @@ describe('P2a-1 落ちた 公開は この端末で もう しない', () => {
     d.gets = [];
     d.opens = 0;
     await d.hiraku();
-    expect([d.gets, d.opens, d.tomari().why]).toEqual([[], 0, 'killed']);
+    expect([d.gets, d.opens, d.tomari().why]).toEqual([[`sets/${SET_A}.json`], 1, 'killed']);
   });
-  it('一式を 取って いる 途中で 落ちる → 次は 取らない', async () => {
+  it('一式を 取って いる 途中で 落ちる → 次は 字だけ 取り 始めない', async () => {
     const d = tanmatsu();
     d.onSets = () => new Promise(() => {});
     await d.hiraku({ matanai: true });
@@ -274,8 +275,8 @@ describe('P2a-1 落ちた 公開は この端末で もう しない', () => {
     expect(d.gets).toEqual([`sets/${SET_A}.json`]);
     d.onSets = null;
     d.gets = [];
-    await d.hiraku();
-    expect([d.gets, d.tomari().why]).toEqual([[], 'killed']);
+    const b = await d.hiraku();
+    expect([b.state(), d.gets, d.tomari().why]).toEqual(['off', [`sets/${SET_A}.json`], 'killed']);
   });
   it('落ちる → 圏外で 起動（印は 残る・何も しない）→ つながった 起動で 止まり・1通', async () => {
     const d = tanmatsu();
@@ -289,7 +290,7 @@ describe('P2a-1 落ちた 公開は この端末で もう しない', () => {
     d.down = false;
     d.gets = [];
     await d.hiraku();
-    expect([d.gets, d.whys()]).toEqual([[], ['killed']]);
+    expect([d.gets, d.whys()]).toEqual([[`sets/${SET_A}.json`], ['killed']]);
   });
   it('隠れる・閉じる（pagehide だけ）だけでは 止まらない', async () => {
     const d = tanmatsu();
@@ -332,8 +333,11 @@ describe('P2a-1 落ちた 公開は この端末で もう しない', () => {
     d.onSets = (pg) => {
       pg.kakusu();
     };
-    const a = await d.hiraku();
-    expect([a.state(), d.iki(), d.opens]).toEqual(['off', null, 0]);
+    // matanai＝pg.kakusu が 出来てから 一式が 返る（前は 無い 関数を 呼んで 網の 失敗に なって いた）
+    const a = await d.hiraku({ matanai: true });
+    await a.owari;
+    await mawasu();
+    expect([a.state(), d.iki(), d.opens]).toEqual(['off', null, 1]); // 1＝札を 残した 分
     d.onSets = null;
     a.miseru();
     await a.yomu();
@@ -345,7 +349,7 @@ describe('P2a-1 落ちた 公開は この端末で もう しない', () => {
       d.box['jusho-stop'] = JSON.stringify({ k: `${SET_A}|${AT1}`, why: 'throw' });
     };
     const a = await d.hiraku();
-    expect([a.state(), d.iki(), d.opens, d.whys()]).toEqual(['off', null, 0, ['throw']]);
+    expect([a.state(), d.iki(), d.opens, d.whys()]).toEqual(['off', null, 1, ['throw']]);
     await a.yomu();
     expect(a.state()).toBe('off');
   });
