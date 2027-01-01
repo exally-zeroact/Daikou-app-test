@@ -420,7 +420,7 @@ const fuyuNoSouko = (enabled, from) => {
   c.autoSurcharges.winter = { enabled, from, to: '03-15', rate: 1.1 };
   return c;
 };
-const FUYU_JI = '冬の 日付は 12-15 の ように';
+const FUYU_JI = '冬の日付は、半角で 12-15 のように';
 test('★★⑮ 冬の 日付が 変なら 保存を 押せない・直せば その通り 送られる★★', async ({ page }) => {
   await login(page);
   const okutta = await souko(page, { config: fuyuNoSouko(false, '12-15') });

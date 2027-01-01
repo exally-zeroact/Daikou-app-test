@@ -135,14 +135,12 @@ const FareCalc = (() => {
   // ★期間の 形の 確かめ（画面も これを 呼ぶ＝写しを 作らない）★：'' なら よい・字が 在れば 直す 所
   function kikanNoKatachi(k) {
     const nm = '期間「' + ((k && k.name) || '') + '」';
-    if (!k) return nm + 'が 空です。';
+    if (!k) return nm + 'が空です';
     const mm = MMDD.test(k.from) && MMDD.test(k.to);
     const ym = YMD.test(k.from) && YMD.test(k.to);
     if (!mm && !ym)
-      return (
-        nm + 'の 日付を 確かめてください（両方 月-日（04-29）か 両方 年-月-日（2027-04-29））。'
-      );
-    if (ym && k.from > k.to) return nm + 'の 始めが 終わりより 後です。';
+      return nm + 'の日付は、始めと終わりを同じ形で入れてください（04-29 か 2027-04-29）';
+    if (ym && k.from > k.to) return nm + 'の終わりが始めより前です';
     if (mm) {
       // ★年を 跨いで 半年を 超える 毎年の 期間＝始めと 終わりを 逆に 入れた 形（05-05〜04-29 は 360日）★
       //   年を 跨がない 期間（04-01〜10-31 など）は 長さを 問わない（司さん「自由にカスタム」・対立役）
@@ -151,10 +149,11 @@ const FareCalc = (() => {
       const matagu = nichi <= 0;
       if (matagu) nichi += 365;
       if (matagu && nichi > 183)
-        return nm + 'が ' + nichi + '日間 に なります。始めと 終わりが 逆に なって いませんか。';
+        return (
+          nm + 'が' + nichi + '日間になります。始めと終わりが逆になっていないか確かめてください'
+        );
     }
-    if (!(typeof k.rate === 'number' && k.rate >= 1))
-      return nm + 'の 倍率は 1 以上に してください。';
+    if (!(typeof k.rate === 'number' && k.rate >= 1)) return nm + 'の倍率は1以上にしてください';
     return '';
   }
   // ★冬の 日付の 確かめ（保存と「1つ前に 戻す」が 呼ぶ・受けるのは 設定 まるごと）★：'' なら よい
@@ -164,9 +163,9 @@ const FareCalc = (() => {
     const w = config && config.autoSurcharges && config.autoSurcharges.winter;
     if (!w || !w.enabled) return '';
     if (!MMDD.test(w.from) || !MMDD.test(w.to))
-      return '冬の 日付は 12-15 の ように 半角の 月-日で 入れてください。';
+      return '冬の日付は、半角で 12-15 のように入れてください';
     if (kikanNiHairu({ m: 7, d: 1 }, w.from, w.to))
-      return '冬に 夏の 日が 入っています。始めと 終わりが 逆に なって いませんか。';
+      return '冬の日付に夏が入っています。始めと終わりが逆になっていないか確かめてください';
     return '';
   }
 
@@ -275,28 +274,36 @@ const FareCalc = (() => {
   function _kuv(n) {
     return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   }
+  // 1回目は「から」を 超えて すぐ、その後 刻みごとに 上がる（keisan の 歩数と 同じ）
+  function _agaruBun(kara, kizami, agaru) {
+    const en = '＋' + _kuv(agaru) + '円';
+    return _kuv(kara) + 'mを超えると' + en + '、その後' + _kuv(kizami) + 'mごとに' + en;
+  }
   function setsumeiBun(config) {
     const c = config || {};
     const kyori = Number(c.base_distance_m) || 0;
     const kingaku = Number(c.base_fare) || 0;
     const kizami = Number(c.add_distance_m) || 0;
     const agaru = Number(c.add_fare) || 0;
-    const maru = Number(c.rounding) || 1;
-    let s =
-      '最初 ' +
-      _kuv(kingaku) +
-      '円 で ' +
-      _kuv(kyori) +
-      'm まで（' +
-      _kuv(kyori) +
-      'm ちょうども ' +
-      _kuv(kingaku) +
-      '円）。';
-    if (kizami > 0 && agaru > 0) {
-      s += 'その先 ' + _kuv(kizami) + 'm ごとに ' + _kuv(agaru) + '円 ずつ 上がります。';
+    let s = _kuv(kyori) + 'mまで' + _kuv(kingaku) + '円';
+    // keisan と 同じ 見分け：段が 在り 切って いなければ 段だけで 上がる（基本の「上がる料金」は 使わない）
+    if (c.tiersEnabled !== false && Array.isArray(c.tiers) && c.tiers.length > 0) {
+      let mae = kyori;
+      const dan = [];
+      for (const t of c.tiers) {
+        const owari = !t || t.to_m == null ? null : Number(t.to_m);
+        // 段が 重なる・逆の 時は 文に できない＝基本だけ 書く（違う 事を 書かない）
+        if (!t || !(t.from_m >= mae) || (owari !== null && !(owari > t.from_m))) return s;
+        dan.push(
+          _agaruBun(t.from_m, t.add_distance_m, t.add_fare) +
+            (owari === null ? '' : '（' + _kuv(owari) + 'mまで）')
+        );
+        if (owari === null) break;
+        mae = owari;
+      }
+      return s + '。' + dan.join('。');
     }
-    if (maru > 1) s += '端数は ' + _kuv(maru) + '円ごとに 丸めます。';
-    else s += '端数は 丸めません。';
+    if (kizami > 0 && agaru > 0) s += '。' + _agaruBun(kyori, kizami, agaru);
     return s;
   }
 

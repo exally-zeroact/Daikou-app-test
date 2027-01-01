@@ -148,7 +148,7 @@
         totta_at: null,
         updated_by: null,
         furusa: furusa(null),
-        fuda: '料金表：まだ取れていません（この端末の既定）',
+        fuda: '会社の料金表を読めていません（はじめから入っている料金で計算します）',
         fudaKaeta: fudaKaeta(null),
       };
     try {
@@ -161,7 +161,7 @@
           totta_at: null,
           updated_by: null,
           furusa: furusa(null),
-          fuda: '料金表：まだ取れていません（この端末の既定）',
+          fuda: '会社の料金表を読めていません（はじめから入っている料金で計算します）',
           fudaKaeta: fudaKaeta(null),
         };
       return {
@@ -181,7 +181,7 @@
         totta_at: null,
         updated_by: null,
         furusa: furusa(null),
-        fuda: '料金表：まだ取れていません（この端末の既定）',
+        fuda: '会社の料金表を読めていません（はじめから入っている料金で計算します）',
         fudaKaeta: fudaKaeta(null),
       };
     }
@@ -252,7 +252,7 @@
   //     'device:<端末ID>' … メーターの 設定画面から 変えた
   //     メール            … 事務所（ログイン）から 変えた ※事務所側の画面は まだ 無い
   //   ★端末IDを そのまま 出しません★（長い・意味が 読めない）ので
-  //     ★自分の端末なら「この端末」／他なら「別の端末（末尾4文字）」★に します。
+  //     ★自分のなら「今使っている機械」／他なら「別の機械（末尾4文字）」★に します。
   //   ★分からない物は「分かりません」と 言う★（空欄や 0 に しない）
   function dareMoji(updatedBy, jibunNoDeviceId) {
     const raw = updatedBy == null ? '' : String(updatedBy).trim();
@@ -270,8 +270,8 @@
       const id = raw.slice(7);
       if (!id) return null;
       const jibun = jibunNoDeviceId === undefined ? _get(DEVICE_ID_KEY) : jibunNoDeviceId;
-      if (jibun && String(jibun) === id) return 'この端末';
-      return '別の端末（…' + id.slice(-4) + '）';
+      if (jibun && String(jibun) === id) return '今使っている機械';
+      return '別の機械（…' + id.slice(-4) + '）';
     }
     return raw;
   }
@@ -370,18 +370,27 @@
     return fetch(cfg.rest(pathAndQuery), opts);
   }
 
+  // 画面は「保存できませんでした。」等の 後ろに この字を 足す。番号は 客に 見せず console へ
+  function _ng(naka, res) {
+    const status = (res && res.status) || 0;
+    /* eslint-disable-next-line no-console */
+    console.error('[料金表] ' + naka + ' status=' + status);
+    const e = new Error('もう一度押してください');
+    e.status = status;
+    return e;
+  }
+
   // ★読む★: 無ければ 既定を 返す（★null を 返して 画面を 空にしない★）
   //   ★取れなかった時は throw します★（事務所は 通信ありきの 画面なので、
   //   「読めなかった」を「既定です」と 見せると ★人が 上書きしてしまう★）
   async function yomu(sess, companyId) {
-    if (!companyId) throw new Error('会社が 決まっていません');
+    if (!companyId) throw new Error('会社が決まっていません');
     const res = await _rest(
       sess,
       'dk_fare_config?select=config,updated_at,updated_by&company_id=eq.' +
         encodeURIComponent(companyId)
     );
-    if (!res || !res.ok)
-      throw new Error('料金表を 読めませんでした status=' + ((res && res.status) || 0));
+    if (!res || !res.ok) throw _ng('料金表を 読めませんでした', res);
     const rows = await res.json();
     const raw = Array.isArray(rows) && rows[0] ? rows[0].config : null;
     return {
@@ -395,7 +404,7 @@
 
   // ★書く★: ★変えた記録も 一緒に 残す★（前は 上書きだけで 戻せなかった）
   async function kaku(sess, companyId, config, dare, opts) {
-    if (!companyId) throw new Error('会社が 決まっていません');
+    if (!companyId) throw new Error('会社が決まっていません');
     const mae = await yomu(sess, companyId);
     const ato = totonoeru(config);
     const up = await _rest(sess, 'dk_fare_config?on_conflict=company_id', {
@@ -408,8 +417,7 @@
         updated_by: dare || null,
       }),
     });
-    if (!up || !up.ok)
-      throw new Error('料金表を 保存できませんでした status=' + ((up && up.status) || 0));
+    if (!up || !up.ok) throw _ng('料金表を 保存できませんでした', up);
     // ★記録は 失敗しても 本体を 止めません★（料金は 保存済み）
     try {
       await _rest(sess, 'dk_fare_config_history', {
@@ -432,15 +440,14 @@
   // ★1つ前に 戻す★（戻した事も 記録に 残る）
   // kensa（任意）＝戻す 中身を 見て、だめな 字を 返したら 書かずに その字で 止める
   async function modosu(sess, companyId, dare, kensa) {
-    if (!companyId) throw new Error('会社が 決まっていません');
+    if (!companyId) throw new Error('会社が決まっていません');
     const res = await _rest(
       sess,
       'dk_fare_config_history?select=before_config&company_id=eq.' +
         encodeURIComponent(companyId) +
         '&order=changed_at.desc&limit=1'
     );
-    if (!res || !res.ok)
-      throw new Error('記録を 読めませんでした status=' + ((res && res.status) || 0));
+    if (!res || !res.ok) throw _ng('記録を 読めませんでした', res);
     const rows = await res.json();
     const saigo = Array.isArray(rows) && rows[0] ? rows[0].before_config : null;
     if (!saigo) return null; // 戻る先が 無い

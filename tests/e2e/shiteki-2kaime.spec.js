@@ -336,8 +336,8 @@ test('★★④ 車種ごとの 料金が 使われている 時は 選べる★
   expect(ato.note, '★選んだ 車種の 中身が 書いてありません★').toContain('ワゴン');
 });
 
-// ★★使っていない 時も『在る』事を 出す★★ 2026-09-08（司さん「そもそも見せとけよ」）
-test('★★⑤ 車種を 使っていない 時は その事を 書く★★', async ({ page }) => {
+// ★★使っていない 時は 何も 出さない★★ 2027-01-01（司さん「毎回説明うざい」・前は 使っていない 事を 文で 書いていた）
+test('★★⑤ 車種を 使っていない 時は 選びも 説明の 字も 出さない★★', async ({ page }) => {
   await hiraku(page, 'ryokinhyou.html', false);
   const r = await page.evaluate(() => ({
     mieru: (document.getElementById('shashuHako') || {}).style.display,
@@ -346,20 +346,7 @@ test('★★⑤ 車種を 使っていない 時は その事を 書く★★', 
   // eslint-disable-next-line no-console
   console.log('★車種を 使っていない★ ' + JSON.stringify(r));
   expect(r.mieru, '★使っていないのに 選び が 出ています★').toBe('none');
-  expect(r.note, '★使っていない事が 書いてありません★').toContain('使っていません');
-  // ★★本物の ボタン名を 取って 比べる★★ 2026-09-09
-  //   ★前★ 字を 打ち込んでいた ⇒ ボタン名を 変えた だけで 赤に なった
-  //   ★今★ 説明の 字が ★今 実際に 出ている ボタン★を 名指しているかを 見る
-  const btnNa = await page.evaluate(() => {
-    const b = document.getElementById('kimeruBtn');
-    return b ? b.textContent.trim().replace(/\s+/g, ' ') : null;
-  });
-  // eslint-disable-next-line no-console
-  console.log('★本物の ボタン名★ ' + JSON.stringify(btnNa));
-  expect(btnNa, '★変える ボタンが ありません★').toBeTruthy();
-  expect(r.note, '★どこで 足すかが 書いてありません★（または 無い ボタンを 指している）').toContain(
-    btnNa
-  );
+  expect(r.note, '★説明の 字が 残っています★').toBe('');
 });
 
 // ★★「最後に 変えた 人」は 出さない★★ 2026-09-08（司さん「いらん」）

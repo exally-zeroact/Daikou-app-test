@@ -111,7 +111,7 @@ describe('★いつの 料金表かを 見せる★', () => {
       expect(v.furusa.wakaru).toBe(true);
       expect(v.furusa.nichi).toBe(0);
       expect(v.furusa.furui).toBe(false);
-      expect(String(v.fuda), '★画面に 出す 言葉が ありません★').toContain('料金表：');
+      expect(String(v.fuda), '★画面に 出す 言葉が ありません★').toContain('料金表');
     } finally {
       h.modosu();
     }
@@ -248,8 +248,8 @@ describe('★いつの 料金表かを 見せる★', () => {
         { updated_by: 'device:abcd1234efgh', updated_at: '2026-08-30T05:20:00Z' },
         'zzzz'
       );
-      expect(jibun, '★自分の端末だと 言っていません★').toContain('この端末');
-      expect(hoka, '★他の端末だと 言っていません★').toContain('別の端末');
+      expect(jibun, '★自分の端末だと 言っていません★').toContain('今使っている機械');
+      expect(hoka, '★他の端末だと 言っていません★').toContain('別の機械');
       expect(hoka, '★端末IDを そのまま 出しています★').not.toContain('abcd1234efgh');
       expect(hoka, '★末尾4文字を 出していません★').toContain('efgh');
       // ★事務所（メール）は そのまま 出す★

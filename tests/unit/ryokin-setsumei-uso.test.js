@@ -12,7 +12,7 @@
 //     `if (distanceM <= config.base_distance_m) fare = config.base_fare;`
 //     ＝★入れた距離 ちょうども 基本料金★（≤ を 含む）。
 //       999 なら ★999m ちょうどまで 1,300円／1,000m は 次の段★。
-//     ⇒ 説明にも ★「ちょうども」を 書く★（ここが 司さんの 言う「解釈」）
+//     ⇒ 説明は「◯mまで」「◯mを超えると」と 書く（ここが 司さんの 言う「解釈」）
 //
 //   ★決まりは 1本★ … 文を 組み立てるのは js/fare-calc.js の setsumeiBun（メーターも 事務所も 同じ）
 //
@@ -40,9 +40,37 @@ describe('★料金表の 説明文は 入れた数字で 書く★', () => {
     expect(s, '★決め打ちの 1,000m が 出ています★').not.toContain('1,000m');
   });
 
-  it('★★② 「ちょうども」が 書いてある（メーターは ≤ で 判定している）★★', () => {
-    const s = FareCalc.setsumeiBun(cfg(1000, 1300, 420, 100, 10));
-    expect(s, '★ちょうどの時に どうなるかが 書いてありません★').toMatch(/ちょうど/);
+  it('★★② ちょうどまでは 基本・超えたら すぐ 1回目（メーターは ≤ で 判定している）★★', () => {
+    expect(FareCalc.setsumeiBun(cfg(1000, 1300, 420, 100, 10))).toBe(
+      '1,000mまで1,300円。1,000mを超えると＋100円、その後420mごとに＋100円'
+    );
+  });
+
+  // 段が 入の 時は 基本の「上がる料金」を 使わない＝文も 段で 書く（期待値は 手で 書く）
+  it('★②b 距離で変わる料金が 入の 時は 段で 書く・切なら 基本で 書く★', () => {
+    const c = cfg(1000, 1300, 420, 100, 10);
+    c.tiers = [
+      { from_m: 2000, to_m: 10000, add_distance_m: 500, add_fare: 100 },
+      { from_m: 10000, to_m: null, add_distance_m: 400, add_fare: 200 },
+    ];
+    c.tiersEnabled = true;
+    expect(FareCalc.setsumeiBun(c)).toBe(
+      '1,000mまで1,300円。2,000mを超えると＋100円、その後500mごとに＋100円（10,000mまで）。10,000mを超えると＋200円、その後400mごとに＋200円'
+    );
+    const now = new Date('2026-09-03T12:00:00+09:00');
+    const en = (m) => FareCalc.keisan(m, c, null, [], 0, now);
+    expect([1000, 2000, 2001, 2499, 2500].map(en)).toEqual([1300, 1300, 1400, 1400, 1500]);
+    c.tiersEnabled = false;
+    expect(FareCalc.setsumeiBun(c)).toBe(
+      '1,000mまで1,300円。1,000mを超えると＋100円、その後420mごとに＋100円'
+    );
+  });
+
+  it('★②c 段が 重なる 時は 違う 事を 書かない（基本だけ）★', () => {
+    const c = cfg(1000, 1300, 420, 100, 10);
+    c.tiersEnabled = true;
+    c.tiers = [{ from_m: 500, to_m: null, add_distance_m: 400, add_fare: 200 }];
+    expect(FareCalc.setsumeiBun(c)).toBe('1,000mまで1,300円');
   });
 
   it('★③ 入れた 金額・刻みも そのまま 出る★', () => {

@@ -199,8 +199,7 @@
       }
 
       /* 小さい 説明の 字 */
-      .note,
-      .kazu {
+      .note {
         margin-top: 8px;
         font-size: 13px;
         color: var(--muted);
@@ -208,16 +207,15 @@
         overflow-wrap: anywhere;
       }
 
-      .kazu {
-        margin: 0 0 6px;
+      .hitomatome {
+        display: inline-block;
       }
 
       .ttl-row .note {
         margin: 0;
       }
 
-      .note:empty,
-      .kazu:empty {
+      .note:empty {
         display: none;
       }
 
@@ -396,7 +394,7 @@
       }
 
       /* ★段・割増・期間・車種（JS で 作る 並び）★
-         ::before＝決まった 所で 次の 段へ 送る（段＝「m ごと」から・期間＝倍率から） */
+         ::before＝決まった 所で 次の 段へ 送る（段＝「mごとに」から・期間＝倍率から） */
       .kumi {
         display: flex;
         flex-wrap: wrap;
@@ -444,7 +442,7 @@
         order: 1;
       }
 
-      #tiersList .kumi > :nth-child(n + 6),
+      #tiersList .kumi > :nth-child(n + 5),
       #kikanList .kumi > :nth-child(n + 5) {
         order: 2;
       }
@@ -553,7 +551,11 @@
           background-position: right 7px center;
         }
 
-        #tiersList .kumi > :nth-child(6) {
+        #tiersList .kumi > input:nth-child(-n + 3) {
+          flex-basis: 72px;
+        }
+
+        #tiersList .kumi > :nth-child(5) {
           flex-basis: calc(100% - 80px);
         }
 
@@ -785,11 +787,11 @@
             </div>
           </div>
           <div class="row">
-            <label for="fRound">端数の丸め</label>
-            <div class="in t3">
+            <label for="fRound">料金のきざみ<span class="hitomatome">（四捨五入）</span></label>
+            <div class="in">
               <input id="fRound" type="number" inputmode="numeric" min="1" step="1" /><span
                 class="tani"
-                >円ごと</span
+                >円</span
               >
             </div>
           </div>
@@ -804,25 +806,23 @@
 
         <div class="card">
           <div class="ttl-row">
-            <div class="ttl">段階の料金</div>
-            <label class="hako"><input type="checkbox" id="fTiersOn" /> <span>使う</span></label>
+            <div class="ttl">距離で変わる料金</div>
+            <label class="hako"
+              ><input type="checkbox" id="fTiersOn" /> <span>この料金を付ける</span></label
+            >
           </div>
           <div id="tiersList"></div>
-          <button class="btn sub2" id="btnTierAdd" type="button">＋ 段を足す</button>
-          <div class="note">
-            使わない時は 上の「基本の料金」だけで 計算します。<br />
-            <b>「まで」を 空</b>に すると <b>そこから先 ずっと</b> その段が 続きます。
-          </div>
+          <button class="btn sub2" id="btnTierAdd" type="button">＋ 距離を足す</button>
         </div>
 
         <div class="card">
-          <div class="ttl">手で押す割増</div>
+          <div class="ttl">ボタンで付ける割増</div>
           <div id="surList"></div>
           <button class="btn sub2" id="btnSurAdd" type="button">＋ 割増を足す</button>
         </div>
 
         <div class="card">
-          <div class="ttl">自動の割増</div>
+          <div class="ttl">自動で付く割増</div>
           <label class="hako"><input type="checkbox" id="fNightOn" /> <span>深夜</span></label>
           <div class="g3">
             <div class="in t3">
@@ -874,41 +874,32 @@
           <div class="ttl">期間の割増</div>
           <div id="kikanList"></div>
           <button class="btn sub2" id="btnKikanAdd" type="button">＋ 期間を足す</button>
-          <div class="note">
-            日付は 毎年なら <b>04-29</b>、その年だけなら <b>2027-04-29</b> の 形で 入れます。
-          </div>
         </div>
 
         <div class="card">
           <div class="tate">
-            <label for="fHiKijun">割増を決める日（土日・冬・期間）</label>
+            <label for="fHiKijun">割増の日の決め方（土日・冬・期間）</label>
             <select id="fHiKijun">
-              <option value="hajime">業務を 始めた 日</option>
-              <option value="hashitta">走った 時の 日</option>
+              <option value="hajime">仕事を始めた日</option>
+              <option value="hashitta">走った時の日</option>
             </select>
           </div>
           <div class="tate">
-            <label for="fKasanari">割増が重なった時（深夜・土日・冬・期間）</label>
+            <label for="fKasanari">割増が重なった時（例：1.1倍と1.5倍）</label>
             <select id="fKasanari">
-              <option value="kakeru">掛け合わせる</option>
-              <option value="ookii">大きい 方 だけ</option>
-              <option value="tasu">足し合わせる</option>
+              <option value="kakeru">全部かける（1.65倍）</option>
+              <option value="ookii">一番高い割増だけ（1.5倍）</option>
+              <option value="tasu">増えた分を足す（1.6倍）</option>
             </select>
-          </div>
-          <div class="note">
-            冬は <b>月-日</b>（例 12-15）で 入れます。年を またいでも かまいません。<br />
-            「業務を 始めた 日」＝金曜の 夜に 始めて 土曜の 1時に 走っても 金曜（土日の
-            割増なし）・日曜の 夜に 始めて 月曜の 1時は 日曜（あり）。深夜は いつも 走った
-            時刻（日本時間）で 決めます。<br />
-            割増が重なった時（例 1.1倍 と 1.5倍）＝掛け合わせる ⇒ 1.65倍・大きい 方 だけ ⇒
-            1.5倍・足し合わせる（1 ＋ 0.1 ＋ 0.5）⇒ 1.6倍。
           </div>
         </div>
 
         <div class="card">
           <div class="ttl-row">
-            <div class="ttl">車種ごと</div>
-            <label class="hako"><input type="checkbox" id="fVehOn" /> <span>使う</span></label>
+            <div class="ttl">車種ごとの料金</div>
+            <label class="hako"
+              ><input type="checkbox" id="fVehOn" /> <span>この料金を付ける</span></label
+            >
           </div>
           <div id="vehList"></div>
           <button class="btn sub2" id="btnVehAdd" type="button">＋ 車種を足す</button>
@@ -916,8 +907,10 @@
 
         <div class="card">
           <div class="ttl-row">
-            <div class="ttl">待ち時間</div>
-            <label class="hako"><input type="checkbox" id="fWaitOn" /> <span>使う</span></label>
+            <div class="ttl">待ち時間の料金</div>
+            <label class="hako"
+              ><input type="checkbox" id="fWaitOn" /> <span>この料金を付ける</span></label
+            >
           </div>
           <div class="row">
             <label for="fWaitFree">無料の時間</label>
@@ -938,7 +931,7 @@
         </div>
 
         <div class="card">
-          <div class="ttl">下限・上限</div>
+          <div class="ttl">一番安い料金・一番高い料金</div>
           <div class="row">
             <label for="fMin">これより安くしない</label>
             <div class="in">
@@ -962,10 +955,9 @@
         <div class="card">
           <div class="ttl-row">
             <div class="ttl">いくらになるか</div>
-            <span class="note">今の時間の割増込み</span>
+            <span class="note">今の時間の料金</span>
           </div>
           <!-- ★上がる境目を 全部 出すので 行が 多い★ 2026-09-03 ⇒ ★箱の 中で すべらせる★（折りたたみ＝もう1押し には しない） -->
-          <div class="kazu" id="mihonKazu"></div>
           <div class="mihon-box">
             <table>
               <thead>
@@ -990,10 +982,6 @@
             ><button class="btn dai" id="btnSave" disabled>保存する</button>
           </div>
           <div class="note" id="oshiNote"></div>
-          <div class="note">
-            保存すると <b>次に 通信できた 端末から 新しい 料金表に なります</b>。<br />
-            <b>走っている 途中の 端末は 変わりません</b>（走行中は 料金表を 止めています）。
-          </div>
         </div>
       </div>
     </div>
@@ -1284,19 +1272,18 @@
           var li = (HENSHU.tiers = HENSHU.tiers || []);
           li.forEach(function (t, i) {
             var d = kumi(root);
-            tani(d, 'から');
             ire(d, 'number', t.from_m, '0', function (v) {
               li[i].from_m = Number(v) || 0;
             });
-            tani(d, 'm まで');
+            tani(d, 'mから');
             ire(d, 'number', t.to_m == null ? '' : t.to_m, 'ずっと', function (v) {
               li[i].to_m = v === '' ? null : Number(v);
             });
-            tani(d, 'm ／');
+            tani(d, 'mまで');
             ire(d, 'number', t.add_distance_m, '420', function (v) {
               li[i].add_distance_m = Number(v) || 1;
             });
-            tani(d, 'm ごとに +');
+            tani(d, 'mごとに＋');
             ire(d, 'number', t.add_fare, '100', function (v) {
               li[i].add_fare = Number(v) || 0;
             });
@@ -1339,7 +1326,7 @@
           var li = Array.isArray(a.kikan) ? a.kikan : [];
           li.forEach(function (x, i) {
             var d = kumi(root);
-            ire(d, 'text', x.name || '', '名前（GW など）', function (v) {
+            ire(d, 'text', x.name || '', '名前（GWなど）', function (v) {
               li[i].name = v;
             });
             ire(d, 'text', x.from || '', '04-29', function (v) {
@@ -1360,6 +1347,13 @@
               kakinaosu();
             });
           });
+          // 日付は 2通り（毎年／その年だけ）＝行が 在る 時だけ 例を 薄い 字で 出す
+          if (li.length) {
+            var rei = document.createElement('div');
+            rei.className = 'note';
+            rei.textContent = '毎年は 04-29／その年だけは 2027-04-29';
+            root.appendChild(rei);
+          }
         }
 
         function kakuVeh() {
@@ -1394,28 +1388,29 @@
         function tashikame() {
           var h = HENSHU;
           for (var i = 0; i < KO.length; i++) {
-            if (!isFinite(Number(h[KO[i].key]))) return '数字を 入れてください。';
+            if (!isFinite(Number(h[KO[i].key]))) return '数字を入れてください';
           }
-          if (h.base_fare < 0 || h.add_fare < 0) return '料金に マイナスは 入れられません。';
-          if (h.base_distance_m < 0) return '距離に マイナスは 入れられません。';
-          if (!(h.add_distance_m > 0)) return '「上がる ごとの 距離」は 1以上に してください。';
-          if (!(h.rounding > 0)) return '「端数の 丸め」は 1以上に してください。';
+          if (h.base_fare < 0 || h.add_fare < 0) return '料金にマイナスは入れられません';
+          if (h.base_distance_m < 0) return '距離にマイナスは入れられません';
+          if (!(h.add_distance_m > 0)) return '「上がるごとの距離」は1以上にしてください';
+          if (!(h.rounding > 0)) return '「料金のきざみ」は1以上にしてください';
           if (h.wait && h.wait.enabled) {
-            if (!(h.wait.freeMins >= 0)) return '待ち時間の「無料の 時間」を 確かめてください。';
-            if (!(h.wait.ratePerMin >= 0)) return '待ち時間の「1分あたり」を 確かめてください。';
+            if (!(h.wait.freeMins >= 0)) return '待ち時間の「無料の時間」を確かめてください';
+            if (!(h.wait.ratePerMin >= 0)) return '待ち時間の「その先1分あたり」を確かめてください';
           }
           var t = h.tiers || [];
           for (var k = 0; k < t.length; k++) {
-            if (!(t[k].add_distance_m > 0)) return '段階の「◯m ごと」は 1以上に してください。';
+            if (!(t[k].add_distance_m > 0))
+              return '「距離で変わる料金」の「◯mごとに」は1以上にしてください';
             if (t[k].to_m != null && t[k].to_m <= t[k].from_m)
-              return '段階の「まで」は「から」より 大きく してください。';
+              return '「距離で変わる料金」の「まで」は「から」より大きくしてください';
           }
           if (
             typeof h.minFare === 'number' &&
             typeof h.maxFare === 'number' &&
             h.minFare > h.maxFare
           )
-            return '下限が 上限より 大きく なっています。';
+            return '一番安い料金が、一番高い料金より高くなっています';
           var fuyu = FareCalc.fuyuNoKatachi(h);
           if (fuyu) return fuyu;
           // ★期間の 形は js/fare-calc.js の kikanNoKatachi 1か所で 確かめる（写しを 作らない）★
@@ -1446,18 +1441,6 @@
           }
 
           var MIHON_M = mihonKyori(HENSHU);
-          // ★何行 出ているかを 書く★ 2026-09-03（箱の 中で すべるので 全部 在る事が 見えない為）
-          try {
-            var kz = $('mihonKazu');
-            if (kz) {
-              kz.textContent =
-                '全 ' +
-                MIHON_M.length +
-                ' 行（料金が 上がる 境目を 全部 出しています。箱の 中を 上下に 動かせます）';
-            }
-          } catch (_) {
-            /* 出せなくても 料金表の 保存は 止めない */
-          }
           var tb = $('mihon');
           tb.innerHTML = '';
           for (var i = 0; i < MIHON_M.length; i++) {
@@ -1485,7 +1468,7 @@
           // ★元に 戻した時は 保存を 出さない★（丸ごと 突き合わせる）
           var onaji = KIJUN != null && JSON.stringify(HENSHU) === KIJUN;
           $('btnSave').disabled = !!warui || onaji;
-          $('oshiNote').textContent = warui ? '' : onaji ? '変えた所は ありません。' : '';
+          $('oshiNote').textContent = warui ? '' : onaji ? '変えた所はありません' : '';
         }
 
         // ★「いつ・誰」の 1行は ★自分で 組まない★★ 2026-08-31（指示役の 差し戻し2）
@@ -1523,13 +1506,11 @@
           var tsukau = !!(c && c.vehiclesEnabled) && li.length > 0;
           if (!tsukau) {
             hako.style.display = 'none';
-            note.innerHTML =
-              '車種ごとの 料金は <b>使っていません</b>。' +
-              '（車種で 倍率や 加算を 変えたい ときは <b>料金を変える</b>で 足せます）';
+            note.textContent = '';
             return;
           }
           hako.style.display = '';
-          var h = '<option value="">車種を 選ばない（素の 料金）</option>';
+          var h = '<option value="">車種を選ばない</option>';
           li.forEach(function (v) {
             if (!v || !v.id) return;
             h +=
@@ -1552,12 +1533,12 @@
           })[0];
           note.textContent = ima
             ? ima.name +
-              ' … 倍率 ' +
+              '＝' +
               (typeof ima.multiplier === 'number' ? ima.multiplier : 1) +
-              ' 倍／加算 ' +
-              (typeof ima.addon === 'number' ? ima.addon : 0) +
-              '円'
-            : '車種を 選ぶと その車の 額に なります。';
+              '倍・' +
+              (ima.addon < 0 ? '－' : '＋') +
+              yen(typeof ima.addon === 'number' ? Math.abs(ima.addon) : 0)
+            : '';
         }
 
         function kmKami() {
@@ -1568,7 +1549,7 @@
           tb.innerHTML = '';
           var c = ZENBU;
           if (!c) {
-            if (note) note.textContent = '料金表が まだ 取れていません。';
+            if (note) note.textContent = '料金表をまだ読めていません';
             return;
           }
           var base = typeof c.base_distance_m === 'number' ? c.base_distance_m : 1000;
@@ -1601,15 +1582,13 @@
           });
           tb.innerHTML = h;
           if (note) {
-            note.textContent =
-              '今の 時間で 出した 金額です（深夜・土日・冬の 割増が 効く 時間帯なら その分も 入っています）。' +
-              '待ち時間・追加料金・値引きは 入っていません。';
+            note.textContent = '今の時間の料金';
           }
         }
 
         function imaKami() {
           var c = ZENBU || {};
-          var h = '<tr><th>区分</th><th>いくら</th><th>どこまで</th><th>それ以降</th></tr>';
+          var h = '<tr><th>料金</th><th>いくら</th><th>どこまで</th><th>それ以降</th></tr>';
           $('imaHead').innerHTML = h;
           var b = '';
           function gyou(na, a, b2, c2) {
@@ -1628,7 +1607,7 @@
           // ★名前は 実物（KO の key と autoSurcharges）から 取る★ 2026-09-05
           //   ★1度 間違えた★＝base_fare_yen と 書いたが 実物は base_fare
           b += gyou('基本料金', yen(c.base_fare), km(c.base_distance_m), '—');
-          b += gyou('加算', yen(c.add_fare), '—', km(c.add_distance_m) + ' ごと');
+          b += gyou('上がる<wbr>料金', yen(c.add_fare), '—', km(c.add_distance_m) + 'ごと');
           var a = c.autoSurcharges || {};
           if (a.night && a.night.enabled)
             b += gyou(
@@ -1646,7 +1625,7 @@
             );
           if (a.winter && a.winter.enabled)
             b += gyou(
-              '冬の 割増',
+              '冬の割増',
               Math.round((a.winter.rate || 1) * 100 - 100) + '%増',
               esc(a.winter.from) + '〜' + esc(a.winter.to), // ★字は 逃がす（表に そのまま 入る）★
               '—'
@@ -1654,7 +1633,7 @@
           (Array.isArray(a.kikan) ? a.kikan : []).forEach(function (k) {
             b += gyou(
               // ★会社が 打った 名前・日付は 逃がす★（<b> や & で 表が 崩れる・字が 動く を 起こさない・対立役）
-              esc(k.name || '期間') + 'の 割増',
+              esc(k.name || '期間') + 'の割増',
               Math.round((k.rate || 1) * 100 - 100) + '%増',
               esc(k.from) + '〜' + esc(k.to),
               '—'
@@ -1721,14 +1700,14 @@
               $('motoNote').textContent =
                 r.moto === 'souko'
                   ? ''
-                  : 'この会社は まだ 料金表を 入れていません。今 出ているのは 決まった 初めの 値です。';
+                  : 'まだ料金表を保存していません（はじめから入っている料金で計算します）';
               fuda();
               showMsg('');
               kakinaosu();
             })
             .catch(function (e) {
               // ★読めなかったのに「既定です」と 見せない★（人が 上書きしてしまう）
-              showMsg('料金表を 読めませんでした。通信を 確かめて 開き直してください。');
+              showMsg('料金表を読めませんでした。通信を確かめて開き直してください');
               /* eslint-disable-next-line no-console */
               console.error('[ryokinhyou] yomu 失敗', e);
             });
@@ -1757,7 +1736,7 @@
             .then(function () {
               // ★保存が 通った 時点で 基準を 送った 中身に★（読み直しが 転んでも「保存していない」と 言い続けない・対立役 止A1）
               KIJUN = okuruJi;
-              showDone('保存しました。');
+              showDone('保存しました');
               return yomikomu();
             })
             .catch(function (e) {
@@ -1786,10 +1765,10 @@
             .then(function (r) {
               $('btnUndo').disabled = false;
               if (!r) {
-                showErr('戻る先が ありません（まだ 1度も 変えていません）。');
+                showErr('1つ前の料金がありません');
                 return;
               }
-              showDone('1つ前に 戻しました。');
+              showDone('1つ前に戻しました');
               return yomikomu();
             })
             .catch(function (e) {
@@ -1827,7 +1806,7 @@
             return {
               ok: false,
               suteru: true,
-              ji: '保存していない 料金の 変更が あるので、画面を 移りませんでした。下の「保存」を 押すか、変えた所を 捨てて 移ってください。',
+              ji: '料金を保存していません。「保存する」か「保存せずに移る」を押してください',
             };
           });
         };
@@ -1845,13 +1824,13 @@
               if (j === 'unknown') return;
               if (!Array.isArray(j) || !j.length) {
                 $('sub').textContent = '会社が登録されていません';
-                showMsg('先に「会社設定」で 会社を 登録してください。');
+                showMsg('「会社設定」で会社を登録してください');
                 return;
               }
               var picked = window.DKSession.pickCompany(j, window.DKSession.rememberedCompanyId());
               if (picked.mode !== 'one') {
                 $('sub').textContent = '会社を選んでください';
-                showMsg('会社が 複数 あります。「会社設定」で どの会社を 出すか 選んでください。');
+                showMsg('「会社設定」で会社を選んでください');
                 return;
               }
               COMPANY = picked.company;
@@ -1859,7 +1838,7 @@
               yomikomu();
             })
             .catch(function () {
-              showMsg('会社の 読み込みに 失敗しました。通信を 確かめてください。');
+              showMsg('会社を読めませんでした。通信を確かめて開き直してください');
             });
         });
 

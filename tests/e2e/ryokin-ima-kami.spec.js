@@ -117,7 +117,7 @@ test('★今の 料金が 紙で 出る／横に すべらない★', async ({ p
 
   // ★0を 見て 緑に しない★
   expect(r.gyou.length, '★今の 料金が 1行も 出ていません★').toBeGreaterThan(1);
-  expect(r.head, '★見出しが 違います★').toEqual(['区分', 'いくら', 'どこまで', 'それ以降']);
+  expect(r.head, '★見出しが 違います★').toEqual(['料金', 'いくら', 'どこまで', 'それ以降']);
 
   // ★中身が 入力欄と 食い違っていないか★（基本料金 1,300円／2km）
   const kihon = r.gyou[0];
@@ -272,7 +272,7 @@ test('★★何キロで いくらの 表が 出る（金額は 計算機と 同
   // ★金額は 料金表の 中身と 合っているか★（自分で 数字を 書かない＝CFG から 出す）
   expect(r.hajime, '★最初の 金額が 基本料金と 違います★').toBe(CFG.base_fare);
   expect(r.tsugi, '★2行目が 基本料金＋加算に なっていません★').toBe(CFG.base_fare + CFG.add_fare);
-  expect(r.note, '★いつの 金額かが 書いてありません★').toContain('今の 時間');
+  expect(r.note, '★いつの 金額かが 書いてありません★').toContain('今の時間の料金');
 });
 
 test('★★案内の 字が 本物の ボタン名と 合っている★★', async ({ page }) => {

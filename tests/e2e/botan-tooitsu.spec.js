@@ -208,7 +208,7 @@ test('④a 料金：保存していない 変更が 在れば チップでも �
     expect(r.url, '★保存していないのに 移った（黙って 元の 料金）★').toBe(
       '/ryokinhyou.html?henshu=1'
     );
-    expect(r.msg).toContain('保存していない');
+    expect(r.msg).toContain('保存していません');
   }
   await page.locator('#dkUtsuruMsg .dk-suteru').click();
   await page.waitForURL(/shukei\.html$/, { timeout: 15000 });
