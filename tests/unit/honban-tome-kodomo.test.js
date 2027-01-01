@@ -45,6 +45,9 @@ const DOUGU = [
   // 2027-01-02 M2b2b 打った 請求書を 書く 関数
   { f: 'apply-seikyu-uchi.mjs', hiki: ['--ateru'] },
   { f: 'apply-seikyu-uchi.mjs', hiki: ['--modosu'] },
+  // 2027-01-02 T2 足した 経費を 鍵 1つだけ 直す 関数 2つ
+  { f: 'apply-keihi-1kagi.mjs', hiki: ['--ateru'] },
+  { f: 'apply-keihi-1kagi.mjs', hiki: ['--modosu'] },
   // 2027-01-02 M1 手入力の 日の 門（--mon）・手の行を 結ぶ 直し 3b（--musubu）と 戻す
   { f: 'apply-tebiki-mon.mjs', hiki: ['--mon', '--ateru'] },
   { f: 'apply-tebiki-mon.mjs', hiki: ['--musubu', '--ateru'] },
@@ -76,6 +79,8 @@ function ne(ref) {
     'modosu-seikyu-mita-hikigane.sql',
     'apply-seikyu-uchi.sql',
     'modosu-seikyu-uchi.sql',
+    'apply-keihi-1kagi.sql',
+    'modosu-keihi-1kagi.sql',
     'apply-tebiki-mon.sql',
     'apply-te-gyou-musubu.sql',
     'modosu-te-gyou-musubu.sql',
