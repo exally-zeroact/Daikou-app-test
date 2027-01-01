@@ -1120,7 +1120,12 @@
       }
 
       /* ★長い 車の 名前は ますの 中で 折る★（折らないと 額が 画面の 外へ 押し出される） */
+      #kamiMado .gm .g-ori {
+        display: inline-block;
+      }
+
       #kamiMado .gm td:first-child {
+        min-width: 3em; /* 「10月」「合計」が2段に割れない */
         white-space: normal;
         overflow-wrap: anywhere;
       }
@@ -2304,7 +2309,14 @@
         }
         function gGyou(oya, na, ji, cls) {
           var g = gEl('div', 'g-gyou' + (cls ? ' ' + cls : ''));
-          g.appendChild(gEl('span', '', na));
+          var s = gEl('span', '', na);
+          // 狭い画面で「（20日締／め）」と割れない＝（ の前で折る
+          var i = String(na).indexOf('（');
+          if (i > 0) {
+            s.textContent = na.slice(0, i);
+            s.appendChild(gEl('span', 'g-ori', na.slice(i)));
+          }
+          g.appendChild(s);
           g.appendChild(gEl('b', '', ji));
           oya.appendChild(g);
           return g;
@@ -4005,7 +4017,7 @@
           //   ②給料 …… 月／締めの 回ごと／合計
           //   ③会社に残る分 … 月／★売上 − 給料 − 積立金★／答え
           $('thead').innerHTML =
-            '<tr><th>月</th><th>売上</th><th>経費</th><th>あとで入るお金</th><th>現金</th></tr>';
+            '<tr><th>月</th><th>売上</th><th>経費</th><th>あとで<span style="display: inline-block">入るお金</span></th><th>現金</th></tr>';
           $('thead3').innerHTML =
             '<tr><th>月</th>' +
             periods
