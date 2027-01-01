@@ -54,11 +54,11 @@
     $('msg').textContent = m || '';
     $('msg').style.display = m ? 'block' : 'none';
   }
-  function flash(id, t) {
+  function flash(id, t, ms) {
     $(id).textContent = t;
     setTimeout(function () {
       $(id).textContent = '';
-    }, 1600);
+    }, ms || 1600);
   }
   function yen(v) {
     if (v === null || v === undefined || !isFinite(v)) return '';

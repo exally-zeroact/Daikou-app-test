@@ -475,13 +475,24 @@
     } catch (_) {
       ctx.yakuDame.push({ employee_id: '', name: '', date: '', role: '', wake: 'yomenai' });
     }
+    // ★自分の車の率★ 2027-01-02（乗った車ごと の会社だけ・ほかの会社は何も見ない）
+    //   raw.jibunRitsu＝dk_jibun_ritsu_rireki の行。[]＝0件／★配列でない物は全部（undefined も）読めない＝null★
+    if (ctx.settings.poolMode === 'per_car') {
+      ctx.jibunRitsu = jibunRitsuWoKumu(raw ? raw.jibunRitsu : undefined);
+      try {
+        jibunDameWoKazoeru(ctx);
+      } catch (_) {
+        ctx.yakuDame.push(jibunDame('', '', '', 'jibunYomenai'));
+      }
+    }
     // ★計算の 部品が 読めて いない ⇒ 他の 訳を 捨てて 止める★ 2026-12-27 BUHIN
     //   （前は 給料 0円・実費を 引かない 給料が 黙って 出た。部品が 無い 間の 他の 訳は 全部 嘘＝「消して・直して」と 言わない）
     if (!Uriage || !_need('DaikoPayroll', './daiko-payroll.js')) {
       ctx.uriageDame = [];
       ctx.yakuDame = [{ employee_id: '', name: '', date: '', role: '', wake: 'buhin' }];
     }
-    ctx.yakuDameRiyuu = yakuDameBun(ctx.yakuDame);
+    // 本人の画面（raw.honnin）は止めの字を変える（給料の設定・入力は本人に無い）2027-01-02
+    ctx.yakuDameRiyuu = yakuDameBun(ctx.yakuDame, !!(raw && raw.honnin === true));
     return ctx;
   }
 
@@ -557,6 +568,121 @@
       });
     });
     return roles ? Object.assign({}, st, { roles: roles }) : st;
+  }
+
+  // ─── 自分の車の率 2027-01-02 ─────────────────────────
+  //   行＝{from_date, value}。配列でない・1行でも形が壊れている ⇒ null（読めない）＝0件と分ける。投げない
+  function jibunRitsuWoKumu(rows) {
+    try {
+      if (!Array.isArray(rows)) return null;
+      const out = [];
+      for (let i = 0; i < rows.length; i++) {
+        const x = rows[i];
+        const d = String((x && x.from_date) || '').slice(0, 10);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return null;
+        // 倉庫の numeric は字で来る事がある＝数に直せる字だけ通す（空・null・字は読めない）
+        const v = typeof x.value === 'string' && x.value.trim() !== '' ? Number(x.value) : x.value;
+        if (typeof v !== 'number' || !isFinite(v)) return null;
+        out.push({ d: d, v: v });
+      }
+      return out.sort(function (a, b) {
+        return a.d < b.d ? -1 : a.d > b.d ? 1 : 0;
+      });
+    } catch (_) {
+      return null;
+    }
+  }
+  // その日の自分の車の率＝from_date がその日以前で一番新しい行。行が無い ⇒ undefined／読めない ⇒ null
+  function jibunRitsuOn(ctx, date) {
+    const l = ctx && ctx.jibunRitsu;
+    if (!Array.isArray(l)) return null;
+    const d = String(date || '').slice(0, 10);
+    let v;
+    for (let i = 0; i < l.length; i++) if (l[i].d <= d) v = l[i].v;
+    return v;
+  }
+  function jibunDame(empId, name, date, wake) {
+    return { employee_id: empId, name: name, date: date, role: '', wake: wake };
+  }
+  // ★自分の車で走った人の歩合を出せない日を数える★（乗った車ごと で自分の車が在る会社だけ）
+  //   ・車の時数が無い（jibunJisuu）＝自分の車の売上が在るのに車の時数が0。乗った人が名簿に居れば、人の時数が空でも・
+  //     率が在っても・0%でも・日給が「代わり」でも止める（1時間売上が出せず、時数が空の人は行ごと消えて黙って0円になる）
+  //   ・率が無い・読めない（jibunRitsu・jibunYomenai）＝時数が在り、日給が「代わり」でなく、本人の率も無い人
+  //   ・計算の部品が古い（jibunBuhin）＝上のどれか、または本人の率が在る人（古い daiko-payroll.js はそれも歩合0円）
+  function jibunDameWoKazoeru(ctx) {
+    const own = ctx.settings.ownerDeviceId;
+    if (!own) return;
+    const P = _need('DaikoPayroll', './daiko-payroll.js');
+    const furui = !(P && P.JIBUN_RITSU);
+    const ex = (ctx.settings.extra && ctx.settings.extra.roles) || {};
+    Object.keys(ctx.hoursByDate)
+      .sort()
+      .forEach(function (date) {
+        const wh = ctx.hoursByDate[date] || {};
+        const car = (ctx.byDate[date] || {})[own];
+        const ritsu = jibunRitsuOn(ctx, date);
+        Object.keys(wh).forEach(function (empId) {
+          const w = wh[empId];
+          if (w.device_id !== own) return;
+          const emp = empOn(ctx, empId, date); // その日の人（何日から）
+          if (!emp) return;
+          const tomeru = function (wake) {
+            ctx.yakuDame.push(jibunDame(empId, emp.name || '', date, furui ? 'jibunBuhin' : wake));
+          };
+          // ★人の時数で抜けるより前に見る★（人の時数が空の日は下で抜ける）
+          if (car && n(car.sales) !== 0 && !(car.hours > 0)) tomeru('jibunJisuu');
+          const hours = w.hours > 0 ? w.hours : car ? car.hours : 0; // dayInput と同じ
+          if (!(hours > 0)) return;
+          const re = ex[emp.role || ''];
+          if (re && re.nikkyu > 0 && re.nikkyuMode === 'kawari') return; // 日給が「代わり」＝歩合を使わない
+          const r = emp.pay_rate;
+          const aru = r !== null && r !== undefined && r !== '' && isFinite(parseFloat(r));
+          if (furui) tomeru('jibunBuhin');
+          else if (aru) return;
+          else if (ritsu === null) tomeru('jibunYomenai');
+          else if (ritsu === undefined) tomeru('jibunRitsu');
+        });
+      });
+  }
+  // 止める日の字＝重なりを除き古い順に3つまで＋ほかN日。月次は去年の日も見るのでいつも年を付ける
+  function hiNoJi(list) {
+    const hi = [];
+    list.forEach(function (x) {
+      if (x.date && hi.indexOf(x.date) < 0) hi.push(x.date);
+    });
+    hi.sort();
+    return (
+      hi
+        .slice(0, 3)
+        .map(function (d) {
+          return +d.slice(0, 4) + '/' + +d.slice(5, 7) + '/' + +d.slice(8, 10);
+        })
+        .join('・') + (hi.length > 3 ? ' ほか' + (hi.length - 3) + '日' : '')
+    );
+  }
+  // 自分の車の止めの字（1つだけ出す：部品 → 読めない → 率が無い → 時数が無い の順）。無ければ ''
+  function jibunBun(l, honnin) {
+    const no = function (wake) {
+      return l.filter(function (x) {
+        return x && x.wake === wake;
+      });
+    };
+    if (no('jibunBuhin').length) return '開き直してください';
+    if (no('jibunYomenai').length) return '自分の車の率を読めませんでした。開き直してください';
+    if (no('jibunRitsu').length)
+      return honnin
+        ? '自分の車で走った日の率が決まっていません。事務所に知らせてください'
+        : '自分の車で走った日の率が入っていません。給料の設定で入れてください';
+    const j = no('jibunJisuu');
+    if (!j.length) return '';
+    return (
+      '自分の車の時間が 0 の日があります（' +
+      hiNoJi(j) +
+      '）。' +
+      (honnin
+        ? '事務所に知らせてください'
+        : '下の帯の「入力」でその日の車に働いた時間を入れてください')
+    );
   }
 
   // ★★勤め始めの 日★★ 2026-10-19（司さん「新しい従業員（1人）を10/19で選んだらみんなこれが反映されとんはなぜ？」）
@@ -656,7 +782,8 @@
   }
 
   // 止める 訳の 字（明細・紙・月次・本人で 同じ 字＝ここ 1か所）
-  function yakuDameBun(list) {
+  //   honnin＝本人の画面（自分の車の止めの字だけ変わる）
+  function yakuDameBun(list, honnin) {
     const l = arr(list);
     if (!l.length) return '';
     // 計算の 部品が 読めて いない＝他の 訳より 先（shukei.html の KANE_HI_E と 同じ 字＝画面は この 字で 見分ける）
@@ -698,6 +825,9 @@
       })
     )
       return '役割の歩合を読めないので、給料を止めています。開き直してください';
+    // 自分の車の止め（「役割が無い人」の字に混ぜない）2027-01-02
+    const jb = jibunBun(l, honnin);
+    if (jb) return jb;
     const na = [];
     l.forEach(function (x) {
       const s = (x.name || '名前のない人') + '（' + (x.role || '役割なし') + '）';
@@ -917,6 +1047,11 @@
     try {
       if (!ctx) return out;
       const own = ctx.settings.ownerDeviceId || '';
+      // 自分の車の印と その日の率（乗った車ごと の時だけ・owner の中に入れない＝computeDay が返す物を変えない）2027-01-02
+      if (own && ctx.settings.poolMode === 'per_car') {
+        out.ownerCar = own;
+        out.ownerRitsu = jibunRitsuOn(ctx, date);
+      }
       const cars = (ctx.byDate && ctx.byDate[date]) || {};
       const names = _carLabels(ctx); // ★UUIDを出さない（2026-08-05）★
       // ★車ごとの 回数・距離★（自分の 車も 入れる＝自分の 車に 乗った 人の 回数歩合 用）
@@ -1299,6 +1434,7 @@
   }
 
   const api = {
+    JIBUN_RITSU: 1, // 版の印＝自分の車の率と止めが入った版（画面が見る・無ければ画面が止める）
     JST_OFFSET_MIN: JST_OFFSET_MIN,
     manualAsShifts: manualAsShifts,
     dateOf: dateOf,

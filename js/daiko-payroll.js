@@ -236,6 +236,14 @@
           perCarHourly[String(c && c.id)] = hourlyOf(net, n(c && c.hours), res, st);
         });
       }
+      // ★自分の車の率★ 2027-01-02（乗った車ごと の会社だけ）
+      //   自分の車で走った人の歩合＝自分の車の1時間売上×率×時数。1時間売上はほかの車と同じ式で、
+      //   引く積立の率だけ自分の車の率（reserveOwnerRate）。率は本人の率＞自分の車の率で、役割の率・段階は使わない
+      const ownerCar =
+        st.poolMode === 'per_car' && input && typeof input.ownerCar === 'string'
+          ? input.ownerCar
+          : '';
+      const ownerHourly = ownerCar ? hourlyOf(ownerNet, n(owner.hours), reserveOwner, st) : 0;
 
       // ★単価は 前の 通り★（引く 積立は 母数の 売上 × みんなの 率・all_total でも 同じ＝給料を 変えない）
       const hourly = hourlyOf(pool.sales, pool.hours, reserveForRate, st);
@@ -258,10 +266,17 @@
         const role = st.roles[(p && p.role) || ''] || { rate: 0, floor: 0 };
         const re = ex.roles[(p && p.role) || ''] || null;
         const hours = n(p && p.hours);
-        const h = st.poolMode === 'per_car' ? n(perCarHourly[String(p && p.car)]) : hourly;
+        const jibun = !!ownerCar && !!p && p.car === ownerCar; // その日 自分の車で走った人
+        const h = jibun
+          ? ownerHourly
+          : st.poolMode === 'per_car'
+            ? n(perCarHourly[String(p && p.car)])
+            : hourly;
         // ★段階歩合★ その日の 売上（乗った車ごと なら その車の 売上）で 率を 決める。人の 率が 打って あれば 人が 勝つ
-        let roleRate = role.rate;
-        if (re && re.dankai.length) {
+        //   自分の車は その日の自分の車の率（空＝payroll-daily.js が給料を止めている）
+        const moto = jibun ? (has(input.ownerRitsu) ? n(input.ownerRitsu) : 0) : role.rate;
+        let roleRate = moto;
+        if (!jibun && re && re.dankai.length) {
           let uri = pool.sales;
           if (st.poolMode === 'per_car') {
             const c0 = cars.filter(function (c) {
@@ -351,7 +366,7 @@
           rate: rate,
           floor: floor,
           // その人だけ変えているか（画面で「この人は個別」と出せるように）
-          rateIsOwn: has(p && p.rate) && n(p.rate) !== role.rate,
+          rateIsOwn: has(p && p.rate) && n(p.rate) !== moto,
           floorIsOwn: has(p && p.floor) && n(p.floor) !== role.floor,
           byRate: byRate, // 歩合で出した額
           byFloor: byFloor, // 最低保証で出した額
@@ -407,6 +422,7 @@
   }
 
   const api = {
+    JIBUN_RITSU: 1, // 版の印＝自分の車の率で計算できる版（payroll-daily.js が見る・無ければ止める）
     DEFAULT_SETTINGS: DEFAULT_SETTINGS,
     normSettings: normSettings,
     compute: compute,

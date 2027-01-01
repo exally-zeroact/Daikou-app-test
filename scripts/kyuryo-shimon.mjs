@@ -25,10 +25,11 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 // ★割った画面 → 外へ出した 自前の ファイル★（増やす時は ここに 足す）
 export const WARI = {
-  'kyuryo.html': ['css/kyuryo.css', 'js/kyuryo.js'],
+  // 給料の計算 2つ＝新しい画面と古い計算が組になって歩合0円を出さない様に（2027-01-02 自分の車の率）
+  'kyuryo.html': ['css/kyuryo.css', 'js/kyuryo.js', 'js/daiko-payroll.js', 'js/payroll-daily.js'],
   // 画面の 表の 字を js/kami-hyou.js から 受ける＝古い 控えの js と 新しい 画面が 組に ならない様に（2026-12-27 J8a）
   'uriage.html': ['js/kami-hyou.js', 'js/kami-pdf.js'],
-  'shukei.html': ['js/kami-hyou.js'],
+  'shukei.html': ['js/kami-hyou.js', 'js/daiko-payroll.js', 'js/payroll-daily.js'],
 };
 
 export function shimon(buf) {

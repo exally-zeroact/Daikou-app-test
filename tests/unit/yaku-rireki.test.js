@@ -175,7 +175,7 @@ describe('呼び口と 読み', () => {
       while ((m = re.exec(s))) {
         const a = m[1].trim();
         if (
-          /^RAW\b|^toshiDake\(RAW\)|^Object\.assign\(\{\}, RAW, \{ yakuRireki: yakuRirekiNoIma\(\) \}\)$/.test(
+          /^RAW\b|^toshiDake\(RAW\)|^Object\.assign\(\{\}, RAW, \{ yakuRireki: yakuRirekiNoIma\(\), honnin: !!HONNIN \}\)/.test(
             a
           )
         ) {

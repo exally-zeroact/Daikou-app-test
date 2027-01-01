@@ -117,6 +117,8 @@
         // ★自分の 変えた 記録（何日から）★ 2026-10-18＝返って こない（古い 倉庫の 関数）時は null＝計算が 止める
         RAW.rireki = Array.isArray(r.rireki) ? r.rireki : null;
         RAW.yakuRireki = Array.isArray(r.yakuRireki) ? r.yakuRireki : null; // ★役割の 決まりの 記録★
+        // 自分の車の率 2027-01-02＝返って こない（古い 倉庫の 関数）時は null（乗った車ごと で 要る 時だけ 計算が 止める）
+        RAW.jibunRitsu = Array.isArray(r.jibunRitsu) ? r.jibunRitsu : null;
         // ★自分の 手当・控除★ 2026-10-06（倉庫の 関数が 本人の 分だけ 返す）
         // ★返って こない（古い 倉庫の 関数）時は 止める★ 2026-10-07（前は 空＝控除 0 の 明細が 出た・対立役）
         if (!Array.isArray(r.adjustments)) {

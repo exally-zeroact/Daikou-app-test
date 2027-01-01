@@ -58,16 +58,22 @@ describe('部品が 無い ⇒ 止める 訳は「読み込みに失敗」の 1�
 
 it('訳の 字は 他の 訳と 混ざっても「読み込みに失敗」が 先', () => {
   const s = yomu('payroll-daily').replace(/\r\n/g, '\n');
-  const a = s.indexOf('  function yakuDameBun(list) {');
+  const a = s.indexOf('  function yakuDameBun(list, honnin) {');
+  // 自分の車の止めの字（2027-01-02）も一緒に切り出す
+  const c = s.indexOf('  function hiNoJi(');
+  const d = s.indexOf('\n  }\n', s.indexOf('  function jibunBun('));
+  expect(c).toBeGreaterThan(0);
   const b = s.indexOf('\n  }\n', a);
   expect(a).toBeGreaterThan(0);
   const bun = vm.runInNewContext(
     '(function(){function arr(v){return Array.isArray(v)?v:[];}\n' +
+      s.slice(c, d + 4) +
       s.slice(a, b + 4) +
       '\nreturn yakuDameBun;})()'
   );
+  const JIBUN = ['jibunBuhin', 'jibunYomenai', 'jibunRitsu', 'jibunJisuu'];
   const x = (wake) => ({ employee_id: '', name: '甲', date: '2026-12-05', role: '丙', wake });
-  for (const wake of ['rireki', 'yakuRireki', 'yakuNokori', 'yomenai', 'yaku', 'hi']) {
+  for (const wake of ['rireki', 'yakuRireki', 'yakuNokori', 'yomenai', 'yaku', 'hi', ...JIBUN]) {
     expect(bun([x(wake), x('buhin')]), wake).toBe(T);
     expect(bun([x(wake)]), wake).not.toBe(T);
   }

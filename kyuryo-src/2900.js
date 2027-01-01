@@ -28,6 +28,27 @@
     el.textContent = on ? '消した車を読めません（消した車も並んでいます）' : '';
     el.style.display = on ? 'block' : 'none';
   }
+  // 自分の車の率（何日から）を読む 2027-01-02＝行の並び／読めない時は null（0件の [] と分ける）
+  //   ★LOAD には足さない★：足すと「乗った車ごと」でない会社の明細・PDF まで止まる。止めるのは計算（buildCtx）
+  function jibunRitsuYomu() {
+    var st = DKSession.newLoadState();
+    return DKSession.softList(
+      SESS,
+      kaishaDake('dk_jibun_ritsu_rireki?select=*&order=from_date.asc&limit=100000'),
+      st
+    ).then(function (rows) {
+      return st.failed > 0 || !Array.isArray(rows) ? null : rows;
+    });
+  }
+  // 計算の部品（payroll-daily.js）が自分の車の率を知らない古い版 ⇒ 歩合0円で出さず止める 2027-01-02
+  //   「乗った車ごと」で自分の車が在る会社だけ。同じ物が shukei.html にも在る
+  function jibunFuruiTome(ctx) {
+    var s = ctx && ctx.settings;
+    if (!s || s.poolMode !== 'per_car' || !s.ownerDeviceId || PayrollDaily.JIBUN_RITSU) return ctx;
+    ctx.yakuDame = (ctx.yakuDame || []).concat([{ employee_id: '', date: '', wake: 'jibunBuhin' }]);
+    ctx.yakuDameRiyuu = ctx.yakuDameRiyuu || '開き直してください';
+    return ctx;
+  }
   function loadMasters() {
     // ★読み直す 間も 前の「読めなかった」数を LOAD に 残す★ 2026-11-06（作った後 対立役 注1）
     //   前は 頭で LOAD を 0 に した＝「もう一度読む」の 返り待ちの 間、読めなかった 時に 組んだ REP の まま
@@ -79,6 +100,7 @@
         kaishaDake('dk_kuruma_kesu_mado?select=device_id,deleted_on&limit=5000'),
         KESU_YOMI
       )),
+      jibunRitsuYomu(), // res[9]＝自分の車の率 2027-01-02
     ]).then(function (res) {
       LOAD.tried = MS.tried;
       LOAD.failed = MS.failed;
@@ -92,6 +114,7 @@
       LOAD.tried += YAKU_RIREKI_YOMI.tried;
       LOAD.failed += YAKU_RIREKI_YOMI.failed;
       RAW.yakuRireki = YAKU_RIREKI_YOMI.failed > 0 ? null : res[5] || [];
+      RAW.jibunRitsu = res[9];
       RAW.labels = res[1] || [];
       RAW.kesuDame = KESU_YOMI.failed > 0;
       RAW.kesu = RAW.kesuDame ? [] : res[8] || [];
@@ -276,7 +299,12 @@
 
   function recalc() {
     _CAR_NAMES = null; // ★データを読み直したら車の名前も作り直す★
-    CTX = PayrollDaily.buildCtx(Object.assign({}, RAW, { yakuRireki: yakuRirekiNoIma() }));
+    // honnin＝本人の画面の印（止めの字が変わる・buildCtx が字を作るので先に渡す）2027-01-02
+    CTX = jibunFuruiTome(
+      PayrollDaily.buildCtx(
+        Object.assign({}, RAW, { yakuRireki: yakuRirekiNoIma(), honnin: !!HONNIN })
+      )
+    );
     // 本人の 画面は 1人＝その人の 登録日で 勤め始める 前の 期を 出さない（N4・js/payroll-daily.js の hajimeOf）
     if (HONNIN) CTX.honnin = true;
     REP = PayrollDaily.report(PERIOD ? PERIOD.dates : [], CTX);

@@ -86,7 +86,10 @@ describe('★売上表（uriage.html）の 指紋★', () => {
   });
   // 月次集計（shukei.html）の 数字も 同じ 部品が 返す（2026-12-27 J9b）
   it('shukei.html の kami-hyou.js の ?v= ＝ 今の 中身の 指紋', () => {
-    expect(SH.WARI['shukei.html']).toEqual(['js/kami-hyou.js']);
+    // 給料の計算 2つも指紋で読む＝新しい画面と古い計算が組にならない様に（2027-01-02 自分の車の率）
+    const KEISAN = ['js/daiko-payroll.js', 'js/payroll-daily.js'];
+    expect(SH.WARI['shukei.html']).toEqual(['js/kami-hyou.js', ...KEISAN]);
+    expect(SH.WARI['kyuryo.html']).toEqual(['css/kyuryo.css', 'js/kyuryo.js', ...KEISAN]);
     const h = fs.readFileSync(path.join(ROOT, 'shukei.html'), 'utf8');
     expect(h.match(/<script src="js\/kami-hyou\.js\?v=[0-9a-f]{10}"><\/script>/g)).toHaveLength(1);
     expect(SH.kakikae(h, ROOT, 'shukei.html').zure).toEqual([]);

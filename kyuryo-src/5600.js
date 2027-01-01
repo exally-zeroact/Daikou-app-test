@@ -559,7 +559,10 @@
         RAW.payrollSettings = SET;
         YAKU_MOTO = {};
         YAKU_YOMI = Object.keys(st.roles);
-        flash('setSaved', '保存しました');
+        // 「乗った車ごと」は 開きっぱなしの ほかの 端末が 古い 計算の まま に なり得る＝知らせる 2027-01-02
+        if (body.pool_mode === 'per_car')
+          flash('setSaved', '保存しました。ほかの端末は開き直してください', 8000);
+        else flash('setSaved', '保存しました');
         if (!shKaku) {
           SHIME_SAWATTA = false; // 保存できた＝欄は 倉庫の 形
           loadPeriod(); // 期間が変わることがあるので読み直す

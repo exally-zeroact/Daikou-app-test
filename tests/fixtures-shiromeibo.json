@@ -105,6 +105,14 @@
       "sha256": "069cfcded5bbb219c1e779ce3dfba4013d9e7d35b714367f1527dbd80386297a",
       "kind": "公"
     },
+    "tests/fixtures/kyuryo-mae-a40ffd6ff/daiko-payroll.js": {
+      "sha256": "f8bb798d86c7819c21075a7cbc183df1c78b6ffe4ab58780b3b14f16ac3ab9bc",
+      "kind": "公"
+    },
+    "tests/fixtures/kyuryo-mae-a40ffd6ff/payroll-daily.js": {
+      "sha256": "73974deb092bc2273cd56afef65e687dc83a546030d176ca18d7b557589a13b8",
+      "kind": "公"
+    },
     "tests/fixtures/kyuryo-mae-b21023ab5/daiko-payroll.js": {
       "sha256": "e1deac5e2fbc0bd82caab755af475ca272a8b4bea808555cb4550cb8d4b9e0ca",
       "kind": "公"

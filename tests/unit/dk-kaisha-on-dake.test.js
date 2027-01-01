@@ -41,6 +41,7 @@ const MUST = [
   'dk_yaku_rireki',
   'dk_trips',
   'dk_shifts',
+  'dk_jibun_ritsu_rireki', // 自分の車の率 2027-01-02
 ];
 
 function tableList() {
@@ -50,7 +51,7 @@ function tableList() {
 }
 
 describe('T1 止めた会社の 事務所の 書きを 断る trigger', () => {
-  it('対象の表は 21枚 ちょうど（取りこぼし・重なり 0）', () => {
+  it('対象の表は 22枚 ちょうど（取りこぼし・重なり 0）', () => {
     const got = tableList();
     expect(got).not.toBeNull();
     expect([...got].sort()).toEqual([...MUST].sort());
@@ -95,7 +96,9 @@ describe('T1 止めた会社の 事務所の 書きを 断る trigger', () => {
       .filter((l) => !/^\s*\/\//.test(l))
       .join('\n');
     expect(fixCode).toMatch(/\.select\('company_id, status'\)/);
-    expect(fixCode).toMatch(/if \(co\.status !== 'on'\) return json\(\{ ok: false, reason: 'off' \}, 409\);/);
+    expect(fixCode).toMatch(
+      /if \(co\.status !== 'on'\) return json\(\{ ok: false, reason: 'off' \}, 409\);/
+    );
   });
 
   it('関数は definer・search_path 固定・誰にも 直に 呼ばせない', () => {

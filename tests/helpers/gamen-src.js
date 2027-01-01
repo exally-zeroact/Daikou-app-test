@@ -31,6 +31,10 @@ function hiraku(jisage, naka) {
     .join('\n');
 }
 
+// 給料の計算の部品＝画面から割った物ではなく、古い控えと組にならない様に ?v= を付けただけ（2027-01-02）
+//   ⇒ 中身は戻さず、?v= を付ける前と同じ字（script の行）にする
+const BUHIN = ['js/daiko-payroll.js', 'js/payroll-daily.js'];
+
 // html の 字の 中の ?v= 付き 自前の css/js を 戻す（戻した 数も 返す）
 function modosu(html) {
   let n = 0;
@@ -44,6 +48,7 @@ function modosu(html) {
   out = out.replace(
     /^([ \t]*)<script src="(js\/[^"?]+\.js)\?v=[0-9a-f]+"><\/script>/gm,
     (m, ind, f) => {
+      if (BUHIN.includes(f)) return `${ind}<script src="${f}"></script>`;
       n++;
       return `${ind}<script>\n${hiraku(ind, moto(f))}\n${ind}</script>`;
     }

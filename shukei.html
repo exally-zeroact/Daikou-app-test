@@ -1639,9 +1639,9 @@
     <!-- ★画面に出す車の名前を1箇所で決める (2026-08-04)★ 名前が無い時にUUIDを出さない -->
     <script src="js/car-name.js"></script>
     <script src="js/uriage-agg.js"></script>
-    <script src="js/daiko-payroll.js"></script>
+    <script src="js/daiko-payroll.js?v=c5d98caa8d"></script>
     <script src="js/payroll-period.js"></script>
-    <script src="js/payroll-daily.js"></script>
+    <script src="js/payroll-daily.js?v=e91b08a8a4"></script>
     <script src="js/kyori-nen.js"></script>
     <script src="js/jippi-hozon.js"></script>
     <script src="js/getsuji-agg.js"></script>
@@ -1691,6 +1691,7 @@
           rireki: [], // ★人の 変えた 記録（何日から）★ 2026-10-18＝null は 読めなかった（計算が 止める）
           yakuRireki: [], // ★役割の 決まりの 変えた 記録（何日から）★ 2026-10-18
           shimeRireki: [], // ★締めの 形の 変えた 記録（何日から）★ 2026-10-19
+          jibunRitsu: null, // 自分の車の率（何日から）2027-01-02＝null は読めない・まだ読んでいない
         };
         var PAYS = []; // ★日ごとの 請求書／電子決済（recalc が 作る／紙も これを 見る）
         var RIREKI_YOMI = { tried: 0, failed: 0 }; // 人の 変えた 記録を 読めたか（何日から）
@@ -1769,6 +1770,29 @@
           return kHi() === null
             ? h.slice(8) + '日'
             : Number(h.slice(5, 7)) + '/' + Number(h.slice(8, 10));
+        }
+        // 自分の車の率（何日から）を読む 2027-01-02＝行の並び／読めない時は null（0件の [] と分ける）
+        //   ★帯の数（LOAD）には足さない★：止めるのは計算（buildCtx）＝「乗った車ごと」で要る時だけ
+        function jibunRitsuYomu() {
+          var st = { tried: 0, failed: 0 };
+          return DKSession.softList(
+            SESS,
+            kaishaDake('dk_jibun_ritsu_rireki?select=*&order=from_date.asc&limit=100000'),
+            st
+          ).then(function (rows) {
+            return st.failed > 0 || !Array.isArray(rows) ? null : rows;
+          });
+        }
+        // 計算の部品（payroll-daily.js）が自分の車の率を知らない古い版 ⇒ 止める（js/kyuryo.js の同じ名前の物と同じ）
+        function jibunFuruiTome(ctx) {
+          var s = ctx && ctx.settings;
+          if (!s || s.poolMode !== 'per_car' || !s.ownerDeviceId || PayrollDaily.JIBUN_RITSU)
+            return ctx;
+          ctx.yakuDame = (ctx.yakuDame || []).concat([
+            { employee_id: '', date: '', wake: 'jibunBuhin' },
+          ]);
+          ctx.yakuDameRiyuu = ctx.yakuDameRiyuu || '開き直してください';
+          return ctx;
         }
         // ★その年の 日の 行だけ★（売上・距離・請求書は その年の 会社の 期間で 数える）
         function toshiDake(raw) {
@@ -3078,6 +3102,7 @@
               .catch(function () {
                 return 'yomenai';
               }),
+            jibunRitsuYomu(), // res[21]＝自分の車の率 2027-01-02
           ]).then(function (res) {
             if (no !== LOAD_NO) return; // ★古い 読みの 返事は 捨てる★
             JIPPI_YOMI = jy;
@@ -3102,6 +3127,7 @@
             LOAD.tried += SHIME_RIREKI_YOMI.tried;
             LOAD.failed += SHIME_RIREKI_YOMI.failed;
             RAW.shimeRireki = SHIME_RIREKI_YOMI.failed > 0 ? null : res[15] || [];
+            RAW.jibunRitsu = res[21];
             RAW.edits = res[1] || [];
             RAW.labels = res[2] || [];
             RAW.employees = res[3] || [];
@@ -3272,8 +3298,8 @@
             // ★★2つの ctx★★ 2026-10-07（対立役：読む 範囲を 広げたら 売上表に 前の年の 12月・次の年の 1月が 混ざった）
             //   CTX ＝ ★その年の 日だけ★（売上表・距離・請求書・紙＝今まで 通り）
             //   CTX_KYU ＝ 前後の 月も 入れた 物（★給料（締めた 分）を 数える GetsujiAgg だけ★）
-            CTX_KYU = PayrollDaily.buildCtx(RAW);
-            CTX = PayrollDaily.buildCtx(toshiDake(RAW));
+            CTX_KYU = jibunFuruiTome(PayrollDaily.buildCtx(RAW));
+            CTX = jibunFuruiTome(PayrollDaily.buildCtx(toshiDake(RAW)));
             // 売上の 直しが 読めない 業務が 在れば 知らせる（その 業務の 売上は 入っていない）2026-10-14
             if (CTX_KYU.uriageDame && CTX_KYU.uriageDame.length)
               showErr(
@@ -3986,6 +4012,31 @@
             return {
               err: '役割の歩合を読めませんでした',
               kami: '役割の歩合を読めないので、PDFを出せません',
+              tsushin: false,
+            };
+          // 自分の車の率 2027-01-02（順は PayrollDaily の jibunBun と同じ・#err は共通の字のまま）
+          if (aru('jibunBuhin'))
+            return {
+              err: '',
+              kami: '画面が古いので紙は出せません（開き直してください）',
+              tsushin: false,
+            };
+          if (aru('jibunYomenai'))
+            return {
+              err: '',
+              kami: '自分の車の率を読めなかったので紙は出せません（開き直してください）',
+              tsushin: false,
+            };
+          if (aru('jibunRitsu'))
+            return {
+              err: '',
+              kami: '自分の車で走った日の率が入っていないので紙は出せません',
+              tsushin: false,
+            };
+          if (aru('jibunJisuu'))
+            return {
+              err: '',
+              kami: '自分の車の時間が 0 の日があるので紙は出せません',
               tsushin: false,
             };
           return {

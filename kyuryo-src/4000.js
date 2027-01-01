@@ -138,15 +138,18 @@
     ]).then(function (res) {
       // ★1つでも 読めなければ 見本を 出さない★（足りない 材料で 額を 出さない）
       if (DKSession.loadFailed(st)) return { dame: true };
-      var ctx = PayrollDaily.buildCtx(
-        Object.assign({}, RAW, {
-          shifts: res[0] || [],
-          edits: res[1] || [],
-          workHours: res[2] || [],
-          manualDays: res[3] || [],
-          adjustments: res[4] || [],
-          yakuRireki: yakuRirekiNoIma(),
-        })
+      // 自分の車の率（RAW.jibunRitsu）も RAW ごと渡る
+      var ctx = jibunFuruiTome(
+        PayrollDaily.buildCtx(
+          Object.assign({}, RAW, {
+            shifts: res[0] || [],
+            edits: res[1] || [],
+            workHours: res[2] || [],
+            manualDays: res[3] || [],
+            adjustments: res[4] || [],
+            yakuRireki: yakuRirekiNoIma(),
+          })
+        )
       );
       return { ctx: ctx };
     });

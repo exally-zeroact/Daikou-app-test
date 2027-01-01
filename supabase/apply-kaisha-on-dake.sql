@@ -20,6 +20,8 @@
 --   ★外す 表★ dk_companies（dk_set_home_city の 住む市＝設定だけ）・dk_company_devices（持ち主の DELETE＝端末を 外すだけ）
 --   ★dk_kyuryo_pub★ は authenticated に 直の 書き権限 なし＝効くのは RPC（dk_kyuryo_haifu 等）経由だけ
 --
+--   2027-01-02 dk_jibun_ritsu_rireki（自分の車の率）を足した＝先に supabase/apply-jibun-ritsu.sql を当てる（表が無いと下の一覧で転ぶ）
+--
 --   定め＝T1 出来上がりの定め v2（taiketsu 設計前 止め1 → naoshi 止め0）
 -- ============================================================
 
@@ -86,7 +88,8 @@ begin
     'dk_fare_config', 'dk_fare_config_history', 'dk_hito_rireki', 'dk_kyuryo_pub',
     'dk_manual_days', 'dk_month_extras', 'dk_pay_adjustments', 'dk_payroll_settings',
     'dk_sales_settings', 'dk_shift_edits', 'dk_shime_rireki', 'dk_uriage_rireki',
-    'dk_vehicle_backup', 'dk_work_hours', 'dk_yaku_rireki', 'dk_trips', 'dk_shifts'
+    'dk_vehicle_backup', 'dk_work_hours', 'dk_yaku_rireki', 'dk_trips', 'dk_shifts',
+    'dk_jibun_ritsu_rireki'
   ] loop
     execute format('drop trigger if exists dk_kaisha_on_dake on daikome.%I', t);
     execute format(

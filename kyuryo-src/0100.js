@@ -32,6 +32,8 @@
     yakuRireki: [],
     // ★締めの 形の 変えた 記録（何日から）★ 2026-10-19＝null は 読めなかった（区切りが 止める）
     shimeRireki: [],
+    // 自分の車の率（何日から）2027-01-02＝null は読めない・まだ読んでいない（[]＝0件と分ける）
+    jibunRitsu: null,
   };
   var CTX = null;
   var REP = null;
