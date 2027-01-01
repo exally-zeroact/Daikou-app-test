@@ -31,6 +31,7 @@
       "scripts/apply-naoshi-rireki.mjs",
       "scripts/apply-supabase-sql.mjs",
       "scripts/apply-seikyu-mita-hikigane.mjs",
+      "scripts/apply-seikyu-uchi.mjs",
       "scripts/apply-te-gyou.mjs",
       "scripts/apply-tebiki-mon.mjs",
       "scripts/apply-yaku-namae.mjs",
@@ -105,6 +106,7 @@
       "scripts/apply-naoshi-rireki.mjs",
       "scripts/apply-supabase-sql.mjs",
       "scripts/apply-seikyu-mita-hikigane.mjs",
+      "scripts/apply-seikyu-uchi.mjs",
       "scripts/apply-te-gyou.mjs",
       "scripts/apply-tebiki-mon.mjs",
       "scripts/apply-yaku-namae.mjs",
@@ -315,6 +317,7 @@
       "scripts/apply-naoshi-rireki.mjs",
       "scripts/apply-supabase-sql.mjs",
       "scripts/apply-seikyu-mita-hikigane.mjs",
+      "scripts/apply-seikyu-uchi.mjs",
       "scripts/apply-te-gyou.mjs",
       "scripts/apply-tebiki-mon.mjs",
       "scripts/apply-yaku-namae.mjs",
@@ -331,6 +334,7 @@
       "tests/db-tameshi/jusho-kage-ourai.mjs",
       "tests/db-tameshi/kyuryo-fuda-kurabe.mjs",
       "tests/db-tameshi/kyuryo-s1-kurabe.mjs",
+      "tests/db-tameshi/seikyu-uchi-douji.mjs",
       "tests/db-tameshi/tameshi-rollback.mjs",
       "tests/unit/kurabe-meisai-naosu.test.js"
     ]

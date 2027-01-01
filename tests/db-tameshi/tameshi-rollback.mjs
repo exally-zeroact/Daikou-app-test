@@ -1,5 +1,6 @@
 // テスト線の 倉庫だけ・必ず rollback で 終わる 問い合わせを 投げる
 //   ★向き先は 白名簿★（scripts/honban-tome.mjs の TEST_REF だけ＝本番も 知らない 倉庫も 投げない）2026-10-17
+//   ★まだ 当たって いない 物の 試し★ 2027-01-02：3つ目 以降に SQL を 並べると begin の すぐ 後に その 順で 当てて から 試す（一緒に 巻き戻る）
 //   ★終わり値を 丸めない★ 2026-10-17：前は 倉庫が 誤り（400）を 返しても 終わり値 0 だった。
 //     倉庫の 誤り＝4／結果が 0行（数える 表が 空＝何も 確かめて いない）＝6
 import fs from 'node:fs';
@@ -15,11 +16,16 @@ const ref = src.match(/https:\/\/([a-z0-9]{20})\.supabase\.co/)[1];
 if (ref !== TEST_REF)
   throw new Error('テストの 倉庫 以外には 投げない（' + ref.slice(0, 4) + '…）');
 // 頭の 注釈（-- の 行）は 外して 見る・投げる
-const q = fs
-  .readFileSync(process.argv[3], 'utf8')
-  .split(/\r?\n/)
-  .filter((l) => !/^\s*--/.test(l))
-  .join('\n');
+const yomu = (f) =>
+  fs
+    .readFileSync(f, 'utf8')
+    .split(/\r?\n/)
+    .filter((l) => !/^\s*--/.test(l))
+    .join('\n');
+const mae = process.argv.slice(4).map(yomu).join('\n');
+if (/^\s*(begin|rollback|end)\s*;/im.test(mae.replace(/\$(\w*)\$[\s\S]*?\$\1\$/g, '')))
+  throw new Error('前に 当てる SQL に 取引の 文が 在る');
+const q = yomu(process.argv[3]).replace(/^\s*begin;/i, (m) => m + '\n' + mae);
 if (!/^\s*begin;/i.test(q) || !/rollback;\s*$/i.test(q))
   throw new Error('begin; … rollback; で 囲う 事');
 if (/\bcommit\b/i.test(q)) throw new Error('commit は 書かない');
