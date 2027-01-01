@@ -59,6 +59,15 @@ function htmlKara(H) {
         'checkDrivingRestore',
         'loadSettings',
         'onMainBtn',
+        // 控えを 新しくする（A3b）：呼ぶ 所の 本物
+        '_ryokinToru',
+        '_ryokinYasumu',
+        '_ryokinTokidoki',
+        '_ryokinMihari',
+        'onBusinessStart',
+        'onBusinessEnd',
+        '_carryOverMatsu',
+        '_askCarryOver',
       ]
         .map((n) => tori(H, n))
         .join('\n'),
@@ -179,17 +188,37 @@ function sekai(opt) {
     okuru: [], // 取りに行った 会社の 鍵
     machi: null, // 関数を 置くと 答えを 手で 返す（止めて おく）
     ayamari: [], // console.error
+    chuui: [], // console.warn
+    jikan: new Map(), // 待って いる setTimeout（番号 → { f, ms }）
+    shingou: [], // 料金を 取る 通信の 止める 合図（AbortSignal）
+    abortKiku: true, // false＝止める 合図を 聞かない 通信
   };
   S.js = (f) => T.ls.getItem(f);
+  let ban = 0;
+  // ms の 時計が 鳴る（通信の 時間切れ＝10000）
+  S.naru = (ms) => {
+    for (const [id, x] of [...S.jikan])
+      if (x.ms === ms) {
+        S.jikan.delete(id);
+        x.f();
+      }
+  };
   S.mado = (mo) => {
     tokei.susumu(60000);
+    const mimi = []; // 画面が 待って いる 出来事 [名, 関数]
     const ctx = {
-      console: { log() {}, warn() {}, error: (...a) => S.ayamari.push(a.map(String).join(' ')) },
+      console: {
+        log() {},
+        warn: (...a) => S.chuui.push(a.map(String).join(' ')),
+        error: (...a) => S.ayamari.push(a.map(String).join(' ')),
+      },
       localStorage: T.ls,
       Date: tokei.Hi,
-      setTimeout: () => 0,
-      clearTimeout() {},
-      setInterval: () => 0,
+      setTimeout: (f, ms) => (S.jikan.set(++ban, { f, ms }), ban),
+      clearTimeout: (id) => S.jikan.delete(id),
+      setInterval: (f, ms) => (mimi.push(['kankaku' + ms, f]), 0),
+      AbortController,
+      addEventListener: (na, f) => mimi.push([na, f]),
       clearInterval() {},
       crypto: { randomUUID: () => 'dev-test-0001' },
       navigator: { userAgent: 'test', onLine: true },
@@ -199,23 +228,35 @@ function sekai(opt) {
         if (url === 'dk-issue-license')
           return Promise.resolve({ ok: true, json: async () => ({ ok: true, token: 'tok' }) });
         S.okuru.push(b.url_token);
+        S.shingou.push(q.signal);
+        // nama＝倉庫の 生の 料金（形の おかしい 物も そのまま）
         const kaesu = (k) => ({
           ok: true,
           json: async () =>
-            k.config
+            k.config || 'nama' in k
               ? {
                   ok: true,
-                  config: k.config,
+                  config: 'nama' in k ? k.nama : k.config,
                   updated_at: '2027-01-01T00:00:00Z',
                   updated_by: 'a@b',
                 }
               : { ok: true, config: null },
         });
-        if (S.machi) return new Promise((r) => S.machi((k) => r(kaesu(k))));
+        if (S.machi)
+          return new Promise((r, x) => {
+            S.machi((k) => r(kaesu(k)));
+            if (S.abortKiku && q.signal)
+              q.signal.addEventListener('abort', () => x(new Error('abort')));
+          });
         if (S.kotae.kengai) return Promise.reject(new Error('offline'));
         return Promise.resolve(kaesu(S.kotae));
       },
-      document: { getElementById: () => dummy(), documentElement: { style: {} } },
+      document: {
+        getElementById: () => dummy(),
+        documentElement: { style: {} },
+        visibilityState: 'visible',
+        addEventListener: (na, f) => mimi.push([na, f]),
+      },
       // index.html の 変数と、料金に 関わらない 関数
       appState: 'idle',
       extras: [],
@@ -241,8 +282,15 @@ function sekai(opt) {
       'updateSurchargeBadge',
       'cleanOldHistoryKeys',
       '_autoLoadNearbyRoads',
+      'showToast',
+      '_maeShirase',
+      '_syncAfterEnd',
+      'stopGPS',
+      'renderBusinessReport',
+      'updateBusinessDashboard',
     ].forEach((n) => (ctx[n] = () => {}));
     ctx.blockIfSensorNotGranted = () => false;
+    ctx.confirm = () => true;
     ctx.window = ctx;
     vm.createContext(ctx);
     JS.forEach((n) => {
@@ -272,8 +320,24 @@ function sekai(opt) {
     if (!(mo && mo.yomanai)) {
       W.ue('try { loadSettings(); } catch (e) { console.error("loadSettings", e && e.stack); }');
       if (mo && mo.mae) mo.mae(W);
+      W.ue('if (typeof _ryokinMihari === "function") _ryokinMihari();'); // index.html では loadSettings の 直後
       if (W.B) script('{' + h.load + '}', 'index.html#load').runInContext(ctx);
     }
+    // 画面の 出来事：'visibilitychange'・'online'・'kankaku300000'（見えて いるか は W.mieru）
+    W.mieru = (x) => (ctx.document.visibilityState = x ? 'visible' : 'hidden');
+    W.okoru = (na) => mimi.filter((x) => x[0] === na).forEach((x) => x[1]());
+    // ［業務開始］・［業務終了］・前の 日の 業務を 締める：index.html の 本物
+    W.oshiteHajimeru = () => {
+      tokei.susumu(60000);
+      ctx.navigator.standalone = true;
+      W.ue('onBusinessStart()');
+    };
+    W.oshiteOwaru = () => W.ue('onBusinessEnd()');
+    W.maeNoHiWoShimeru = () => {
+      ctx.CarryOver = { check: () => ({ carryOver: true }), message: () => '' };
+      W.ue('_askCarryOver()');
+      S.naru(1500);
+    };
     W.hajimeru = () => (tokei.susumu(60000), W.B.start());
     W.owaru = () => (tokei.susumu(60000), W.B.end());
     W.tsuzukeru = () => (tokei.susumu(60000), W.B.resume());

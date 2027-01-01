@@ -125,6 +125,7 @@
       "tests/e2e/license-gate-flow.spec.js",
       "tests/e2e/okuru-sw-keiyu.spec.js",
       "tests/e2e/ryokin-gyoumu.spec.js",
+      "tests/e2e/ryokin-torinaosu.spec.js",
       "tests/e2e/sentry-herasu.spec.js",
       "tests/e2e/souko-ni-ikanai.spec.js",
       "tests/e2e/sumaho-16px-zengamen.spec.js",

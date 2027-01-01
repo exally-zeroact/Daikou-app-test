@@ -79,7 +79,16 @@ describe('★いつの 料金表かを 見せる★', () => {
         ? {
             ok: true,
             status: 200,
-            json: async () => ({ ok: true, config: { base_fare: 1500 }, updated_at: 'x' }),
+            json: async () => ({
+              ok: true,
+              config: {
+                base_fare: 1500,
+                base_distance_m: 1000,
+                add_distance_m: 420,
+                add_fare: 100,
+              },
+              updated_at: 'x',
+            }),
           }
         : null
     );
@@ -214,7 +223,12 @@ describe('★いつの 料金表かを 見せる★', () => {
             status: 200,
             json: async () => ({
               ok: true,
-              config: { base_fare: 1500 },
+              config: {
+                base_fare: 1500,
+                base_distance_m: 1000,
+                add_distance_m: 420,
+                add_fare: 100,
+              },
               updated_at: '2026-08-30T05:20:00Z',
               updated_by: 'device:abcd1234efgh',
             }),

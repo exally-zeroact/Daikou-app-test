@@ -21,6 +21,7 @@
             Meter.businessEnd();
           }
           Business.end();
+          _ryokinToru({ ma: true }); // 業務の 間 休んで いた 分を ここで 取る（A3b 3）
           _syncAfterEnd(); // ★業務終了で送る（これが無いと上がるのは翌日）★
           // fareConfig v2: 業務終了で surcharge ボタン群を非表示
           try {

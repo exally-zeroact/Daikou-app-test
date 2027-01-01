@@ -150,7 +150,8 @@
       const S = global && global.FareConfigStore;
       if (!S) return;
       if (mae && typeof S.kaishaKawatta === 'function') S.kaishaKawatta();
-      const p = S.torikomu();
+      // 取り直しの 口を 通す＝直ぐ 後の ［業務開始］が 同じ 返事を 待ち、先の 返事を 捨てない（A3b v11）
+      const p = typeof S.ryokinTorinaosu === 'function' ? S.ryokinTorinaosu() : S.torikomu();
       if (p && typeof p.catch === 'function') p.catch(function () {});
     } catch (_) {
       /* 料金で 転んでも 登録は 通す */

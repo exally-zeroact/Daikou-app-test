@@ -276,7 +276,16 @@ describe('★料金表の 引っ越し（旧クラウド → Supabase）★', ()
           return {
             ok: true,
             status: 200,
-            json: async () => ({ ok: true, config: { base_fare: 1500 }, updated_at: 'x' }),
+            json: async () => ({
+              ok: true,
+              config: {
+                base_fare: 1500,
+                base_distance_m: 1000,
+                add_distance_m: 420,
+                add_fare: 100,
+              },
+              updated_at: 'x',
+            }),
           };
         return null;
       },
