@@ -2,6 +2,7 @@
 // js/kane-hi.js
 // ★お金の 日ごと（請求書・電子決済・売上表の 日）★ 2026-12-20 U2a（紙 reports/daikome_uriage_a4_u2a_v3.1）
 //   shukei.html の 関数を 本体 そのままで 切り出した（★数は 1円も 変えていない★）。
+//   ★2027-01-02 M1 だけ 数を 変えた★＝同じ 車・同じ 日に メーターの 勤務が 在る 手入力の 電子決済・請求書は 足さない（paysTsukuru）
 //   元の グローバルは o.* で 受ける。物差し＝tests/unit/_kane-hi-mae.js（6994d6bad の 元の 本体）と 同じ 数を 出す。
 //   ・meterHiTsukuru / denshiKurumaHi / denshiPaysTsukuru … 元の まま
 //   ・uriageHi(o) … 元の kamiUriageHi（売上表の 日の 箱）
@@ -136,7 +137,7 @@
   }
   // ★電子決済の 行（PAYS に 足す 分）★ 2026-12-15 B
   //   手入力＝今の 優先（車＞日＞月）の まま／メーター分＝いつも 足す（優先に 巻き込まない・印 meter）
-  //   o＝{ kuruma, hiDe, pp, meter, tsukiNoHi, tsukiKagi, kikanStart, year }
+  //   o＝{ kuruma, shirushi（額の 無い 印だけの 日・無くて よい）, hiDe, pp, meter, tsukiNoHi, tsukiKagi, kikanStart, year }
   function denshiPaysTsukuru(o) {
     const pays = [];
     const higotoNoTsuki = {};
@@ -147,6 +148,12 @@
       kurumaNoTsuki[o.tsukiKagi(d)] = true; // ★二重 防ぎも 会社の 期間の 月で★
       higotoNoTsuki[o.tsukiKagi(d)] = true;
       pays.push({ pay_date: d, invoice_yen: 0, denshi_yen: o.kuruma[d] });
+    });
+    // ★印だけの 日★ 2027-01-02 M1（手入力の 額は メーターが 在る ので 足さない・日と 月の まとめは 起こさない）
+    Object.keys(o.shirushi || {}).forEach(function (d) {
+      if (!o.tsukiNoHi(d)) return;
+      kurumaNoTsuki[o.tsukiKagi(d)] = true;
+      higotoNoTsuki[o.tsukiKagi(d)] = true;
     });
     Object.keys(o.hiDe).forEach(function (d) {
       if (!o.tsukiNoHi(d) || !o.hiDe[d]) return;
@@ -231,10 +238,10 @@
     return hi;
   }
 
-  // ★★日ごとの 請求書／電子決済（PAYS）★★（元 shukei.html recalc の 塊・2026-09-06〜12-19 の 決まりは そのまま）
+  // ★★日ごとの 請求書／電子決済（PAYS）★★（元 shukei.html recalc の 塊・2026-09-06〜12-19 の 決まりは そのまま・M1 だけ 変えた）
   //   o＝{ shifts, edits, manualDays, gyoumuSeikyu（RAW.*）, ctxByDate（CTX.byDate・その年の 日だけ＝CTX_KYU で ない）,
   //        meisaiHi, kaishaKazu, tsukiNoHi, tsukiKagi, kikanStart, year, denshiHi, pp, meterHi, uchi,
-  //        basePays（PAYMENTS）, num, dateOf, seikyuUtta }
+  //        basePays（PAYMENTS）, num, dateOf, kinmuHi（PayrollDaily.kinmuHi）, seikyuUtta }
   //   返り＝{ pays, kuichigai, uriNashi, shaHi, kurumaNoHi }
   //   ★鍵が 1つでも 無い・kaishaKazu が 数で ない・関数で ない ⇒ throw★
   const PAYS_KEYS = [
@@ -256,9 +263,18 @@
     'basePays',
     'num',
     'dateOf',
+    'kinmuHi',
     'seikyuUtta',
   ];
-  const PAYS_FN = ['tsukiNoHi', 'tsukiKagi', 'kikanStart', 'num', 'dateOf', 'seikyuUtta'];
+  const PAYS_FN = [
+    'tsukiNoHi',
+    'tsukiKagi',
+    'kikanStart',
+    'num',
+    'dateOf',
+    'kinmuHi',
+    'seikyuUtta',
+  ];
   function paysTsukuru(o) {
     if (!o || typeof o !== 'object') throw new Error('KaneHi.paysTsukuru: o が ありません');
     PAYS_KEYS.forEach(function (k) {
@@ -287,7 +303,19 @@
     (o.shifts || []).forEach(function (x) {
       if (x && x.shift_id) SHIFT_BY_ID[x.shift_id] = x;
     });
+    // ★★手入力の 日と メーターの 勤務は 足さない★★ 2027-01-02 M1（司さん「電子決済・請求書は足さない・最後に直した物が正」）
+    //   同じ 車・同じ 日に 数える 勤務が 在る ⇒ 手入力の 額は 使わない（届いた 後の 直しは 回の 欄＝dk_shift_edits）
+    //   条件は 給料の fromMeter と 同じ 1本（PayrollDaily.kinmuHi）。device_id の 無い 手の 行は 今まで 通り 足す
+    const kinmu = {};
+    (o.shifts || []).forEach(function (x) {
+      const d = o.kinmuHi(x);
+      if (d) kinmu[d + '|' + x.device_id] = true;
+    });
+    const meterAru = function (m) {
+      return !!m.device_id && kinmu[String(m.work_date).slice(0, 10) + '|' + m.device_id] === true;
+    };
     const kurumaNoHi = {};
+    const shirushi = {}; // 額は 足さないが「車ごとが 在る 月」の 印は 残す 日（無いと 日・月まとめの 額が 起きる）
     (o.edits || []).forEach(function (e) {
       if (!e || !e.denshi_yen) return;
       const sh = SHIFT_BY_ID[e.shift_id];
@@ -299,6 +327,10 @@
     (o.manualDays || []).forEach(function (m) {
       if (!m || !m.denshi_yen || !m.work_date) return;
       const d = String(m.work_date).slice(0, 10);
+      if (meterAru(m)) {
+        shirushi[d] = true;
+        return;
+      }
       kurumaNoHi[d] = (kurumaNoHi[d] || 0) + o.num(m.denshi_yen);
     });
 
@@ -357,6 +389,7 @@
     });
     (o.manualDays || []).forEach(function (m) {
       if (!m || !o.num(m.seikyu_yen) || !m.work_date) return;
+      if (meterAru(m)) return; // ★行ごと 飛ばす＝その 日を「打った 日」に しない★ M1
       const d = String(m.work_date).slice(0, 10);
       if (utta[d] === undefined) {
         // 手で 入れた 日だけ 打った 日＝メーターの 車は 空＝メーターの 額（本番 10-30 は 0行）
@@ -416,6 +449,7 @@
     // ★電子決済★＝手入力（車＞日＞月）＋メーター分（2026-12-15 B・denshiPaysTsukuru の 1か所）
     denshiPaysTsukuru({
       kuruma: kurumaNoHi,
+      shirushi: shirushi,
       hiDe: o.denshiHi,
       pp: o.pp,
       meter: o.meterHi,

@@ -58,16 +58,18 @@ export const KANSUU = [
       ['s.excluded is not true', '外した 回には 結ばない'],
       ['v_n is distinct from 1', '車が ちょうど 1台の 時だけ'],
       [
-        'coalesce(md.seikyu_yen, 0) <> 0',
-        '手で 入れた 日の 請求書の 額が 在る 車×日は 結ばない（二重を 防ぐ・v5.2）',
-      ],
-      [
         '(coalesce(s.trip_count, 0) > 0) desc, s.started_at',
         '乗車の 在る 最初の 回・無ければ 一番 早い 回',
       ],
       ["'Asia/Tokyo'", '日は 日本時間'],
     ],
-    NAI: [['update ', '書かない']],
+    NAI: [
+      ['update ', '書かない'],
+      [
+        'dk_manual_days',
+        '手で 入れた 日を 見ない（2027-01-02 M1 3b・集計が 手入力の 額を 足さない）',
+      ],
+    ],
   },
   {
     na: 'dk_te_gyou_namae',
@@ -111,7 +113,10 @@ export const KANSUU = [
       ['daikome.dk_te_gyou_shift(v_uid', '結びの 決まり 1本'],
       ['exception when others then', '例外は 外へ 出さない（json で 返す）'],
       ['for update', '手打ちの 行に 鍵'],
-      ['and not daikome.dk_chusha(m.destination, m.extra)', '駐車場代の 行は 外さない（6番・行ごと）'],
+      [
+        'and not daikome.dk_chusha(m.destination, m.extra)',
+        '駐車場代の 行は 外さない（6番・行ごと）',
+      ],
     ],
     NAI: [
       ['uriage_yen', '売上は 触らない'],
@@ -129,7 +134,10 @@ export const KANSUU = [
     retsu: [],
     auth: true,
     ARU: [
-      ["btrim(p_dest) = '駐車場代'", '行き先が 駐車場代 ちょうど（前後の 半角空白を 外す・6番 2026-12-14）'],
+      [
+        "btrim(p_dest) = '駐車場代'",
+        '行き先が 駐車場代 ちょうど（前後の 半角空白を 外す・6番 2026-12-14）',
+      ],
       ["coalesce(p_extra ->> 'dk_source', '') = ''", 'ダイコメ発の 行は 駐車場代に しない'],
       ["coalesce(p_extra ->> 'dk_ref', '') = ''", 'メーターの 行は 駐車場代に しない'],
       ['false\n  );', '必ず true/false（coalesce の 終わりが false）'],

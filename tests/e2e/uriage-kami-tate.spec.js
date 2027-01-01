@@ -64,7 +64,7 @@ function kura(mashi) {
       },
     ],
     dk_manual_days: [
-      // メーターの 日に 手で 入れた 電子決済・請求書（売上は 数えない・お金は 数える）
+      // メーターの 日に 手で 入れた 電子決済・請求書（売上も お金も 数えない＝足さない・2027-01-02 M1）
       {
         company_id: CO,
         device_id: 'd1',
@@ -160,10 +160,10 @@ test('★R10d 札＝画面の 合計・合計の 行＝出した 行の 和・31
     const kei = yen(r.rows[31][i + 1]);
     expect(kei === null ? 0 : kei, '★合計の 行 ' + f + '★').toBe(s);
   });
-  // 日の 行：12/21 請求書＝手で 入れた 600・電子決済＝KANE（メーター 3000 以上）／12/25 請求書 2000・電子決済 1000（手で 書いた 円）
-  expect(r.rows[0][2]).toBe('600');
+  // 日の 行：12/21 請求書＝無し（手で 入れた 600 は 足さない・M1）・電子決済＝メーターの 3000 だけ（手の 700 は 足さない）／12/25 請求書 2000・電子決済 1000（手で 書いた 円）
+  expect(r.rows[0][2]).toBe('');
   expect(yen(r.rows[0][3])).toBe(k[1].denshi);
-  expect(k[1].denshi).toBeGreaterThanOrEqual(3000);
+  expect(k[1].denshi).toBe(3000);
   expect(r.rows[4].slice(2)).toEqual(['2,000', '1,000']);
   expect(r.rows[13].slice(1)).toEqual(['', '', '']); // 除いた 業務の 日＝空
   expect(r.msg).not.toContain('出せません');

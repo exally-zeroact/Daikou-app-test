@@ -54,7 +54,7 @@ const T = {
     },
   ],
   dk_manual_days: [
-    // メーターの 日に 手で 入れた 電子決済・請求書（売上は 数えない・お金は 数える）
+    // メーターの 日に 手で 入れた 電子決済・請求書（売上も お金も 数えない＝足さない・2027-01-02 M1）
     {
       company_id: CO,
       device_id: 'd1',
@@ -81,7 +81,10 @@ const T = {
   ],
   dk_month_extras: [{ company_id: CO, ym: '2027-01', denshi_yen: 2000 }],
   dk_day_extras: [{ company_id: CO, pay_date: '2027-01-05', denshi_yen: 1500 }],
-  dk_meisai_hi_goukei: [{ date: '2027-01-05', goukei: 4000 }],
+  dk_meisai_hi_goukei: [
+    { date: '2026-12-21', goukei: 2500 }, // 下の 業務の 請求書と 同じ 明細（本物の 窓は 両方に 出る）
+    { date: '2027-01-05', goukei: 4000 },
+  ],
   dk_meisai_gyoumu_goukei: [{ shift_id: 's1', date: '2026-12-21', goukei: 2500 }],
 };
 
@@ -265,7 +268,7 @@ async function uriageNo(page, kaishaKazu) {
 
 // ★手で 書いた 円★（日の 番：12/21＝1・12/25＝5・1/5＝16・1/8＝19）
 const EXPECT = {
-  1: { uriage: 10000, keihi: 0, seikyu: 3100 }, // メーター 2500＋手で 入れた 600
+  1: { uriage: 10000, keihi: 0, seikyu: 2500, denshi: 3000 }, // メーターだけ（手で 入れた 600・700 は 足さない・M1）
   5: { uriage: 7500, keihi: 500, seikyu: 1200 }, // 打った 請求書
   16: { uriage: 9000, keihi: 0, seikyu: 4000 }, // 明細の 日
   19: { uriage: 5700, keihi: 300, seikyu: 0 }, // 手で 入れた 日
@@ -325,7 +328,8 @@ test('★d) 会社 2つ＝明細の 日を 使わない・車ごとの 額だけ
   const u = await uriageNo(p2, 2);
   expect(u.dame).toBe('');
   expect(u.hi).toEqual(sk);
-  expect(u.hi[1].seikyu).toBe(3100);
+  expect(u.hi[1].seikyu).toBe(2500); // 手で 入れた 600 は 足さない（M1）
+  expect(u.hi[1].denshi).toBe(3000);
   expect(u.hi[5].seikyu).toBe(1200);
   expect(u.hi[16].seikyu).toBe(0); // 明細 4000 は 使わない
 });

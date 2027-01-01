@@ -9,6 +9,8 @@
 --     その 持ち主の 会社の 車で 名前（前後の 空白を 外す）が 同じ ＋ その 日（日本時間）に 外していない 回が 在る 車が
 --     ★ちょうど 1台★の 時だけ 結ぶ。回＝その 車の その 日の 回で 乗車（trip_count>0）が 在る 最初の 回、無ければ 一番 早い 回。
 --     結べない 行は 今まで 通り 日の 合計（dk_meisai_hi_goukei）にだけ 入る。
+--     ★2027-01-02 M1 3b★ v5.2 の「手で 入れた 日の 請求書の 額が 在れば 結ばない」を 外した＝集計が 手入力の 額を 足さなく なった
+--       （js/kane-hi.js）。当てる 道具は apply-tebiki-mon.mjs --musubu（順＝門 → 画面 → 3b・画面の 前に 当てると 二重に 足す）
 --
 --   この ファイルの 関数 4本（⓪ 駐車場代の 見分け 2026-12-14 を 足した）は scripts/apply-te-gyou.mjs が 切り出して 当てる（sql-guard は 関数を 通さない）。
 --   呼べる 人の 文・引き金の 文は 道具が 決まった 字で 書く（下の 末尾の 文と 同じ字・試験が 縛る）。
@@ -82,19 +84,6 @@ begin
          )
     ) x;
   if v_n is distinct from 1 then
-    return null;
-  end if;
-  -- v5.2（12-13 本番前の 数え直し）：その 車の その 日に 手で 入れた 日（dk_manual_days）の 請求書の 額が 在れば 結ばない
-  --   集計（shukei 1876）は 手で 入れた 日の 額を 車の メーターに 足す＝結ぶと 同じ 額が 二重（本番 11-07 車1173 3500）。
-  --   条件は 集計と 同じ（0 と 空は 打っていない）。結ばない 手の行は 今まで 通り 日の 合計にだけ 入る。
-  if exists (
-    select 1
-      from daikome.dk_manual_days md
-     where md.company_id = v_co::uuid
-       and md.device_id = v_dev
-       and md.work_date = p_date
-       and coalesce(md.seikyu_yen, 0) <> 0
-  ) then
     return null;
   end if;
 

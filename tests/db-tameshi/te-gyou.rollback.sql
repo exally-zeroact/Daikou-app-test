@@ -38,6 +38,12 @@ insert into daikome.dk_device_labels (company_id, device_id, label)
 insert into daikome.dk_kuruma_kesu (company_id, device_id, deleted_on)
   select (select c from t), 'zz-tg-del', '2099-11-30';
 
+-- 手で 入れた 日（2027-01-02 M1 3b＝額が 在っても 結ぶ・門 dk_tebiki_mon が 在る 倉庫でも 入る ように 回より 先に 入れる）：TGM は 請求書 3500 を 打った 日・TGM0 は 0（打っていない と 同じ）
+insert into daikome.dk_manual_days (company_id, work_date, device_id, seikyu_yen)
+select (select c from t), x.d::date, x.dev, x.y from (values
+  ('2099-12-25', 'zz-tg-m', 3500), ('2099-12-26', 'zz-tg-m0', 0)
+) x(d, dev, y);
+
 -- 回（日本時間）
 insert into sh (na, id) select x, gen_random_uuid() from unnest(array[
   'a1','a2','a3','a4','a5','b1','d1a','d2a','d1b','bd','r1','p1','h1','h2','k1','k2','k3','k4','k5','x1','mm','mm0']) x;
@@ -93,11 +99,6 @@ select (select id from me where na = x.na), coalesce(x.u, (select o from t)), 'T
   ('mm1', null, '2099-12-25', 3500, '{"dk_car":"TGM"}', null),
   ('mm01', null, '2099-12-26', 200, '{"dk_car":"TGM0"}', null)
 ) x(na, u, d, amt, ex, del);
--- 手で 入れた 日（v5.2）：TGM は 請求書 3500 を 打った 日・TGM0 は 0（打っていない と 同じ）
-insert into daikome.dk_manual_days (company_id, work_date, device_id, seikyu_yen)
-select (select c from t), x.d::date, x.dev, x.y from (values
-  ('2099-12-25', 'zz-tg-m', 3500), ('2099-12-26', 'zz-tg-m0', 0)
-) x(d, dev, y);
 -- 他人（C2 の 持ち主）の 手の行
 insert into daikou.meisai (id, user_id, company, date, destination, amount, extra)
   select (select id from me where na = 'mo2'), (select o from t2), 'TG客', '2099-12-01', 'TG行き', 100, '{"dk_car":"TGA"}'::jsonb;
@@ -132,8 +133,8 @@ insert into e values ('L10 名前が空＝結ばない', 'null');
 insert into k select 'L11 日本時間の23:30は その日', (daikome.dk_te_gyou_shift((select o from t), 'TGA', '2099-12-05') = (select id from sh where na = 'bd'))::text
   || '/' || coalesce(daikome.dk_te_gyou_shift((select o from t), 'TGA', '2099-12-06')::text, 'null');
 insert into e values ('L11 日本時間の23:30は その日', 'true/null');
-insert into k select 'L12 手で入れた日に請求書の額＝結ばない(二重を防ぐ)', coalesce(daikome.dk_te_gyou_shift((select o from t), 'TGM', '2099-12-25')::text, 'null');
-insert into e values ('L12 手で入れた日に請求書の額＝結ばない(二重を防ぐ)', 'null');
+insert into k select 'L12 手で入れた日に請求書の額が在っても結ぶ(M1 3b)', (daikome.dk_te_gyou_shift((select o from t), 'TGM', '2099-12-25') = (select id from sh where na = 'mm'))::text;
+insert into e values ('L12 手で入れた日に請求書の額が在っても結ぶ(M1 3b)', 'true');
 insert into k select 'L13 手で入れた日の請求書が0＝結ぶ', (daikome.dk_te_gyou_shift((select o from t), 'TGM0', '2099-12-26') = (select id from sh where na = 'mm0'))::text;
 insert into e values ('L13 手で入れた日の請求書が0＝結ぶ', 'true');
 
@@ -151,10 +152,10 @@ insert into e values ('V03 業務の合計＝メーター3000＋手の行1800・
 insert into k select 'V04 ダイコメ発の行は te=false・seq=1',
   (select g.te || '/' || g.seq from public.dk_meisai_gyou g where g.id = (select id from me where na = 'mdk'));
 insert into e values ('V04 ダイコメ発の行は te=false・seq=1', 'false/1');
-insert into k select 'V06 手で入れた日の車の手の行は窓に出ない・業務の合計に入らない',
+insert into k select 'V06 手で入れた日の車の手の行も窓に出る・業務の合計に入る(M1 3b)',
   (select count(*) from public.dk_meisai_gyou g where g.id = (select id from me where na = 'mm1'))
   || '/' || coalesce((select g.goukei::text from public.dk_meisai_gyoumu_goukei g where g.shift_id = (select id from sh where na = 'mm')), 'none');
-insert into e values ('V06 手で入れた日の車の手の行は窓に出ない・業務の合計に入らない', '0/none');
+insert into e values ('V06 手で入れた日の車の手の行も窓に出る・業務の合計に入る(M1 3b)', '1/3500');
 reset role;
 -- 打った 額＋手の行で 二重に ならない（事務所の 欄＝打った 額が 置き換える・入力 seikyuMi／集計 1852 の 決まりを 倉庫の 値で 組む）
 insert into daikome.dk_shift_edits (shift_id, company_id, seikyu_yen)

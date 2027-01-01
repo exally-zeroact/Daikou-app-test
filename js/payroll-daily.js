@@ -77,6 +77,14 @@
     }
   }
 
+  // ★メーターの 勤務が 在る 車×日か★ 2027-01-02 M1：数える 勤務（外した 回で ない・車が 分かる・日が 読める）の 日。無ければ ''
+  //   手入力の 日を 使わない 条件は ここ 1か所＝給料の fromMeter（buildCtx）と js/kane-hi.js paysTsukuru が 呼ぶ
+  function kinmuHi(s) {
+    if (!s || typeof s !== 'object' || s.excluded === true) return '';
+    if (!s.device_id || typeof s.device_id !== 'string') return '';
+    return dateOf(s.started_at);
+  }
+
   // ─── 車の時数 ───────────────────────────────────────
   //   ①手で入れた時数があればそれ ②無ければメーターが記録した実時間から（0.25刻み）
   //   ★手の 0 は 0時間★ 2026-12-04 K1（司さん 12-03「打った 0 は 0時間として 給料に 数える」）
@@ -270,15 +278,13 @@
       });
 
       arr(r.shifts).forEach(function (s) {
-        if (!s || typeof s !== 'object') return;
         // ★印を付けた勤務は使わない (2026-08-06)★
         //   司さん「0mの3件は消さない」＝記録は残すが、給料・売上表・月次には入れない。
         //   （8/3 の較正の日の試し打ち。0時間の日が並ぶと明細が読みにくい）
-        if (s.excluded === true) return;
-        const dev = s.device_id;
-        if (!dev || typeof dev !== 'string') return; // どの車か分からない数字は使わない
-        const date = dateOf(s.started_at);
+        // どの車か分からない数字も使わない（条件は kinmuHi の 1か所）
+        const date = kinmuHi(s);
         if (!date) return;
+        const dev = s.device_id;
         const e = editById[s.shift_id] || null;
 
         if (!ctx.byDate[date]) ctx.byDate[date] = {};
@@ -1305,6 +1311,7 @@
     JST_OFFSET_MIN: JST_OFFSET_MIN,
     manualAsShifts: manualAsShifts,
     dateOf: dateOf,
+    kinmuHi: kinmuHi,
     carHoursOf: carHoursOf,
     normSettings: normSettings,
     yakuNoNa: yakuNoNa,

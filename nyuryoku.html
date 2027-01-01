@@ -2777,6 +2777,28 @@
           return h + '</div>';
         }
 
+        // ★★使っていない 手入力の 額★★ 2027-01-02 M1（紙 sadame_m1_v4 決め5・メーターの 勤務が 在る 車だけ）
+        //   集計は メーターの 在る 車×日の 手入力の 額を 足さない（js/kane-hi.js）＝黙って 消さずに 出す。両方 0＝出さない
+        //   消す 釦は 付けない（行が 消えると 月まとめの 額が 起き、時数・経費も 消える）
+        function tebikiNokoriHtml(dev) {
+          var t = TEBIKI[dev];
+          if (!t) return '';
+          var m = [];
+          [
+            ['電子決済', t.denshi_yen],
+            ['請求書', t.seikyu_yen],
+          ].forEach(function (x) {
+            var v = JippiHozon.seisuu(x[1]);
+            if (v) m.push(x[0] + ' ' + v.toLocaleString('ja-JP') + '円');
+          });
+          if (!m.length) return '';
+          return (
+            '<div class="frow ji"><span class="hint" data-tebiki-nokori="1">' +
+            esc('手入力の ' + m.join('・') + ' は使っていません') +
+            '</span></div>'
+          );
+        }
+
         // ★★1台ぶん（畳んだ 見出し＋中身）★★
         function shaHitotsu(dev) {
           var sh = DETA[dev] || null;
@@ -2788,6 +2810,7 @@
           } else if (sh) {
             var hoka = hokaOf(sh);
             var fuku = sh.ids.length > 1 || sh.dame;
+            naka += tebikiNokoriHtml(dev);
             // 上の 欄＝その 車の その日（売上なしの 警告の 区切り）。別の 回にも 額が 在る 時は 合計を 出すだけ＝警告は 回ごとの 欄
             naka += '<div class="ran-ue"' + (hoka.length ? ' data-matome="1"' : '') + '>';
             naka += ranHtml(
@@ -4198,6 +4221,31 @@
           return dame;
         }
 
+        // ★★倉庫の 門★★ 2027-01-02 M1（supabase/apply-tebiki-mon.sql）＝メーターが 届いた 後は 手入力の 電子決済・請求書を 変えられない
+        //   返り＝その 欄の 字（額の 2欄 以外は ''＝今の 失敗の 字）
+        function tebikiMonJi(field, value) {
+          var na = { denshi_yen: '電子決済', seikyu_yen: '請求書' }[field];
+          if (!na) return '';
+          return (
+            na +
+            ' ' +
+            JippiHozon.seisuu(value).toLocaleString('ja-JP') +
+            '円は保存していません。メーターの欄に打ち直してください'
+          );
+        }
+        // 倉庫の 返事が 門の 符号（DK001）か（読めない 返事・通信の 失敗は false）
+        function tebikiMonKa(r) {
+          if (!r || typeof r.json !== 'function') return Promise.resolve(false);
+          return r.json().then(
+            function (j) {
+              return !!j && j.code === 'DK001';
+            },
+            function () {
+              return false;
+            }
+          );
+        }
+
         // ★保存の 決まりは js/jippi-hozon.js の 1か所★（ここは 呼ぶだけ）
         function saveTebiki(deviceId, field, value) {
           if (!COMPANY) return;
@@ -4233,11 +4281,16 @@
                 shirushiNuru(); // 売上・時数が 変わる＝入れ漏れの 印・乗った人の 薄い 字
               })
               .catch(function (r) {
-                hozonDekinai(
-                  kagi + ':' + field,
-                  '保存できませんでした。通信を確認してください。',
-                  r
-                );
+                return tebikiMonKa(r).then(function (mon) {
+                  hozonDekinai(
+                    kagi + ':' + field,
+                    (mon && tebikiMonJi(field, value)) ||
+                      '保存できませんでした。通信を確認してください。',
+                    r,
+                    deviceId
+                  );
+                  if (mon) load(); // メーターが 届いて いる＝メーターの 欄で 描き直す
+                });
               });
           });
         }
@@ -4248,6 +4301,7 @@
           if (yomenaiNara()) return;
           // EDITS は 業務（shift_id）ごと＝返事は いつでも 重ねる（捨てると 次の 1打で 前の 額に 戻った・対立役 止B）
           var kagi = 's:' + shiftId;
+          var monKagi = 'd:' + HI + ':' + kagiNoKuruma(kagi) + ':'; // 門に 拒まれた 手入力の 字の 鍵（打ち直せたら 消す）
           // ★請求書の 読めない 字（-5・1.5・1e3 等）は 送らない★ 2026-10-30（対立役 止1）
           //   送ると 空（null＝メーターの 額）で 保存され、欄には 打った 字が 残った まま 月次は メーターの 額に なる
           if (field === 'denshi_uchi_yen') {
@@ -4286,6 +4340,7 @@
             )
               .then(function (body) {
                 hozonDekita(kagi + ':' + field);
+                hozonDekita(monKagi + field);
                 // 前の 行に 重ねる（置き換えると 売上の 直し などが 読み直すまで 画面から 消える）
                 EDITS[shiftId] = Object.assign({}, EDITS[shiftId] || {}, body);
                 // 請求書＝同じ 車の 他の 欄の 意味が 変わる（打った 回が 在ると 空の 回は 0円）2026-10-30
@@ -4319,6 +4374,7 @@
           var dev = me && me.device_id;
           var zen = dev ? denshiZenIds(dev) : [shiftId];
           if (zen.indexOf(shiftId) < 0) zen.push(shiftId);
+          var monKagi = 'd:' + HI + ':' + dev + ':'; // 門に 拒まれた 手入力の 字の 鍵（打ち直せたら 消す）
           return junbanSubete(kagi, zen, function () {
             return JippiHozon.saveJippi(
               SESS,
@@ -4330,6 +4386,7 @@
             ).then(
               function (body) {
                 hozonDekita(kagi + ':denshi_uchi_yen');
+                hozonDekita(monKagi + 'denshi_yen');
                 EDITS[shiftId] = Object.assign({}, EDITS[shiftId] || {}, body);
                 return DKSession.rest(SESS, 'rpc/dk_denshi_uchi_mita', {
                   method: 'POST',

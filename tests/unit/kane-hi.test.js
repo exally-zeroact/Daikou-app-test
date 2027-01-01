@@ -96,6 +96,7 @@ function bamen(x) {
     basePays: PAYMENTS,
     num,
     dateOf: PD.dateOf,
+    kinmuHi: PD.kinmuHi,
     seikyuUtta: J.seikyuUtta,
   };
   return { mae, o, kikanOf, CTX, tsukiNoHi };
@@ -369,6 +370,7 @@ describe('④shukei.html の 繋ぎ（正しい 物を 渡す・包みを 残さ
       'basePays: PAYMENTS,',
       'num: num,',
       'dateOf: PayrollDaily.dateOf,',
+      'kinmuHi: PayrollDaily.kinmuHi,',
       'seikyuUtta: JippiHozon.seikyuUtta,',
     ].forEach((w) => expect(call, w).toContain(w));
     expect(call, '給料用の CTX_KYU を 渡さない').not.toContain('CTX_KYU');
@@ -513,6 +515,159 @@ describe('⑤売上表（月ごと）の 紙＝請求書の 欄が kane-hi の p
     } finally {
       global.document = saki;
     }
+  });
+});
+
+// ============================================================
+// ★⑦ 手入力の 日と メーターの 勤務を 足さない★ 2027-01-02 M1（紙 reports/daikome_kotoba_2027-01-01/sadame_m1_v4.md 決め2）
+//   元の 本体（_kane-hi-mae.js）は 足す＝ここは mae と 比べず、期待値を 手で 書く
+//   shukei.html と 同じ 道：denshiKurumaHi → meterHiTsukuru → buildCtx → paysTsukuru → uriageHi
+// ============================================================
+function zenbu(x) {
+  const b = bamen(Object.assign({}, x));
+  const D = K.denshiKurumaHi({
+    shifts: b.o.shifts,
+    edits: b.o.edits,
+    sen: 'aru',
+    ochi: [],
+    dateOf: PD.dateOf,
+    ireru: b.tsukiNoHi,
+    na: (d) => d,
+  });
+  const T = K.meterHiTsukuru(
+    b.o.shifts,
+    PD.dateOf,
+    b.tsukiNoHi,
+    (s, d) => !!(D.utta[d] && D.utta[d][s.device_id])
+  );
+  expect(D.dame + T.dame).toBe('');
+  const CTX = PD.buildCtx({
+    shifts: b.o.shifts,
+    edits: b.o.edits,
+    manualDays: b.o.manualDays,
+    labels: [],
+    expenseKinds: [],
+  });
+  const r = K.paysTsukuru(
+    Object.assign({}, b.o, { ctxByDate: CTX.byDate, meterHi: T.hi, uchi: D.uchi })
+  );
+  const hi = K.uriageHi({
+    pays: r.pays,
+    kikanDates: b.kikanOf(3).dates,
+    byDate: CTX.byDate,
+    genkinDame: false,
+  });
+  return { r, hi, tsuki: (k) => r.pays.reduce((a, p) => a + (p[k] || 0), 0) };
+}
+describe('⑦手入力の 日と メーターの 勤務が 両方 在る 日（足さない）', () => {
+  const H = '2026-03-05'; // 3月の 5日目
+  const mt = (id, dev, f) => Object.assign(gyo(id, H, dev), { trip_count: 1 }, f);
+  const te = (dev, f) => Object.assign({ work_date: H, device_id: dev, sales_yen: 0 }, f);
+  const kazu = (x) => ({ denshi: x.denshi, seikyu: x.seikyu, genkin: x.genkin });
+  const RYOUHOU = {
+    shifts: [mt('a', 'A', { denshi_meter_yen: 5000 })],
+    gyoumuSeikyu: [{ shift_id: 'a', date: H, goukei: 3000 }],
+    meisai: { [H]: 3000 },
+    manualDays: [te('A', { denshi_yen: 5000, seikyu_yen: 3000 })],
+  };
+  it('手 5,000/3,000＋メーター 5,000/3,000（売上 20,000）＝電子 5,000・請求 3,000・現金 12,000', () => {
+    const x = zenbu(RYOUHOU);
+    expect(kazu(x.hi[5])).toEqual({ denshi: 5000, seikyu: 3000, genkin: 12000 });
+    expect(x.r.kuichigai).toEqual([]);
+  });
+  it('会社 2つでも 同じ', () => {
+    const x = zenbu(Object.assign({ kaishaKazu: 2 }, RYOUHOU));
+    expect(kazu(x.hi[5])).toEqual({ denshi: 5000, seikyu: 3000, genkin: 12000 });
+  });
+  it('月まとめ 30,000＋手 5,000＋メーター 5,000＝5,000（月まとめを 起こさない）', () => {
+    const x = zenbu(Object.assign({ pp: { '2026-03': 30000 } }, RYOUHOU));
+    expect(x.tsuki('denshi_yen')).toBe(5000);
+  });
+  it('日まとめ（他の 日）も 起こさない＝印は 車ごとの まま', () => {
+    const x = zenbu(Object.assign({ denshiHi: { '2026-03-09': 800 } }, RYOUHOU));
+    expect(x.tsuki('denshi_yen')).toBe(5000);
+  });
+  it('両方＋回に 4,000/2,000＝4,000/2,000・現金 14,000', () => {
+    const x = zenbu(
+      Object.assign({}, RYOUHOU, {
+        edits: [ed('a', { denshi_uchi_yen: 4000, seikyu_yen: 2000 })],
+      })
+    );
+    expect(kazu(x.hi[5])).toEqual({ denshi: 4000, seikyu: 2000, genkin: 14000 });
+  });
+  it('両方＋回に 0/0＝現金 20,000', () => {
+    const x = zenbu(
+      Object.assign({}, RYOUHOU, { edits: [ed('a', { denshi_uchi_yen: 0, seikyu_yen: 0 })] })
+    );
+    expect(kazu(x.hi[5])).toEqual({ denshi: 0, seikyu: 0, genkin: 20000 });
+  });
+  it('手＋外した 回だけ＝手の 額（今の まま）', () => {
+    const x = zenbu({
+      shifts: [mt('a', 'A', { denshi_meter_yen: 5000, excluded: true })],
+      manualDays: [te('A', { sales_yen: 10000, denshi_yen: 4000, seikyu_yen: 1000 })],
+    });
+    expect(kazu(x.hi[5])).toEqual({ denshi: 4000, seikyu: 1000, genkin: 5000 });
+  });
+  it('別の 車の 手の 行・device_id の 無い 手の 行＝今の まま 足す', () => {
+    const x = zenbu(
+      Object.assign({}, RYOUHOU, {
+        manualDays: [
+          te('A', { denshi_yen: 5000, seikyu_yen: 3000 }),
+          te('B', { sales_yen: 9000, denshi_yen: 700, seikyu_yen: 600 }),
+          { work_date: H, denshi_yen: 40, seikyu_yen: 30 },
+        ],
+      })
+    );
+    // 電子 5,000＋700＋40・請求 3,000＋600＋30・現金＝29,000−5,740−3,630
+    expect(kazu(x.hi[5])).toEqual({ denshi: 5740, seikyu: 3630, genkin: 19630 });
+  });
+  it('手入力 3,500＋手の行 3,500＋メーター 0＝3,500（別の 車に 打った 日・会社 2つでも）', () => {
+    const o = {
+      shifts: [mt('a', 'A')],
+      gyoumuSeikyu: [{ shift_id: 'a', date: H, goukei: 3500 }], // 3b の 後＝手の行が 結ばれる
+      meisai: { [H]: 3500 },
+      manualDays: [te('A', { seikyu_yen: 3500 })],
+    };
+    expect(zenbu(o).hi[5].seikyu).toBe(3500);
+    expect(zenbu(Object.assign({ kaishaKazu: 2 }, o)).hi[5].seikyu).toBe(3500);
+    // 別の 車 B に 1,000 打った 日＝A 3,500＋B 1,000
+    const b = Object.assign({}, o, {
+      shifts: [mt('a', 'A'), mt('b', 'B')],
+      edits: [ed('b', { seikyu_yen: 1000 })],
+    });
+    expect(zenbu(b).hi[5].seikyu).toBe(4500);
+    expect(zenbu(Object.assign({ kaishaKazu: 2 }, b)).hi[5].seikyu).toBe(4500);
+  });
+  it('結べた 手の行 3,500＋車に 結べない 明細 2,000＝5,500（打った 日に しない＝明細の 日の 合計）', () => {
+    const x = zenbu({
+      shifts: [mt('a', 'A')],
+      gyoumuSeikyu: [{ shift_id: 'a', date: H, goukei: 3500 }],
+      meisai: { [H]: 5500 },
+      manualDays: [te('A', { seikyu_yen: 3500 })],
+    });
+    expect(x.hi[5].seikyu).toBe(5500);
+    expect(x.r.kuichigai).toEqual([]);
+  });
+  it('3b の 前（手の行が まだ 結ばれない）＝3,500', () => {
+    const x = zenbu({
+      shifts: [mt('a', 'A')],
+      meisai: { [H]: 3500 },
+      manualDays: [te('A', { seikyu_yen: 3500 })],
+    });
+    expect(x.hi[5].seikyu).toBe(3500);
+  });
+  it('見分けは 1本＝PayrollDaily.kinmuHi（給料の fromMeter と 同じ 条件）', () => {
+    expect(PD.kinmuHi(mt('a', 'A'))).toBe(H);
+    expect(PD.kinmuHi(mt('a', 'A', { started_at: '2026-03-04T15:00:00Z' }))).toBe(H); // 日本時間 0時
+    expect(PD.kinmuHi(mt('a', 'A', { excluded: true }))).toBe('');
+    expect(PD.kinmuHi(mt('a', ''))).toBe('');
+    expect(PD.kinmuHi(mt('a', 'A', { started_at: null }))).toBe('');
+    expect(PD.kinmuHi(null)).toBe('');
+    const pd = fs.readFileSync(path.join(ROOT, 'js', 'payroll-daily.js'), 'utf8');
+    expect(pd).toContain('const date = kinmuHi(s);');
+    expect(KANE_SRC).toContain('o.kinmuHi(');
+    const ur = fs.readFileSync(path.join(ROOT, 'uriage.html'), 'utf8');
+    expect(ur).toContain('kinmuHi: PayrollDaily.kinmuHi,');
   });
 });
 
