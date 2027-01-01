@@ -339,8 +339,8 @@ test('③shadow の 住所 ＝ off の 住所（parity の 点・バイト 同�
 const TEN = [3385000, 13277000]; // 1e-5 度・町は 作り物
 // 町の 束（今の 道の 字）を 置き、地図が 答えられる まで 待つ
 async function junbi(page) {
-  await page.waitForFunction(
-    async ([la, lo]) => {
+  const miru = () =>
+    page.evaluate(async ([la, lo]) => {
       const d = 400;
       const bbox = [la - d, lo - d, la + d, lo + d];
       const ring = [
@@ -359,15 +359,26 @@ async function junbi(page) {
       const p = { lat: la / 1e5, lng: lo / 1e5, n: 3 };
       Business.notifyRawGps(p.lat, p.lng, 5, false);
       const one = JushoTsunagu._one();
-      if (one._ps.state !== 'shadow' || !Business.__addressFormatter.chimeiAt(p.lat, p.lng))
-        return false;
+      const ps = one._ps;
+      const mada = async (w) =>
+        JSON.stringify({
+          w,
+          state: ps.state,
+          pair: !!ps.pair,
+          modoshita: !!ps.modoshita,
+          reading: !!ps.reading,
+          stop: localStorage.getItem('jusho-stop'),
+          iki: localStorage.getItem('jusho-iki'),
+          hako: await caches.has('jusho-f'),
+        });
+      if (ps.state !== 'shadow') return mada('state');
+      if (!Business.__addressFormatter.chimeiAt(p.lat, p.lng)) return mada('chimei');
       await one._inner.tick();
       const a = one._inner.answer(p);
-      return !!(a && a.ok && a.town);
-    },
-    TEN,
-    { timeout: 30000, polling: 200 }
-  );
+      return a && a.ok && a.town ? 'ok' : mada('chizu');
+    }, TEN);
+  // waitForFunction は async の 答えを 待たない（Promise が 真＝1回で 通る）→ poll で 待つ。赤の 時は 中の 様子が 出る
+  await expect.poll(miru, { timeout: 30000, intervals: [200] }).toBe('ok');
 }
 // 1便＝出発と 到着の 2押し（止まって いる 本物の 点を 4つ 入れて から 押す）
 async function noru(page, bin) {
