@@ -2716,6 +2716,7 @@
           MADA.kesu(function (x) {
             return x.kagi === kagi;
           });
+          hanasu(); // ★印を 消す 前に★ 打ちかけの 別の 欄を 送る（✕ を 押しても 焦点が 動かない 端末＝後だと 控えと 同じ 額の 打ち直しが 黙って 消える）
           MADA.yominaoshi(e.meta.tsuki); // 転んだ 印（すぐ 下で 読み直すので 同じ 月の 分を まとめて）
           var i = madaRan(kagi);
           if (i) i.value = ranJi(ranOf(i));

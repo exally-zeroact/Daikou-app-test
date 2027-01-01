@@ -256,6 +256,18 @@ describe('✕ と 知らせの 箱', () => {
       '経費 −500 円',
     ]);
   });
+  // ✕ を 押しても 焦点が 動かない 端末（WebKit）＝打ち直した 別の 欄が 黙って 消えない
+  it('打ちかけの 欄を 残して 別の 欄の ✕＝打ちかけは 送られて 残る', async () => {
+    const g = await hiraku({ jidou: 'todoita' });
+    await g.ireru('s1', 'kwash', '500');
+    await g.ireru('s1', 'toll', '800');
+    const mae = g.okuri().length;
+    g.utsu('s1', 'kwash', '0');
+    g.batsu(g.hako().findIndex((x) => x.includes('高速'))).click();
+    await g.matsu();
+    expect(g.okuri().length).toBe(mae + 1);
+    expect(g.ran('s1', 'kwash').value).toBe('0');
+  });
   it('失敗 4つ＝3行と「ほか1件」・1つ ✕ で 4つ目が 出る・他の 字は 残る', async () => {
     const g = await hiraku({ jidou: 'ng' });
     for (const [f, v] of [
