@@ -378,10 +378,17 @@ for (const [w, h] of [
 ]) {
   test(`業務開始で帯が業務開始の釦・日時に被らない ${w}x${h}`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
-    // 許可の前は許可の釦だけの画面（bs-mikyoka）＝業務開始・車・OBD が出る「許可の後」で見る
-    await page.addInitScript(() => sessionStorage.setItem('sensorGranted', '1'));
     await hiraku(page);
-    await page.evaluate(() => showScreen('businessStart'));
+    // 許可の前は許可の釦だけの画面（bs-mikyoka）＝業務開始・車・OBD が出る「許可の後」で見る。
+    //   起動の時に前の許可の印は消される（3520.js）＝開いた後に許可済みにする
+    await page.evaluate(() => {
+      showScreen('businessStart');
+      sessionStorage.setItem('sensorGranted', '1');
+      window.updateStartButtonsGate();
+    });
+    await page.waitForFunction(
+      () => !document.getElementById('screenBusinessStart').classList.contains('bs-mikyoka')
+    );
     const tops = [];
     for (const o of [
       { obd: false, aka: true, sensor: false },
