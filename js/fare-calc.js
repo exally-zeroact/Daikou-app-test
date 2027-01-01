@@ -188,7 +188,7 @@ const FareCalc = (() => {
   function bairituNoKatachi(config) {
     const te = (config && config.surcharges) || [];
     for (const s of te)
-      if (!s || !baiOk(s.rate)) return '手で押す割増の 倍率は 0より 大きい 数で 入れてください。';
+      if (!s || !baiOk(s.rate)) return '手で押す割増の倍率は、0より大きい数で入れてください';
     const a = (config && config.autoSurcharges) || {};
     const iri = [
       ['深夜', a.night],
@@ -196,7 +196,7 @@ const FareCalc = (() => {
       ['冬', a.winter],
     ].filter((x) => x[1] && x[1].enabled);
     for (const x of iri)
-      if (!baiOk(x[1].rate)) return x[0] + 'の 倍率は 0より 大きい 数で 入れてください。';
+      if (!baiOk(x[1].rate)) return x[0] + 'の倍率は、0より大きい数で入れてください';
     // 足し合わせは 割引が 重なると 0円以下に なり得る（0.5 と 0.5）
     const sita = iri.map((x) => x[1].rate).filter((r) => r < 1);
     if (a.kasanari === 'tasu' && kakeRitsu(sita, 'tasu') < 0.01)

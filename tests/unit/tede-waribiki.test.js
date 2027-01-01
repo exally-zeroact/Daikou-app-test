@@ -96,7 +96,7 @@ describe('画面の「×」（meter.js の getSurchargeMultiplier）', () => {
 });
 
 describe('保存の 前の 確かめ（bairituNoKatachi）', () => {
-  const JI = '倍率は 0より 大きい 数で 入れてください。';
+  const JI = '倍率は、0より大きい数で入れてください';
   const KASANE = '深夜・土日・冬の 割引が 重なると 料金が 0円に なります。倍率を 上げてください。';
   const auto = (key, rate, enabled) => ({
     autoSurcharges: { [key]: { enabled: enabled !== false, rate } },
@@ -111,8 +111,8 @@ describe('保存の 前の 確かめ（bairituNoKatachi）', () => {
     DOKO.forEach((d) => expect(F.bairituNoKatachi(auto(d[1], rate))).toBe(''));
   });
   it.each([[undefined], [null], [0], [-1], [NaN], [Infinity], ['1.2']])('%s は 止まる', (rate) => {
-    expect(F.bairituNoKatachi(hyou([1.2, rate]))).toBe('手で押す割増の ' + JI);
-    DOKO.forEach((d) => expect(F.bairituNoKatachi(auto(d[1], rate))).toBe(d[0] + 'の ' + JI));
+    expect(F.bairituNoKatachi(hyou([1.2, rate]))).toBe('手で押す割増の' + JI);
+    DOKO.forEach((d) => expect(F.bairituNoKatachi(auto(d[1], rate))).toBe(d[0] + 'の' + JI));
   });
   it('切の 物・項目が 無い 表は 見ない', () => {
     DOKO.forEach((d) => expect(F.bairituNoKatachi(auto(d[1], 0, false))).toBe(''));
@@ -137,9 +137,9 @@ describe('保存の 前の 確かめ（bairituNoKatachi）', () => {
   it('hyouNoKatachi は 冬の 日付と 倍率の 両方を 見る', () => {
     const w = { enabled: true, from: '12/15', to: '03-15', rate: 0 };
     const c = { autoSurcharges: { winter: w } };
-    expect(F.hyouNoKatachi(c)).toContain('冬の 日付は');
+    expect(F.hyouNoKatachi(c)).toContain('冬の日付は');
     w.from = '12-15';
-    expect(F.hyouNoKatachi(c)).toBe('冬の ' + JI);
+    expect(F.hyouNoKatachi(c)).toBe('冬の' + JI);
     w.rate = 0.9;
     expect(F.hyouNoKatachi(c)).toBe('');
   });

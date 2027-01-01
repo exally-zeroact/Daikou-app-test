@@ -487,7 +487,7 @@ test('★★⑯ 1つ前に 戻す＝前の 冬の 日付が 変なら 書かず�
   await expect.poll(hontai, { message: '★正しい 前に 戻りません★' }).toBe(1);
 });
 // ★倍率＝0より 大きい 数だけ 保存できる・1未満（割引）も そのまま 送る★ 2027-01-01
-const BAI_JI = '倍率は 0より 大きい 数で 入れてください。';
+const BAI_JI = '倍率は、0より大きい数で入れてください';
 const teNoSouko = (rate) => {
   const c = fuyuNoSouko(false, '12-15');
   c.surcharges = [{ id: 'te1', name: '割引', rate }];
@@ -511,7 +511,7 @@ for (const v of ['', '0', '-1']) {
     const okutta = await souko(page, { config: teNoSouko(1.2) });
     await hiraku(page);
     await teNoRan(page).fill(v);
-    await expect(page.locator('#err')).toContainText('手で押す割増の ' + BAI_JI);
+    await expect(page.locator('#err')).toContainText('手で押す割増の' + BAI_JI);
     await expect(page.locator('#btnSave')).toBeDisabled();
     expect(honbun(okutta).length).toBe(0);
   });
@@ -522,7 +522,7 @@ test('★★⑰c 土日を 入に して 倍率が 空なら 保存させない�
   await hiraku(page);
   await page.locator('#fWeekOn').check();
   await page.fill('#fWeekRate', '');
-  await expect(page.locator('#err')).toContainText('土日の ' + BAI_JI);
+  await expect(page.locator('#err')).toContainText('土日の' + BAI_JI);
   await expect(page.locator('#btnSave')).toBeDisabled();
   expect(honbun(okutta).length).toBe(0);
 });
@@ -538,7 +538,7 @@ test('★★⑰d 1つ前に 戻す＝前の 倍率が 0なら 書かずに 赤�
   );
   await hiraku(page);
   await page.click('#btnUndo');
-  await expect(page.locator('#err')).toContainText('戻せませんでした。手で押す割増の ' + BAI_JI);
+  await expect(page.locator('#err')).toContainText('戻せませんでした。手で押す割増の' + BAI_JI);
   expect(okutta.filter((o) => /\/dk_fare_config\?/.test(o.url)).length).toBe(0);
 });
 test('★★⑫ 重なった 時の 掛け方を 選んで 保存すると その通り 送られる★★', async ({ page }) => {
