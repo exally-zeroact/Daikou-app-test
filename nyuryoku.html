@@ -1248,8 +1248,22 @@
             syu: r.syu,
             id: r.id,
             f: r.f,
+            hikae: mae ? mae.meta.hikae : ranHikae(i), // 打ち始めた 時に 見えていた 額（読み直しで 替えない）
           });
           if (dame) errNuru();
+        }
+        // 明細・乗車の 欄が 今 持つ 控え（他の 欄は undefined）
+        function ranHikae(i) {
+          var h = i.getAttribute('data-meisai-hikae') || i.getAttribute('data-jouha-hikae');
+          return h === null ? undefined : Number(h);
+        }
+        // ★送る 控え＝打ち始めた 時に 見えていた 額★ 2027-01-02
+        //   読み直しは 欄の 控えを 今の 額に 替えるが 打った 字は 残る＝新しい 控えで 送ると
+        //   他の 端末の 直し（画面に 出ていない）を 黙って 上書きする。古い 控えなら 倉庫が「他で 直された」と 断る
+        function okuruHikae(i, ima) {
+          var r = ranOf(i);
+          var e = r && MADA.miru(r.kagi);
+          return e && typeof e.meta.hikae === 'number' ? e.meta.hikae : ima;
         }
         // 保存の 口に 渡す 返事の 受け手
         function kotaeOf(r) {
@@ -4373,12 +4387,13 @@
           var id = inp.getAttribute('data-meisai-id');
           if (MEISAI_MACHI[id]) return; // 同じ 行の 返事を 待つ 間は 呼ばない（上の 訳）
           var dev = inp.getAttribute('data-meisai-dev');
-          var hikae = Number(inp.getAttribute('data-meisai-hikae'));
+          var ima = Number(inp.getAttribute('data-meisai-hikae')); // 今 塗って いる 額
+          var hikae = okuruHikae(inp, ima);
           var kagi = 'm:' + id;
           var t = JippiHozon.seiri(inp.value);
           // 空は 書かない（0円に する 時は 0 を 打つ）＝元の 額に 戻す
           if (t === '') {
-            inp.value = String(hikae);
+            inp.value = String(ima);
             k.dasu();
             return;
           }
@@ -4387,8 +4402,8 @@
             k.dame('保存していません。金額を1円単位で入れてください（マイナスは不可）');
             return;
           }
-          if (v === hikae) {
-            inp.value = String(v); // 同じ 額は 呼ばない（手打ちを 黙って 外さない）
+          if (v === hikae || v === ima) {
+            inp.value = String(ima); // 同じ 額は 呼ばない（手打ちを 黙って 外さない）
             k.dasu();
             return;
           }
@@ -4494,12 +4509,13 @@
           var mk = sid + ':' + seq;
           if (JOUHA_MACHI[mk]) return; // 同じ 乗車の 返事を 待つ 間は 呼ばない（明細の 行と 同じ 訳）
           var dev = inp.getAttribute('data-jouha-dev');
-          var hikae = Number(inp.getAttribute('data-jouha-hikae'));
+          var ima = Number(inp.getAttribute('data-jouha-hikae')); // 今 塗って いる 額
+          var hikae = okuruHikae(inp, ima);
           var kagi = 'j:' + mk;
           var t = JippiHozon.seiri(inp.value);
           // 空は 書かない（0円に する 時は 0 を 打つ）＝元の 額に 戻す
           if (t === '') {
-            inp.value = String(hikae);
+            inp.value = String(ima);
             k.dasu();
             return;
           }
@@ -4508,8 +4524,8 @@
             k.dame('保存していません。金額を1円単位で入れてください（マイナスは不可）');
             return;
           }
-          if (v === hikae) {
-            inp.value = String(v); // 同じ 額は 呼ばない（手打ちを 黙って 外さない）
+          if (v === hikae || v === ima) {
+            inp.value = String(ima); // 同じ 額は 呼ばない（手打ちを 黙って 外さない）
             k.dasu();
             return;
           }

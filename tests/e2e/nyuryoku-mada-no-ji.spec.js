@@ -48,6 +48,14 @@ async function hiraku(page, tweak, hi) {
     window.__yomiDame = false;
     const rpc = (p, b) => {
       const F = window.__F;
+      // 倉庫の 関数と 同じ：読んだ 時の 額（控え）が 今の 額と 違えば 断る
+      const ima =
+        p === 'rpc/dk_meisai_naosu'
+          ? F.meisai.filter((m) => m.id === b.p_meisai_id).map((m) => m.amount)[0]
+          : F.trips
+              .filter((t) => t.shift_id === b.p_shift_id && t.seq === b.p_seq)
+              .map((t) => t.fare_yen)[0];
+      if (ima !== b.p_hikae) return henji(true, 200, { ok: false, reason: 'chigau' });
       if (p === 'rpc/dk_meisai_naosu')
         F.meisai.forEach((m) => {
           if (m.id === b.p_meisai_id) m.amount = b.p_amount;
@@ -324,6 +332,59 @@ for (const [na, ichi, ni] of [
     await expect(uriage(page)).toHaveValue('3500');
   });
 
+// ★打ちかけの 字が 読み直しで 残る 間に 他の 端末が 直した★ 2027-01-02
+//   新しい 控えで 送ると 8,000 を 黙って 4,100 に 上書きする＝打ち始めた 時の 額（3,000）で 送って 倉庫に 断らせる
+for (const [na, sel] of [
+  ['明細', '[data-meisai-id="m1"]'],
+  ['乗車', '[data-jouha-sid="' + S3 + '"][data-jouha-seq="1"]'],
+]) {
+  test(
+    '8b ' + na + ' 3000 に 4100 を 打ちかけ→読み直し（他で 8000）→離れる＝8000 を 上書きしない',
+    async ({ page }) => {
+      await hiraku(page, (G) => {
+        if (na === '明細')
+          G.meisai = [
+            { id: 'm1', shift_id: S3, date: '2026-08-02', name: 'お客', amount: 3000, seq: 1 },
+          ];
+        else
+          G.trips = [
+            {
+              shift_id: S3,
+              seq: 1,
+              fare_yen: 3000,
+              payment_type: 'cash',
+              started_at: '2026-08-02T10:10:00+00:00',
+            },
+          ];
+      });
+      await tomeru(page);
+      await utsu(uriage(page), '4500', 'Enter');
+      await utsu(page.locator(sel), '4100');
+      await page.evaluate((m) => {
+        if (m) window.__F.meisai[0].amount = 8000;
+        else window.__F.trips[0].fare_yen = 8000;
+      }, na === '明細');
+      await kaesu(page, 0);
+      await yomiowari(page);
+      await expect(page.locator(sel)).toHaveValue('4100');
+      await sawaru(page.locator(sel));
+      await kaesu(page, 1);
+      await yomiowari(page);
+      const o = await okutta(page);
+      expect(o.length).toBe(2);
+      expect(o[1].b.p_amount).toBe(4100);
+      expect(o[1].b.p_hikae, '★読み直した 額で 送って います★').toBe(3000);
+      expect(
+        await page.evaluate(
+          (m) => (m ? window.__F.meisai[0].amount : window.__F.trips[0].fare_yen),
+          na === '明細'
+        ),
+        '★他の 端末の 直しを 上書き★'
+      ).toBe(8000);
+      await expect(page.locator(sel)).toHaveValue('8000');
+    }
+  );
+}
 test('9 乗った人の 時数 8-5→別の 人が 通る＝8-5 と 知らせ→外す＝消える', async ({ page }) => {
   await hiraku(page, (G) => {
     G.workHours = [K.TARO, K.JIRO].map((e) => ({
