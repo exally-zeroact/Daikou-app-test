@@ -162,3 +162,20 @@ describe('精算の 内訳（index-src/3706.js の 距離料金の 行）', () =
     expect(gyou(1300)).toBe('[距離料金 ¥0]');
   });
 });
+
+it('事務所の「今の料金」の字：0.9 は「10%引き」・1.2 は「20%増」・1 は「0%増」', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'ryokinhyou.html'), 'utf8');
+  const m = html.match(/function wariJi\(rate\) \{[\s\S]*?\n {10}\}/);
+  expect(m).not.toBeNull();
+  const wariJi = new Function(m[0] + ';return wariJi;')();
+  expect([0.9, 0.85, 1, 1.2, undefined].map(wariJi)).toEqual([
+    '10%引き',
+    '15%引き',
+    '0%増',
+    '20%増',
+    '0%増',
+  ]);
+  // 4つの 行（深夜・土日・冬・期間）が 全部 これを 使う・「%増」を 直に 付ける 所は 残らない
+  expect((html.match(/wariJi\((a\.night|a\.weekend|a\.winter|k)\.rate\)/g) || []).length).toBe(4);
+  expect((html.match(/'%増'/g) || []).length).toBe(1);
+});

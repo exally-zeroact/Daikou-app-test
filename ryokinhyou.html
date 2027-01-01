@@ -1591,6 +1591,11 @@
           var h = '<tr><th>料金</th><th>いくら</th><th>どこまで</th><th>それ以降</th></tr>';
           $('imaHead').innerHTML = h;
           var b = '';
+          // 1倍より 小さい 割増（0.9）は「10%引き」と 出す（「-10%増」に しない）
+          function wariJi(rate) {
+            const p = Math.round((rate || 1) * 100 - 100);
+            return p < 0 ? -p + '%引き' : p + '%増';
+          }
           function gyou(na, a, b2, c2) {
             return (
               '<tr><td>' +
@@ -1612,21 +1617,16 @@
           if (a.night && a.night.enabled)
             b += gyou(
               '深夜割増',
-              Math.round((a.night.rate || 1) * 100 - 100) + '%増',
+              wariJi(a.night.rate),
               (a.night.from || 0) + '時〜' + (a.night.to || 0) + '時',
               '—'
             );
           if (a.weekend && a.weekend.enabled)
-            b += gyou(
-              '土日割増',
-              Math.round((a.weekend.rate || 1) * 100 - 100) + '%増',
-              '土・日',
-              '—'
-            );
+            b += gyou('土日割増', wariJi(a.weekend.rate), '土・日', '—');
           if (a.winter && a.winter.enabled)
             b += gyou(
               '冬の割増',
-              Math.round((a.winter.rate || 1) * 100 - 100) + '%増',
+              wariJi(a.winter.rate),
               esc(a.winter.from) + '〜' + esc(a.winter.to), // ★字は 逃がす（表に そのまま 入る）★
               '—'
             );
@@ -1634,7 +1634,7 @@
             b += gyou(
               // ★会社が 打った 名前・日付は 逃がす★（<b> や & で 表が 崩れる・字が 動く を 起こさない・対立役）
               esc(k.name || '期間') + 'の割増',
-              Math.round((k.rate || 1) * 100 - 100) + '%増',
+              wariJi(k.rate),
               esc(k.from) + '〜' + esc(k.to),
               '—'
             );
