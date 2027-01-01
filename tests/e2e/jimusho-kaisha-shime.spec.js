@@ -213,8 +213,7 @@ test('★② 返った 行が 0行 ⇒ 保存できませんでした★', async
     /できません|保存しました/.test(document.getElementById('kaishaShimeMsg').textContent)
   );
   const msg = await page.evaluate(() => document.getElementById('kaishaShimeMsg').textContent);
-  expect(msg).toContain('保存できませんでした');
-  expect(msg).toContain('0行');
+  expect(msg).toBe('保存できませんでした。開き直してください');
 });
 
 test('★③ 読めない（列が 無い／通信）⇒ 選べない・保存させない★', async ({ page }) => {

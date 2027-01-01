@@ -121,7 +121,14 @@ test('★★② 消す を 押したら label も 一緒に 送る★★', async
   await page.evaluate(() => {
     window.__okutta = [];
   });
+  // 2027-01-01 K1 押したら 1回 確かめる
+  const kakunin = [];
+  page.once('dialog', (d) => {
+    kakunin.push(d.message());
+    d.accept();
+  });
   await page.locator('[data-keshi="kmx1"]').click();
+  expect(kakunin).toEqual(['その他2を消しますか？今までの金額は残り、売上から引かれたままです']);
   await page.waitForTimeout(900);
   const r = await page.evaluate(() => window.__okutta || []);
   // eslint-disable-next-line no-console
@@ -201,3 +208,61 @@ test('★★④ 1つの 欄だけ 送る 書き方に 戻っていない★★',
     '★今の 行を 探していません★（空の label で 上書きします）'
   ).toBeGreaterThan(0);
 });
+
+// ★★K1（2027-01-01）★★ 手元では 走らせず CI で 見る
+test('★★⑤ 消す・払い方の「やめる」＝1本も 送らない★★', async ({ page }) => {
+  await hiraku(page);
+  await page.evaluate(() => {
+    window.__okutta = [];
+  });
+  const kakunin = [];
+  page.on('dialog', (d) => {
+    kakunin.push(d.message());
+    d.dismiss();
+  });
+  await page.locator('[data-keshi="kmx1"]').click();
+  await page.locator('#jippiNew').fill('駐車場代');
+  await page.locator('#jippiAdd').click();
+  await page.waitForTimeout(600);
+  expect(kakunin.length, '★消す で 確かめて いない★').toBe(1);
+  expect(await page.locator('#jippiMsg').textContent()).toBe('駐車場代は請求書で入れてください');
+  expect(await page.evaluate(() => window.__okutta.length)).toBe(0);
+  expect(await page.locator('[data-keshi]').count()).toBe(4);
+});
+
+for (const haba of [280, 320, 390, 768, 1280])
+  test(
+    '★★⑥ ' + haba + '幅で 字が 切れない・下に 余分な 線が 無い（会社・経費）★★',
+    async ({ page }) => {
+      // 払い方が 在る 行で 見る（釦が 押せる 形）
+      KINDS.forEach((k) => {
+        k.pay_how = 'atobarai';
+      });
+      await hiraku(page);
+      await page.setViewportSize({ width: haba, height: 844 });
+      for (const na of ['jippi', 'kaisha']) {
+        await page.locator('[data-dkchip="' + na + '"]').click();
+        await page.waitForTimeout(300);
+        const r = await page.evaluate((p) => {
+          const w = document.documentElement.clientWidth;
+          const pane = document.querySelector('[data-pane="' + p + '"]');
+          const dame = [];
+          pane.querySelectorAll('button, h2, select, summary, .desc, .mada').forEach((e) => {
+            const b = e.getBoundingClientRect();
+            if (!b.width) return;
+            if (b.right > w + 0.5 || b.left < -0.5 || e.scrollWidth > e.clientWidth + 1)
+              dame.push(e.tagName + ' ' + e.textContent.trim().slice(0, 20));
+          });
+          const ato = [...document.querySelectorAll('#jippiBody tr')].pop();
+          return {
+            dame,
+            yoko: document.documentElement.scrollWidth - w,
+            sen: getComputedStyle(ato).borderBottomWidth,
+          };
+        }, na);
+        expect(r.dame, '★' + na + ' で はみ出す 字★').toEqual([]);
+        expect(r.yoko).toBeLessThanOrEqual(0);
+        expect(r.sen).toBe('0px');
+      }
+    }
+  );

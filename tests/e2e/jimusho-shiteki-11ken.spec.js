@@ -254,10 +254,18 @@ test('★★④ 実費の 順番は ▲▼（数字を 見せない）★★', a
   expect(r.shita, '★▼が ありません★').toBeGreaterThan(0);
 });
 
-test('★★⑤ 実費の 道順が「入力」を 指している★★', async () => {
+test('★★⑤ 経費の 画面に 道順の 説明を 出さない・「入力」が 経費の 一覧を 使う★★', async ({
+  page,
+}) => {
   // ★売上表の「実費入力」は もう 在りません★（下の 帯の「入力」に なった）
   expect(DASH, '★古い 道順が 残っています★').not.toContain('売上表 →「実費入力」');
-  expect(DASH, '★どこに 出るかが 書いてありません★').toContain('下の 帯の「入力」');
+  // ★説明の 字は 出さない★ 2027-01-01 司さん（K1）＝どこに 出るかは 帯の「入力」の 釦だけで 示す
+  await hiraku(page, 'dashboard.html');
+  await page.locator('[data-dkchip="jippi"]').click();
+  const pane = page.locator('[data-pane="jippi"]');
+  await expect(pane).toBeVisible();
+  await expect(pane, '★説明の 字が 戻っています★').not.toContainText(/下の\s*帯|そのまま\s*出ます/);
+  await expect(page.locator('[data-dkgo="nyuryoku.html"]'), '★入力の 口が 無い★').toBeVisible();
   expect(NYU, '★入力の 画面が 実費の 一覧を 使っていません★').toContain('dk_expense_kinds');
 });
 
