@@ -8,7 +8,14 @@
 
 const crypto = require('crypto');
 const T = require('../../js/jusho-tsunagu.js');
-const subtle = crypto.webcrypto.subtle;
+// 指紋（sha）は 別の 糸で 走る＝走って いる 本数を 数え、matsu が 0 に なるまで 待つ
+let shaHashiru = 0;
+const subtle = {
+  digest: (...a) => {
+    shaHashiru++;
+    return crypto.webcrypto.subtle.digest(...a).finally(() => void shaHashiru--);
+  },
+};
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
 
 const H = 3600000;
@@ -115,11 +122,11 @@ function tanmatsu(o = {}) {
   d.down = () => void (d.st = { ban: 'down', sets: 'down' });
   return d;
 }
+// 指紋が 1本も 走って いない 回が 40回 続くまで ゆずる（回数だけで 待つと 混んだ 時に 先へ 進む）
 const matsu = async () => {
-  for (let i = 0; i < 40; i++) {
+  for (let shizuka = 0; shizuka < 40; shizuka++) {
     await new Promise((r) => setImmediate(r));
-    // 指紋（sha）は 別の 糸で 走る＝混むと 40回 ゆずっても 終わらない → 同じ 列に 並んで 終わりを 待つ
-    if (i % 5 === 0) await globalThis.crypto.subtle.digest('SHA-256', new Uint8Array(1));
+    if (shaHashiru > 0) shizuka = -1;
   }
 };
 const yomu = async (p) => {
