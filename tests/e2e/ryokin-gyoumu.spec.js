@@ -1,3 +1,4 @@
+/* global onBusinessStart, onSend, onIdle, appState */
 // ============================================================
 // ★業務の 間は 同じ 料金・メーターの 料金表も 同じ 額（料金表 A3a・A3c）★ 2027-01-01
 //   本物の 画面で、開き直し・［続ける］・前の 晩を 締めて すぐ 開始・料金設定の 画面を 見る。
@@ -36,6 +37,8 @@ async function junbi(page, base) {
     })
   );
   await page.addInitScript(() => {
+    // アプリとして 入れた 端末（でないと 業務開始の 釦が 止まる）
+    Object.defineProperty(window.navigator, 'standalone', { get: () => true });
     sessionStorage.setItem('sensor_permission_active', '1');
     sessionStorage.setItem('sensorGranted', '1');
     sessionStorage.setItem('dl_just_completed', '1');
@@ -65,21 +68,45 @@ async function hirakinaosu(page, base) {
   await page.reload({ waitUntil: 'load' });
   await totta(page, base);
 }
-// 1件 乗る → 初めの 料金（降りるまで）
-function bin(page) {
-  return page.evaluate(() => {
+// 業務開始の 釦（Business.start だけでは 画面が businessStart の まま＝代行の 釦が 何も しない）
+async function hajimeru(page) {
+  await page.evaluate(() => {
     window.blockIfSensorNotGranted = () => false;
-    onMainBtn();
-    const f = Meter.calcFare(0);
-    const c = Business.getCurrentTrip();
-    Meter.stop();
-    Business.onTripEnd(1000, f, c && c.start_time);
-    Meter.reset();
-    localStorage.removeItem('daikou_driving_state');
-    // eslint-disable-next-line no-undef
-    appState = 'idle';
-    return f;
+    onBusinessStart();
   });
+  await expect
+    .poll(() => page.evaluate(() => `${Business.getState().active} ${appState}`))
+    .toBe('true idle');
+}
+// 1件 乗る → 初めの 料金。降りるのも 本物の 釦（手作りの 降車は 走行の 控えが 残り 開き直しで「走行中」に 戻る）
+async function bin(page) {
+  const r = await page.evaluate(() => {
+    window.blockIfSensorNotGranted = () => false;
+    window.confirm = () => true;
+    const mae = Business.getState().trip_count;
+    const ima = () => `${appState} ${Meter.getState().running}`;
+    const michi = [ima()];
+    onMainBtn(); // 代行開始
+    const f = Meter.calcFare(0);
+    michi.push(ima());
+    onSend(); // 確定（支払いの 画面へ）
+    michi.push(ima());
+    onIdle(); // 次の お客さんへ
+    michi.push(ima());
+    return {
+      f,
+      michi,
+      fueta: Business.getState().trip_count - mae,
+      hikae: localStorage.getItem('daikou_driving_state'),
+    };
+  });
+  expect(r).toEqual({
+    f: expect.any(Number),
+    michi: ['idle false', 'driving true', 'fare true', 'idle false'],
+    fueta: 1,
+    hikae: null,
+  });
+  return r.f;
 }
 // 料金設定の 画面：［最初の 料金・距離の 表の 1行目］
 async function hyou(page, base) {
@@ -93,7 +120,7 @@ test('1件目 1300 → 開き直し（1500 が 届く）→ 2件目も 1300 → 
   page,
 }) => {
   const kai = await junbi(page, 1300);
-  await page.evaluate(() => Business.start());
+  await hajimeru(page);
   expect(await bin(page)).toBe(1300);
   kai.base = 1500;
   await hirakinaosu(page, 1500);
@@ -107,7 +134,7 @@ test('1件目 1300 → 開き直し（1500 が 届く）→ 2件目も 1300 → 
 
 test('前の 晩を 締めて すぐ 始めた 業務は 1500', async ({ page }) => {
   const kai = await junbi(page, 1300);
-  await page.evaluate(() => Business.start());
+  await hajimeru(page);
   expect(await bin(page)).toBe(1300);
   kai.base = 1500;
   await page.evaluate(() => FareConfigStore.torikomu());
@@ -126,7 +153,7 @@ test('料金設定の 画面：業務の 外で 1500 が 届く → 1,500円', a
 
 test('料金設定の 画面：1件目 1300 の 後に 1500 が 届いても 1,300円', async ({ page }) => {
   const kai = await junbi(page, 1300);
-  await page.evaluate(() => Business.start());
+  await hajimeru(page);
   expect(await bin(page)).toBe(1300);
   kai.base = 1500;
   await page.evaluate(() => window.showOverlay('fare'));
@@ -136,11 +163,13 @@ test('料金設定の 画面：1件目 1300 の 後に 1500 が 届いても 1,3
 
 test('料金設定の 画面：代行中に 1500 が 届いても 1,300円・メーターも 1300', async ({ page }) => {
   const kai = await junbi(page, 1300);
-  await page.evaluate(() => {
-    Business.start();
-    window.blockIfSensorNotGranted = () => false;
-    onMainBtn();
-  });
+  await hajimeru(page);
+  expect(
+    await page.evaluate(() => {
+      onMainBtn();
+      return Meter.getState().running;
+    })
+  ).toBe(true);
   kai.base = 1500;
   await page.evaluate(() => window.showOverlay('fare'));
   await totta(page, 1500);
