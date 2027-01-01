@@ -1632,7 +1632,7 @@
     <script src="js/kane-hi.js"></script>
     <!-- ★紙（A4のPDF）★ 2026-09-25 … 押した時だけ vendor を読む（js/kami-pdf.js の中） -->
     <script src="js/kami-kumu.js"></script>
-    <script src="js/kami-hyou.js?v=addd25c804"></script>
+    <script src="js/kami-hyou.js?v=c030818746"></script>
     <script src="js/kami-shukei.js"></script>
     <script src="js/pdf-okuru.js"></script>
     <script src="js/kami-pdf.js"></script>
@@ -2436,7 +2436,7 @@
         function gamenSoukouN(g) {
           var gm = gEl('div', 'gm');
           var ue = gSec(gm, g.dai, 'g-ue');
-          var retsu = ['回数', 'お客を乗せた km', '走った全部の km'];
+          var retsu = ['回数', '実車 km', '総走行 km'];
           retsu.forEach(function (na, i) {
             gGyou(ue, na, g.kei[i]);
           });
@@ -3669,8 +3669,7 @@
             else b.removeAttribute('aria-current');
           });
 
-          var midashi =
-            '<tr><th>%1</th><th>回数</th><th>お客を乗せた距離</th><th>走った全部の距離</th></tr>';
+          var midashi = '<tr><th>%1</th><th>回数</th><th>実車距離</th><th>総走行距離</th></tr>';
           var gyou = [];
 
           if (KYORI_MODE === 'year') {

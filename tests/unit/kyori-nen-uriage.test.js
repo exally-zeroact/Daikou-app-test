@@ -59,8 +59,8 @@ describe('①札は 3つ', () => {
   it('迎え・戻りの 札が 無い・総走行が 最後（色付き）', () => {
     const b = bigOf(html(D));
     expect(b).toContain('回数');
-    expect(b).toContain('お客を乗せた km');
-    expect(b).toContain('走った全部の km');
+    expect(b).toContain('実車 km');
+    expect(b).toContain('総走行 km');
     expect(b, '★迎え・戻りの 札が 残っています★').not.toContain('迎え・戻り');
     expect((b.match(/class="k"/g) || []).length).toBe(3);
   });

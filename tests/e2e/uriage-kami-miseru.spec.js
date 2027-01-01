@@ -137,7 +137,7 @@ test('★売上表＝紙を そのまま 見せる・はみ出さない・押す
   await page.locator('#kamiSoukou').click();
   await page.waitForTimeout(300);
   const ji2 = (await hako(page)).ji;
-  expect(ji2, '★回数・距離を 選んでも 表が 変わらない★').toContain('走った全部の km');
+  expect(ji2, '★回数・距離を 選んでも 表が 変わらない★').toContain('総走行 km');
   expect((await kamiNoJi(page)).ji).toContain('回数・距離（月ごと）');
   expect(ji2, '★回数（12+8）が 出ていない★').toContain('20');
   await page.locator('#kamiUri').click();

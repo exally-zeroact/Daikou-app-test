@@ -346,16 +346,11 @@
       (d.nen ? '<h2>' + esc(ym(k)) + '</h2>' : '') +
       '<div class="big">' +
       K.box('回数', kei[0]) +
-      K.box('お客を乗せた km', kei[1]) +
+      K.box('実車 km', kei[1]) +
       // ★「迎え・戻り km」は 札も 表の 列も 出さない★ 2026-12-20 札・12-21 列（司さん「おれが消せってゆうたやつやろが」）
-      K.box('走った全部の km', kei[2]) +
+      K.box('総走行 km', kei[2]) +
       '</div>';
-    const ths = [
-      '<th>車</th>',
-      '<th>回数</th>',
-      '<th>お客を乗せた km</th>',
-      '<th>走った全部の km</th>',
-    ];
+    const ths = ['<th>車</th>', '<th>回数</th>', '<th>実車 km</th>', '<th>総走行 km</th>'];
     const gKuruma = [];
     const rows = cars.map(function (c) {
       const v = [kaz(c.kaisuu), km(c.jissha), km(c.sou)];
@@ -392,8 +387,8 @@
       d.hi,
       [
         { name: '回数', key: 'kaisuu', fmt: kaz },
-        { name: 'お客を乗せた km', key: 'jissha', fmt: kmHi },
-        { name: '走った全部の km', key: 'sou', fmt: kmHi },
+        { name: '実車 km', key: 'jissha', fmt: kmHi },
+        { name: '総走行 km', key: 'sou', fmt: kmHi },
       ],
       function (hi, r, ji) {
         gHi[hi - 1].v[r] = moji(ji);
@@ -517,8 +512,8 @@
       dai +
       '<div class="big">' +
       K.box('回数', v[0]) +
-      K.box('お客を乗せた km', v[1]) +
-      K.box('走った全部の km', v[2]) +
+      K.box('実車 km', v[1]) +
+      K.box('総走行 km', v[2]) +
       '</div>'
     );
   }
@@ -536,12 +531,12 @@
       K.atama(k, '回数・距離（年ごと）', dai) +
       '<div class="big">' +
       K.box('回数', kei[0]) +
-      K.box('お客を乗せた km', kei[1]) +
-      K.box('走った全部の km', kei[2]) +
+      K.box('実車 km', kei[1]) +
+      K.box('総走行 km', kei[2]) +
       '</div>' +
       '<h2>月ごと</h2>' +
       K.hyou(
-        ['<th>月</th>', '<th>回数</th>', '<th>お客を乗せた km</th>', '<th>走った全部の km</th>'],
+        ['<th>月</th>', '<th>回数</th>', '<th>実車 km</th>', '<th>総走行 km</th>'],
         rows,
         '<tr class="sum"><td>合計</td><td>' + kei.join('</td><td>') + '</td></tr>'
       ) +

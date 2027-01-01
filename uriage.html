@@ -838,7 +838,7 @@
     <!-- ★紙（A4のPDF）★ 2026-09-25 … vendor は 押した時だけ 読む（js/kami-pdf.js の中）
          ★本体より 前に 読む★ 2026-10-05：開いた 時に 紙を 描くので、後ろに 置くと 読み終わる 前に 描いて 落ちた -->
     <script src="js/kami-kumu.js"></script>
-    <script src="js/kami-hyou.js?v=addd25c804"></script>
+    <script src="js/kami-hyou.js?v=c030818746"></script>
     <script src="js/pdf-okuru.js"></script>
     <script src="js/kami-pdf.js?v=4b8f55e1ed"></script>
     <script>
@@ -1283,8 +1283,8 @@
         function gyouEl(f, o) {
           [
             ['回数', o.kaisuu],
-            ['お客を乗せた km', o.jissha],
-            ['走った全部の km', o.sou],
+            ['実車 km', o.jissha],
+            ['総走行 km', o.sou],
           ].forEach(function (x) {
             var g = tsukuruEl('div', 'g-gyou');
             g.appendChild(tsukuruEl('span', '', x[0]));
@@ -1305,7 +1305,7 @@
         }
         function soukouEl(g) {
           var f = document.createDocumentFragment();
-          var KM = ['回数', 'お客を乗せた km', '走った全部の km'];
+          var KM = ['回数', '実車 km', '総走行 km'];
           if (g.nen) {
             var h = tsukuruEl('h2', '', '年間の合計');
             var made = g.nen.made === 1 ? '1月' : '1〜' + g.nen.made + '月';
@@ -1985,9 +1985,9 @@
           return (
             '<span class="ore">' +
             r.trip_count +
-            '件</span> <span class="ore">お客を乗せた距離 ' +
+            '件</span> <span class="ore">実車 ' +
             UriageAgg.km(r.actual_total_m) +
-            ' km</span> <span class="ore">走った全部の距離 ' +
+            ' km</span> <span class="ore">総走行 ' +
             UriageAgg.km(r.total_distance_m) +
             ' km</span>'
           );
