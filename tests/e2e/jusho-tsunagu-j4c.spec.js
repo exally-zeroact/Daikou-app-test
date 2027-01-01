@@ -404,6 +404,18 @@ async function noru(page, bin) {
     [...TEN, bin]
   );
 }
+// 試験の WebKit（playwright 1.60）は 頁を 開き直すと 箱の 中身を 捨てる（名前だけ 残る・アプリの 無い 空の 頁でも 同じ
+//   2027-01-01 測った）。アプリと 関わりの 無い 箱に 目印を 置き、ブラウザが 捨てたのか うちが 消したのかを 分ける
+const mejirushi = (page) =>
+  page.evaluate(async () => {
+    const c = await caches.open('shiken-mejirushi');
+    await c.put('/shiken-mejirushi', new Response('1', { status: 200 }));
+  });
+const mejirushiAru = (page) =>
+  page.evaluate(async () => {
+    const c = await caches.open('shiken-mejirushi');
+    return !!(await c.match('/shiken-mejirushi'));
+  });
 const kazuYomu = (page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem('jusho-kazu') || '[]').map((r) => r.sum));
 
@@ -430,12 +442,19 @@ test('④圏外で 10便（20押し）→ 圏外で 開き直して 1便 → つ
   await page.evaluate(() => Business.start());
   await noru(page, 10);
   expect(await kazuYomu(page)).toEqual([{ n: 20, throw: 0, diff: 0, town: 20, acked: 0 }]);
+  await mejirushi(page);
   await page.reload({ waitUntil: 'load' });
   await hajimaru(page);
-  await junbi(page); // 箱の 札と 地図だけで 続く
-  if (browserName === 'chromium') await context.setOffline(true);
-  await noru(page, 1);
-  expect(await kazuYomu(page)).toEqual([{ n: 22, throw: 0, diff: 0, town: 22, acked: 0 }]);
+  const nokoru = await mejirushiAru(page);
+  if (browserName === 'chromium') expect(nokoru).toBe(true);
+  // 目印が 残る → 札と 地図も 箱から 戻る はず。目印ごと 消えた → 数えた 20 が 残り、つながれば 届く 事だけ
+  const N = nokoru ? 22 : 20;
+  if (nokoru) {
+    await junbi(page); // 箱の 札と 地図だけで 続く
+    if (browserName === 'chromium') await context.setOffline(true);
+    await noru(page, 1);
+  }
+  expect(await kazuYomu(page)).toEqual([{ n: N, throw: 0, diff: 0, town: N, acked: 0 }]);
   expect(jotai.okuri.length).toBe(1);
 
   jotai.down = false;
@@ -443,8 +462,8 @@ test('④圏外で 10便（20押し）→ 圏外で 開き直して 1便 → つ
   else await page.evaluate(() => window.dispatchEvent(new Event('online')));
   await expect.poll(() => jotai.okuri.length, { timeout: 20000 }).toBe(2);
   const [a, b] = jotai.okuri.map((o) => JSON.parse(o.body));
-  expect(b).toEqual({ ...a, p_msg: 'sum', p_n: 22, p_throw: 0, p_diff: 0, p_town: 22 });
-  await expect.poll(async () => (await kazuYomu(page))[0].acked).toBe(22);
+  expect(b).toEqual({ ...a, p_msg: 'sum', p_n: N, p_throw: 0, p_diff: 0, p_town: N });
+  await expect.poll(async () => (await kazuYomu(page))[0].acked).toBe(N);
   for (const o of jotai.okuri) expect(o.url).toBe(OKURI);
   // 出た 呼びは 全部 この 試験が 受けた（1本も 素通り して いない）
   expect(deta.filter((u) => !jotai.tometa.includes(u))).toEqual([]);

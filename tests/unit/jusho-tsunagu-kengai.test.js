@@ -115,7 +115,11 @@ function tanmatsu(o = {}) {
   return d;
 }
 const matsu = async () => {
-  for (let i = 0; i < 40; i++) await new Promise((r) => setImmediate(r));
+  for (let i = 0; i < 40; i++) {
+    await new Promise((r) => setImmediate(r));
+    // 指紋（sha）は 別の 糸で 走る＝混むと 40回 ゆずっても 終わらない → 同じ 列に 並んで 終わりを 待つ
+    if (i % 5 === 0) await globalThis.crypto.subtle.digest('SHA-256', new Uint8Array(1));
+  }
 };
 const yomu = async (p) => {
   await p.read();
