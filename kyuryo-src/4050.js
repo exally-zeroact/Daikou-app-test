@@ -66,7 +66,18 @@
   // ★手当・控除が 紙に 入りきらない 人が 居れば 作らない★ 2026-10-07（差引支給が 紙の 外に 出る）
   //   ★PDF の 字体を 読んだ 後で 測る★（前は 控えの 字体で 測り「入るのに 止める」事が あった・対立役 B）
   //   止める 時は 投げない（投げると 印刷の 保険へ 落ちる）＝文を 出して 抜ける
-  function printAll(dake) {
+  // owari＝終わりの 合図（途中で 抜けた・転んだ・時間切れ・渡す 直前。共有の 画面は 返らない 事が 在る＝渡した 後は 待たない）
+  function printAll(dake, owari) {
+    var hanasu = typeof owari === 'function' ? owari : function () {};
+    var p = null;
+    try {
+      p = printAllNaka(dake, hanasu);
+    } finally {
+      if (!p) hanasu();
+    }
+    if (p) p.then(hanasu, hanasu);
+  }
+  function printAllNaka(dake, hanasu) {
     if (yomikomichuTomeru()) return;
     var kiAll = PERIOD;
     var hitoAll = HITO;
@@ -111,7 +122,7 @@
     };
     var kai3 = window.PdfOkuru ? PdfOkuru.kesu() : null;
     // ★道具が 返らない 時も 30秒で 止める★（名前は 'PDF'＝時間切れの 字に 乗る・印刷へ 落とさない）
-    _withTimeout(loadPdfLibs(), PDF_TIMEOUT_MS, 'PDF')
+    return _withTimeout(loadPdfLibs(), PDF_TIMEOUT_MS, 'PDF')
       .then(function (E) {
         dougu = true;
         if (mi.tome()) return null;
@@ -123,7 +134,10 @@
         boxes.forEach(function (e2) {
           mai = mai.concat(_empSheets(e2, slipCars(REP.cars, e2.employee_id)));
         });
-        return _dasuMachi(E, mai, '給料明細_' + ym, kai3, mi.mae);
+        return _dasuMachi(E, mai, '給料明細_' + ym, kai3, function () {
+          mi.mae();
+          hanasu();
+        });
       })
       .then(function (x) {
         if (x) mi.ato(meisaiBun(x));

@@ -82,6 +82,30 @@ test('② 記録が 読めない ⇒ 明細を 出さずに 止める', async ({
   expect(err).toEqual([]);
 });
 
+// 1人を 選んだ 画面（.ms）の 双子 2027-01-01 J10a
+test('②b 記録が 読めない ⇒ 1人を 選んでも 明細を 出さない', async ({ page }) => {
+  await openKyuryo(page);
+  await expect(page.locator('#haraiCard')).toBeVisible();
+  await page.selectOption('#hitoSel', { index: 1 });
+  await expect(page.locator('#slips .ms'), '★1人の 画面が 無い＝何も 見ていない★').toHaveCount(1);
+  await openKyuryo(
+    page,
+    (f) => {
+      f.__yomenai = ['dk_yaku_rireki'];
+      return f;
+    },
+    { matanai: true }
+  );
+  await expect(page.locator('#slips')).toContainText(
+    '役割の 決まりの 変えた 記録を 読めませんでした'
+  );
+  await page.selectOption('#hitoSel', { index: 1 });
+  await expect(page.locator('#slips')).toContainText(
+    '役割の 決まりの 変えた 記録を 読めませんでした'
+  );
+  await expect(page.locator('#slips .ms'), '★読めないのに 1人の 明細が 出た★').toHaveCount(0);
+});
+
 async function setWoHiraku(page, f0) {
   await openKyuryo(page, f0);
   await page.evaluate(() => {

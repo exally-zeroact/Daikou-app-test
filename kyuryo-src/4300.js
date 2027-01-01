@@ -67,6 +67,7 @@
     //   PC で 人が 少ないと 紙を 入れる 前は ページが 短く 巻き棒が 無い＝入れた 後に 縦の 巻き棒が 出て 幅が 縮む
     //   （resize は 起きない）＝1人・1000×900 で 紙の 右が 14px 切れた
     Array.prototype.forEach.call(document.querySelectorAll('#slips .kami-mado'), kamiChijimeru);
+    hamiNuru();
     if (slipsBox) {
       if (jibunDeTamotsu) slipsBox.style.minHeight = '';
       slipsBox.setAttribute('data-haba', String(slipsBox.clientWidth));

@@ -1965,6 +1965,8 @@
     if (q) meisaiQr(q);
     var mo = t.getAttribute && t.getAttribute('data-meisai-okuru');
     if (mo) meisaiOkuru(mo);
+    var mp = t.getAttribute && t.getAttribute('data-ms-pdf');
+    if (mp) msPdf(mp);
     var ma = t.getAttribute && t.getAttribute('data-meisai-adj');
     if (ma) adjHiraku(ma);
     var ad = t.getAttribute && t.getAttribute('data-adj-del');
@@ -4061,6 +4063,11 @@
       );
       return;
     }
+    // ★事務所は 印刷へ 落とさない★ 2027-01-01 J10a（1人の 画面には 印刷に 出る 紙が 無い＝白紙が 出る）
+    if (!HONNIN) {
+      showErr('PDFの道具が読めませんでした。通信を確認してもう一度押してください。');
+      return;
+    }
     showErr('PDFの道具が読めませんでした。印刷で出します。');
     try {
       window.print();
@@ -4661,7 +4668,18 @@
   // ★手当・控除が 紙に 入りきらない 人が 居れば 作らない★ 2026-10-07（差引支給が 紙の 外に 出る）
   //   ★PDF の 字体を 読んだ 後で 測る★（前は 控えの 字体で 測り「入るのに 止める」事が あった・対立役 B）
   //   止める 時は 投げない（投げると 印刷の 保険へ 落ちる）＝文を 出して 抜ける
-  function printAll(dake) {
+  // owari＝終わりの 合図（途中で 抜けた・転んだ・時間切れ・渡す 直前。共有の 画面は 返らない 事が 在る＝渡した 後は 待たない）
+  function printAll(dake, owari) {
+    var hanasu = typeof owari === 'function' ? owari : function () {};
+    var p = null;
+    try {
+      p = printAllNaka(dake, hanasu);
+    } finally {
+      if (!p) hanasu();
+    }
+    if (p) p.then(hanasu, hanasu);
+  }
+  function printAllNaka(dake, hanasu) {
     if (yomikomichuTomeru()) return;
     var kiAll = PERIOD;
     var hitoAll = HITO;
@@ -4706,7 +4724,7 @@
     };
     var kai3 = window.PdfOkuru ? PdfOkuru.kesu() : null;
     // ★道具が 返らない 時も 30秒で 止める★（名前は 'PDF'＝時間切れの 字に 乗る・印刷へ 落とさない）
-    _withTimeout(loadPdfLibs(), PDF_TIMEOUT_MS, 'PDF')
+    return _withTimeout(loadPdfLibs(), PDF_TIMEOUT_MS, 'PDF')
       .then(function (E) {
         dougu = true;
         if (mi.tome()) return null;
@@ -4718,7 +4736,10 @@
         boxes.forEach(function (e2) {
           mai = mai.concat(_empSheets(e2, slipCars(REP.cars, e2.employee_id)));
         });
-        return _dasuMachi(E, mai, '給料明細_' + ym, kai3, mi.mae);
+        return _dasuMachi(E, mai, '給料明細_' + ym, kai3, function () {
+          mi.mae();
+          hanasu();
+        });
       })
       .then(function (x) {
         if (x) mi.ato(meisaiBun(x));
@@ -4957,6 +4978,174 @@
     var r = Math.round(v);
     return (r > 0 ? '− ' + yen(r) : yen(0 - r)) + ' 円';
   }
+  // ★★1人ぶんの 明細の 画面★★ 2027-01-01 J10a（事務所だけ・紙と PDF は 変えない）
+  //   額・赤・手当の 字は 紙と 同じ 読み口（SLIP_F・payByFloor・adjGyou）から 出す
+  function msGyou(na, atai, cls) {
+    return (
+      '<div class="ms-gyou' + (cls || '') + '"><span>' + na + '</span><b>' + atai + '</b></div>'
+    );
+  }
+  function msHi(cls, hi, c4, cars) {
+    return (
+      '<div class="ms-hi' +
+      cls +
+      '"><span class="ms-date">' +
+      hi +
+      '</span>' +
+      '<span class="ms-pay">' +
+      c4[0] +
+      '</span><span>' +
+      c4[1] +
+      '</span>' +
+      '<span class="ms-pool">' +
+      c4[2] +
+      '</span>' +
+      cars.join('') +
+      '</div>'
+    );
+  }
+  function msHako(e, ei, carsAll) {
+    var F = SLIP_F;
+    var cars = showCarSalesNow() ? carsAll : [];
+    var id = String(e.employee_id);
+    var adj = e.adj || [];
+    var gyou = '';
+    if (adj.length) {
+      gyou += msGyou('働いた分', yen(e.kasegi) + ' 円');
+      ['teate', 'koujo'].forEach(function (kind) {
+        adj.forEach(function (a) {
+          if (a.kind !== kind) return;
+          var hiku = kind === 'koujo';
+          gyou += msGyou(
+            esc(a.label || (hiku ? '控除' : '手当')),
+            (hiku ? '− ' : '＋ ') + yen(a.yen) + ' 円'
+          );
+        });
+      });
+    }
+    gyou += msGyou('差引支給', yen(PayrollDaily.haraiGaku(e.totalPay)) + ' 円', ' ms-tot');
+    gyou += msGyou('時間', hrs(e.totalHours) + ' 時間');
+    // 車の 1ます（中身が 無い ますは 細い 画面では 出さない＝.ms-kara）
+    var carMasu = function (x, atai) {
+      return (
+        '<span class="ms-car' +
+        (atai === '' ? ' ms-kara' : '') +
+        '"><i>' +
+        esc(x.car.label) +
+        '</i><b>' +
+        atai +
+        '</b></span>'
+      );
+    };
+    // ★見えている ますだけを 足す★ 1つも 無ければ 空（0 と 書かない）
+    var tasu = function (get) {
+      var goukei = null;
+      e.cells.forEach(function (c) {
+        var v = get(c);
+        if (v !== null && v !== undefined) goukei = (goukei || 0) + v;
+      });
+      return goukei;
+    };
+    var hi = msHi(
+      ' ms-mida',
+      '日付',
+      ['金額', '時間', '時間（全台）'],
+      cars.map(function (x) {
+        return '<span class="ms-car"><b>' + esc(x.car.label) + '</b></span>';
+      })
+    );
+    e.cells.forEach(function (c) {
+      var p = String(c.date).split('-');
+      var nichi = new Date(+p[0], +p[1] - 1, +p[2]).getDay() === 0;
+      hi += msHi(
+        (nichi ? ' ms-sun' : '') + (payByFloor(c) ? ' ms-floor' : ''),
+        mdw(c.date),
+        [F.pay(c), F.hours(c), F.pool(c)],
+        cars.map(function (x) {
+          return carMasu(x, F.car(c, x.i));
+        })
+      );
+    });
+    hi += msHi(
+      ' ms-tot',
+      '合計',
+      [
+        yen(e.kasegi),
+        hrs(e.totalHours),
+        hrs(
+          tasu(function (c) {
+            return c.poolHours;
+          })
+        ),
+      ],
+      cars.map(function (x) {
+        return carMasu(
+          x,
+          yen(
+            tasu(function (c) {
+              return c.carSales[x.i];
+            })
+          )
+        );
+      })
+    );
+    return (
+      '<div class="ms noprint"><div class="ms-hami" data-ei="' +
+      ei +
+      '" hidden></div>' +
+      '<div class="ms-ue"><span>' +
+      esc(PERIOD.rangeLabel) +
+      '</span>' +
+      '<button type="button" class="btn ghost" data-ms-pdf="' +
+      esc(id) +
+      '"' +
+      (PDF_OSHI[id] ? ' disabled' : '') +
+      '>PDF</button></div>' +
+      '<div class="ms-naka"><div class="ms-uchi">' +
+      gyou +
+      adjGyou(e, true) +
+      '</div>' +
+      '<div class="ms-hibako"><div class="ms-hyou' +
+      (cars.length < 8 ? ' k' + cars.length : '') +
+      '">' +
+      hi +
+      '</div></div></div></div>'
+    );
+  }
+  // ★手当・控除が 紙に 入らない 人の 知らせ★ 字体が 入った 後も ここだけ 塗り直す（打ちかけの 手当を 消さない）
+  function hamiNuru() {
+    Array.prototype.forEach.call(document.querySelectorAll('#slips .ms-hami'), function (el) {
+      var ji = '';
+      try {
+        if (window.__paper.maisu(Number(el.getAttribute('data-ei'))).hamidasu)
+          ji =
+            '手当・控除が 多すぎて 明細の 紙に 入りません（下が 切れます）。手当・控除を まとめてください。';
+      } catch (_) {
+        ji = '紙の大きさを確かめられませんでした。もう一度読み込んでください。';
+      }
+      el.textContent = ji;
+      el.hidden = !ji;
+    });
+  }
+  // ★[PDF] の 作っている 印★ 画面の 外（人ごと・押した 番号）＝描き直しても 残り、後の 押しを 前の 終わりで 外さない
+  var PDF_OSHI = {};
+  var PDF_OSHI_NO = 0;
+  function pdfOshiNuru() {
+    Array.prototype.forEach.call(document.querySelectorAll('#slips [data-ms-pdf]'), function (b) {
+      b.disabled = !!PDF_OSHI[b.getAttribute('data-ms-pdf')];
+    });
+  }
+  function msPdf(id) {
+    if (PDF_OSHI[id]) return;
+    var no = ++PDF_OSHI_NO;
+    PDF_OSHI[id] = no;
+    pdfOshiNuru();
+    printAll([id], function () {
+      if (PDF_OSHI[id] !== no) return;
+      delete PDF_OSHI[id];
+      pdfOshiNuru();
+    });
+  }
   function renderSlips() {
     haraiNuru();
     if (KEISAN_NG) {
@@ -5102,7 +5291,9 @@
       //     描いた 後に kamiMadoNuru() が 埋める。本人の 画面（HONNIN）は 今まで 通り。
       if (!HONNIN) {
         // ★額を 出せない 間は 紙も 出さない★ 2027-01-01 J10g（読み込み中＝前の 期の 紙・読めない＝抜けた 額の 紙が 出た）
-        if (gakuDasu) html += '<div class="kami-mado" data-ei="' + ei + '"></div>';
+        // ★1人を 選んだ 時は 紙では なく 行で 見せる★ 2027-01-01 J10a（司さん 12-26 の 絵）。全員は 今まで 通り 紙
+        if (gakuDasu)
+          html += HITO ? msHako(e, ei, cars) : '<div class="kami-mado" data-ei="' + ei + '"></div>';
       } else {
         // ───────── 横（今まで通り・★紙はこれ★）─────────
         html += '<div class="yoko scroller"><table><tbody>';
@@ -5293,6 +5484,7 @@
     //   PC で 人が 少ないと 紙を 入れる 前は ページが 短く 巻き棒が 無い＝入れた 後に 縦の 巻き棒が 出て 幅が 縮む
     //   （resize は 起きない）＝1人・1000×900 で 紙の 右が 14px 切れた
     Array.prototype.forEach.call(document.querySelectorAll('#slips .kami-mado'), kamiChijimeru);
+    hamiNuru();
     if (slipsBox) {
       if (jibunDeTamotsu) slipsBox.style.minHeight = '';
       slipsBox.setAttribute('data-haba', String(slipsBox.clientWidth));

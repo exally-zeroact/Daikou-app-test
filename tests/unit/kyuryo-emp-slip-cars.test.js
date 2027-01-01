@@ -86,7 +86,7 @@ describe('★人ごとに 明細に出す車★', () => {
     const kami = HTML.slice(i2, i2 + 900);
     expect(kami, '★紙が 人ごとの車を受け取っていない★').toContain('cars');
     // ★呼ぶ側も 人ごとに 数え直しているか★（紙だけ 全員同じ車、を 止める）
-    ['printOne', 'printAll'].forEach((f) => {
+    ['printOne', 'printAllNaka'].forEach((f) => {
       const a = HTML.indexOf('function ' + f + '(');
       // ★決まった 字数で 切らない★（2026-10-07：門を 足したら 1800字の 外へ 押し出され 赤）＝次の 関数の 頭まで
       expect(a, '★' + f + ' が 見つからない★').toBeGreaterThan(-1);

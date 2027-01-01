@@ -1276,6 +1276,44 @@ for (const x of HOZON) {
     );
   }
 }
+// ★㉙・㉚ の 1人の 双子★ J10a（1人を 選ぶと 紙では なく 行 .ms）：太郎の 額で 見る
+const hitoriMs = async (page, gaku, na) => {
+  const ms = page.locator('#slips .ms');
+  await expect(ms, na + '★1人の 画面が 無い★').toHaveCount(1);
+  await expect(ms.locator('.ms-gyou.ms-tot'), na).toHaveText('差引支給' + gaku + ' 円');
+  return ms.textContent();
+};
+for (const x of HOZON) {
+  for (const how of x.shippai ? ['ok', 500] : ['ok']) {
+    test('㉙b 1人 ' + x.na + '（返事 ' + how + '）：返事の 前は 出さない', async ({ page }) => {
+      const h = await tameteHiraku(page, x.naosu);
+      await fuda(page, 'slip');
+      await page.selectOption('#hitoSel', TARO);
+      const mae = await hitoriMs(page, x.mae[1], '前');
+      await fuda(page, x.fuda);
+      await x.osu(page);
+      await expect
+        .poll(() => page.evaluate((a) => window.__q.some((y) => y.pa.indexOf(a) === 0), x.ate))
+        .toBe(true);
+      await fuda(page, 'slip');
+      await expect(page.locator('#slips .ms'), '★返事の 前に 1人の 明細が 出た★').toHaveCount(0);
+      await tomatteIru(page, x.na);
+      const j = x.json(h.cid);
+      if (how === 'ok')
+        await kaesu(
+          page,
+          x.ate,
+          'ok',
+          j,
+          x.soft ? { [x.ate]: x.soft === true ? j : x.soft } : null
+        );
+      else await kaesu(page, x.ate, how);
+      const ato = await hitoriMs(page, how === 'ok' ? x.ato[1] : x.mae[1], '後');
+      if (how !== 'ok') expect(ato, '★失敗したのに 明細が 変わった★').toBe(mae);
+      expect(h.err).toEqual([]);
+    });
+  }
+}
 const NAMAE = HOZON.find((x) => x.na.startsWith('e '));
 const HITO_ATAI = HOZON.find((x) => x.na === 'b 人の 記録の 値');
 test('㉛ 返事が 来ない ⇒ 訳を 出して 止めた まま・遅れて 来たら 戻る', async ({ page }) => {

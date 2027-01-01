@@ -37,6 +37,7 @@ const koujo = (yomenai, osoi) => (f) => {
 };
 
 // ★紙の 絵（.kami-mado）の 外の 字★（紙の 絵は この 紙の 末の「紙の 絵」で 見る J10g）
+//   1人を 選んだ 時の 行（.ms・J10a）は 外さない＝額が 出れば ここで 赤
 const miru = (page) =>
   page.evaluate(() => {
     const b = document.getElementById('slips').cloneNode(true);
@@ -57,11 +58,21 @@ const hitoErabu = (page) =>
     return s.value;
   });
 
+// 読めた 時は 1人の 画面（.ms・J10a）に 手で 計算した 額（18,500 − 25,000）が 出る
+const hitoriAru = async (page) => {
+  await openKyuryo(page, koujo());
+  await expect(page.locator('#haraiCard')).toBeVisible();
+  await hitoErabu(page);
+  await expect(page.locator('#slips .ms')).toHaveCount(1);
+  await expect(page.locator('#slips .ms')).toContainText('-6,500 円');
+};
+
 test('読めた 時＝前と 同じ 数が 出る', async ({ page }) => {
   await openKyuryo(page, koujo());
   await expect(page.locator('#haraiCard')).toBeVisible();
   for (const hito of [false, true]) {
     if (hito) expect(await hitoErabu(page)).not.toBe('');
+    await expect(page.locator('#slips .ms')).toHaveCount(hito ? 1 : 0);
     const g = await miru(page);
     expect(g.kaisha).toBe(
       '会社に残る分売上合計28,400 円積立− 1,420 円みんなの給料− 11,900 円会社に残る分15,080 円時数合計25.50 時間'
@@ -78,6 +89,7 @@ for (const [hyou, na] of [
   ['dk_manual_days', '手入力の 日'],
 ])
   test(na + 'が 読めない ⇒ 額を 1つも 出さず 訳を 出す（全員・1人）', async ({ page }) => {
+    await hitoriAru(page); // ★1人の 画面に 額が 出る 事を 先に 見る★（空の 緑に しない・J10a）
     await openKyuryo(page, koujo([hyou]));
     await expect(page.locator('#slips .card.nokori')).toHaveCount(1);
     for (const hito of [false, true]) {
@@ -85,6 +97,7 @@ for (const [hyou, na] of [
       const g = await miru(page);
       expect(g.kaisha).toBe('会社に残る分' + YOMENAI);
       expect(g.gaku).toEqual([]);
+      await expect(page.locator('#slips .ms')).toHaveCount(0);
       expect(g.ji).not.toContain('マイナス');
     }
   });
@@ -221,6 +234,7 @@ const kamiMiru = (page) =>
     return {
       mado: b.querySelectorAll('.kami-mado').length,
       waku: b.querySelectorAll('.hn-kami-waku').length,
+      ms: Array.from(b.querySelectorAll('.ms')).map((x) => x.textContent), // 1人の 画面（J10a）
       kata: b.textContent.match(new RegExp(kata, 'g')) || [],
       kami: Array.from(b.querySelectorAll('.kami-mado')).map((x) => x.textContent),
       hito: b.querySelectorAll('.slip').length,
@@ -246,9 +260,18 @@ const kamiAru = async (page, gaku) => {
     expect(g.kami[i].match(KATA)).not.toBeNull();
   });
 };
+// 1人を 選んだ 時＝紙の 代わりに 行（.ms）。見る 物は kamiAru と 同じ（1つ だけ・額・数の 字）J10a
+const msAru = async (page, gaku) => {
+  await expect(page.locator('#haraiCard')).toBeVisible({ timeout: 15000 });
+  await expect.poll(async () => (await kamiMiru(page)).ms.length, { timeout: 15000 }).toBe(1);
+  const g = await kamiMiru(page);
+  expect(g).toMatchObject({ mado: 0, waku: 0 });
+  expect(g.ms[0]).toContain(gaku);
+  expect(g.ms[0].match(KATA)).not.toBeNull();
+};
 const kamiNai = async (page, hito) => {
   const g = await kamiMiru(page);
-  expect(g).toMatchObject({ mado: 0, waku: 0, kata: [], hito });
+  expect(g).toMatchObject({ mado: 0, waku: 0, ms: [], kata: [], hito });
   expect(g.botan.every((n) => n >= 3)).toBe(true);
   return g;
 };
@@ -290,7 +313,7 @@ test.describe('紙の 絵', () => {
     await openKyuryo(page, koujo());
     await kamiAru(page, ['6,500', '7,000', '11,400']);
     await hitoErabu(page);
-    await kamiAru(page, ['6,500']);
+    await msAru(page, '6,500');
   });
 
   for (const [hyou, na] of [
@@ -322,7 +345,7 @@ test.describe('紙の 絵', () => {
     await kamiNai(page, 1);
     await yomiMode(page, '', '');
     await yomiHanasu(page);
-    await kamiAru(page, ['9,000']);
+    await msAru(page, '9,000');
   });
 
   test('読み込み中に 幅が 変わる・字体が 入る・タブを 往復 ⇒ 紙は 無いまま', async ({ page }) => {
@@ -378,7 +401,7 @@ test.describe('紙の 絵', () => {
     await kamiAru(page, ['6,500', '7,000', '11,400']);
     await yomiHanasu(page); // ★捨てた 方が 今 失敗する★
     await hitoErabu(page);
-    await kamiAru(page, ['6,500']);
+    await msAru(page, '6,500');
     const g = await kamiMiru(page);
     expect(g.obi).toBe(false);
     expect(g.nokori).not.toContain('読めない');

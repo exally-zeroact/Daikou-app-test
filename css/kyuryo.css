@@ -2893,3 +2893,345 @@ td.taishoku-ran {
     letter-spacing: -1.2px;
   }
 }
+
+/* ★1人ぶんの 明細の 画面★ 2027-01-01 J10a（事務所だけ・紙は 変えない） */
+@media screen {
+  body.jimusho .ms {
+    margin-top: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  body.jimusho .ms-hami {
+    margin-bottom: 10px;
+    padding: 10px 12px;
+    border: 1px solid #e9b8b4;
+    border-radius: 10px;
+    background: #fdf1f0;
+    color: #8c1d18;
+    font-size: 14px;
+  }
+
+  body.jimusho .ms-hami[hidden] {
+    display: none;
+  }
+
+  body.jimusho .ms-ue {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  body.jimusho .ms-gyou {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 44px;
+    border-top: 1px solid var(--line);
+    font-size: 15px;
+  }
+
+  body.jimusho .ms-gyou > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  body.jimusho .ms-gyou > b {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  body.jimusho .ms-gyou.ms-tot {
+    font-weight: 700;
+  }
+
+  body.jimusho .ms-uchi > div:not(.ms-gyou) {
+    margin: 4px 0 0 !important;
+  }
+
+  body.jimusho .ms-hibako {
+    container-type: inline-size;
+    margin-top: 14px;
+  }
+
+  body.jimusho .ms-hi {
+    display: grid;
+    grid-template-columns: 58px minmax(0, 1fr) 46px 52px;
+    gap: 2px 4px;
+    align-items: center;
+    padding: 7px 0;
+    border-top: 1px solid var(--line);
+    font-size: 13px;
+    text-align: right;
+  }
+
+  body.jimusho .ms-hi > span {
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  body.jimusho .ms-hi > .ms-date {
+    text-align: left;
+  }
+
+  body.jimusho .ms-hi > .ms-pay {
+    font-weight: 700;
+  }
+
+  body.jimusho .ms-hi.ms-mida {
+    border-top: 0;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  body.jimusho .ms-hi.ms-sun {
+    background: #fdf0ef;
+  }
+
+  body.jimusho .ms-hi.ms-floor > .ms-pay {
+    color: var(--danger);
+  }
+
+  body.jimusho .ms-hi.ms-tot {
+    border-top: 2px solid #b8c4d3;
+    font-weight: 700;
+  }
+
+  body.jimusho .ms-hi > .ms-car {
+    display: flex;
+    grid-column: 1 / -1;
+    justify-content: space-between;
+    gap: 8px;
+    padding-left: 10px;
+    white-space: normal;
+  }
+
+  body.jimusho .ms-car > i {
+    min-width: 0;
+    color: var(--muted);
+    font-style: normal;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+
+  body.jimusho .ms-car > b {
+    flex: 0 0 auto;
+    font-weight: inherit;
+    white-space: nowrap;
+  }
+
+  body.jimusho .ms-hi > .ms-kara {
+    display: none;
+  }
+
+  body.jimusho .ms-hi.ms-mida > .ms-pool {
+    white-space: normal;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+
+  body.jimusho .ms-hi.ms-mida > .ms-car {
+    display: none;
+    overflow-wrap: anywhere;
+  }
+
+  @container (min-width: 250px) {
+    body.jimusho .k0 > .ms-hi {
+      grid-template-columns: 60px minmax(74px, 1fr) 46px 52px;
+      gap: 6px;
+    }
+  }
+
+  @container (min-width: 330px) {
+    body.jimusho .k1 > .ms-hi {
+      grid-template-columns: 60px minmax(74px, 1fr) 46px repeat(1, minmax(74px, 1fr)) 52px;
+      gap: 6px;
+    }
+
+    body.jimusho .k1 > .ms-hi > .ms-car {
+      display: block;
+      grid-column: auto;
+      padding-left: 0;
+    }
+
+    body.jimusho .k1 > .ms-hi > .ms-car > i {
+      display: none;
+    }
+
+    body.jimusho .k1 > .ms-hi > .ms-car > b {
+      white-space: inherit;
+    }
+
+    body.jimusho .k1 > .ms-hi > .ms-pool {
+      order: 1;
+    }
+  }
+
+  @container (min-width: 410px) {
+    body.jimusho .k2 > .ms-hi {
+      grid-template-columns: 60px minmax(74px, 1fr) 46px repeat(2, minmax(74px, 1fr)) 52px;
+      gap: 6px;
+    }
+
+    body.jimusho .k2 > .ms-hi > .ms-car {
+      display: block;
+      grid-column: auto;
+      padding-left: 0;
+    }
+
+    body.jimusho .k2 > .ms-hi > .ms-car > i {
+      display: none;
+    }
+
+    body.jimusho .k2 > .ms-hi > .ms-car > b {
+      white-space: inherit;
+    }
+
+    body.jimusho .k2 > .ms-hi > .ms-pool {
+      order: 1;
+    }
+  }
+
+  @container (min-width: 490px) {
+    body.jimusho .k3 > .ms-hi {
+      grid-template-columns: 60px minmax(74px, 1fr) 46px repeat(3, minmax(74px, 1fr)) 52px;
+      gap: 6px;
+    }
+
+    body.jimusho .k3 > .ms-hi > .ms-car {
+      display: block;
+      grid-column: auto;
+      padding-left: 0;
+    }
+
+    body.jimusho .k3 > .ms-hi > .ms-car > i {
+      display: none;
+    }
+
+    body.jimusho .k3 > .ms-hi > .ms-car > b {
+      white-space: inherit;
+    }
+
+    body.jimusho .k3 > .ms-hi > .ms-pool {
+      order: 1;
+    }
+  }
+
+  @container (min-width: 570px) {
+    body.jimusho .k4 > .ms-hi {
+      grid-template-columns: 60px minmax(74px, 1fr) 46px repeat(4, minmax(74px, 1fr)) 52px;
+      gap: 6px;
+    }
+
+    body.jimusho .k4 > .ms-hi > .ms-car {
+      display: block;
+      grid-column: auto;
+      padding-left: 0;
+    }
+
+    body.jimusho .k4 > .ms-hi > .ms-car > i {
+      display: none;
+    }
+
+    body.jimusho .k4 > .ms-hi > .ms-car > b {
+      white-space: inherit;
+    }
+
+    body.jimusho .k4 > .ms-hi > .ms-pool {
+      order: 1;
+    }
+  }
+
+  @container (min-width: 650px) {
+    body.jimusho .k5 > .ms-hi {
+      grid-template-columns: 60px minmax(74px, 1fr) 46px repeat(5, minmax(74px, 1fr)) 52px;
+      gap: 6px;
+    }
+
+    body.jimusho .k5 > .ms-hi > .ms-car {
+      display: block;
+      grid-column: auto;
+      padding-left: 0;
+    }
+
+    body.jimusho .k5 > .ms-hi > .ms-car > i {
+      display: none;
+    }
+
+    body.jimusho .k5 > .ms-hi > .ms-car > b {
+      white-space: inherit;
+    }
+
+    body.jimusho .k5 > .ms-hi > .ms-pool {
+      order: 1;
+    }
+  }
+
+  @container (min-width: 730px) {
+    body.jimusho .k6 > .ms-hi {
+      grid-template-columns: 60px minmax(74px, 1fr) 46px repeat(6, minmax(74px, 1fr)) 52px;
+      gap: 6px;
+    }
+
+    body.jimusho .k6 > .ms-hi > .ms-car {
+      display: block;
+      grid-column: auto;
+      padding-left: 0;
+    }
+
+    body.jimusho .k6 > .ms-hi > .ms-car > i {
+      display: none;
+    }
+
+    body.jimusho .k6 > .ms-hi > .ms-car > b {
+      white-space: inherit;
+    }
+
+    body.jimusho .k6 > .ms-hi > .ms-pool {
+      order: 1;
+    }
+  }
+
+  @container (min-width: 810px) {
+    body.jimusho .k7 > .ms-hi {
+      grid-template-columns: 60px minmax(74px, 1fr) 46px repeat(7, minmax(74px, 1fr)) 52px;
+      gap: 6px;
+    }
+
+    body.jimusho .k7 > .ms-hi > .ms-car {
+      display: block;
+      grid-column: auto;
+      padding-left: 0;
+    }
+
+    body.jimusho .k7 > .ms-hi > .ms-car > i {
+      display: none;
+    }
+
+    body.jimusho .k7 > .ms-hi > .ms-car > b {
+      white-space: inherit;
+    }
+
+    body.jimusho .k7 > .ms-hi > .ms-pool {
+      order: 1;
+    }
+  }
+}
+
+@media screen and (min-width: 900px) {
+  body.jimusho .ms-naka {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 28px;
+    align-items: start;
+  }
+
+  body.jimusho .ms-hibako {
+    margin-top: 0;
+  }
+}

@@ -168,10 +168,10 @@ test('★字体が 読めない（404）＋ 手当・控除 90件 ⇒ 印刷の 
   expect(err).toEqual([]);
 });
 
-// ★★PDF の 道具が 読めない（字体 404）＋ 手当・控除 0行 ⇒ 印刷の 保険は 今まで 通り 1回 出る★★ 2026-10-08
-//   （はみ出しの 門が いつも「止める」に 壊れても 気づける 様に＝対立役 10-07 5回目）
-//   ★わざと壊して 赤（2026-10-08 実測）★ hamiTomeru を いつも true に ⇒ ★赤★（印刷 0回）
-test('★字体 404 ＋ 手当・控除 0行 ⇒ 印刷の 保険が 1回 出る（止めすぎない）★', async ({ page }) => {
+// ★★PDF の 道具が 読めない（字体 404）＋ 手当・控除 0行 ⇒ 印刷せず 本当の 訳を 出す★★ 2026-10-08
+//   2027-01-01 J10a：事務所は 印刷へ 落とさない（1人の 画面には 印刷に 出る 紙が 無い＝白紙）＝前は「印刷 1回」
+//   （はみ出しの 門が いつも「止める」に 壊れると 訳の 字が 違う＝気づける）
+test('★字体 404 ＋ 手当・控除 0行 ⇒ 印刷 0回・道具が 読めない 訳を 出す★', async ({ page }) => {
   const err = [];
   page.on('pageerror', (e) => err.push(e.message));
   await page.route('**/vendor/fonts/**', (r) => r.fulfill({ status: 404, body: '' }));
@@ -193,8 +193,9 @@ test('★字体 404 ＋ 手当・控除 0行 ⇒ 印刷の 保険が 1回 出る
     err: document.getElementById('err').textContent,
   }));
   // eslint-disable-next-line no-console
-  console.log('★保険★ ' + JSON.stringify(r));
-  expect(r.insatsu, '★止めすぎ＝手当・控除が 無いのに 印刷の 保険も 出ない★').toBe(1);
+  console.log('★404・0行★ ' + JSON.stringify(r));
+  expect(r.insatsu, '★事務所なのに 印刷へ 落ちた★').toBe(0);
+  expect(r.err).toBe('PDFの道具が読めませんでした。通信を確認してもう一度押してください。');
   expect(r.err).not.toContain('入りません');
   expect(err).toEqual([]);
 });

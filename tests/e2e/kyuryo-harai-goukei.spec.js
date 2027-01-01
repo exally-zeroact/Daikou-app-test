@@ -121,6 +121,46 @@ test('② 手当・控除が 読めない ⇒ 合計を 出さない', async ({ 
   expect(err).toEqual([]);
 });
 
+// ②・③ の 1人の 双子 2027-01-01 J10a（1人の 画面 .ms にも 額が 在る＝同じ 門で 止まる）
+const hitoriAru = async (page) => {
+  await page.selectOption('#hitoSel', { index: 1 });
+  await expect(page.locator('#slips .ms'), '★1人の 画面が 無い＝何も 見ていない★').toHaveCount(1);
+  await expect(page.locator('#slips .ms')).toContainText('差引支給');
+};
+test('②b 1人を 選んだ 画面も 手当・控除が 読めない ⇒ 額を 1つも 出さない・名前は 残る', async ({
+  page,
+}) => {
+  await openKyuryo(page);
+  await hitoriAru(page);
+  await openKyuryo(page, (f) => {
+    f.__yomenai = ['dk_pay_adjustments'];
+    return f;
+  });
+  await expect(page.locator('#dkUnknownBar')).toBeVisible();
+  await page.selectOption('#hitoSel', { index: 1 });
+  await expect(page.locator('#slips .kami-ue-na')).toHaveCount(1);
+  await expect(page.locator('#haraiCard')).toBeHidden();
+  await expect(page.locator('#slips .ms, #slips .kami-ue-gaku')).toHaveCount(0);
+});
+test('③b 1人を 選んだ まま 期を 替えた 読み込み中は 額を 出さない・読み終われば 出る', async ({
+  page,
+}) => {
+  await openKyuryo(page, (f) => {
+    f.__osoi = ['dk_shifts'];
+    return f;
+  });
+  await expect(page.locator('#haraiCard')).toBeVisible({ timeout: 20000 });
+  await hitoriAru(page);
+  await page.click('[data-pidx="1"]');
+  await page.waitForTimeout(200);
+  await page.evaluate(() => document.getElementById('hitoSel').onchange());
+  await expect(page.locator('#slips .kami-ue-na')).toHaveCount(1);
+  await expect(page.locator('#haraiCard')).toBeHidden();
+  await expect(page.locator('#slips .ms, #slips .kami-ue-gaku')).toHaveCount(0);
+  await expect(page.locator('#haraiCard')).toBeVisible({ timeout: 20000 });
+  await expect(page.locator('#slips .ms')).toHaveCount(1);
+});
+
 // ③
 //   わざと壊す：haraiNuru の LP_YOMICHU を 外す ⇒ 赤（読み込み中に 名前を 選ぶと 前の 期の 額が 新しい 期の 字で 出る）
 //   わざと壊す：loadPeriod の 頭の haraiKakusu() を 外す ⇒ 赤（前の 期の 額が 残る）

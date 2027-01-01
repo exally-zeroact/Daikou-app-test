@@ -275,7 +275,7 @@ describe('★①1人ごとにPDF★', () => {
     );
     // ★1つも 選んでいない時は 全員★（前と 同じ 動き＝押す 回数を 増やさない）
     expect(HTML, '★選んでいない時に 全員に ならない★').toMatch(
-      /function printAll\(dake\)[\s\S]{0,500}: zenin;/
+      /function printAllNaka\(dake, hanasu\)[\s\S]{0,500}: zenin;/
     );
   });
 

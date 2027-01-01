@@ -79,7 +79,9 @@ test('★事務所の 明細＝PDF と 同じ 紙・見切れない・押すと 
   // ★広い 画面で 描いてから 縮める★（PC で 開いて 窓を 縮める 形）
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.waitForTimeout(400);
-  await page.selectOption('#hitoSel', { index: 1 }); // 1280 の 幅で 描き直させる
+  // 1280 の 幅で 描き直させる（1人を 選ぶと 紙では なく 行に なる J10a＝全員に 戻して 紙を 見る）
+  await page.selectOption('#hitoSel', { index: 1 });
+  await page.selectOption('#hitoSel', { index: 0 });
   await page.waitForTimeout(400);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(600);
@@ -103,5 +105,44 @@ test('★事務所の 明細＝PDF と 同じ 紙・見切れない・押すと 
     (await page.locator('#msg').textContent()) || '',
     '★紙を 押しても 1人ぶんの PDF に ならない★'
   ).toContain('（1人ぶん）');
+  expect(err, '★画面が 落ちた★').toEqual([]);
+});
+
+// ★1人を 選んだ 時の 双子★ 2027-01-01 J10a（紙の 代わりに 行・［PDF］で その人の PDF）
+test('★1人の 明細＝見切れない・幅を 変えても 切れない・［PDF］で その人の PDF★', async ({
+  page,
+}) => {
+  const err = [];
+  page.on('pageerror', (e) => err.push(e.message));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openKyuryo(page);
+  await page.selectOption('#hitoSel', { index: 1 });
+  const ms = page.locator('#slips .ms');
+  await expect(ms, '★1人の 画面が 無い＝この 見張りは 何も 見ていない★').toHaveCount(1);
+  await expect(page.locator('#slips .kami-mado')).toHaveCount(0);
+  await expect(page.locator('#slips .kami-ue-na')).toHaveText('テスト太郎');
+  for (const w of [1280, 390]) {
+    await page.setViewportSize({ width: w, height: 844 });
+    await page.waitForTimeout(600);
+    const hami = await page.evaluate(() => {
+      const d = document.documentElement;
+      const m = document.querySelector('#slips .ms').getBoundingClientRect();
+      const ji = Array.from(document.querySelectorAll('#slips .ms span, #slips .ms b'));
+      return {
+        kazu: ji.length,
+        page: d.scrollWidth - d.clientWidth,
+        migi: Math.round(Math.max(...ji.map((x) => x.getBoundingClientRect().right)) - m.right),
+      };
+    });
+    expect(hami.kazu, '★行が 無い＝空回り★').toBeGreaterThan(20);
+    expect(hami.page, '★ページが 横に はみ出している★').toBeLessThanOrEqual(0);
+    expect(hami.migi, '★行の 右が 切れている★').toBeLessThanOrEqual(1);
+  }
+  await page.route(/pdf-lib|fontkit|font-slim|pdf-slim|\.ttf/, () => {});
+  await page.locator('#slips [data-ms-pdf]').click();
+  await expect(
+    page.locator('#msg'),
+    '★［PDF］を 押しても 1人ぶんの PDF に ならない★'
+  ).toContainText('（1人ぶん）');
   expect(err, '★画面が 落ちた★').toEqual([]);
 });

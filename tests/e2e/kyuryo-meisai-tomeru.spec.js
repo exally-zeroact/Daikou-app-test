@@ -140,6 +140,23 @@ test('売上の 直しが 読めない 業務が 在れば 明細の 画面・PD
   await expect(page.locator('#err')).toContainText('売上の 直しが 読めない');
 });
 
+// 1人を 選んだ 画面（.ms・［PDF］）の 双子 2027-01-01 J10a
+test('売上の 直しが 読めない 業務が 在れば 1人を 選んだ 明細の 画面も 止める', async ({ page }) => {
+  const ms = page.locator('#slips .ms, #slips [data-ms-pdf]');
+  await hiraku(page);
+  await page.selectOption('#hitoSel', TARO);
+  await expect(ms, '★1人の 画面が 無い＝何も 見ていない★').toHaveCount(2);
+  await hiraku(page, {
+    tweak: (F) => {
+      F.edits = [{ shift_id: SHIFT1, company_id: CO, uriage_yen: -5 }];
+    },
+  });
+  await page.selectOption('#hitoSel', TARO);
+  await expect(page.locator('#slips')).toContainText('売上の 直しが 読めない');
+  await expect(ms, '★計算 できない のに 1人の 明細が 出た★').toHaveCount(0);
+  await expect(page.locator('#haraiCard')).toBeHidden();
+});
+
 // ★役割の 決まりが 無くて 計算できない 人が 居れば 明細・PDF を 止める★ 2026-10-17
 //   今の 穴：役割の 名前を 直す・消すと 人の 役割は 古い 名前の まま 残り、歩合0・保証0で 黙って 出ていた
 test('役割の 決まりに 無い 人（歩合・保証が 空）が 居れば 明細の 画面・PDF を 止め、名前と 役割を 出す', async ({

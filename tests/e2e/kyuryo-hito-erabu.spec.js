@@ -8,7 +8,8 @@
 //   ★2026-11-06★ 司さん「赤丸のところがいらない」＝「明細を PDFで 見る」・まとめた 表・チェックは 消した
 //                 （代わりに その 期に 渡す 給料の 合計＝tests/e2e/kyuryo-harai-goukei.spec.js）
 //
-//   ★押す物の一覧（先に書く）★ 1. 名前の 選ぶ欄 2. その人の 紙を 押す（PDF） 3. 全員に 戻す
+//   ★2027-01-01 J10a★ 1人を 選んだ 時は 紙では なく 行（.ms）＋［PDF］
+//   ★押す物の一覧（先に書く）★ 1. 名前の 選ぶ欄 2. その人の［PDF］ 3. 全員に 戻す
 //
 //   ★★わざと壊して 赤に なるのを 見た（2026-10-03 実測）★★
 //     renderSlips の「名前で 選んでいれば その人だけ」を 外す ⇒ ★赤★（明細が 3枚の まま）
@@ -46,9 +47,10 @@ test('★名前を 選ぶと その人の 明細だけ・PDF も その人だけ
   // ★名前を 選んでも 上の 合計は 全員の まま★（字に「全員」と 書いてある）
   expect(await page.locator('#haraiGaku').textContent(), '★名前で 合計が 変わった★').toBe(goukei);
 
-  // ② その人の 紙を 押す ⇒ その人だけ（紙は 作らせず、何人ぶん 作るかの 知らせで 見る）
+  // ② その人の［PDF］を 押す ⇒ その人だけ（紙は 作らせず、何人ぶん 作るかの 知らせで 見る）
   await page.route(/pdf-lib|fontkit|font-slim|pdf-slim|\.ttf/, () => {});
-  await page.locator('#slips .kami-oseru').first().click();
+  await expect(page.locator('#slips .ms'), '★1人の 画面が 無い★').toHaveCount(1);
+  await page.locator('#slips [data-ms-pdf]').click();
   await page.waitForTimeout(500);
   const shirase = (await page.locator('#msg').textContent()) || '';
   expect(shirase, '★名前を 選んだのに 1人ぶんに なっていない★').toContain('（1人ぶん）');

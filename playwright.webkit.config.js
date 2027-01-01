@@ -128,6 +128,8 @@ export const WEBKIT_KUMI = [
   'kyuryo-harai-goukei.spec.js',
   'kyuryo-yomenai-kaisha.spec.js', // 読めない 時に 会社に残る分を 出さない（2026-12-27 J100）
   'kyuryo-pdf-betsu-no-hito.spec.js', // 作っている 間に 人を 替えたら 前の 人の PDF を 開かない（2026-12-27 J10p）
+  // 1人を 選んだ 明細の 画面＝狭い 幅で 切れない・1日 1行の 形（@container）・［PDF］の 2度押し（司さんが iPhone で 見る・2027-01-01 J10a）
+  'kyuryo-hitori-gamen.spec.js',
   // 給料の 設定が 読めない 時に 正しい 記録や 設定を 消せる・上書き できる 穴（2026-12-27 K1）
   'kyuryo-settei-yomenai.spec.js',
   // 別の 画面が 足した 役割の 正しい 記録を 残り物と 取り違えて 消す 穴（2026-12-27 K1-S）

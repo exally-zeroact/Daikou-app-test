@@ -74,7 +74,7 @@ describe('★期の日を全部 見せる★', () => {
     expect(
       (HTML.match(/var F = SLIP_F;/g) || []).length,
       '★画面か紙が 別の作り方を持っている★'
-    ).toBe(2);
+    ).toBe(3); // 紙・本人の画面・事務所の 1人の画面（msHako・2027-01-01 J10a）
     // 中身の取り出しを 2度 書いていない（書くと 横と縦で ずれる）
     for (const key of ['c.pay === null', 'c.hours === null', 'c.poolHours === null']) {
       const n = (HTML.match(new RegExp(key.replace(/\./g, '\\.'), 'g')) || []).length;

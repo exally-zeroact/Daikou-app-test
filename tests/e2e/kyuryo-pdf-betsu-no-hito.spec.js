@@ -5,6 +5,7 @@
 //   ★わざと壊して 赤に なった 記録★（2026-12-27・chromium・この 13本の うち）
 //     名前を 見ない ⇒ ① ①／渡す 直前を 外す ⇒ ① ②／失敗の 所を 外す ⇒ ① ③／2度押しの 番号を 外す ⇒ ⑤b
 //     時間切れを 外す ⇒ ⑦／赤い 字を 消さない ⇒ ⑤c／他の 訳を 潰す ⇒ ⑤c（2つ 赤で 止めて 数えた）
+//   2027-01-01 J10a：1人を 選んだ 道（①②③⑤c）は 紙では なく［PDF］を 押す。名前を 見ない ⇒ ① 2本・③・⑤c・⑥ 赤（chromium）
 const { test, expect } = require('@playwright/test');
 const { openKyuryo } = require('./kyuryo-harness');
 
@@ -59,7 +60,12 @@ async function hiraku(page, { jitai = false, tsukuru = false } = {}) {
 }
 const kazu = (page) =>
   page.evaluate(() => ({ h: window.__hiraita, s: window.__hozon, p: window.__insatsu }));
+// 全員の 一覧＝紙を 押す／1人を 選んだ 画面＝［PDF］を 押す（2027-01-01 J10a）
 const osu = (page, n = 0) => page.locator('#slips .kami-oseru').nth(n).click();
+const osuHitori = async (page) => {
+  await expect(page.locator('#slips .ms'), '★1人の 画面が 無い★').toHaveCount(1);
+  await page.locator('#slips [data-ms-pdf]').click();
+};
 const erabu = (page, i) => page.locator('#hitoSel').selectOption({ index: i });
 const NASHI = { h: 0, s: 0, p: 0 };
 
@@ -72,7 +78,7 @@ for (const [na, opt] of [
     async ({ page }) => {
       const z = await hiraku(page, opt);
       await erabu(page, 1);
-      await osu(page);
+      await osuHitori(page);
       if (opt.tsukuru) await page.waitForFunction(() => window.__kami.length === 1);
       await erabu(page, 2);
       z.hanasu();
@@ -88,22 +94,27 @@ for (const [na, opt] of [
 const HANASU2 = (page) => page.evaluate(() => window.__hanasu2());
 const matsuDasu = (page, n) => page.waitForFunction((k) => window.__kami.length === k, n);
 
-test('② 期を 替える ⇒ 開かない・新しい 期の 字を 消さない', async ({ page }) => {
-  const z = await hiraku(page, { tsukuru: true });
-  await osu(page);
-  await matsuDasu(page, 1);
-  await page.locator('#prevM').click();
-  await HANASU2(page);
-  await page.waitForTimeout(2500);
-  expect(await kazu(page), '★替えた 後の 月の 画面で 前の 月の 明細が 開いた★').toEqual(NASHI);
-  await expect(page.locator('#msg')).not.toContainText('PDFを作っています');
-  expect(z.err).toEqual([]);
-});
+for (const hitori of [false, true])
+  test(
+    '② 期を 替える ⇒ 開かない・新しい 期の 字を 消さない（' + (hitori ? '1人' : '全員') + '）',
+    async ({ page }) => {
+      const z = await hiraku(page, { tsukuru: true });
+      if (hitori) await erabu(page, 1);
+      await (hitori ? osuHitori : osu)(page);
+      await matsuDasu(page, 1);
+      await page.locator('#prevM').click();
+      await HANASU2(page);
+      await page.waitForTimeout(2500);
+      expect(await kazu(page), '★替えた 後の 月の 画面で 前の 月の 明細が 開いた★').toEqual(NASHI);
+      await expect(page.locator('#msg')).not.toContainText('PDFを作っています');
+      expect(z.err).toEqual([]);
+    }
+  );
 
 test('③ A を 選んで 押す → 全員に 戻す ⇒ 開かない', async ({ page }) => {
   await hiraku(page, { tsukuru: true });
   await erabu(page, 1);
-  await osu(page);
+  await osuHitori(page);
   await matsuDasu(page, 1);
   await erabu(page, 0);
   await HANASU2(page);
@@ -186,19 +197,19 @@ test('⑤b 同じ 人を 2度 押す ⇒ 開くのは 1つ', async ({ page }) =>
 test('⑤c 止めた 赤い 字は もう一度 押すと 消える・他の 止めの 訳は 潰さない', async ({ page }) => {
   await hiraku(page, { tsukuru: true });
   await erabu(page, 1);
-  await osu(page);
+  await osuHitori(page);
   await matsuDasu(page, 1);
   await erabu(page, 2);
   await HANASU2(page);
   await expect(page.locator('#err')).toContainText(KAWATTA);
-  await osu(page);
+  await osuHitori(page);
   await expect.poll(() => kazu(page)).toEqual({ h: 1, s: 0, p: 0 });
   await expect(page.locator('#err'), '★開いたのに「作りません」が 残る★').toHaveText('');
   // 他の 訳が 出ている 所へ 後から 返る
   await page.evaluate(() => {
     window.__mon2 = new Promise((r) => (window.__hanasu2 = r));
   });
-  await osu(page);
+  await osuHitori(page);
   await matsuDasu(page, 3);
   await erabu(page, 1);
   await page.evaluate(() => (document.getElementById('err').textContent = '別の 止めの 訳'));

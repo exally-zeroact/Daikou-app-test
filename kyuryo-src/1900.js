@@ -84,6 +84,8 @@
     if (q) meisaiQr(q);
     var mo = t.getAttribute && t.getAttribute('data-meisai-okuru');
     if (mo) meisaiOkuru(mo);
+    var mp = t.getAttribute && t.getAttribute('data-ms-pdf');
+    if (mp) msPdf(mp);
     var ma = t.getAttribute && t.getAttribute('data-meisai-adj');
     if (ma) adjHiraku(ma);
     var ad = t.getAttribute && t.getAttribute('data-adj-del');
