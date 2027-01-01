@@ -14,15 +14,23 @@
 --     事務所が 打った 請求書の 額（seikyu_yen）は この 額を ★置き換える★（足さない＝入力・集計の 決まりの まま）
 --   ★2026-12-14 6番 駐車場代★ 司さん「建て替えて客に後から請求するから売上から引く必要はないやろ」
 --     駐車場代の 行（daikome.dk_chusha・apply-te-gyou.sql を 先に 当てる）は 立替＝手の行の 枝から 外す（業務の 請求書の 額に 入れない）。ダイコメ発の 枝は 触らない。
+--   ★2027-01-02 M2a★ 末尾に saigo＝メーターが 額を 変えた 一番 新しい 時刻（extra.dk_meter_at のミリ秒 と deleted_at）。
+--     外した 行の 時刻も 要るので ダイコメ発の 枝は 消した 行も 読む。額と 行の 数は 今まで 通り 生きている 行だけ
+--     （消した 行しか 無い 業務は 0円・0行）。数字 13桁で ない 印は 無い物として 読む（窓を 落とさない）。
 create or replace view public.dk_meisai_gyoumu_goukei as
 SELECT x.shift_id,
     x.date,
-    sum(x.amount)::bigint AS goukei,
-    count(*)::integer AS kensuu
+    COALESCE(sum(x.amount) FILTER (WHERE x.ikiteru), 0)::bigint AS goukei,
+    (count(*) FILTER (WHERE x.ikiteru))::integer AS kensuu,
+    max(x.toki) AS saigo
    FROM (
      SELECT s.shift_id,
          m.date,
-         m.amount
+         m.amount,
+         (m.deleted_at IS NULL) AS ikiteru,
+         GREATEST(m.deleted_at,
+           to_timestamp((CASE WHEN (m.extra ->> 'dk_meter_at') ~ '^[0-9]{13}$'
+                              THEN (m.extra ->> 'dk_meter_at')::bigint END) / 1000.0)) AS toki
         FROM daikou.meisai m
           JOIN daikome.dk_shifts s
             ON s.device_id::text = split_part(m.extra ->> 'dk_ref', ':', 1)
@@ -32,13 +40,14 @@ SELECT x.shift_id,
           JOIN daikome.dk_companies c
             ON c.company_id = s.company_id
            AND c.owner_id = m.user_id
-       WHERE m.deleted_at IS NULL
-         AND (m.extra ->> 'dk_source') = 'daikome'
+       WHERE (m.extra ->> 'dk_source') = 'daikome'
          AND (m.extra ->> 'dk_ref') ~ '^[^:]+:[0-9]{1,15}:[0-9]{1,9}$'
      UNION ALL
      SELECT t.shift_id,
          m.date,
-         m.amount
+         m.amount,
+         true AS ikiteru,
+         NULL::timestamptz AS toki
         FROM daikou.meisai m
           CROSS JOIN LATERAL daikome.dk_te_gyou_shift(m.user_id, m.extra ->> 'dk_car', m.date) t(shift_id)
        WHERE m.deleted_at IS NULL

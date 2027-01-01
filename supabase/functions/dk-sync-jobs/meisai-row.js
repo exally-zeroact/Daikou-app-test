@@ -235,7 +235,10 @@ function _same(a, b) {
 }
 
 // rows = これから入れたい行 / existing = 既に入っている行 [{id, extra, company, date, ...}]
-function planMeisaiWrite(rows, existing) {
+// ima（任意・ミリ秒）＝メーターが 額を 変えた 時刻の 印 extra.dk_meter_at（M2a 2027-01-02）
+//   打つのは 新しい 行・額を 直した 時・メーターの 額の 印が 変わった 時だけ。
+//   同じ 額の 送り直し・行き先だけの 直し・印が 無い 行に 初めて 印を 付けるだけ、では 進めない。
+function planMeisaiWrite(rows, existing, ima) {
   const byRef = new Map();
   (Array.isArray(existing) ? existing : []).forEach((e) => {
     const ref = e && e.extra && e.extra.dk_ref;
@@ -246,7 +249,10 @@ function planMeisaiWrite(rows, existing) {
   const updates = [];
   (Array.isArray(rows) ? rows : []).forEach((r) => {
     const cur = byRef.get(String(r.extra.dk_ref));
-    if (!cur) return inserts.push(r);
+    if (!cur)
+      return inserts.push(
+        ima ? Object.assign({}, r, { extra: Object.assign({}, r.extra, { dk_meter_at: ima }) }) : r
+      );
     // ★★事務所が 消した 行には 一切 触らない（2026-09-29）★★
     //   本番実測：dk_ref 付き 150行中 ★32行が deleted_at 付き★。
     //   見ていなかったので ★消した 行に 印を 打ち、条件次第で 金額も 戻していた★。
@@ -330,6 +336,8 @@ function planMeisaiWrite(rows, existing) {
       patch.extra = Object.assign({}, cur.extra, { dk_distance_m: r.extra.dk_distance_m });
       if (inGaChigau) patch.extra.dk_meter_yen = meterIma;
     }
+    if (ima && ('amount' in patch || (inGaAru && inGaChigau)))
+      patch.extra = Object.assign({}, patch.extra || cur.extra, { dk_meter_at: ima });
     if (Object.keys(patch).length) updates.push({ id: cur.id, patch: patch });
   });
   return { inserts, updates };

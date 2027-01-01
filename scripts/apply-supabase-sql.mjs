@@ -95,7 +95,10 @@ export const ATO_NO_KAKUNIN = {
     {
       w: '窓の goukei＋chusha＝生きた 明細の 額の 全部・chusha＝駐車場代の 行の 額',
       q: "select (select coalesce(sum(goukei+chusha),0)::bigint from public.dk_meisai_hi_goukei) as mado, (select coalesce(sum(amount),0)::bigint from daikou.meisai where deleted_at is null) as zenbu, (select coalesce(sum(chusha),0)::bigint from public.dk_meisai_hi_goukei) as mado_ch, (select coalesce(sum(amount),0)::bigint from daikou.meisai where deleted_at is null and btrim(destination)='駐車場代' and coalesce(extra->>'dk_source','')='' and coalesce(extra->>'dk_ref','')='') as ch",
-      ok: (rows) => rows?.[0] != null && String(rows[0].mado) === String(rows[0].zenbu) && String(rows[0].mado_ch) === String(rows[0].ch),
+      ok: (rows) =>
+        rows?.[0] != null &&
+        String(rows[0].mado) === String(rows[0].zenbu) &&
+        String(rows[0].mado_ch) === String(rows[0].ch),
     },
   ],
   // ★請求書アプリの 明細の 業務ごとの 合計★ 2026-10-30（入力の 請求書の 欄の メーターの 額）
@@ -104,6 +107,12 @@ export const ATO_NO_KAKUNIN = {
       w: '窓 public.dk_meisai_gyoumu_goukei が shift_id・date・goukei・kensuu の 4列',
       q: "select count(*)::int as n from information_schema.columns where table_schema='public' and table_name='dk_meisai_gyoumu_goukei' and column_name in ('shift_id','date','goukei','kensuu')",
       ok: (rows) => rows?.[0]?.n === 4,
+    },
+    {
+      // M2a 2027-01-02 メーターが 額を 変えた 一番 新しい 時刻
+      w: '窓 public.dk_meisai_gyoumu_goukei の 末尾に saigo（timestamptz）',
+      q: "select count(*)::int as n from information_schema.columns where table_schema='public' and table_name='dk_meisai_gyoumu_goukei' and column_name='saigo' and ordinal_position=5 and data_type='timestamp with time zone'",
+      ok: (rows) => rows?.[0]?.n === 1,
     },
     {
       w: '窓 public.dk_meisai_gyoumu_goukei が security_invoker=true（見る 人の RLS が 効く）',
@@ -171,7 +180,9 @@ export const ATO_NO_KAKUNIN = {
     {
       w: '窓 public.dk_shift_edits が 19列・末尾 denshi_uchi_yen, denshi_uchi_kieta',
       q: "select count(*)::int as n, string_agg(column_name, ',' order by ordinal_position) filter (where ordinal_position >= 17) as ato from information_schema.columns where table_schema='public' and table_name='dk_shift_edits'",
-      ok: (rows) => rows?.[0]?.n === 19 && rows[0].ato === 'total_distance_m_naoshi,denshi_uchi_yen,denshi_uchi_kieta',
+      ok: (rows) =>
+        rows?.[0]?.n === 19 &&
+        rows[0].ato === 'total_distance_m_naoshi,denshi_uchi_yen,denshi_uchi_kieta',
     },
     {
       w: '窓 public.dk_shifts が 20列・末尾 denshi_uchi_ochi_at',

@@ -95,7 +95,11 @@ Deno.serve(async (req: Request) => {
   const sb = createClient(
     Deno.env.get('SUPABASE_URL')!,
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
-    { global: { headers: { 'x-dk-dare': ('device:' + encodeURIComponent(device_id)).slice(0, 200) } } }
+    {
+      global: {
+        headers: { 'x-dk-dare': ('device:' + encodeURIComponent(device_id)).slice(0, 200) },
+      },
+    }
   );
 
   // 会社を引く(service_role = RLSバイパス)。owner_id は請求書アプリへの橋渡しに使う。
@@ -210,9 +214,9 @@ Deno.serve(async (req: Request) => {
       let torikeshiSeqs: number[] = [];
       let furui = { n: 0, fare: 0, m: 0 }; // 倉庫で 取消なのに trips[] に 生きて 来た 古い 写し（§7）
       if (torikeshiAru) {
-        const ikiRaw = (Array.isArray(s.trips) ? (s.trips as Record<string, unknown>[]) : []).filter(
-          (t) => t && isNum(t.distance_m) && isNum(t.fare_yen)
-        );
+        const ikiRaw = (
+          Array.isArray(s.trips) ? (s.trips as Record<string, unknown>[]) : []
+        ).filter((t) => t && isNum(t.distance_m) && isNum(t.fare_yen));
         const zaseki = torikeshiZaseki({
           trips: ikiRaw,
           torikeshi: okuriTorikeshi,
@@ -327,7 +331,9 @@ Deno.serve(async (req: Request) => {
       for (let kai = 0; kai < 2; kai++) {
         const r1 = await jouhaYomu(sb, co.company_id as string, device_id, startedAt);
         if (!r1.ok) {
-          console.warn('[dk-sync-jobs] ' + device_id + ' 乗車の 直しを 読めず 受け取らない: ' + r1.why);
+          console.warn(
+            '[dk-sync-jobs] ' + device_id + ' 乗車の 直しを 読めず 受け取らない: ' + r1.why
+          );
           break;
         }
         const jp = jouhaKiku
@@ -339,7 +345,12 @@ Deno.serve(async (req: Request) => {
           keshita = k.keshita;
           if (!k.ok) {
             console.warn(
-              '[dk-sync-jobs] ' + device_id + ' 乗車の 直しを 消せず（' + (kai + 1) + '回目）: ' + k.why
+              '[dk-sync-jobs] ' +
+                device_id +
+                ' 乗車の 直しを 消せず（' +
+                (kai + 1) +
+                '回目）: ' +
+                k.why
             );
             continue;
           }
@@ -368,7 +379,9 @@ Deno.serve(async (req: Request) => {
               fare_total_yen: isNum(s.fare_total_yen)
                 ? Math.max(0, Math.round(s.fare_total_yen) - furui.fare) + sa
                 : null,
-              trip_count: isNum(s.trip_count) ? Math.max(0, Math.round(s.trip_count) - furui.n) : null,
+              trip_count: isNum(s.trip_count)
+                ? Math.max(0, Math.round(s.trip_count) - furui.n)
+                : null,
               // ★★見えなかった分（後から「本当に 走ったか」を 確かめる為）★★ 2026-09-01
               //   ★ここで 落としていました★… 画面側(js/job-sync.js)は 送っていたのに、
               //   この 関数が ★列を 名指しで 組み直す★ので ★黙って 捨てられていました★。
@@ -431,14 +444,18 @@ Deno.serve(async (req: Request) => {
         // R5 読み直し（間に 事務所が 直した＝R4 が 上書きした かも しれない）
         const r5 = await jouhaYomu(sb, co.company_id as string, device_id, startedAt);
         if (!r5.ok) {
-          console.warn('[dk-sync-jobs] ' + device_id + ' 乗車の 直しを 読み直せず 受け取らない: ' + r5.why);
+          console.warn(
+            '[dk-sync-jobs] ' + device_id + ' 乗車の 直しを 読み直せず 受け取らない: ' + r5.why
+          );
           break;
         }
         if (jouhaOnaji(r1.rows, keshita, r5.rows)) {
           jouhaOk = true;
           break;
         }
-        console.warn('[dk-sync-jobs] ' + device_id + ' 乗車の 直しが 間に 変わった（' + (kai + 1) + '回目）');
+        console.warn(
+          '[dk-sync-jobs] ' + device_id + ' 乗車の 直しが 間に 変わった（' + (kai + 1) + '回目）'
+        );
       }
       if (!jouhaOk) {
         meisai.push('jouha:乗車の 直しと 合わせられない＝この 勤務は 受け取らない（送り直し待ち）');
@@ -578,7 +595,15 @@ async function hazushiMeisai(
       else if (kaita && kaita.length) hazushita++; // 0行＝重なった 送りが 先に 外した
     }
     for (const r of plan.restores) {
-      const { error: e3 } = await sb.from('meisai').update({ deleted_at: null }).eq('id', r.id);
+      // 戻した 時も メーターが 額を 変えた＝時刻の 印（M2a）。extra は 上で 読んだ 行の 物に 足す
+      const moto = exist.find((e: Record<string, unknown>) => e.id === r.id);
+      const { error: e3 } = await sb
+        .from('meisai')
+        .update({
+          deleted_at: null,
+          extra: Object.assign({}, moto && moto.extra, { dk_meter_at: Date.now() }),
+        })
+        .eq('id', r.id);
       if (e3) {
         ochita++;
         continue;
@@ -715,7 +740,7 @@ async function pushToInvoiceApp(
     if (!bizDate) return 'skip:業務開始の日付が読めない';
     if (!rows.length) return 'skip:入れる代行が0件';
 
-    const plan = planMeisaiWrite(rows, yomeNakatta ? [] : exist || []);
+    const plan = planMeisaiWrite(rows, yomeNakatta ? [] : exist || [], Date.now());
     // ★★2026-09-29 1行ずつ 入れるに 変えた★★
     //   前は 束で 1回 の insert だった。
     //   `daikou.meisai` に dk_ref の unique 索引を 張った（2026-09-29）ので、
@@ -823,7 +848,11 @@ async function jouhaYomu(
       .eq('device_id', deviceId)
       .eq('shift_started_at', startedAt);
     if (error || !Array.isArray(data))
-      return { ok: false, rows: [], why: String(error?.message || error || 'not array').slice(0, 120) };
+      return {
+        ok: false,
+        rows: [],
+        why: String(error?.message || error || 'not array').slice(0, 120),
+      };
     return { ok: true, rows: data as JouhaGyou[], why: '' };
   } catch (e) {
     return { ok: false, rows: [], why: String((e as Error)?.message || e).slice(0, 120) };
@@ -867,7 +896,9 @@ function jouhaOnaji(mae: JouhaGyou[], keshita: Set<string>, ato: JouhaGyou[]): b
   const kao = (rows: JouhaGyou[]) =>
     rows
       .map((r) =>
-        [r.seq, r.updated_at, r.amount, r.meter_yen, Date.parse(String(r.trip_started_at))].join('|')
+        [r.seq, r.updated_at, r.amount, r.meter_yen, Date.parse(String(r.trip_started_at))].join(
+          '|'
+        )
       )
       .sort()
       .join('\n');
