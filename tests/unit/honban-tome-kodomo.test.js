@@ -40,6 +40,8 @@ const DOUGU = [
   // 2026-12-13 TEGYOU 手の行を 結ぶ 関数 3本＋引き金（dk_te_gyou_*）・--k2 も 同じ 止めを 通る
   { f: 'apply-te-gyou.mjs', hiki: ['--ateru'] },
   // 2027-01-02 自分の車の率（引き金 1つと 本人の 関数）
+  { f: 'apply-fare-dan-mon.mjs', hiki: ['--ateru'] },
+  { f: 'apply-fare-dan-mon.mjs', hiki: ['--modosu'] },
   { f: 'apply-jibun-ritsu.mjs', hiki: ['--ateru'] },
   { f: 'apply-jibun-ritsu.mjs', hiki: ['--modosu'] },
   // 2027-01-02 T2 足した 経費を 鍵 1つだけ 直す 関数 2つ
@@ -77,6 +79,7 @@ function ne(ref) {
     'apply-home-city-kansuu.sql',
     'apply-meisai-naosu.sql',
     'apply-te-gyou.sql',
+    'apply-fare-dan-mon.sql',
     'apply-jibun-ritsu-kyuryo-get.sql',
     'apply-kaisha-on-dake.sql',
     'apply-keihi-1kagi.sql',
@@ -109,6 +112,11 @@ function ne(ref) {
     .readFileSync(path.join(ROOT, 'js', 'dk-config.js'), 'utf8')
     .replace(/https:\/\/[a-z0-9]{20}\.supabase\.co/g, 'https://' + ref + '.supabase.co');
   fs.writeFileSync(path.join(d, 'js', 'dk-config.js'), conf);
+  // apply-fare-dan-mon.mjs が 段の 判じを 読む
+  fs.copyFileSync(
+    path.join(ROOT, 'js', 'fare-config-store.js'),
+    path.join(d, 'js', 'fare-config-store.js')
+  );
   // ★偽の fetch★ 呼ばれた 先を 1行 出して 投げる（何も 送らない）
   fs.writeFileSync(
     path.join(d, 'nise-fetch.mjs'),

@@ -138,6 +138,44 @@
     return out;
   }
 
+  // ─── 段（距離で変わる料金）の つながり ─────────────
+  //   重なり＝その分を 二重に 請求する。先頭の「から」＝基本の距離・次の「から」＝前の「まで」。
+  //   倉庫も 同じ 事を 別の 字で 見る（supabase/apply-fare-dan-mon.sql）。
+  const DAN_JI = '距離の段がつながっていません';
+  function _kazu(v) {
+    return typeof v === 'number' && isFinite(v);
+  }
+  // ★写し★の「から」を 前から 引き直して 返す（渡した 物は 変えない）
+  function danTsunagu(config) {
+    const out = _utsushi(config) || {};
+    let kara = _kazu(out.base_distance_m) ? out.base_distance_m : null;
+    (Array.isArray(out.tiers) ? out.tiers : []).forEach((t) => {
+      if (!t || typeof t !== 'object') return;
+      t.from_m = kara;
+      kara = _kazu(t.to_m) ? t.to_m : null;
+    });
+    return out;
+  }
+  // '' ＝ よい。段を 使う 時だけ 見る。JSON に する 前の 値を 渡す（NaN・無限が null に 化ける 前）
+  function danKatachi(config) {
+    const c = config || {};
+    const li = c.tiers;
+    if (c.tiersEnabled === false || !Array.isArray(li) || !li.length) return '';
+    let kara = c.base_distance_m;
+    if (!_kazu(kara) || kara < 0) return DAN_JI;
+    for (let i = 0; i < li.length; i++) {
+      const t = li[i];
+      if (!t || typeof t !== 'object' || !_kazu(t.from_m) || t.from_m !== kara) return DAN_JI;
+      if (!_kazu(t.add_distance_m) || !(t.add_distance_m > 0)) return DAN_JI;
+      if (!_kazu(t.add_fare) || t.add_fare < 0) return DAN_JI;
+      if (t.to_m === null || t.to_m === undefined) {
+        if (i !== li.length - 1) return DAN_JI;
+      } else if (!_kazu(t.to_m) || !(t.to_m > kara)) return DAN_JI;
+      kara = t.to_m;
+    }
+    return '';
+  }
+
   // ─── ①メーター側（ログイン無し・オフライン前提） ─────────────
 
   // ★焼いてある 写しを 読む★（通信 0回）。無ければ 既定。
@@ -458,6 +496,8 @@
     opts = opts || {};
     const cfg = _cfg();
     const ato = totonoeru(config);
+    // ★つながらない 段は 端末にも 焼かない★
+    if (danKatachi(config)) return { ok: false, reason: 'dan', config: ato };
     const urlToken = opts.urlToken || _get(K_COMPANY) || '';
     _yaku(ato, null, undefined, undefined, urlToken); // ★まず 手元に 残す★
     const deviceId = opts.deviceId || _get(DEVICE_ID_KEY) || '';
@@ -500,11 +540,11 @@
   }
 
   // 画面は「保存できませんでした。」等の 後ろに この字を 足す。番号は 客に 見せず console へ
-  function _ng(naka, res) {
+  function _ng(naka, res, ji) {
     const status = (res && res.status) || 0;
     /* eslint-disable-next-line no-console */
     console.error('[料金表] ' + naka + ' status=' + status);
-    const e = new Error('もう一度押してください');
+    const e = new Error(ji || 'もう一度押してください');
     e.status = status;
     return e;
   }
@@ -534,6 +574,8 @@
   // ★書く★: ★変えた記録も 一緒に 残す★（前は 上書きだけで 戻せなかった）
   async function kaku(sess, companyId, config, dare, opts) {
     if (!companyId) throw new Error('会社が決まっていません');
+    const dan = danKatachi(config);
+    if (dan) throw new Error(dan);
     const mae = await yomu(sess, companyId);
     const ato = totonoeru(config);
     const up = await _rest(sess, 'dk_fare_config?on_conflict=company_id', {
@@ -546,7 +588,11 @@
         updated_by: dare || null,
       }),
     });
-    if (!up || !up.ok) throw _ng('料金表を 保存できませんでした', up);
+    if (!up || !up.ok) {
+      // DKF01＝倉庫の 門（dk_fare_dan_mon）が 断った
+      const naka = up && up.json ? await up.json().catch(() => null) : null;
+      throw _ng('料金表を 保存できませんでした', up, naka && naka.code === 'DKF01' ? DAN_JI : '');
+    }
     // ★記録は 失敗しても 本体を 止めません★（料金は 保存済み）
     try {
       await _rest(sess, 'dk_fare_config_history', {
@@ -589,6 +635,8 @@
     KITEI: KITEI,
     K_CACHE: K_CACHE,
     totonoeru: totonoeru,
+    danTsunagu: danTsunagu,
+    danKatachi: danKatachi,
     // メーター側
     yomuOffline: yomuOffline,
     furusa: furusa,

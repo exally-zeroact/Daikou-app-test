@@ -9,6 +9,7 @@
 // ============================================================
 const fs = require('fs');
 const path = require('path');
+const HONMONO = require('../../js/fare-config-store.js');
 const FareCalc = require('../../js/fare-calc.js');
 const HTML = fs.readFileSync(path.join(__dirname, '../../ryokinhyou.html'), 'utf8');
 const SCRIPT = HTML.match(/<script>([\s\S]*?)<\/script>/)[1];
@@ -80,6 +81,8 @@ async function hiraku(config) {
       pickCompany: () => ({ mode: 'one', company: co }),
     },
     FareConfigStore: {
+      danTsunagu: HONMONO.danTsunagu,
+      danKatachi: HONMONO.danKatachi,
       yomu: async () => ({ config: utsusu(g.souko), moto: 'souko' }),
       kaku: async (_s, _c, x) => {
         g.okutta.push(x);

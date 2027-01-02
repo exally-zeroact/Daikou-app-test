@@ -450,6 +450,14 @@
         grid-column: 1;
       }
 
+      /* 「から」＝打てない 字。数は 欄の 中の 数と 右を 揃える（枠の 1px も 足す） */
+      #tiersList .kumi > .kara {
+        overflow-wrap: anywhere;
+        padding-right: 9px;
+        font-weight: 700;
+        text-align: right;
+      }
+
       /* 電話の 幅＝消すは 次の 段の 右（欄を 細くしない） */
       @media (max-width: 430px) {
         #tiersList .kumi {
@@ -479,6 +487,10 @@
 
         #tiersList .kumi input[type='number'] {
           padding: 0 4px;
+        }
+
+        #tiersList .kumi > .kara {
+          padding-right: 5px;
         }
       }
 
@@ -592,7 +604,7 @@
           background-position: right 7px center;
         }
 
-        #tiersList .kumi > input:nth-child(-n + 3) {
+        #tiersList .kumi > :is(.kara, input):nth-child(-n + 3) {
           flex-basis: 72px;
         }
 
@@ -1372,6 +1384,10 @@
             a.kasanari === 'ookii' || a.kasanari === 'tasu' ? a.kasanari : 'kakeru';
           $('fMin').value = ranAtai(h.minFare, true);
           $('fMax').value = ranAtai(h.maxFare, true);
+          // 計算が 使わない 段（配列で ない・空の 行）は 捨てる＝額は 同じ
+          h.tiers = (Array.isArray(h.tiers) ? h.tiers : []).filter(function (t) {
+            return t && typeof t === 'object';
+          });
           // 段・割増の 中の 数の 字（"1.5"）も 数に 直す。読めない 物は 触らない
           narasu(h.tiers, ['from_m', 'to_m', 'add_distance_m', 'add_fare']);
           narasu(h.surcharges, ['rate']);
@@ -1421,6 +1437,28 @@
         function karaNull(v) {
           return v === '' ? null : Number(v);
         }
+        var DAN_RAN = []; // 段の 行と 欄（t＝HENSHU.tiers の 中の 物）
+        function danRan(t) {
+          return DAN_RAN.filter(function (x) {
+            return x.t === t;
+          })[0];
+        }
+        function karaDashi() {
+          HENSHU.tiers.forEach(function (t) {
+            danRan(t).kara.textContent = t.from_m == null ? '—' : t.from_m;
+          });
+        }
+        // 「から」を 前から 引き直す。書き戻すのは「から」だけ＝配列も 行の 物も 入れ替えない（欄が 掴んでいる）
+        function karaHiku() {
+          var S = window.FareConfigStore;
+          if (!S.danTsunagu) return;
+          HENSHU.base_distance_m = suji('fBaseM', null);
+          var li = S.danTsunagu(HENSHU).tiers;
+          HENSHU.tiers.forEach(function (t, i) {
+            t.from_m = li[i].from_m;
+          });
+          karaDashi();
+        }
         // ★段の 行は 作り直さない★＝行の 物 1つに 欄 1組。作り直すと 読めない 字が 消えて「ずっと」に 化ける
         function tierGyou(t) {
           var d = kumi($('tiersList'));
@@ -1431,16 +1469,20 @@
               );
             };
           }
-          var e = ire(d, 'number', t.from_m, '0', function (v) {
-            t.from_m = karaNull(v);
-          });
-          miru(e, na('から'), true);
+          // 「から」は 打てない＝先頭は 基本の距離・次からは 前の「まで」（重なりを 生まない）
+          var kara = tani(d, '');
+          kara.className = 'kara';
           tani(d, 'mから');
-          e = ire(d, 'number', t.to_m, 'ずっと', function (v) {
+          var e = ire(d, 'number', t.to_m, 'ずっと', function (v) {
             t.to_m = karaNull(v);
             madeDashi();
+            karaHiku();
           });
-          miru(e, na('まで'), false);
+          // 空＝「ずっと」は 最後の 段だけ
+          miru(e, na('まで'), function () {
+            return $('fTiersOn').checked && HENSHU.tiers.indexOf(t) < HENSHU.tiers.length - 1;
+          });
+          DAN_RAN.push({ t: t, kara: kara, made: e });
           // 空＝「ずっと」だけ。場所は 空けた まま（上下の 欄の 幅を 揃える）
           var made = tani(d, 'mまで');
           function madeDashi() {
@@ -1460,14 +1502,16 @@
           keshiBtn(d, function () {
             HENSHU.tiers.splice(HENSHU.tiers.indexOf(t), 1);
             d.remove();
+            karaHiku();
             kakinaosu();
           });
         }
         // 倉庫から 読んだ 時だけ 全部 作る
         function kakuTiers() {
           $('tiersList').innerHTML = '';
-          HENSHU.tiers = HENSHU.tiers || [];
+          DAN_RAN = [];
           HENSHU.tiers.forEach(tierGyou);
+          karaDashi(); // 開いた 時は 引き直さない（崩れた 料金を 黙って 直さない）
         }
         function kakuSur() {
           var root = $('surList');
@@ -1615,8 +1659,22 @@
           for (var k = 0; k < t.length; k++) {
             if (!(t[k].add_distance_m > 0))
               return '「距離で変わる料金」の「◯mごとに」は1以上にしてください';
-            if (t[k].to_m != null && t[k].to_m <= t[k].from_m)
+            if (t[k].to_m != null && t[k].to_m <= t[k].from_m) {
+              danRan(t[k]).made.setAttribute('aria-invalid', 'true');
               return '「距離で変わる料金」の「まで」は「から」より大きくしてください';
+            }
+          }
+          var S = window.FareConfigStore;
+          var dan = S.danKatachi ? S.danKatachi(h) : '';
+          if (dan) {
+            // 食い違う「から」の 元の 欄を 赤に
+            var tadashii = S.danTsunagu(h).tiers;
+            for (var z = 0; z < t.length; z++)
+              if (t[z].from_m !== tadashii[z].from_m) {
+                (z ? danRan(t[z - 1]).made : $('fBaseM')).setAttribute('aria-invalid', 'true');
+                break;
+              }
+            return dan + '。「まで」を入れ直してください';
           }
           if (
             typeof h.minFare === 'number' &&
@@ -1911,6 +1969,8 @@
         function hozon() {
           atsumeru();
           var tome = tashikame() || hiNashi();
+          // 置き場が 古い まま（端末に 残った 字）＝段を 確かめられない
+          if (!tome && !window.FareConfigStore.danKatachi) tome = '画面を開き直してください';
           if (tome) {
             showErr(tome);
             return;
@@ -2073,16 +2133,16 @@
         ].forEach(function (id) {
           var e = $(id);
           if (!e) return;
+          if (id === 'fBaseM') e.addEventListener('input', karaHiku); // 先頭の「から」
           e.addEventListener('input', kakinaosu);
           e.addEventListener('change', kakinaosu);
         });
 
         $('btnTierAdd').onclick = function () {
-          HENSHU.tiers = HENSHU.tiers || [];
           var mae = HENSHU.tiers[HENSHU.tiers.length - 1];
           // ★基本の 欄を そのまま 写す★＝空なら 空（止まる）・0 は 0。決め打ちの 数を 入れない
           var t = {
-            from_m: mae && mae.to_m != null ? mae.to_m : HENSHU.base_distance_m,
+            from_m: mae ? mae.to_m : HENSHU.base_distance_m,
             to_m: null,
             add_distance_m: HENSHU.add_distance_m,
             add_fare: HENSHU.add_fare,
@@ -2090,6 +2150,8 @@
           HENSHU.tiers.push(t);
           $('fTiersOn').checked = true;
           tierGyou(t);
+          karaDashi();
+          karaHiku();
           kakinaosu();
         };
         $('btnKikanAdd').onclick = function () {
