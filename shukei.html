@@ -1649,7 +1649,7 @@
     <script src="js/kane-hi.js"></script>
     <!-- ★紙（A4のPDF）★ 2026-09-25 … 押した時だけ vendor を読む（js/kami-pdf.js の中） -->
     <script src="js/kami-kumu.js"></script>
-    <script src="js/kami-hyou.js?v=ad6f67fad7"></script>
+    <script src="js/kami-hyou.js?v=6f41f7090a"></script>
     <script src="js/kami-shukei.js"></script>
     <script src="js/pdf-okuru.js"></script>
     <script src="js/kami-pdf.js"></script>
@@ -2411,10 +2411,13 @@
           var lr = gRetsu(gm, ' g-hibi');
           var ue = gSec(lr[0], g.dai, 'g-ue');
           gOokii(ue, g.uriage.ji);
+          // 月次集計と 同じ 並び（引いた 経費を 先に 見せる）。現金は その場で 払った 経費だけ 引いた 額＝KaneHi
+          gGyou(ue, 'メーターの合計', gYen(g.meter));
+          gHiku(ue, '経費', g.keihi);
+          gGyou(ue, '売上', gYen(g.uriage), 'g-kei');
           gGyou(ue, '現金', gYen(g.genkin));
           gGyou(ue, '請求書', gYen(g.seikyu));
           gGyou(ue, '電子決済', gYen(g.denshi));
-          gGyou(ue, '経費', gYen(g.keihi));
           gKuruma(lr[0], g, '車');
           var gyou = [];
           g.hi.forEach(function (x, i) {
@@ -2465,10 +2468,12 @@
           var gm = gEl('div', 'gm');
           var ue = gSec(gm, g.dai, 'g-ue');
           gOokii(ue, g.kei[0]);
+          gGyou(ue, 'メーターの合計', gYen(g.meter));
+          gHiku(ue, '経費', g.keihi);
+          gGyou(ue, '売上', g.kei[0] + ' 円', 'g-kei');
           gGyou(ue, '現金', g.kei[1] + ' 円');
           gGyou(ue, '請求書', g.kei[2] + ' 円');
           gGyou(ue, '電子決済', g.kei[3] + ' 円');
-          gGyou(ue, '経費', g.kei[4] + ' 円');
           gTsuki(gOkane(gSec(gm, '月ごと')), OKANE, g);
           return gm;
         }

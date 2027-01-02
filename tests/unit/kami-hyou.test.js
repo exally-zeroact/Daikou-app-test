@@ -706,6 +706,9 @@ describe('★画面に 渡す 字（gamen）＝売上表・年の 2枚★ 2026-1
     expect(g.genkin).toEqual({ ji: '—', su: 0 });
     expect(g.denshi.ji).toBe('-995');
     expect(g.keihi.ji).toBe('22,222,522');
+    // メーターの合計＝売上＋経費（画面だけ・紙には 出ない）
+    expect(g.meter.su).toBe(g.uriage.su + g.keihi.su);
+    expect(g.meter.ji).toBe(g.meter.su.toLocaleString('ja-JP'));
     expect(g.hi).toHaveLength(30);
     expect(g.hi.slice(0, 5)).toEqual([
       { hi: '11/21', yb: '（土）', nichi: false, v: ['1', '0', '1', '0', '0'] },
@@ -771,6 +774,9 @@ describe('★画面に 渡す 字（gamen）＝売上表・年の 2枚★ 2026-1
     expect(u.tsuki[1]).toEqual({ na: '2月', v: ['1', '-5,000', '0', '0', '12,345,678'] });
     expect(u.tsuki[11].v).toEqual(['194,000', '144,000', '20,000', '30,000', '6,000']);
     expect(u.kei).toEqual(['194,001', '139,000', '20,000', '—', '12,351,678']);
+    // メーターの合計＝194,001＋12,351,678（手で 足した）
+    expect(u.meter).toEqual({ ji: '12,545,679', su: 12545679 });
+    expect(u.keihi).toEqual({ ji: '12,351,678', su: 12351678 });
     const s = H.soukouNen(KAISHA, KYORI)[0].gamen;
     expect(s.tsuki[0].v).toEqual(['—', '—', '—']);
     expect(s.tsuki[1].v).toEqual(['—', '0.0', '1,234.6']);

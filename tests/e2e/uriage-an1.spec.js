@@ -892,6 +892,28 @@ test('★⑤ 一覧：初めは 畳む・車ごと／日ごとの 数＝手で �
   await expect(page.locator('#motoHyou .note')).toHaveCount(0);
   expect(page.err).toEqual([]);
 });
+test('★⑤ 開いた 1件ずつの 額＝経費を 引いた 額・足すと 車の 額に 合う★ 2027-01-02', async ({
+  page,
+}) => {
+  await yoi(page);
+  await page.click('#motoHyou > summary');
+  await page.click('.rmore[data-key="d2"]');
+  const g = await page.evaluate(() =>
+    Array.from(document.querySelectorAll('#list .dline')).map((x) => ({
+      gaku: Number(
+        x
+          .querySelector('.dgaku')
+          .textContent.split('（')[0]
+          .replace(/[^0-9-]/g, '')
+      ),
+      hiku: (x.querySelector('.rhiku') || { textContent: '' }).textContent.replace(/\s/g, ''),
+    }))
+  );
+  expect(g.length).toBe(2);
+  expect(g.reduce((t, x) => t + x.gaku, 0)).toBe(13500); // 2号車の 額（KURUMA）
+  expect(g.map((x) => x.hiku).filter(Boolean)).toEqual(['経費−500円']);
+  expect(page.err).toEqual([]);
+});
 test('★⑤ 実費を 入れる＝送る 中身は 決めた 列だけ・1回・読めない 字は 送らない★', async ({
   page,
 }) => {

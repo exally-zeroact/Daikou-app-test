@@ -71,6 +71,13 @@
   function gk(ji, v) {
     return { ji: moji(ji), su: Math.round(n(v)) };
   }
+  // 画面の「メーターの合計」＝売上＋経費（月次集計と 同じ 数）。売上が 無い 時は 売上と 同じ 印
+  //   ★売上表の 紙には 出さない★（12-20 司さん＝紙に 経費の 行は 足さない）
+  function gkMeter(d) {
+    const aru = d.uriage !== null && d.uriage !== undefined;
+    const su = n(d.uriage) + n(d.keihi);
+    return gk(en(aru ? su : d.uriage), su);
+  }
   // 日の 行の 頭＝「12/21（月）」と 日曜の 印
   function hiAtama(iso) {
     const y = +iso.slice(0, 4);
@@ -287,6 +294,7 @@
       seikyu: gk(seikyu, d.seikyu),
       denshi: gk(denshi, d.denshi),
       keihi: gk(keihi, d.keihi),
+      meter: gkMeter(d),
       cars: gCars,
       hi: gHi,
       kei: gKei,
@@ -335,7 +343,13 @@
         '<tr class="sum"><td>合計</td><td>' + kei.join('</td><td>') + '</td></tr>'
       ) +
       K.ashi(k, '売上表（年ごと）', dai);
-    const gamen = { dai: dai, tsuki: gTsuki, kei: kei.map(moji) };
+    const gamen = {
+      dai: dai,
+      tsuki: gTsuki,
+      kei: kei.map(moji),
+      keihi: gk(kei[4], (d.total || {}).keihi),
+      meter: gkMeter(d.total || {}),
+    };
     return [{ el: K.ita('tate', h), muki: 'tate', gamen: gamen }];
   }
 

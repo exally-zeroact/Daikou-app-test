@@ -837,7 +837,7 @@
     <!-- ★紙（A4のPDF）★ 2026-09-25 … vendor は 押した時だけ 読む（js/kami-pdf.js の中）
          ★本体より 前に 読む★ 2026-10-05：開いた 時に 紙を 描くので、後ろに 置くと 読み終わる 前に 描いて 落ちた -->
     <script src="js/kami-kumu.js"></script>
-    <script src="js/kami-hyou.js?v=ad6f67fad7"></script>
+    <script src="js/kami-hyou.js?v=6f41f7090a"></script>
     <script src="js/pdf-okuru.js"></script>
     <script src="js/kami-pdf.js?v=61a902a0e7"></script>
     <script>
@@ -2025,8 +2025,9 @@
               var u = UriageAgg.uriageOf(s, e);
               if (u === null) return '読めません';
               var naoshi = e.uriage_yen !== null && e.uriage_yen !== undefined;
+              // ★経費を 引いた 額★＝上の 車の 額・日ごとの 札と 同じ（足すと 合う）2027-01-02
               return (
-                money(u) +
+                money(u - UriageAgg.deductOf(e)) +
                 (naoshi
                   ? '</span><span class="ore">（直した・メーター ' + money(s.fare_total_yen) + '）'
                   : '')
@@ -2039,6 +2040,9 @@
               var kz = UriageAgg.kazuOf(s, e);
               return kazuJi(kz) + (kz.naoshi ? ' <span class="ore">（直した）</span>' : '');
             })() +
+            (UriageAgg.deductOf(e)
+              ? '<div class="rhiku">経費 −' + money(UriageAgg.deductOf(e)) + '</div>'
+              : '') +
             '</div>' +
             '<div class="dedit">' +
             (s.isManual
