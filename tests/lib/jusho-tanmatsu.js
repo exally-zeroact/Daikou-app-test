@@ -11,8 +11,19 @@ const { makeTile } = require(path.join(ROOT, 'tests', 'fixtures', 'jusho-ita.js'
 const { packKaku } = require(path.join(ROOT, 'scripts', 'build-jusho-kaku.js'));
 
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
+// 指紋（sha）は 別の 糸で 走る＝走って いる 本数を 数え、mawasu が 0 に なるまで 待つ
+let shaHashiru = 0;
+const subtle = {
+  digest: (...a) => {
+    shaHashiru++;
+    return crypto.webcrypto.subtle.digest(...a).finally(() => void shaHashiru--);
+  },
+};
 const mawasu = async (n = 30) => {
-  for (let i = 0; i < n; i++) await new Promise((d) => setImmediate(d));
+  for (let i = 0; i < n; i++) {
+    await new Promise((d) => setImmediate(d));
+    if (shaHashiru > 0) i = -1; // 回数だけで 待つと 混んだ 時に 先へ 進む
+  }
 };
 const LA = 3568000;
 const LO = 13976000;
@@ -173,7 +184,7 @@ function tanmatsu(o = {}) {
         return 1;
       },
       clearTimeout: () => {},
-      subtle: crypto.webcrypto.subtle,
+      subtle,
       host: HOST,
       visible: () => pg.vis,
       idle: () => ({ active: false, trip: !!pg.trip, raw: { ...SP, t: d.clock.t } }),
