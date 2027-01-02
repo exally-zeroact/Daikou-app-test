@@ -6,11 +6,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   FILE,
+  FILE_KUCHI,
   FILE_MODOSU,
   FILE_MUSUBU,
   HIKIGANE,
   RETSU_ATO,
   RETSU_MAE,
+  YOBERU,
   chigai,
   chigaiModosu,
   kumitate,
@@ -22,29 +24,30 @@ import {
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const yomu = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\r\n/g, '\n');
 const S = yomu(FILE);
+const U = yomu(FILE_KUCHI);
 const M = yomu(FILE_MODOSU);
 const SQL = S.replace(/--.*$/gm, '').replace(/\s+/g, ' ');
-const K = kumitate(S).kansuu;
+const K = kumitate(S, U).kansuu;
 const MUSUBU = musubuNaka(yomu(FILE_MUSUBU));
 const yoi = () => ({
   hyou: 2,
   kansuu: Object.entries(K).map(([na, src]) => ({
     na,
     src,
-    definer: true,
+    definer: na !== 'public.dk_ima',
     cfg: 'search_path=""',
-    hoka: false,
+    yoberu: YOBERU[na] || '',
   })),
   hikigane: Object.entries(HIKIGANE).map(([na, def]) => ({ na, def, on: 'O' })),
   retsu: RETSU_ATO,
   invoker: 'security_invoker=true',
-  musubu: MUSUBU,
+  musubu: '前の 字',
 });
 
 describe('倉庫の 紙（' + FILE + '）', () => {
   it('控えを 取る 前に 5つの 表の 書き込みを 止める（間に 届いた 乗車が 抜けない）', () => {
     const tome = SQL.indexOf(
-      'lock table daikome.dk_shifts, daikome.dk_trips, daikome.dk_shift_edits, daikome.dk_manual_days, daikou.meisai in share row exclusive mode;'
+      'lock table daikome.dk_trips, daikome.dk_shifts, daikome.dk_shift_edits, daikou.meisai, daikome.dk_manual_days in share row exclusive mode;'
     );
     expect(tome).toBeGreaterThan(0);
     expect(tome).toBeLessThan(SQL.indexOf('create table'));
@@ -55,25 +58,37 @@ describe('倉庫の 紙（' + FILE + '）', () => {
       /\b(insert into|update|delete from) (daikome\.dk_(shifts|trips|shift_edits|manual_days)|daikou\.meisai)\b/
     );
   });
-  it('関数は 14本・どれも definer と 空の search_path・外から 呼べない', () => {
-    const na = Object.keys(K);
-    expect(na).toHaveLength(14);
-    expect(SQL.match(/security definer set search_path = '' as \$fn\$/g)).toHaveLength(14);
-    const revoke = SQL.match(
-      /revoke all on function (.*?) from public, anon, authenticated, service_role;/
-    )[1];
-    for (const n of na) expect(revoke).toContain('daikome.' + n + '(');
+  it('順の 関数＝どれも definer と 空の search_path・外から 呼べない', () => {
+    const na = [...SQL.matchAll(/create or replace function daikome\.(\w+)\(/g)].map((m) => m[1]);
+    expect(na.length).toBeGreaterThan(14);
+    expect(new Set(na).size).toBe(na.length);
+    expect(SQL.match(/security definer set search_path = '' as \$fn\$/g)).toHaveLength(na.length);
+    const revoke = [
+      ...SQL.matchAll(
+        /revoke all on function ([^;]*?) from public, anon, authenticated, service_role;/g
+      ),
+    ]
+      .map((m) => m[1])
+      .join(' ');
+    for (const n of na) expect(revoke, n).toContain('daikome.' + n + '(');
+  });
+  it('道具が 見る 関数＝2枚の 紙が 作る 関数の 全部', () => {
+    const zenbu = (S + U).match(/^create or replace function \w+\.\w+/gm);
+    expect(Object.keys(K).sort()).toEqual(
+      zenbu.map((x) => x.replace('create or replace function ', '')).sort()
+    );
   });
 });
 
 describe('当てる 道具（scripts/apply-te-jun.mjs）', () => {
   it('CRLF の 手元でも 同じ 字を 送る', () => {
-    expect(kumitate(S.replace(/\n/g, '\r\n'))).toEqual(kumitate(S));
+    expect(kumitate(S.replace(/\n/g, '\r\n'), U.replace(/\n/g, '\r\n'))).toEqual(kumitate(S, U));
     expect(kumitateModosu(M.replace(/\n/g, '\r\n'))).toBe(M);
   });
   it('1文字でも 違う 紙は 送らない', () => {
     for (const s of [S + ' ', S.replace('security definer', 'security invoker'), ''])
-      expect(() => kumitate(s)).toThrow('1文字も 当てていない');
+      expect(() => kumitate(s, U)).toThrow('1文字も 当てていない');
+    expect(() => kumitate(S, U + ' ')).toThrow('1文字も 当てていない');
     expect(() => kumitateModosu(M + '\ndrop table daikome.dk_te_jun;')).toThrow();
   });
   it('紙の 通り＝違い なし・欠けた 物は 名前で 出す', () => {
@@ -84,18 +99,25 @@ describe('当てる 道具（scripts/apply-te-jun.mjs）', () => {
       return chigai(y, K).join('・');
     };
     expect(hen((y) => (y.hyou = 1))).toBe('表 1/2');
-    expect(hen((y) => y.kansuu.shift())).toBe('関数 dk_te_gaku が 0本');
-    expect(hen((y) => (y.kansuu[0].src += ' '))).toBe('関数 dk_te_gaku の 中身');
-    expect(hen((y) => (y.kansuu[0].definer = false))).toBe('関数 dk_te_gaku の 権限の 向き');
-    expect(hen((y) => (y.kansuu[0].hoka = true))).toBe('関数 dk_te_gaku を 外から 呼べる');
+    expect(hen((y) => y.kansuu.shift())).toBe('関数 daikome.dk_te_kagi が 0本');
+    expect(hen((y) => (y.kansuu[0].src += ' '))).toBe('関数 daikome.dk_te_kagi の 中身');
+    expect(hen((y) => (y.kansuu[0].definer = false))).toBe(
+      '関数 daikome.dk_te_kagi の 権限の 向き'
+    );
+    expect(hen((y) => (y.kansuu[0].yoberu = 'authenticated'))).toBe(
+      '関数 daikome.dk_te_kagi を 呼べる 人（authenticated）'
+    );
+    // ★書く 口は ⑤ まで 閉じた まま★
+    const kuchi = (y) => y.kansuu.find((k) => k.na === 'public.dk_seikyu_hi');
+    expect(hen((y) => (kuchi(y).yoberu = 'authenticated'))).toContain('dk_seikyu_hi を 呼べる 人');
     expect(hen((y) => y.hikigane.pop())).toBe('引き金 dk_te_jun_trips_u が 0本');
     expect(hen((y) => (y.hikigane[0].on = 'D'))).toBe('引き金 dk_te_jun_edits の 形');
     expect(hen((y) => (y.retsu = RETSU_MAE))).toBe('窓の 列');
     expect(hen((y) => (y.invoker = null))).toBe('窓の security_invoker');
   });
-  it('結ぶ 直しが 先に 無ければ 当てない・戻した 後の 当て直しは 印が 要る', () => {
+  it('結ぶ 直しが 先に 当たって いたら 当てない（B10 の ④）・戻した 後の 当て直しは 印が 要る', () => {
     expect(tarinai(yoi(), MUSUBU, 0, false)).toEqual([]);
-    expect(tarinai({ ...yoi(), musubu: null }, MUSUBU, 0, false)[0]).toContain('--musubu');
+    expect(tarinai({ ...yoi(), musubu: MUSUBU }, MUSUBU, 0, false)[0]).toContain('--musubu-modosu');
     const modoshita = { ...yoi(), hikigane: [] };
     expect(tarinai(modoshita, MUSUBU, 3, false)[0]).toContain('3行');
     expect(tarinai(modoshita, MUSUBU, 3, true)).toEqual([]);

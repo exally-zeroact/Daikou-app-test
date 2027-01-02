@@ -1,3 +1,4 @@
+-- ★2027-01-02★ daikome.dk_torikeshi_ireru の 今の 形は apply-seikyu-hi-kuchi.sql（B10 の ① を 当てた 倉庫に この 紙の この 関数を 流すと 前の 形に 戻る）
 -- ============================================================
 -- ★TORIKESHI 件2 EDGE 取り消した 乗車を 入れる 関数★ 2026-12-18
 --   定め＝reports/daikome_torikeshi_v8_2edge.md §3（taiketsu 止め0）・件1（apply-torikeshi.sql）の 後に 当てる

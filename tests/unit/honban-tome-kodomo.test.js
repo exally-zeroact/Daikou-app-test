@@ -39,12 +39,6 @@ const DOUGU = [
   { f: 'apply-meisai-naosu.mjs', hiki: ['--ateru'] },
   // 2026-12-13 TEGYOU 手の行を 結ぶ 関数 3本＋引き金（dk_te_gyou_*）・--k2 も 同じ 止めを 通る
   { f: 'apply-te-gyou.mjs', hiki: ['--ateru'] },
-  // 2027-01-02 M2b2a 控えを 知らない 古い 画面の 引き金
-  { f: 'apply-seikyu-mita-hikigane.mjs', hiki: ['--ateru'] },
-  { f: 'apply-seikyu-mita-hikigane.mjs', hiki: ['--modosu'] },
-  // 2027-01-02 M2b2b 打った 請求書を 書く 関数
-  { f: 'apply-seikyu-uchi.mjs', hiki: ['--ateru'] },
-  { f: 'apply-seikyu-uchi.mjs', hiki: ['--modosu'] },
   // 2027-01-02 T2 足した 経費を 鍵 1つだけ 直す 関数 2つ
   { f: 'apply-keihi-1kagi.mjs', hiki: ['--ateru'] },
   { f: 'apply-keihi-1kagi.mjs', hiki: ['--modosu'] },
@@ -75,16 +69,13 @@ function ne(ref) {
     'apply-home-city-kansuu.sql',
     'apply-meisai-naosu.sql',
     'apply-te-gyou.sql',
-    'apply-seikyu-mita-hikigane.sql',
-    'modosu-seikyu-mita-hikigane.sql',
-    'apply-seikyu-uchi.sql',
-    'modosu-seikyu-uchi.sql',
     'apply-keihi-1kagi.sql',
     'modosu-keihi-1kagi.sql',
     'apply-tebiki-mon.sql',
     'apply-te-gyou-musubu.sql',
     'modosu-te-gyou-musubu.sql',
     'apply-te-jun.sql',
+    'apply-seikyu-hi-kuchi.sql',
     'modosu-te-jun.sql',
     'apply-jusho-kage.sql',
     'apply-k2-shift-hazusu.sql',

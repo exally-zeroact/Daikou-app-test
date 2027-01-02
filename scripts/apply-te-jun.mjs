@@ -1,11 +1,12 @@
 // scripts/apply-te-jun.mjs
 //
-// ★M1c-a 手の 額と 乗車の「どちらが 後か」の 記録を 当てる★ 2027-01-02
+// ★手の 額と 乗車の「どちらが 後か」の 記録と、請求書（車×日に 1額）の 口を 当てる★ 2027-01-02（B10 の ①）
 //
-//   SQL＝supabase/apply-te-jun.sql・戻す＝supabase/modosu-te-jun.sql
-//   ★なぜ 専用の 道具か★ SQL の 門（sql-guard.mjs）は create function・create trigger を 通さない（apply-seikyu-uchi.mjs と 同じ 訳）
+//   SQL＝supabase/apply-te-jun.sql → supabase/apply-seikyu-hi-kuchi.sql を ★1つの 取引で★・戻す＝supabase/modosu-te-jun.sql
+//   ★手の行を 結ぶ 直し（apply-te-gyou-musubu.sql）は 先に 当てない★＝B10 の ④（apply-seikyu-hi-mado.sql）で。④・⑤ を 当てる 道具は まだ 無い
+//   ★なぜ 専用の 道具か★ SQL の 門（sql-guard.mjs）は create function・create trigger を 通さない（apply-keihi-1kagi.mjs と 同じ 訳）
 //   ★紙は 丸ごと 指紋で 留める★ 表・関数・引き金・窓・初めの 1回 が 1枚に 在る ので、1文字でも 違えば 送らない
-//     （紙を 直したら 倉庫の 試し te-jun.rollback.sql を 通してから 下の SHA を 直す）
+//     （紙を 直したら 倉庫の 試し te-jun・seikyu-hi・seikyu-hi-hikkoshi を 通してから 下の SHA を 直す）
 //
 //   使い方：
 //     node scripts/apply-te-jun.mjs            … 見るだけ
@@ -24,21 +25,24 @@ import { HONBAN_REF, honbanNoTome } from './honban-tome.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const FILE = 'supabase/apply-te-jun.sql';
+export const FILE_KUCHI = 'supabase/apply-seikyu-hi-kuchi.sql';
 export const FILE_MODOSU = 'supabase/modosu-te-jun.sql';
 export const FILE_MUSUBU = 'supabase/apply-te-gyou-musubu.sql';
-export const SHA = '44dd6964ac3ef33b13f0b33882e2bc0e76dec07edb873daf8e1d5ca7ad078387';
-export const SHA_MODOSU = '001799b2f5b1a467d18776ff5762b394ca85cda31bd511eabf185968efa6fc50';
+export const SHA = '023e55945f75205852c1d42357802534245e02147d011c1ead67eee906fe7697';
+export const SHA_KUCHI = '7013c9e98b3dc27d5596883e7484204b5be0ee07fe992544100afbe6f811d369';
+export const SHA_MODOSU = '62ddc5a617ccef2385d5de2518de1eb38796d55a2982de27f59dd5c056112706';
 
 export const RETSU_MAE =
   'company_id,work_date,device_id,sales_yen,hours,toll_yen,bridge_yen,other_yen,trip_count,note,updated_at,expenses,denshi_yen,actual_total_m,total_distance_m,seikyu_yen';
 export const RETSU_ATO =
-  RETSU_MAE + ',denshi_at,seikyu_at,denshi_jun,seikyu_jun,denshi_ato,seikyu_ato';
+  RETSU_MAE +
+  ',denshi_at,seikyu_at,denshi_jun,seikyu_jun,denshi_ato,seikyu_ato,seikyu_ban,seikyu_hi_yen';
 // 倉庫が 返す 引き金の 字（pg_get_triggerdef）
 export const HIKIGANE = {
   dk_te_jun_edits:
     'CREATE TRIGGER dk_te_jun_edits AFTER INSERT OR UPDATE OF denshi_uchi_yen, seikyu_yen ON daikome.dk_shift_edits FOR EACH ROW EXECUTE FUNCTION daikome.dk_te_jun_edits()',
   dk_te_jun_manual:
-    'CREATE TRIGGER dk_te_jun_manual AFTER INSERT OR UPDATE ON daikome.dk_manual_days FOR EACH ROW EXECUTE FUNCTION daikome.dk_te_jun_manual()',
+    'CREATE TRIGGER dk_te_jun_manual AFTER INSERT OR DELETE OR UPDATE ON daikome.dk_manual_days FOR EACH ROW EXECUTE FUNCTION daikome.dk_te_jun_manual()',
   dk_te_jun_meisai:
     'CREATE TRIGGER dk_te_jun_meisai AFTER INSERT OR DELETE OR UPDATE ON daikou.meisai FOR EACH ROW EXECUTE FUNCTION daikome.dk_te_jun_meisai()',
   dk_te_jun_shifts:
@@ -55,18 +59,29 @@ function tomeru(sql, sha, file) {
   if (shimon(sql) !== sha) throw new Error(file + ' が 留めた 紙と 違う（1文字も 当てていない）');
   return lf(sql);
 }
-// 紙 → 送る 字と、関数ごとの 中身。留めた 紙と 違えば 投げる
-export function kumitate(sql) {
-  const okuru = tomeru(sql, SHA, FILE);
+// 紙 2枚 → 送る 字と、関数ごとの 中身（鍵＝schema.名前）。留めた 紙と 違えば 投げる
+export function kumitate(sql, kuchi) {
+  const okuru = tomeru(sql, SHA, FILE) + '\n' + tomeru(kuchi, SHA_KUCHI, FILE_KUCHI);
   const kansuu = {};
   for (const m of okuru.matchAll(
-    /create or replace function daikome\.(\w+)\([^;]*? as \$fn\$([\s\S]*?)\$fn\$;/g
+    /create or replace function (\w+\.\w+)\([^;]*?\sas \$fn\$([\s\S]*?)\$fn\$;/g
   ))
     kansuu[m[1]] = m[2];
   return { kansuu, okuru };
 }
+// 持ち主の ほかに 呼べる 人（書いて いない 関数＝誰も 呼べない）。★dk_seikyu_hi は ⑤ まで 閉じた まま★
+//   前から 在る 4つの 口は 前の まま＝PUBLIC と anon が 呼べない 事だけを 見る
+export const YOBERU = {
+  'public.dk_ima': 'authenticated',
+  'public.dk_seikyu_shirase': 'authenticated',
+  'public.dk_seikyu_shirase_hi': 'service_role',
+  'public.dk_te_gyou_hazusu': null,
+  'public.dk_meisai_naosu': null,
+  'public.dk_shift_hazusu': null,
+  'daikome.dk_torikeshi_ireru': null,
+};
 export const kumitateModosu = (sql) => tomeru(sql, SHA_MODOSU, FILE_MODOSU);
-// 先に 要る 結ぶ 関数（M1 の 3b）の 中身
+// ★まだ 当たって いては いけない★ 結ぶ 関数（M1 の 3b・B10 の ④）の 中身
 export function musubuNaka(sql) {
   const m = lf(sql).match(/as \$(\w*)\$([\s\S]*?)\$\1\$/);
   if (!m) throw new Error(FILE_MUSUBU + ' から 関数の 中身を 読めなかった');
@@ -77,10 +92,13 @@ export function musubuNaka(sql) {
 export const YOMU = `select
   (select p.prosrc from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'daikome' and p.proname = 'dk_te_gyou_shift') as musubu,
-  (select coalesce(json_agg(json_build_object('na', p.proname, 'src', p.prosrc, 'definer', p.prosecdef, 'cfg', array_to_string(p.proconfig, ','),
-      'hoka', exists (select 1 from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a where a.grantee <> p.proowner)) order by p.proname), '[]'::json)
+  (select coalesce(json_agg(json_build_object('na', n.nspname || '.' || p.proname, 'src', p.prosrc, 'definer', p.prosecdef, 'cfg', array_to_string(p.proconfig, ','),
+      'yoberu', (select coalesce(string_agg(distinct coalesce(r.rolname, 'PUBLIC'), ',' order by coalesce(r.rolname, 'PUBLIC')), '') from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+         left join pg_roles r on r.oid = a.grantee where a.grantee <> p.proowner)) order by p.proname), '[]'::json)
      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname = 'daikome' and (p.proname like 'dk\\_te\\_jun\\_%' or p.proname in ('dk_te_gaku', 'dk_te_make', 'dk_te_ochi', 'dk_te_gaku_toki', 'dk_te_trips_kurabe', 'dk_te_ochi_shift', 'dk_te_kikime', 'dk_te_meisai_kurabe', 'dk_te_ochi_meisai'))) as kansuu,
+    where (n.nspname = 'daikome' and p.proname like 'dk\\_te\\_%' and p.proname not in ('dk_te_gyou_shift', 'dk_te_gyou_namae'))
+       or (n.nspname = 'daikome' and p.proname = 'dk_torikeshi_ireru')
+       or (n.nspname = 'public' and p.proname in ('dk_ima', 'dk_seikyu_hi', 'dk_seikyu_shirase', 'dk_seikyu_shirase_hi', 'dk_te_gyou_hazusu', 'dk_meisai_naosu', 'dk_shift_hazusu'))) as kansuu,
   (select coalesce(json_agg(json_build_object('na', t.tgname, 'def', pg_get_triggerdef(t.oid), 'on', t.tgenabled) order by t.tgname), '[]'::json)
      from pg_trigger t where not t.tgisinternal and t.tgname like 'dk\\_te\\_jun\\_%') as hikigane,
   (select string_agg(a.attname, ',' order by a.attnum) from pg_attribute a
@@ -108,8 +126,12 @@ export function chigai(y, kansuu) {
     const k = y.kansuu.filter((x) => x.na === na);
     if (k.length !== 1) d.push(`関数 ${na} が ${k.length}本`);
     else if (lf(k[0].src) !== kansuu[na]) d.push(`関数 ${na} の 中身`);
-    else if (!k[0].definer || k[0].cfg !== 'search_path=""') d.push(`関数 ${na} の 権限の 向き`);
-    else if (k[0].hoka) d.push(`関数 ${na} を 外から 呼べる`);
+    else if (k[0].definer === (na === 'public.dk_ima') || k[0].cfg !== 'search_path=""')
+      d.push(`関数 ${na} の 権限の 向き`);
+    else if (
+      YOBERU[na] === null ? /PUBLIC|anon/.test(k[0].yoberu) : k[0].yoberu !== (YOBERU[na] || '')
+    )
+      d.push(`関数 ${na} を 呼べる 人（${k[0].yoberu || '無し'}）`);
   }
   for (const na of Object.keys(HIKIGANE)) {
     const t = y.hikigane.filter((x) => x.na === na);
@@ -130,8 +152,10 @@ export function chigaiModosu(y) {
 // 当てる 前に 足りない 物。無ければ 空
 export function tarinai(y, musubu, jun, junMita) {
   const d = [];
-  if (lf(y.musubu || '') !== musubu)
-    d.push('手の行を 結ぶ 直し（apply-tebiki-mon.mjs --musubu --ateru）');
+  if (lf(y.musubu || '') === musubu)
+    d.push(
+      '手の行を 結ぶ 直しを 戻す（apply-tebiki-mon.mjs --musubu-modosu --ateru）＝④ で 当てる 物'
+    );
   if (jun > 0 && !y.hikigane.length && !junMita)
     d.push(`前に 当てた 時の 記録 ${jun}行を 見て 決める 事（決めたら --jun-mita）`);
   return d;
@@ -177,7 +201,7 @@ async function yomu(ref, token) {
 }
 function dasu(kotoba, y) {
   console.log(
-    `  ${kotoba} 表 ${y.hyou}/2・関数 ${y.kansuu.length}/14・引き金 ${y.hikigane.length}/6・窓の 列 ${y.retsu.split(',').length}・手の日 ${y.gaku}` +
+    `  ${kotoba} 表 ${y.hyou}/2・関数 ${y.kansuu.length}・引き金 ${y.hikigane.length}/6・窓の 列 ${y.retsu.split(',').length}・手の日 ${y.gaku}` +
       (y.j ? `・記録 ${y.j.jun}行・乗車の 控え ${y.j.hikae}/${y.j.trips}・抜け ${y.j.nuke}` : '')
   );
 }
@@ -203,7 +227,7 @@ async function main() {
     process.exit(3);
   }
   const yomiFile = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
-  const { kansuu, okuru } = kumitate(yomiFile(FILE));
+  const { kansuu, okuru } = kumitate(yomiFile(FILE), yomiFile(FILE_KUCHI));
   const keshi = kumitateModosu(yomiFile(FILE_MODOSU));
   const musubu = musubuNaka(yomiFile(FILE_MUSUBU));
   console.log(
