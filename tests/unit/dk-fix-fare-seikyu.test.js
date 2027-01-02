@@ -3,8 +3,9 @@
 // 件⑧ 2026-11-14 dk-fix-fare が 入力の 請求書の 手打ち（dk_shift_edits.seikyu_yen）を 外すか
 //   司さん「請求書アプリで金額直しても事務所の入力の請求書に反映されんのはなぜ・お互い反映やないんか」
 //   本物の index.ts を typescript で JS に して、esm.sh の import を 偽の 倉庫に 差し替え、Deno.serve の 手を 呼ぶ。
-//   わざと壊す（11-14 実測）：.in('shift_id', ids) を .eq('shift_id', shift.shift_id) に／excluded の 確かめを 外す／
-//     ⑥を ③の 前へ 動かす／日の 境を UTC に ⇒ 全部 赤（下の「壊し」）
+//   2027-01-02 外す 中身は 倉庫の 口 dk_seikyu_shirase_hi（本物は tests/db-tameshi/seikyu-hi.rollback.sql で 確かめる）。
+//     ここは 呼ぶ 条件・渡す 物・返りの 写し・転んだ 時だけ（口は 偽物＝呼ばれた 時の 代行の 額も 控える）
+//   わざと壊す：excluded の 確かめを 外す／⑥を ③の 前へ 動かす／日の 境を UTC に ⇒ 全部 赤（下の「壊し」）
 // ============================================================
 const fs = require('fs');
 const path = require('path');
@@ -83,6 +84,11 @@ function nise(db, fail) {
       return {
         auth: { getUser: async () => ({ data: { user: { id: 'u1' } } }) },
         from: q,
+        rpc: async (na, a) => {
+          (db.yobi || (db.yobi = [])).push({ na, a, fares: db.dk_trips.map((t) => t.fare_yen) });
+          if (fail.rpc) return { data: null, error: { message: 'nise fail rpc' } };
+          return { data: 'kotae' in fail ? fail.kotae : { n: 1, n0: 0 }, error: null };
+        },
       };
     },
   };
@@ -195,36 +201,61 @@ function db0(o) {
     })),
   };
 }
-const seikyu = (db) => Object.fromEntries(db.dk_shift_edits.map((e) => [e.shift_id, e.seikyu_yen]));
+// 前の 形（回の 直しを 直に 書く）に 戻って いないか＝回の 直しは 1字も 動かない
+const edits = (db) => JSON.stringify(db.dk_shift_edits);
+const YOBI = { p_company: 'c1', p_device: 'd1', p_date: '2026-11-11' };
+// 直した 回の 始まりを 替える（明細の 結びも 一緒に）
+function dbToki(iso, o) {
+  const db = db0(o);
+  const ms = Date.parse(iso);
+  db.meisai[0].extra.dk_ref = 'd1:' + ms + ':2';
+  db.dk_shifts[0].started_at = new Date(ms).toISOString();
+  return db;
+}
 
-describe('件⑧ dk-fix-fare が 入力の 請求書の 手打ちを 外す（車×日）', () => {
-  it('同じ 車・同じ 日本時間の 日・使う 回は 全部 空（0＝請求書なし も）・他は 触らない', async () => {
+describe('件⑧ dk-fix-fare が 入力の 請求書の 手打ちを 外す（車×日・倉庫の 口 1つ）', () => {
+  it('額が 直った 後に 1回・会社／端末／日本時間の 日を 渡す・数を そのまま 返す', async () => {
     const db = db0();
-    const r = await yobu(SRC, db);
+    const mae = edits(db);
+    const r = await yobu(SRC, db, { kotae: { n: 1, n0: 1 } });
     expect(r.status).toBe(200);
     expect(r.j.ok).toBe(true);
     expect(r.j.shift_total).toBe(4500 + 14000);
-    expect(r.j.seikyu_hazushita).toBe(3);
-    expect(r.j.seikyu_zero_hazushita).toBe(1); // b＝0（請求書 なし）2026-11-15
-    expect(seikyu(db)).toEqual({
-      a: null,
-      b: null,
-      atama: null, // 日本時間 0:00 ちょうど＝その 日
-      tsugi: 5900, // 次の 日の 0:00
-      mae: 5900, // 前の 日の 23:59:59.999
-      tome: 5900, // 使わない 印＝欄に 入らない
-      d2: 5900, // 別の 車
-      yoso: 5900, // よその 会社
-    });
+    expect(r.j.seikyu_hazushita).toBe(1);
+    expect(r.j.seikyu_zero_hazushita).toBe(1);
+    expect(r.j.shirase_ochi).toBe(false);
+    expect(db.yobi.length).toBe(1);
+    expect(db.yobi[0].na).toBe('dk_seikyu_shirase_hi');
+    expect(db.yobi[0].a).toEqual(YOBI);
+    expect(db.yobi[0].fares).toContain(14000); // ③の 後
+    expect(edits(db)).toBe(mae);
   });
 
-  it('直した 回が excluded＝空に しない（止め2）', async () => {
+  it('打った 額が 無い 日＝0件・0', async () => {
+    const r = await yobu(SRC, db0(), { kotae: { n: 0, n0: 0 } });
+    expect(r.j.seikyu_hazushita).toBe(0);
+    expect(r.j.seikyu_zero_hazushita).toBe(0);
+    expect(r.j.shirase_ochi).toBe(false);
+  });
+
+  it.each([
+    ['2026-11-10T15:00:00.000Z', '2026-11-11'], // 日本時間 0:00 ちょうど＝その 日
+    ['2026-11-10T14:59:59.999Z', '2026-11-10'],
+    ['2026-12-31T15:30:00.000Z', '2027-01-01'], // 年の 境
+  ])('日の 境は 日本時間 %s → %s', async (iso, hi) => {
+    const db = dbToki(iso);
+    const r = await yobu(SRC, db);
+    expect(r.j.ok).toBe(true);
+    expect(db.yobi[0].a.p_date).toBe(hi);
+  });
+
+  it('直した 回が excluded＝呼ばない（止め2）', async () => {
     const db = db0({ aEx: true });
     const r = await yobu(SRC, db);
     expect(r.j.ok).toBe(true);
     expect(r.j.seikyu_hazushita).toBe(0);
-    expect(seikyu(db).a).toBe(5900);
-    expect(seikyu(db).b).toBe(0);
+    expect(r.j.shirase_ochi).toBe(false);
+    expect(db.yobi).toBeUndefined();
   });
 
   it('止めた 会社（off）＝何も 直さない・409 off（T1 2026-11-29）', async () => {
@@ -236,72 +267,34 @@ describe('件⑧ dk-fix-fare が 入力の 請求書の 手打ちを 外す（�
     expect(JSON.stringify(db)).toBe(before);
   });
 
-  it('代行が 見つからない（no_trip）＝何も 直っていない＝手打ちも 残す（止め3）', async () => {
+  it('代行が 見つからない（no_trip）＝何も 直っていない＝呼ばない（止め3）', async () => {
     const db = db0({ seq2: false });
     const r = await yobu(SRC, db);
     expect(r.j.reason).toBe('no_trip');
-    expect(seikyu(db).a).toBe(5900);
-    expect(seikyu(db).b).toBe(0);
+    expect(db.yobi).toBeUndefined();
   });
 
-  it('代行を 直せない＝手打ちも 残す（止め3）', async () => {
+  it('代行を 直せない＝呼ばない（止め3）', async () => {
     const db = db0();
     const r = await yobu(SRC, db, { 'dk_trips:update': true });
     expect(r.status).toBe(500);
-    expect(seikyu(db).a).toBe(5900);
+    expect(db.yobi).toBeUndefined();
   });
 
-  it('外せない＝黙らない（500 seikyu_reset_failed）', async () => {
-    const db = db0();
-    const r = await yobu(SRC, db, { 'dk_shift_edits:update:seikyu_yen': true });
-    expect(r.status).toBe(500);
-    expect(r.j.ok).toBe(false);
-    expect(r.j.reason).toBe('seikyu_reset_failed');
-    expect(r.j.updated).toBe(1); // 代行は 直った＝請求書アプリは「直せたか 分かりません」（もう一度 送るは 出さない）
-    expect(seikyu(db).a).toBe(5900);
-  });
-
-  it('0 の 回を 読めない＝黙らない・0 の 印も 他の 手打ちも 触らない（2026-11-15 止め1）', async () => {
-    const db = db0();
-    const r = await yobu(SRC, db, { 'dk_shift_edits:select:': true });
-    expect(r.status).toBe(500);
-    expect(r.j.reason).toBe('seikyu_reset_failed');
-    expect(r.j.at).toBe('zero_yomu');
-    expect(r.j.uriage_hazushita).toBe(0);
-    expect(seikyu(db).a).toBe(5900);
-    expect(seikyu(db).b).toBe(0);
-  });
-
-  it('0 が 無い 日＝うち 0件・0 だけの 日＝全部 うち（2026-11-15）', async () => {
-    const db = db0();
-    db.dk_shift_edits.find((e) => e.shift_id === 'b').seikyu_yen = 3000;
-    const r = await yobu(SRC, db);
-    expect(r.j.seikyu_hazushita).toBe(3);
-    expect(r.j.seikyu_zero_hazushita).toBe(0);
-    const d2 = db0();
-    d2.dk_shift_edits.forEach((e) => {
-      if (e.shift_id === 'a' || e.shift_id === 'atama') e.seikyu_yen = 0;
-    });
-    const r2 = await yobu(SRC, d2);
-    expect(r2.j.seikyu_hazushita).toBe(3);
-    expect(r2.j.seikyu_zero_hazushita).toBe(3);
-  });
-
-  it('外せない 500 にも 売上を 外した 数を 付ける（2026-11-15 止め2）', async () => {
+  it.each([
+    ['口が 転んだ', { rpc: true }],
+    ['返りが 空', { kotae: null }],
+  ])('%s＝額は 直っている＝ok:true・数 0・shirase_ochi:true（黙らない）', async (_, f) => {
     const db = db0();
     db.dk_shift_edits.find((e) => e.shift_id === 'a').uriage_yen = 7000;
-    const r = await yobu(SRC, db, { 'dk_shift_edits:update:seikyu_yen': true });
-    expect(r.j.reason).toBe('seikyu_reset_failed');
-    expect(r.j.uriage_hazushita).toBe(1);
-  });
-
-  it('車×日の 回を 読めない＝黙らない・手打ちは 触らない', async () => {
-    const db = db0();
-    const r = await yobu(SRC, db, { 'dk_shifts:select:gte': true });
-    expect(r.status).toBe(500);
-    expect(r.j.reason).toBe('seikyu_reset_failed');
-    expect(r.j.at).toBe('kuruma_hi');
-    expect(seikyu(db).a).toBe(5900);
+    const r = await yobu(SRC, db, f);
+    expect(r.status).toBe(200);
+    expect(r.j.ok).toBe(true);
+    expect(r.j.updated).toBe(1);
+    expect(r.j.uriage_hazushita).toBe(1); // 売上の 知らせは 残る
+    expect(r.j.seikyu_hazushita).toBe(0);
+    expect(r.j.seikyu_zero_hazushita).toBe(0);
+    expect(r.j.shirase_ochi).toBe(true);
   });
 
   it('手で 入れた 行（駐車場代など）＝何も しない', async () => {
@@ -309,54 +302,41 @@ describe('件⑧ dk-fix-fare が 入力の 請求書の 手打ちを 外す（�
     db.meisai[0].extra = {};
     const r = await yobu(SRC, db);
     expect(r.j.reason).toBe('not_daikome');
-    expect(seikyu(db).a).toBe(5900);
+    expect(db.yobi).toBeUndefined();
   });
 
-  it('壊し：その 回だけ／excluded を 見ない／③の 前／UTC の 日 ⇒ 全部 赤', async () => {
-    const kowasu = [
-      SRC.replaceAll(".in('shift_id', ids)", ".eq('shift_id', shift.shift_id)"), // 0 の 読みと update の 両方
-      SRC.replace('if (shift.excluded !== true) {', 'if (true) {'),
-      SRC.replace('const jst = 9 * 3600 * 1000;', 'const jst = 0;'),
-    ];
-    // うち 0 の 数を 数えない ⇒ 赤（2026-11-15）
+  it('壊し：excluded を 見ない／③の 前／UTC の 日／うち 0 を 返さない ⇒ 全部 赤', async () => {
+    const exNashi = SRC.replace('if (shift.excluded !== true) {', 'if (true) {');
+    expect(exNashi).not.toBe(SRC);
+    const a = db0({ aEx: true });
+    await yobu(exNashi, a);
+    expect(a.yobi).toHaveLength(1);
+
+    const utc = SRC.replace('const jst = 9 * 3600 * 1000;', 'const jst = 0;');
+    expect(utc).not.toBe(SRC);
+    const b = dbToki('2026-11-10T15:00:00.000Z');
+    await yobu(utc, b);
+    expect(b.yobi[0].a.p_date).not.toBe('2026-11-11');
+
     const zeroNashi = SRC.replace(
       'seikyu_zero_hazushita: seikyuZero,',
       'seikyu_zero_hazushita: 0,'
     );
     expect(zeroNashi).not.toBe(SRC);
-    expect((await yobu(zeroNashi, db0())).j.seikyu_zero_hazushita).not.toBe(1);
-    for (const s of kowasu) {
-      expect(s).not.toBe(SRC);
-      const a = db0();
-      await yobu(s, a);
-      const b = db0({ aEx: true });
-      await yobu(s, b);
-      const ok =
-        JSON.stringify(seikyu(a)) ===
-          JSON.stringify({
-            a: null,
-            b: null,
-            tsugi: 5900,
-            atama: null,
-            mae: 5900,
-            tome: 5900,
-            d2: 5900,
-            yoso: 5900,
-          }) && seikyu(b).a === 5900;
-      expect(ok, s.length).toBe(false);
-    }
-    // ③の 前へ 動かす＝no_trip でも 消える
+    const z = await yobu(zeroNashi, db0(), { kotae: { n: 1, n0: 1 } });
+    expect(z.j.seikyu_zero_hazushita).not.toBe(1);
+
+    // ③の 前へ 動かす＝代行が 見つからない 時も 呼んで しまう
     const i = SRC.indexOf('  // ⑥ ');
     const j = SRC.indexOf('  return json({\n    ok: true,');
-    const roku = SRC.slice(i, j);
     const mae =
-      SRC.slice(0, i).replace(
-        '  // ③ その代行1件の',
-        roku.replace(/count \|\| 0/g, '0').replace(/shift_total: goukei/g, 'shift_total: 0') +
-          '  // ③ その代行1件の'
-      ) + SRC.slice(j).replace('seikyu_hazushita: seikyuHazushita', 'seikyu_hazushita: 0');
+      SRC.slice(0, i).replace('  // ③ その代行1件の', SRC.slice(i, j) + '  // ③ その代行1件の') +
+      SRC.slice(j)
+        .replace('seikyu_hazushita: seikyuHazushita', 'seikyu_hazushita: 0')
+        .replace('seikyuZero', '0')
+        .replace('shiraseOchi', 'false');
     const c = db0({ seq2: false });
     await yobu(mae, c);
-    expect(seikyu(c).a, '★③の 前でも 赤に ならない★').toBe(null);
+    expect(c.yobi, '★③の 前でも 赤に ならない★').toHaveLength(1);
   });
 });

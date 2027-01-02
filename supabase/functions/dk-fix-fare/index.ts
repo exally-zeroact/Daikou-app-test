@@ -183,99 +183,36 @@ Deno.serve(async (req: Request) => {
     );
   }
 
-  // ⑥ 事務所が 入力で 打った 請求書の 額（dk_shift_edits.seikyu_yen）を 外す 2026-11-14 件⑧
+  // ⑥ 事務所が 入力で 打った 請求書の 額を 外す 2026-11-14 件⑧ → 2027-01-02 倉庫の 口 1つに
   //   司さん「請求書アプリで金額直しても事務所の入力の請求書に反映されんのはなぜ・お互い反映やないんか」
-  //   ＝⑤と 同じ「後から 直した 方が 勝つ」。入力の 請求書の 欄は ★車×日★（nyuryoku.html shaSeikyuUtta・月次 shukei も 同じ）
-  //   ＝同じ 会社・同じ 端末・日本時間の 同じ 日・使わない 印（excluded）の 無い 回の どれかに 打って あれば 打った 額の 合計。
-  //   1回だけ 空に しても 他の 回の 打った 額が 残る ⇒ 欄は 明細の 額に ならない ⇒ ★その 車×日の 回 全部★を 空に する。
-  //   ★直した 回が excluded＝その 回の 明細は 欄に 元から 入らない＝空に しない★（対立役 11-14 止め2）
-  //   ★③④ で 額が 直った 後に 外す★（前に 置くと no_trip・trip_update_failed で「何も 直っていない」と 言うのに 消えている＝止め3）
-  //   日の 境＝nyuryoku hiRange・PayrollDaily.dateOf と 同じ 日本時間 0時（+9時間）。0（＝請求書 なし）も 空に する。
-  let seikyuHazushita = 0;
-  // ★うち 0（＝請求書 なし）と 打っていた 数★ 2026-11-15 司さん「0 も 外す・知らせで 分ける」
-  //   update は ★1本の まま★（2本に 割ると 1本目だけ 通った 半端な 姿が 残る＝対立役 11-15 止め1）。
-  //   前に 0 の 回を 読み、update が 返した 回と 重なる 数を 数える（間に 打ち直されても ずれるのは「うち」だけ・合計は update の 数）。
-  let seikyuZero = 0;
+  //   請求書の 額は ★車×日に 1つ★。外す・数えるは dk_seikyu_shirase_hi が 1取引で やる（ここは 呼ぶだけ）。
+  //   ★③④ で 額が 直った 後に 呼ぶ★（前だと no_trip・trip_update_failed で「何も 直っていない」と 言うのに 消えている）
+  //   ★直した 回が excluded＝その 回の 明細は 欄に 入らない＝呼ばない★
+  //   ★転んでも 500 に しない★：打った 額は ③の 直しで もう 負けている＝「前の 額の まま」は 嘘に なる。
+  //     shirase_ochi を 返す（印は 倉庫に 残り、次の 知らせの 口で 出る）。
+  let seikyuHazushita = 0; // 車×日で 0 か 1
+  let seikyuZero = 0; // うち 0（＝請求書 なし）と 打っていた 数 2026-11-15
+  let shiraseOchi = false;
   if (shift.excluded !== true) {
     const jst = 9 * 3600 * 1000;
-    const hiMs =
-      Math.floor((Date.parse(String(shift.started_at)) + jst) / 86400000) * 86400000 - jst;
-    const { data: onaji, error: oErr } = await sb
-      .from('dk_shifts')
-      .select('shift_id, excluded')
-      .eq('company_id', co.company_id)
-      .eq('device_id', deviceId)
-      .gte('started_at', new Date(hiMs).toISOString())
-      .lt('started_at', new Date(hiMs + 86400000).toISOString());
-    if (oErr || !Array.isArray(onaji)) {
-      console.warn('[dk-fix-fare] 車×日の 回を 読めなかった ' + shift.shift_id);
-      return json(
-        {
-          ok: false,
-          reason: 'seikyu_reset_failed',
-          at: 'kuruma_hi',
-          updated: count || 0,
-          shift_total: goukei,
-          uriage_hazushita: (hazushita || []).length,
-        },
-        500
-      );
-    }
-    const ids = onaji
-      .filter(
-        (x: { shift_id: string; excluded: boolean | null }) =>
-          x && x.shift_id && x.excluded !== true
-      )
-      .map((x: { shift_id: string }) => x.shift_id);
-    if (ids.indexOf(shift.shift_id) < 0) ids.push(shift.shift_id);
-    const { data: zeroYomu, error: zErr } = await sb
-      .from('dk_shift_edits')
-      .select('shift_id')
-      .in('shift_id', ids)
-      .eq('seikyu_yen', 0);
-    if (zErr || !Array.isArray(zeroYomu)) {
-      console.warn('[dk-fix-fare] 0 の 回を 読めなかった ' + shift.shift_id);
-      return json(
-        {
-          ok: false,
-          reason: 'seikyu_reset_failed',
-          at: 'zero_yomu',
-          updated: count || 0,
-          shift_total: goukei,
-          uriage_hazushita: (hazushita || []).length,
-        },
-        500
-      );
-    }
-    const zeroIds = zeroYomu.map((x: { shift_id: string }) => x && x.shift_id);
-    const { data: sHazushita, error: kErr } = await sb
-      .from('dk_shift_edits')
-      .update({ seikyu_yen: null })
-      .in('shift_id', ids)
-      .not('seikyu_yen', 'is', null)
-      .select('shift_id');
-    if (kErr) {
+    const hi = new Date(Date.parse(String(shift.started_at)) + jst).toISOString().slice(0, 10);
+    const { data: shirase, error: kErr } = await sb.rpc('dk_seikyu_shirase_hi', {
+      p_company: co.company_id,
+      p_device: deviceId,
+      p_date: hi,
+    });
+    if (kErr || !shirase) {
+      shiraseOchi = true;
       console.warn(
-        '[dk-fix-fare] seikyu_yen を 外せなかった ' +
+        '[dk-fix-fare] 請求書の 額の 知らせを 取れなかった ' +
           shift.shift_id +
           ' ' +
-          String(kErr.message || kErr).slice(0, 80)
+          String((kErr && kErr.message) || 'empty').slice(0, 80)
       );
-      return json(
-        {
-          ok: false,
-          reason: 'seikyu_reset_failed',
-          updated: count || 0,
-          shift_total: goukei,
-          uriage_hazushita: (hazushita || []).length,
-        },
-        500
-      );
+    } else {
+      seikyuHazushita = Number(shirase.n) || 0;
+      seikyuZero = Number(shirase.n0) || 0;
     }
-    seikyuHazushita = (sHazushita || []).length;
-    seikyuZero = (sHazushita || []).filter(
-      (x: { shift_id: string }) => x && zeroIds.indexOf(x.shift_id) >= 0
-    ).length;
   }
 
   return json({
@@ -285,5 +222,6 @@ Deno.serve(async (req: Request) => {
     uriage_hazushita: (hazushita || []).length,
     seikyu_hazushita: seikyuHazushita,
     seikyu_zero_hazushita: seikyuZero,
+    shirase_ochi: shiraseOchi,
   });
 });

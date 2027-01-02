@@ -205,7 +205,34 @@ export function nise(db, uid) {
   }
   return {
     createClient() {
-      return { auth: { getUser: async () => ({ data: { user: { id: uid } } }) }, from: q };
+      return {
+        auth: { getUser: async () => ({ data: { user: { id: uid } } }) },
+        from: q,
+        // dk_seikyu_shirase_hi（apply-seikyu-hi-kuchi.sql）の 写し＝車×日の 使う 回の 古い 額を 空に・数は 車×日で 1。
+        // ★請求書の 事（daikome.dk_te_jun）の 印は ここには 無い★＝古い 額だけで 数える
+        rpc: async (na, a) => {
+          if (na !== 'dk_seikyu_shirase_hi') throw new Error('nise: rpc ' + na);
+          const t0 = Date.parse(a.p_date + 'T00:00:00+09:00');
+          const ids = (db.dk_shifts || [])
+            .filter((r) => {
+              const t = Date.parse(r.started_at);
+              return (
+                r.company_id === a.p_company &&
+                r.device_id === a.p_device &&
+                r.excluded !== true &&
+                t >= t0 &&
+                t < t0 + 86400000
+              );
+            })
+            .map((r) => r.shift_id);
+          const hit = (db.dk_shift_edits || []).filter(
+            (e) => ids.includes(e.shift_id) && e.seikyu_yen !== null && e.seikyu_yen !== undefined
+          );
+          const n0 = hit.length && hit.every((e) => Number(e.seikyu_yen) === 0) ? 1 : 0;
+          hit.forEach((e) => (e.seikyu_yen = null));
+          return { data: { n: hit.length ? 1 : 0, n0 }, error: null };
+        },
+      };
     },
   };
 }
