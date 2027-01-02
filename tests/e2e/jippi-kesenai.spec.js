@@ -250,7 +250,16 @@ for (const haba of [280, 320, 390, 768, 1280])
           pane.querySelectorAll('button, h2, select, summary, .desc, .mada').forEach((e) => {
             const b = e.getBoundingClientRect();
             if (!b.width) return;
-            if (b.right > w + 0.5 || b.left < -0.5 || e.scrollWidth > e.clientWidth + 1)
+            // 釦の 字は 字そのものの 幅で 測る（▲▼は 見えない 押す所 ::after が 左右へ 4px 出る＝
+            // scrollWidth だと 切れていないのに 当たる・CI 53232939325）
+            let deru = e.scrollWidth > e.clientWidth + 1;
+            if (e.tagName === 'BUTTON') {
+              const g = document.createRange();
+              g.selectNodeContents(e);
+              const j = g.getBoundingClientRect();
+              deru = j.left < b.left - 0.5 || j.right > b.right + 0.5;
+            }
+            if (b.right > w + 0.5 || b.left < -0.5 || deru)
               dame.push(e.tagName + ' ' + e.textContent.trim().slice(0, 20));
           });
           const ato = [...document.querySelectorAll('#jippiBody tr')].pop();
