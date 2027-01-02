@@ -286,7 +286,7 @@
         m.seikyu_jun !== undefined && (ban === null || (Number.isSafeInteger(ban) && ban > 0)),
     };
   }
-  // ★「＋ ato」は 司さんの 答え待ち★「手の 額の まま」なら yen だけを 返し、上の 7（ato が 無い）も 外す
+  // ★「＋ ato」＝司さん 2027-01-02★ 手で 3,000円の 後に 始まった 仕事 5,000円＝8,000円（手より 前の 仕事は 足さない）
   //   （入力の 画面の 字「＋ その後」は nyuryoku.html の teRan の 1か所）
   function teTsukau(yen, ato) {
     return yen + ato;

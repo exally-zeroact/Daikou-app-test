@@ -2988,7 +2988,7 @@
           if (t.jun === 8) {
             // 回ごとの 欄＝使う 額を 出すのは 一番 早く 始まった 回だけ
             if (ids.indexOf(sh.ids[0]) < 0) return { ph: '0', hint: '' };
-            // ★「＋ その後」は 司さんの 答え待ち★ 外す 時は 次の 1行を '' に する（額は js/kane-hi.js の teTsukau）
+            // ★「＋ その後」＝司さん 2027-01-02★ 手の 後に 始まった 仕事は 足す（額は js/kane-hi.js の teTsukau）
             var sonogo = t.ato ? ' ＋ その後 ' + en(t.ato) : '';
             return { ph: String(t.yen), hint: '空＝手入力 ' + en(t.te) + sonogo };
           }

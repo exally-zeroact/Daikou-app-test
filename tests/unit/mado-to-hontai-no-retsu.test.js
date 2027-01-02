@@ -30,6 +30,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { yomuGamen } = require('../helpers/gamen-src.js');
 
 const ROOT = path.join(__dirname, '..', '..');
 const SQLDIR = path.join(ROOT, 'supabase');
@@ -95,13 +96,37 @@ describe('★本体に 足した 列が 窓に 映っているか★', () => {
   const hontai = hontaiNoRetsu();
   const mado = madoNoRetsu();
 
+  // ★倉庫の 中だけの 印★ 関数だけが 読み書きする＝窓に 出さない。画面が 1か所でも 触れば 下の 試験が 赤
+  const NAKA_DAKE = ['dk_torikeshi.hanjita'];
+
+  it('★窓に 出さない 印は、画面の どこも 触って いない★', () => {
+    const gamen = fs
+      .readdirSync(ROOT)
+      .filter((f) => f.endsWith('.html'))
+      .concat(
+        fs
+          .readdirSync(path.join(ROOT, 'js'))
+          .filter((f) => f.endsWith('.js'))
+          .map((f) => 'js/' + f)
+      );
+    expect(gamen.length).toBeGreaterThan(50);
+    NAKA_DAKE.forEach((x) => {
+      const [tbl, c] = x.split('.');
+      expect(hontai[tbl].has(c), x + ' が 本体に もう 無い＝この 一覧から 外す').toBe(true);
+      expect(
+        gamen.filter((f) => yomuGamen(path.join(ROOT, f)).includes(c)),
+        x + ' を 画面が 触って いる＝窓に 出して この 一覧から 外す'
+      ).toEqual([]);
+    });
+  });
+
   it('★窓を 持つ 表は、足した 列が 窓にも 出ている★', () => {
     const nukete = [];
     Object.keys(hontai).forEach((tbl) => {
       const m = mado[tbl];
       if (!m) return; // ★窓を repo で 作っていない 表は この見張りの 対象外★
       hontai[tbl].forEach((c) => {
-        if (!m.has(c)) nukete.push(tbl + '.' + c);
+        if (!m.has(c) && !NAKA_DAKE.includes(tbl + '.' + c)) nukete.push(tbl + '.' + c);
       });
     });
     expect(
