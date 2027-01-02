@@ -13,12 +13,12 @@
       hi +
       '</span>' +
       '<span class="ms-pay">' +
-      c4[0] +
+      (c4[0] || '—') +
       '</span><span>' +
-      c4[1] +
+      (c4[1] || '—') +
       '</span>' +
       '<span class="ms-pool">' +
-      c4[2] +
+      (c4[2] || '—') +
       '</span>' +
       cars.join('') +
       '</div>'
@@ -62,7 +62,7 @@
         '"><i>' +
         esc(x.car.label) +
         '</i><b>' +
-        atai +
+        (atai || '—') +
         '</b></span>'
       );
     };

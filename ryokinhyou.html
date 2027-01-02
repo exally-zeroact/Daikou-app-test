@@ -207,10 +207,6 @@
         overflow-wrap: anywhere;
       }
 
-      .hitomatome {
-        display: inline-block;
-      }
-
       .ttl-row .note {
         margin: 0;
       }
@@ -462,6 +458,16 @@
       }
 
       @media (max-width: 319px) {
+        /* 「この料金を付ける」が 右へ はみ出さない */
+        .ttl-row {
+          flex-wrap: wrap;
+        }
+
+        /* 「料金の単位（四捨五入）」を 1行に */
+        .row > label {
+          font-size: 13px;
+        }
+
         #tiersList .kumi {
           column-gap: 4px;
         }
@@ -513,20 +519,24 @@
         text-align: left;
       }
 
-      /* ★今の 料金表＝4列を 折り返して 収める★ 2026-09-08（司さん「横に すべらせるな」）
+      /* ★今の 料金表＝3列を 折り返して 収める★ 2026-09-08（司さん「横に すべらせるな」）
          ★先頭の 列を 詰めない★ 2026-09-25＝中身が「基本料金」「深夜割増」と 長く、詰めると はみ出した（CI が 赤） */
       #imaTbl {
         table-layout: fixed;
       }
 
       #imaTbl :is(th, td) {
-        width: 26%;
+        width: 50%;
         white-space: normal;
         overflow-wrap: anywhere;
         word-break: keep-all;
       }
 
       #imaTbl :is(th, td):first-child {
+        width: 28%;
+      }
+
+      #imaTbl :is(th, td):nth-child(2) {
         width: 22%;
       }
 
@@ -583,6 +593,11 @@
 
         #tiersList .kumi > :nth-child(5) {
           flex-basis: calc(100% - 80px);
+        }
+
+        /* 名前を 1行に 収める */
+        .row > .in {
+          flex-basis: 92px;
         }
 
         .g3 {
@@ -730,7 +745,7 @@
           <!-- ★★2つの 表を 別々の 窓に★★ 2026-09-08（司さん「赤丸の所は窓で分とけや」）
                ★前★ 2つが 続けて 並び、上の 表の「それ以降」の 列が ★横に 見切れて★ いた。
                ★今★ ①それぞれ ★自分の 窓★に 入れる
-                     ②上の 表は ★横に すべる 窓★（4列を 削らずに 全部 見せる）
+                     ②上の 表は 横に すべらせず 3列で 収める
                      ③下の 表は ★縦に すべる 窓★（何キロでも 出せる） -->
           <div class="mado mado-ima">
             <table class="kami" id="imaTbl">
@@ -767,7 +782,7 @@
         </div>
 
         <div class="card">
-          <div class="ttl">基本料金と上がる料金</div>
+          <div class="ttl">基本の料金</div>
           <div class="row">
             <label for="fBase">基本料金</label>
             <div class="in">
@@ -778,7 +793,7 @@
             </div>
           </div>
           <div class="row">
-            <label for="fBaseM">走れる距離</label>
+            <label for="fBaseM">基本料金で走る距離</label>
             <div class="in">
               <input id="fBaseM" type="number" inputmode="numeric" min="0" step="10" /><span
                 class="tani"
@@ -805,7 +820,7 @@
             </div>
           </div>
           <div class="row">
-            <label for="fRound">何円単位にするか<span class="hitomatome">（四捨五入）</span></label>
+            <label for="fRound">料金の単位（四捨五入）</label>
             <div class="in">
               <input id="fRound" type="number" inputmode="numeric" min="1" step="1" /><span
                 class="tani"
@@ -827,7 +842,7 @@
         </div>
 
         <div class="card">
-          <div class="ttl">ボタンで付ける割増</div>
+          <div class="ttl">運転手が押して付ける割増</div>
           <div id="surList"></div>
           <button class="btn sub2" id="btnSurAdd" type="button">＋ 割増を足す</button>
         </div>
@@ -887,7 +902,7 @@
           <button class="btn sub2" id="btnKikanAdd" type="button">＋ 期間を足す</button>
         </div>
 
-        <div class="card">
+        <div class="card" id="wariKimeCard">
           <div class="tate">
             <label for="fHiKijun">割増の日の決め方（土日・冬・期間）</label>
             <select id="fHiKijun">
@@ -978,10 +993,9 @@
           <div class="err" id="err" style="display: none"></div>
           <div class="done" id="done" style="display: none"></div>
           <div class="oshi">
-            <button class="btn sub2 dai" id="btnUndo">1つ前に戻す</button
+            <button class="btn sub2 dai" id="btnUndo">前の料金に戻す</button
             ><button class="btn dai" id="btnSave" disabled>保存する</button>
           </div>
-          <div class="note" id="oshiNote"></div>
         </div>
       </div>
     </div>
@@ -1292,6 +1306,7 @@
           e.className = 'tani';
           e.textContent = moji;
           oya.appendChild(e);
+          return e;
         }
         function keshiBtn(oya, osu) {
           var b = document.createElement('button');
@@ -1314,8 +1329,14 @@
             tani(d, 'mから');
             ire(d, 'number', t.to_m == null ? '' : t.to_m, 'ずっと', function (v) {
               li[i].to_m = v === '' ? null : Number(v);
+              madeDashi();
             });
-            tani(d, 'mまで');
+            // 空＝「ずっと」だけ。場所は 空けた まま（上下の 欄の 幅を 揃える）
+            var made = tani(d, 'mまで');
+            function madeDashi() {
+              made.style.visibility = li[i].to_m == null ? 'hidden' : '';
+            }
+            madeDashi();
             ire(d, 'number', t.add_distance_m, '420', function (v) {
               li[i].add_distance_m = Number(v) || 1;
             });
@@ -1397,7 +1418,7 @@
           if (h.base_fare < 0 || h.add_fare < 0) return '料金にマイナスは入れられません';
           if (h.base_distance_m < 0) return '距離にマイナスは入れられません';
           if (!(h.add_distance_m > 0)) return '「上がるごとの距離」は1以上にしてください';
-          if (!(h.rounding > 0)) return '「何円単位にするか」は1以上にしてください';
+          if (!(h.rounding > 0)) return '「料金の単位」は1以上にしてください';
           if (h.wait && h.wait.enabled) {
             if (!(h.wait.freeMins >= 0)) return '待ち時間の「無料の時間」を確かめてください';
             if (!(h.wait.ratePerMin >= 0)) return '待ち時間の「その先1分あたり」を確かめてください';
@@ -1437,6 +1458,18 @@
           return '';
         }
 
+        // 割増が 1つでも 在るか（無い 時は 決め方の 2つの 欄を 出さない。欄の 値は そのまま 保存する）
+        function wariAru() {
+          var a = HENSHU.autoSurcharges || {};
+          return !!(
+            (HENSHU.surcharges || []).length ||
+            (a.kikan || []).length ||
+            (a.night && a.night.enabled) ||
+            (a.weekend && a.weekend.enabled) ||
+            (a.winter && a.winter.enabled)
+          );
+        }
+
         function kakinaosu() {
           atsumeru();
           var warui = tashikame();
@@ -1473,7 +1506,8 @@
           // ★元に 戻した時は 保存を 出さない★（丸ごと 突き合わせる）
           var onaji = KIJUN != null && JSON.stringify(HENSHU) === KIJUN;
           $('btnSave').disabled = !!warui || onaji;
-          $('oshiNote').textContent = warui ? '' : onaji ? '変えた所はありません' : '';
+          if (!onaji) showDone(''); // 欄を 直したら「保存しました」等を 消す（読み直した 直後は 同じ＝残る）
+          $('wariKimeCard').hidden = !wariAru();
         }
 
         // ★「いつ・誰」の 1行は ★自分で 組まない★★ 2026-08-31（指示役の 差し戻し2）
@@ -1485,7 +1519,7 @@
         //     ★自分で 破っていました★。
         // ★★今の 中身を 紙の 表で 出す★★ 2026-09-05（司さん）
         //   ★今 入っている 値を そのまま 並べるだけ★＝計算は 1行も 触っていません
-        //   ★4列まで★＝横に すべりません（実測 1列 82px）
+        //   ★3列★＝横に すべりません
         // ★★何キロで いくら（メーターと 同じ 計算機を 呼ぶ）★★ 2026-09-06（司さん）
         //   ★自分で 計算しません★＝FareCalc.keisan（js/fare-calc.js）に 渡すだけ。
         //   ★今の 時間で 出します★（深夜・土日・冬の 割増が 効く 時間なら その分も 入る）
@@ -1570,8 +1604,8 @@
 
         function imaKami() {
           var c = ZENBU || {};
-          // 範囲＝距離（2 km）・時間（22時〜5時）・日（12/15〜3/15）の どれも 入る
-          var h = '<tr><th>料金</th><th>いくら</th><th>範囲</th><th>それ以降</th></tr>';
+          // 範囲＝距離（2kmまで・500mごと）・時間（22時〜5時）・日（12/15〜3/15）の どれも 入る
+          var h = '<tr><th>料金</th><th>いくら</th><th>範囲</th></tr>';
           $('imaHead').innerHTML = h;
           var b = '';
           // 1倍より 小さい 割増（0.9）は「10%引き」と 出す（「-10%増」に しない）
@@ -1579,47 +1613,34 @@
             const p = Math.round((rate || 1) * 100 - 100);
             return p < 0 ? -p + '%引き' : p + '%増';
           }
-          function gyou(na, a, b2, c2) {
-            return (
-              '<tr><td>' +
-              na +
-              '</td><td>' +
-              a +
-              '</td><td>' +
-              (b2 || '—') +
-              '</td><td>' +
-              (c2 || '—') +
-              '</td></tr>'
-            );
+          function gyou(na, a, b2) {
+            return '<tr><td>' + na + '</td><td>' + a + '</td><td>' + (b2 || '—') + '</td></tr>';
           }
           // ★名前は 実物（KO の key と autoSurcharges）から 取る★ 2026-09-05
           //   ★1度 間違えた★＝base_fare_yen と 書いたが 実物は base_fare
-          b += gyou('基本料金', yen(c.base_fare), km(c.base_distance_m), '—');
-          b += gyou('上がる<wbr>料金', yen(c.add_fare), '—', gotoJi(c.add_distance_m));
+          b += gyou('基本料金', yen(c.base_fare), km(c.base_distance_m).replace(' ', '') + 'まで');
+          b += gyou('上がる<wbr>料金', yen(c.add_fare), gotoJi(c.add_distance_m));
           var a = c.autoSurcharges || {};
           if (a.night && a.night.enabled)
             b += gyou(
               '深夜割増',
               wariJi(a.night.rate),
-              (a.night.from || 0) + '時〜' + (a.night.to || 0) + '時',
-              '—'
+              (a.night.from || 0) + '時〜' + (a.night.to || 0) + '時'
             );
           if (a.weekend && a.weekend.enabled)
-            b += gyou('土日割増', wariJi(a.weekend.rate), '土・日', '—');
+            b += gyou('土日割増', wariJi(a.weekend.rate), '土・日');
           if (a.winter && a.winter.enabled)
             b += gyou(
               '冬の割増',
               wariJi(a.winter.rate),
-              esc(hiJi(a.winter.from)) + '〜' + esc(hiJi(a.winter.to)), // ★字は 逃がす（表に そのまま 入る）★
-              '—'
+              esc(hiJi(a.winter.from)) + '〜' + esc(hiJi(a.winter.to)) // ★字は 逃がす（表に そのまま 入る）★
             );
           (Array.isArray(a.kikan) ? a.kikan : []).forEach(function (k) {
             b += gyou(
               // ★会社が 打った 名前・日付は 逃がす★（<b> や & で 表が 崩れる・字が 動く を 起こさない・対立役）
               esc(k.name || '期間') + 'の割増',
               wariJi(k.rate),
-              esc(hiJi(k.from)) + '〜' + esc(hiJi(k.to)),
-              '—'
+              esc(hiJi(k.from)) + '〜' + esc(hiJi(k.to))
             );
           });
           $('imaBody').innerHTML = b;
@@ -1753,10 +1774,10 @@
             .then(function (r) {
               $('btnUndo').disabled = false;
               if (!r) {
-                showErr('1つ前の料金がありません');
+                showErr('前の料金がありません');
                 return;
               }
-              showDone('1つ前に戻しました');
+              showDone('前の料金に戻しました');
               return yomikomu();
             })
             .catch(function (e) {

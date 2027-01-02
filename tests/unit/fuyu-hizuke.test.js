@@ -64,7 +64,7 @@ describe('料金表の 画面への 繋ぎ（動きは e2e ⑮⑯）', () => {
       /var bai = FareCalc\.hyouNoKatachi\(h\); if \(bai\) return bai;/
     );
   });
-  it('「1つ前に 戻す」が 確かめを 渡す', () => {
+  it('「前の料金に戻す」が 確かめを 渡す', () => {
     expect(
       naka('FareConfigStore .modosu(', '.then(') || naka('FareConfigStore.modosu(', '.then(')
     ).toMatch(/dareNoNamae\(\), FareCalc\.hyouNoKatachi/);

@@ -121,7 +121,7 @@ test('★★① 払い方で 要る 欄だけ 出る★★（10-07 締めの 形
   console.log('★20日締め★ ' + JSON.stringify(b));
   expect(b.hi, '★「何日に 締める」が 出ていません★').toBe(true);
   expect(b.nazuke, '★月を またぐのに「何月分」が 出ていません★').toBe(true);
-  expect(b.msg, '★何月分が 決まっていないのに 区切りを 出した★').toContain('決まっていません');
+  expect(b.msg, '★すぐ上の 欄と 同じ 事を 重ねて 出した★').toBe('');
 
   // ★週1回★＝曜日＋何月分
   await page.selectOption('#pMode', 'shuu');

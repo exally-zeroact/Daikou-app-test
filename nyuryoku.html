@@ -3463,7 +3463,8 @@
           rows.forEach(function (x) {
             var d = String(x.date || '')
               .slice(5, 10)
-              .replace('-', '/');
+              .replace(/^0/, '')
+              .replace(/-0?/, '/');
             var na = [x.company, x.name].filter(Boolean).join(' ');
             if (x.destination) na += '（' + x.destination + '）';
             h +=
@@ -4047,8 +4048,8 @@
                   return fuda(
                     a,
                     hj.slice(0, 4) === HI.slice(0, 4)
-                      ? hj.slice(5).replace('-', '/')
-                      : hj.replace(/-/g, '/')
+                      ? hj.slice(5).replace(/^0/, '').replace(/-0?/, '/')
+                      : hj.replace(/-0?/g, '/')
                   );
                 })
                 .join('') +
@@ -4288,7 +4289,7 @@
           return h;
         }
 
-        // ★★電子決済・請求書・実費★★（車の 欄と 回ごとの 欄の 両方で 使う）
+        // ★★請求書・電子決済・実費★★（他の 画面と 同じ 並び）（車の 欄と 回ごとの 欄の 両方で 使う）
         //   mi … メーターの 車の 電子決済の 見本と 下の 字（meterMi）。手で 入れた 日の 車は 無し（メーターが 無い）
         //   dev … 車の 欄（請求書を ここに 出す・車×日に 1つ）。回ごとの 欄は 無し
         function jippiHtml(key, keyAttr, e, dis, mi, dev) {
@@ -4296,13 +4297,16 @@
           var nuru = function (f) {
             return mi ? NJ.s(e, f) : NJ.d(e, f);
           };
+          // ★★請求書★★ 2026-10-06（司さん「請求書の額は 両方に 対応しろ」＝Excel の 入力シートと 同じく 車ごとに 打てる）
+          //   ★下がるのは 月次集計の 現金だけ★（売上・給料は 下げない＝司さん 1A）
+          //   ★倉庫に 列が 在る 線だけ 出す★（無い 線で 打っても 保存できない）
+          //   ★車×日に 1つ★（合計の 欄の 中でも 打てる）2027-01-02 B9
+          if (SEIKYU_ARU && dev !== undefined) h += seikyuRanHtml(dev);
           // ★★電子決済★★（どちらの 車でも 打てる）
           // ★DENSHI1 在る 線（読めない 線も）の メーターの 車＝「電子決済」1つ（請求書の 欄の 写し）★
           if (mi && mi.denshi) {
             h +=
-              '<div class="frow"><span class="flabel">電子決済<span style="display: inline-block">（この' +
-              (dev === undefined ? '回' : '日') +
-              'の</span><span style="display: inline-block">合計）</span></span>' +
+              '<div class="frow"><span class="flabel">電子決済</span>' +
               '<div class="fen"><input class="finput fnum" inputmode="numeric" min="0"' +
               (mi.denshi.dis ? ' disabled' : dis) +
               ' ' +
@@ -4333,11 +4337,6 @@
               '"><span class="en">円</span></div>' +
               '</div>';
           }
-          // ★★請求書★★ 2026-10-06（司さん「請求書の額は 両方に 対応しろ」＝Excel の 入力シートと 同じく 車ごとに 打てる）
-          //   ★下がるのは 月次集計の 現金だけ★（売上・給料は 下げない＝司さん 1A）
-          //   ★倉庫に 列が 在る 線だけ 出す★（無い 線で 打っても 保存できない）
-          //   ★車×日に 1つ★（合計の 欄の 中でも 打てる）2027-01-02 B9
-          if (SEIKYU_ARU && dev !== undefined) h += seikyuRanHtml(dev);
           // ★★実費★★（会社設定で 決めた 名前を そのまま 出す）
           h += (RAW.kinds || [])
             .map(function (k) {

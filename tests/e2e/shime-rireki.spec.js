@@ -153,7 +153,7 @@ test('③ 何日からを 空（最初から）で 保存 ⇒ 列を 直し 記�
   await page.dispatchEvent('#pHi', 'change');
   expect(await page.inputValue('#pMode'), '★空なのに 列の 形（20日締め）で ない★').toBe('tsuki1');
   expect(await page.inputValue('#pShimeHi')).toBe('20');
-  await expect(page.locator('#pHiChui')).toContainText('2026-10-01より前の分が変わります');
+  await expect(page.locator('#pHiChui')).toContainText('2026/10/1より前の分が変わります');
   await page.selectOption('#pMode', 'matsu');
   // ★空で 払い方が 変わる＝1回目は 止めて「○日より 前の 日の 払い方が 変わります」・もう 一度で 保存★（2026-10-24）
   await page.click('#btnSaveSet');
@@ -165,7 +165,7 @@ test('③ 何日からを 空（最初から）で 保存 ⇒ 列を 直し 記�
     '★空で 1回目に 保存した★'
   ).toBe(0);
   await expect(page.locator('#err')).toContainText(
-    '2026-10-01より前の分の締め日と給料の区切りが変わります'
+    '2026/10/1より前の分の締め日と給料の区切りが変わります'
   );
   await page.click('#btnSaveSet');
   await page.waitForTimeout(800);
@@ -377,7 +377,7 @@ test('⑥ 壊れた 記録 ⇒ 止める・記録の 一覧から 消せる', as
   await openKyuryo(page, settei(KOWARE), { ura: '?henshu=1#set', matanai: true });
   await page.waitForSelector('#pMode', { state: 'visible' });
   await page.waitForTimeout(1200);
-  await expect(page.locator('#err')).toContainText('給料の締め日の履歴（2026-10-01）を読めません');
+  await expect(page.locator('#err')).toContainText('給料の締め日の履歴（2026/10/01）を読めません');
   await kakuWoHikaeru(page);
   await page.click('#pRirekiBtn');
   await expect(page.locator('#pRireki')).toContainText('読めない履歴');

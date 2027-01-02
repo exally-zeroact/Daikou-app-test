@@ -275,7 +275,12 @@ test('⑦ 決まりに 無い 役割の 記録が 残っている ⇒ 明細を 
 test('⑧ 打った 積立は 日付を 変えても 消えず、その 値で 保存', async ({ page }) => {
   const err = [];
   page.on('pageerror', (x) => err.push(x.message));
-  await setWoHiraku(page);
+  await setWoHiraku(page, (f) => {
+    f.yakuRireki = [
+      { rireki_id: 'y1', yaku: '甲', key: 'floor', from_date: '2000-01-01', value: 1000 },
+    ];
+    return f;
+  });
   await page.fill('#resPool', '6');
   await page.fill(HI_IN, '2026-01-15');
   await page.dispatchEvent(HI_IN, 'change');

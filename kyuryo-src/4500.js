@@ -151,7 +151,7 @@
           '<tr><td colspan="7"><div class="yame-hi" role="button" tabindex="0" data-hi-naosu="' +
           esc(e.employee_id) +
           '">' +
-          (e.retired_on ? esc(String(e.retired_on).replace(/-/g, '/')) : '日付なし') +
+          (e.retired_on ? esc(hiSura(e.retired_on)) : '日付なし') +
           '</div><div class="yame-na"><span>' +
           esc(e.name) +
           '</span><i class="yame-yaku">' +
@@ -175,7 +175,7 @@
           (YAME_NAOSU[e.employee_id] ? yameNaosuRan(e) : '') +
           '</td></tr>' +
           // 記録の 一覧は 行の 隣に（td の 中に tr を 入れない・対立役 壊5）
-          (YAME_NAOSU[e.employee_id] && RIREKI_HIRAKU[e.employee_id] ? rirekiNoGyou(e) : '')
+          (YAME_NAOSU[e.employee_id] && rirekiHiraita(e.employee_id) ? rirekiNoGyou(e) : '')
         );
       })
       .join('');
@@ -343,11 +343,14 @@
           esc(e.employee_id) +
           '" value="' +
           esc(empHi(e.employee_id)) +
-          '"> <button class="btn ghost" type="button" data-rireki="' +
-          esc(e.employee_id) +
-          '">履歴 ' +
-          rirekiNoHito(e.employee_id).length +
-          '</button>' +
+          '">' +
+          (rirekiAru(e.employee_id)
+            ? ' <button class="btn ghost" type="button" data-rireki="' +
+              esc(e.employee_id) +
+              '">履歴 ' +
+              (Array.isArray(RAW.rireki) ? rirekiNoHito(e.employee_id).length : '?') +
+              '</button>'
+            : '') +
           hiNoChui(e)
       )
     );
@@ -449,7 +452,7 @@
         '<td data-l="退職" class="taishoku-ran"><button class="btn ghost" type="button" data-taishoku="' +
         esc(e.employee_id) +
         '">退職</button></td></tr>' +
-        (RIREKI_HIRAKU[e.employee_id] ? rirekiNoGyou(e0) : '');
+        (rirekiHiraita(e.employee_id) ? rirekiNoGyou(e0) : '');
     });
     if (!html) {
       // 全員が 辞めた 時に「まだ誰も」と 出していた（10-17 対立役 K3）

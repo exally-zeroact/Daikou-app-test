@@ -9,7 +9,7 @@
 //       ここでも説明書を給料設定を読み込んで今の給料設定は何日締めです。変えたい時は給料設定から変更して下さい。みたいに載せろ」
 //   ★物差し★
 //     ① 払い方の 下に「区切り … 9月分 … 」の 一覧の 字が 無い
-//     ② 選んだ 払い方の 言い直し（「月3回（…）：1日〜10日…」）は 出さない（2027-01-02）・決められない 訳は #pSetsumei に 出す
+//     ② 選んだ 払い方の 言い直し（「月3回（…）：1日〜10日…」）は 出さない（2027-01-02）・何月分が 空の 訳も 出さない（すぐ 上の 欄が「（選んでください）」）
 //     ③ 給料の 設定に「従業員へ 配る」の 箱が 無い・明細の「QRを 見せる」から 配れる
 //     ④ テンプレの 見本は 払い方の 種類ごとに 1つ（同じ 払い方の 重なり 0）
 //     ⑤ テンプレの 上に 今の 設定の 締め日の 字・設定が 違えば 字も 違う・読めない 時は 読めないと 出す
@@ -40,7 +40,7 @@ test('① 払い方の 下に 区切りの 一覧の 字が 無い', async ({ pa
   }
 });
 
-test('② 選んだ 払い方の 言い直しは 出さない・決められない 訳は 出す', async ({ page }) => {
+test('② 選んだ 払い方の 言い直しは 出さない・何月分が 空でも 重ねて 出さない', async ({ page }) => {
   await openKyuryo(page, null, { ura: '?henshu=1#set' });
   await page.waitForSelector('#pMode', { state: 'visible' });
   const s = page.locator('#pSetsumei');
@@ -55,7 +55,7 @@ test('② 選んだ 払い方の 言い直しは 出さない・決められな�
   await page.selectOption('#pMode', 'tsuki1');
   await page.fill('#pShimeHi', '20');
   await page.dispatchEvent('#pShimeHi', 'input');
-  await expect(s).toHaveText('何月分にするかが決まっていません');
+  await expect(s).toHaveText('');
   await page.selectOption('#pNazuke', 'shime');
   await expect(s).not.toContainText('何月分');
   await nai();

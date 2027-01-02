@@ -74,6 +74,10 @@
     var d = new Date(+p[0], +p[1] - 1, +p[2]);
     return +p[1] + '/' + +p[2] + '(' + WD[d.getDay()] + ')';
   }
+  // 画面の日付「2026-12-05」→「2026/12/5」
+  function hiSura(d) {
+    return String(d).slice(0, 10).replace(/-0?/g, '/');
+  }
   function num(v) {
     var x = parseFloat(v);
     return isFinite(x) ? x : 0;

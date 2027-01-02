@@ -344,7 +344,7 @@ test('★★⑧ 料金表の 中身が 全部 事務所で 直せる★★', asy
 });
 
 // ★車種の 料金は 消した（SHASHU・2027-01-02）★ 前の 記録に 在っても 戻した 物には 入らない
-test('★★⑧b 1つ前に 戻す＝前の 記録の 車種は 送らない・画面は 落ちない★★', async ({ page }) => {
+test('★★⑧b 前の料金に戻す＝前の 記録の 車種は 送らない・画面は 落ちない★★', async ({ page }) => {
   const ayamari = [];
   page.on('pageerror', (e) => ayamari.push(String(e)));
   await login(page);
@@ -505,7 +505,7 @@ for (const mae of ['12/15', ' 12-15']) {
     await expect(page.locator('#btnSave'), '★直しても 押せません★').toBeEnabled();
   });
 }
-test('★★⑯ 1つ前に 戻す＝前の 冬の 日付が 変なら 書かずに 赤い字・正しければ 戻る★★', async ({
+test('★★⑯ 前の料金に戻す＝前の 冬の 日付が 変なら 書かずに 赤い字・正しければ 戻る★★', async ({
   page,
 }) => {
   await login(page);
@@ -552,7 +552,7 @@ for (const v of ['', '0', '-1']) {
     const okutta = await souko(page, { config: teNoSouko(1.2) });
     await hiraku(page);
     await teNoRan(page).fill(v);
-    await expect(page.locator('#err')).toContainText('手で押す割増の' + BAI_JI);
+    await expect(page.locator('#err')).toContainText('運転手が押して付ける割増の' + BAI_JI);
     await expect(page.locator('#btnSave')).toBeDisabled();
     expect(honbun(okutta).length).toBe(0);
   });
@@ -567,7 +567,7 @@ test('★★⑰c 土日を 入に して 倍率が 空なら 保存させない�
   await expect(page.locator('#btnSave')).toBeDisabled();
   expect(honbun(okutta).length).toBe(0);
 });
-test('★★⑰d 1つ前に 戻す＝前の 倍率が 0なら 書かずに 赤い字★★', async ({ page }) => {
+test('★★⑰d 前の料金に戻す＝前の 倍率が 0なら 書かずに 赤い字★★', async ({ page }) => {
   await login(page);
   const okutta = await souko(page);
   await page.route('**/dk_fare_config_history?select=before_config*', (r) =>
@@ -579,7 +579,9 @@ test('★★⑰d 1つ前に 戻す＝前の 倍率が 0なら 書かずに 赤�
   );
   await hiraku(page);
   await page.click('#btnUndo');
-  await expect(page.locator('#err')).toContainText('戻せませんでした。手で押す割増の' + BAI_JI);
+  await expect(page.locator('#err')).toContainText(
+    '戻せませんでした。運転手が押して付ける割増の' + BAI_JI
+  );
   expect(okutta.filter((o) => /\/dk_fare_config\?/.test(o.url)).length).toBe(0);
 });
 test('★★⑫ 重なった 時の 掛け方を 選んで 保存すると その通り 送られる★★', async ({ page }) => {

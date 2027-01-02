@@ -11,7 +11,7 @@
     />
     <style>
       :root {
-        --blue: #007aff;
+        --blue: #0a5fd0;
         --blue-d: #0a5fd0;
         --ink: #14243d;
         --muted: #5a6b82;
@@ -396,6 +396,14 @@
         white-space: nowrap;
       }
 
+      #kamiMado .g-gyou.g-kei {
+        font-weight: 700;
+      }
+
+      #kamiMado .g-gyou.g-kei b {
+        font-size: 18px;
+      }
+
       #kamiMado table {
         width: 100%;
         margin-top: 8px;
@@ -682,7 +690,7 @@
 
       #motoHyou :is(.yen, .carname):focus {
         outline: none;
-        border-color: #007aff;
+        border-color: #0a5fd0;
       }
 
       /* 保存できて いない 経費の 欄＝赤い 枠 2027-01-02 T3 */
@@ -887,9 +895,7 @@
 
       <!-- ★★細かい 表と 実費を 直す 所は 畳む★★ 2026-10-05（消さない：入力の 画面が「売上表で 1回ずつ 直して」と 案内している） -->
       <details id="motoHyou" class="moto-hyou">
-        <summary>
-          <span>一覧で見る・経費を直す</span><span class="ya" aria-hidden="true">▼</span>
-        </summary>
+        <summary><span>経費を入れる</span><span class="ya" aria-hidden="true">▼</span></summary>
         <div>
           <!-- ★車ごと／日ごと の切り替え (2026-08-09 司さん「1日おきと車おきで見れないかん」)★ -->
           <div class="seg moto-seg">
@@ -1385,7 +1391,7 @@
         }
         function gyouNarabe(f, gyou) {
           gyou.forEach(function (x) {
-            var g = tsukuruEl('div', 'g-gyou');
+            var g = tsukuruEl('div', 'g-gyou' + (x[2] || ''));
             g.appendChild(tsukuruEl('span', '', x[0]));
             g.appendChild(tsukuruEl('b', '', x[1]));
             f.appendChild(g);
@@ -1405,7 +1411,7 @@
               (g.keihi.su < 0 ? '− ' : '') + '経費',
               (g.keihi.su > 0 ? '− ' : '') + g.keihi.ji + ' 円',
             ],
-            ['売上', g.big + ' 円'],
+            ['売上', g.big + ' 円', ' g-kei'],
           ]);
           f.appendChild(tsukuruEl('h2', '', '日ごと'));
           f.appendChild(hiHyou(g, ['現金', '請求書', '電子決済']));
@@ -2327,7 +2333,7 @@
                 // ★★中に 何が 在るか 名前に 書く★★ 2026-09-06（司さん「橋代や高速代など入力するタブは？」）
                 //   ★入れる 所は 前から 在りました★。ただ ★『日ごと ▼』の 中に 隠れていて 見つからない★。
                 //   ⇒ ★名前に 何が 出来るかを 書く★＝開かなくても 分かる。
-                openText: '日ごと・経費を入れる ▼',
+                openText: '経費を入れる ▼',
                 detail: r.shifts.map(shiftLine).join(''),
               });
             }

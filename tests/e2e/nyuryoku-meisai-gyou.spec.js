@@ -172,7 +172,7 @@ test('★★① その 日・その 車の 明細だけ 1行ずつ（別の 日�
   ).toHaveCount(0);
   const ji = await page.locator('.sha', { hasText: '4987' }).locator('.meisai-gyou').textContent();
   expect(ji).toContain('山田商店 山田（駅前）');
-  expect(ji).toContain('09/02');
+  expect(ji).toContain('（駅前）9/2');
   expect(ji).toContain('請求書の明細（2件）');
   await expect(
     page.locator('.sha', { hasText: '4987' }).locator('.meisai-gyou .kai-ttl'),

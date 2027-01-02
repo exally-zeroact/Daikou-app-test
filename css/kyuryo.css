@@ -199,8 +199,8 @@ body.embedded .wrap {
 }
 
 .tpl-card.on {
-  border-color: #007aff;
-  box-shadow: 0 0 0 1.5px #007aff inset;
+  border-color: #0a5fd0;
+  box-shadow: 0 0 0 1.5px #0a5fd0 inset;
 }
 
 .tpl-thumb {
@@ -2271,7 +2271,7 @@ td.taishoku-ran {
     width: 20px !important;
     height: 20px !important;
     margin: 0;
-    accent-color: #007aff;
+    accent-color: #0a5fd0;
   }
 
   /* 消す・退職＝赤い 字 */

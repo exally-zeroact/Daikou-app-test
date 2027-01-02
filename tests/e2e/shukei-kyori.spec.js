@@ -170,7 +170,7 @@ test('★年間／月ごと／日ごと で 切り替わり、合計は どれ�
   console.log('★日ごと（1月）★ ' + JSON.stringify(r));
   expect(r.head[0], '★見出しに 月が 出ていません★').toBe('1月の日');
   expect(r.rows.length, '★1月に 走った 日の 数が 違います★').toBe(2 + 1); // 2日 + 合計
-  expect(r.rows[0][0], '★日付の 出し方が 違います★').toBe('02日');
+  expect(r.rows[0][0], '★日付の 出し方が 違います★').toBe('2日');
   expect(r.rows[0][1], '★1/2 の 回数が 違います★').toBe('18');
   expect(r.rows[0][2], '★1/2 の 実車距離が 違います★').toBe('106.7 km');
   expect(r.rows[0][3], '★1/2 の 総走行距離が 違います★').toBe('218.0 km');

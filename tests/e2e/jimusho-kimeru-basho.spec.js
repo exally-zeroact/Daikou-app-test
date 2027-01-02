@@ -557,7 +557,7 @@ test('★★⑪ 退職で 従業員から 消えて 退職者に 移り、復職
   // 辞めた 人にも 配れる 2026-10-17 司さん「退職者のページからでもURLの配付ができないかん」
   //   （2026-10-24 給料の 設定の 配る 一覧は 外した＝退職者の 行の「配る」で 見る）
   expect(r.haifu, '★退職者の 行に「配る」が 無い★').toBe(true);
-  expect(r.hi).toBe('2026/09/30');
+  expect(r.hi).toBe('2026/9/30');
   expect(r.fuku).toBe(true);
   await page.locator('#empBody [data-fukushoku]').first().click();
   await page.waitForTimeout(500);
@@ -698,7 +698,7 @@ test('★★⑭ 退職者の 辞めた 日を 押して 直す★★', async ({ 
     fuku: document.querySelectorAll('#empBody [data-fukushoku]').length,
   }));
   expect(r.okutta[r.okutta.length - 1]).toMatchObject({ active: false, retired_on: '2026-09-01' });
-  expect(r.hi, '★直した 日が 出ていない★').toContain('2026/09/01');
+  expect(r.hi, '★直した 日が 出ていない★').toContain('2026/9/1');
   expect(r.fuku, '★退職者から 消えた★').toBeGreaterThan(0);
 });
 

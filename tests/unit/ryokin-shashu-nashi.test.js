@@ -121,7 +121,7 @@ describe('★料金表から 車種を 外して 出す（変える物 2）★',
     expect(j.moto).toBe('souko');
     expect(gaku(nashi(j.config))).toEqual([1300, 1800]);
   });
-  it('c ［1つ前に 戻す］：前の 記録に 在る → 倉庫へ 送る 物・返る 物が 外れて いる', async () => {
+  it('c ［前の料金に戻す］：前の 記録に 在る → 倉庫へ 送る 物・返る 物が 外れて いる', async () => {
     const S = sekai();
     const w = S.mado();
     const okutta = [];

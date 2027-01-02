@@ -194,7 +194,7 @@ test('★★② 料金表の 2つの 表は 別々の 窓★★', async ({ page 
     return {
       ima: f(ima),
       km: f(km),
-      // ★上の 表は 4列 全部 在る★（「それ以降」を 削っていない）
+      // ★上の 表は 3列★（「範囲」と「それ以降」は 1列に まとめた・2027-01-02）
       imaTh: [...document.querySelectorAll('#imaHead th')].map((x) => x.textContent.trim()),
       yoko: document.documentElement.scrollWidth - w,
     };
@@ -210,16 +210,16 @@ test('★★② 料金表の 2つの 表は 別々の 窓★★', async ({ page 
   //   ⇒ ★折り返して 収める★。横に すべる 箱は 作らない。
   expect(r.ima.yokoMado, '★横に すべる 箱を 作っています★').toBe(false);
   expect(r.km.tateMado, '★下の 表が 縦に すべりません★').toBe(true);
-  expect(r.imaTh, '★上の 表の 列が 違います★').toEqual(['料金', 'いくら', '範囲', 'それ以降']);
+  expect(r.imaTh, '★上の 表の 列が 違います★').toEqual(['料金', 'いくら', '範囲']);
   expect(r.ima.hamidashi, '★上の 窓が 画面から はみ出しています★').toBe(false);
   expect(r.km.hamidashi, '★下の 窓が 画面から はみ出しています★').toBe(false);
   expect(r.yoko, '★ページが 横に すべります★').toBeLessThanOrEqual(0);
 });
 
-// ★★会社設定の 窓の 中（狭い 幅）でも 4列 出る★★ 2026-09-08
+// ★★会社設定の 窓の 中（狭い 幅）でも 3列 出る★★ 2026-09-08
 //   ★見切れていた 本当の 訳★＝窓の 中は ★328px★＝画面(390px)より 狭い。
 //   ⇒ ★その 狭い 幅で 測る★（画面の 幅で 測っても 見つからない）
-test('★★②-2 狭い 窓の 幅でも 4列 切れない★★', async ({ page }) => {
+test('★★②-2 狭い 窓の 幅でも 3列 切れない★★', async ({ page }) => {
   await hiraku(page, 'ryokinhyou.html?embed=1');
   // ★会社設定の 窓と 同じ 幅★（実測 328px）
   await page.setViewportSize({ width: 328, height: 700 });
@@ -244,7 +244,7 @@ test('★★②-2 狭い 窓の 幅でも 4列 切れない★★', async ({ pag
   });
   // eslint-disable-next-line no-console
   console.log('★狭い 窓★ ' + JSON.stringify(r));
-  expect(r.retsu, '★4列 出ていません★').toBe(4);
+  expect(r.retsu, '★3列 出ていません★').toBe(3);
   expect(r.kire, '★ますから はみ出して 隠れている 字が あります★').toEqual([]);
   expect(r.suberu, '★横に すべります★').toBe(0);
   expect(r.hyou, '★表が 窓より 広い★').toBeLessThanOrEqual(r.hako + 1);

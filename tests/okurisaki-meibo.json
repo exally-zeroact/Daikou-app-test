@@ -569,6 +569,7 @@
       "tests/e2e/sentry-herasu.spec.js",
       "tests/e2e/sumaho-16px-zengamen.spec.js",
       "tests/gate-fare-history.js",
+      "tests/integration/jimusho-kotoba4-a.test.js",
       "tests/unit/fare-config-itsuno.test.js",
       "tests/unit/fare-config-store.test.js",
       "tests/unit/kurabe-meisai-naosu.test.js",

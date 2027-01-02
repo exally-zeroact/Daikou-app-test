@@ -11,7 +11,7 @@
     />
     <style>
       :root {
-        --blue: #007aff;
+        --blue: #0a5fd0;
         --blue-d: #0a5fd0;
         --ink: #14243d;
         --muted: #5a6b82;
@@ -231,10 +231,6 @@
       th:first-child,
       td:first-child {
         text-align: left;
-      }
-
-      .zero {
-        color: #c2cede;
       }
 
       tr.sum td {
@@ -545,7 +541,7 @@
       }
 
       .fselect:focus {
-        border-color: #007aff;
+        border-color: #0a5fd0;
       }
 
       /* ★★内訳の 紙★★ 2026-09-06（司さん「なんで紙で見せるになってないんど」）
@@ -1765,10 +1761,10 @@
         function kyouTsuki() {
           return KaishaKikan.kyou(kHi()).month;
         }
-        // 日の 字（末日＝「05日」の 今まで 通り・会社の 期間＝「9/25」）
+        // 日の 字（末日＝「5日」・会社の 期間＝「9/25」）
         function hiNoJi(h) {
           return kHi() === null
-            ? h.slice(8) + '日'
+            ? Number(h.slice(8)) + '日'
             : Number(h.slice(5, 7)) + '/' + Number(h.slice(8, 10));
         }
         // 自分の車の率（何日から）を読む 2027-01-02＝行の並び／読めない時は null（0件の [] と分ける）
@@ -1848,7 +1844,7 @@
           return Math.round(v).toLocaleString();
         }
         function cell(v) {
-          return v ? yen(v) : '<span class="zero">—</span>';
+          return v ? yen(v) : '—';
         }
         function num(v) {
           var x = parseFloat(v);
@@ -4182,7 +4178,7 @@
               '</td><td>' +
               cell(m.reserve) +
               '</td><td>' +
-              (has ? '<b>' + yen(m.ownerShare) + '</b>' : '<span class="zero">—</span>') +
+              (has ? '<b>' + yen(m.ownerShare) + '</b>' : '—') +
               '</td></tr>';
           });
 
@@ -4447,7 +4443,7 @@
           if (hyouTome('chusha')) return;
           var tsuki = ONE || kyouTsuki();
           head.innerHTML =
-            '<tr><th class="hi">' + tsuki + '月の日</th><th>件数</th><th>駐車場代</th></tr>';
+            '<tr><th class="hi">' + tsuki + '月の日</th><th>回数</th><th>駐車場代</th></tr>';
           var ji = '';
           if (KAISHA.dame) ji = kaishaDameBun();
           else if (CHUSHA_HI === 'kaisha') ji = '駐車場代がどの会社の物か分かりません';
@@ -4476,7 +4472,7 @@
               '日月火水木金土'.charAt(w.getDay()) +
               ')</td><td>' +
               c.kensuu +
-              '件</td><td>' +
+              '回</td><td>' +
               yen(c.yen) +
               '</td></tr>';
           }
@@ -4486,7 +4482,7 @@
               tsuki +
               '月の合計</b></td><td><b>' +
               gk +
-              '件</b></td><td><b>' +
+              '回</b></td><td><b>' +
               yen(gy) +
               '</b></td></tr>'
             : '<tr><td colspan="3">' + tsuki + '月の駐車場代はありません</td></tr>';

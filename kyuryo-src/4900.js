@@ -45,7 +45,7 @@
     }
     var r = y.kata ? PayrollPeriod.seiki(y.kata) : { ok: true, kata: { kind: 'thirds' } };
     if (!r.ok) {
-      setsu(r.riyuu);
+      setsu(kosu ? '' : r.riyuu); // 何月分が空＝すぐ上の欄が「（選んでください）」
       return;
     }
     // ★記録と 合わせた 区切り★（何日から 2026-10-19＝選んだ 日から この 形に した 時の 本当の 区切り・切り替わりの 短い 期も 出る）

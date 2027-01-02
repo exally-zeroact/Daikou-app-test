@@ -167,7 +167,7 @@ async function hiraku(page, yomenai) {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/uriage.html', { waitUntil: 'domcontentloaded' });
   await deta(expect, page);
-  await page.locator('summary', { hasText: '一覧で見る' }).click();
+  await page.locator('#motoHyou > summary').click();
   await page.locator('button.rmore', { hasText: '経費を入れる' }).first().click();
   await expect(page.locator('.dedit input.yen').first()).toBeVisible();
 }
@@ -297,7 +297,7 @@ test('★次の 月の 読みが 失敗した 後に 表を 切り替えても �
   });
   await page.locator('#nextM').click();
   await expect(page.locator('#err')).toContainText('読み込みに失敗しました');
-  await page.locator('summary', { hasText: '一覧で見る' }).click();
+  await page.locator('#motoHyou > summary').click();
   await page.locator('#segCar').click();
   await page.locator('#segDay').click();
   await page.locator('#segCar').click();
@@ -315,7 +315,7 @@ test('★次の 月の 読みが 失敗した 後に 表を 切り替えても �
 // 止め-2 の 兄弟（N2〜N4）：読み込み中に 日ごと／車ごとを 押すと 新しい 月の 名前の 下に 前の 月の 額が 出た
 test('★読み込み中に 表を 切り替えても 前の 月の 額を 出さない★', async ({ page }) => {
   await akeru(page, []);
-  await page.locator('summary', { hasText: '一覧で見る' }).click();
+  await page.locator('#motoHyou > summary').click();
   await page.evaluate(() => {
     window.__yomiPlan = { dk_shift_edits: [{ ms: 4000 }] };
   });
@@ -369,7 +369,7 @@ test('★読みの 後半で 計算が 転んだ 月は 表を 切り替えて�
   });
   await page.locator('#nextM').click();
   await expect(page.locator('#err')).toContainText('読み込みに失敗しました');
-  await page.locator('summary', { hasText: '一覧で見る' }).click();
+  await page.locator('#motoHyou > summary').click();
   await page.locator('#segDay').click();
   await page.locator('#segCar').click();
   await page.waitForTimeout(300);
@@ -384,7 +384,7 @@ test('★読みの 後半で 計算が 転んだ 月は 表を 切り替えて�
 // P7：表を 描いた 後に 転ぶと、数字と 紙の 絵が「読み込みに失敗」と 並んで 残った
 test('★表を 描いた 後に 転んでも 数字と 紙の 絵を 残さない★', async ({ page }) => {
   await akeru(page, []);
-  await page.locator('summary', { hasText: '一覧で見る' }).click();
+  await page.locator('#motoHyou > summary').click();
   await page.evaluate(() => {
     const D = window.DKSession;
     const o = D.showUnknownBar;
@@ -426,7 +426,7 @@ test('★車の 名前を 送っている 途中に 月を 替えて 読みが �
   page,
 }) => {
   await akeru(page, []);
-  await page.locator('summary', { hasText: '一覧で見る' }).click();
+  await page.locator('#motoHyou > summary').click();
   await page.locator('#segCar').click();
   await expect(page.locator('input.carname').first()).toBeVisible();
   await page.evaluate(() => {

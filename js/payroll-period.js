@@ -354,7 +354,10 @@
         const hi = x && typeof x.from_date === 'string' ? x.from_date.slice(0, 10) : '';
         if (!hiOk(hi)) return dame('給料の締め日の履歴の日付を読めません');
         const t = seiki(x.value);
-        if (!t.ok) return dame('給料の締め日の履歴（' + hi + '）を読めません：' + t.riyuu);
+        if (!t.ok)
+          return dame(
+            '給料の締め日の履歴（' + hi.replace(/-/g, '/') + '）を読めません：' + t.riyuu
+          );
         l.push({ kara: hi, kata: t.kata });
       }
       l.sort(function (a, b) {

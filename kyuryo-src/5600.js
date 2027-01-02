@@ -65,7 +65,7 @@
       })
       .sort();
     if (!l.length) return h;
-    return h + '<div class="th-sub">' + esc(l[0]) + 'より前の分</div>';
+    return h + '<div class="th-sub">' + esc(hiSura(l[0])) + 'より前の分</div>';
   }
   // 決まり（今 画面に 在る 役割の 読み込んだ 時の 名前）に 無い 役割の 記録
   // ★給料の 設定を 読めて いないか（書く・消す 口は 全部 送る 前に これ 1つを 見る）★ K1
@@ -125,7 +125,6 @@
       return (
         h + '<div class="rolewarn">履歴を読めませんでした。開き直してください</div></div></td></tr>'
       );
-    if (!l.length) h += '<div class="th-sub">まだ履歴はありません</div>';
     l.forEach(function (x) {
       h +=
         '<div class="rireki-r"><input type="date" data-yk-hi="' +
@@ -392,11 +391,13 @@
         KARA_KAKUNIN = kagi;
         var mae =
           Array.isArray(RAW.shimeRireki) && RAW.shimeRireki.length
-            ? RAW.shimeRireki
-                .map(function (x) {
-                  return String(x.from_date).slice(0, 10);
-                })
-                .sort()[0] + 'より前の分'
+            ? hiSura(
+                RAW.shimeRireki
+                  .map(function (x) {
+                    return String(x.from_date).slice(0, 10);
+                  })
+                  .sort()[0]
+              ) + 'より前の分'
             : '今までの全部の月';
         return showErr(
           mae +

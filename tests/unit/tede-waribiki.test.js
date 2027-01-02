@@ -111,7 +111,7 @@ describe('保存の 前の 確かめ（bairituNoKatachi）', () => {
     DOKO.forEach((d) => expect(F.bairituNoKatachi(auto(d[1], rate))).toBe(''));
   });
   it.each([[undefined], [null], [0], [-1], [NaN], [Infinity], ['1.2']])('%s は 止まる', (rate) => {
-    expect(F.bairituNoKatachi(hyou([1.2, rate]))).toBe('手で押す割増の' + JI);
+    expect(F.bairituNoKatachi(hyou([1.2, rate]))).toBe('運転手が押して付ける割増の' + JI);
     DOKO.forEach((d) => expect(F.bairituNoKatachi(auto(d[1], rate))).toBe(d[0] + 'の' + JI));
   });
   it('切の 物・項目が 無い 表は 見ない', () => {

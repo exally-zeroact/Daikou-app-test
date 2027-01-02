@@ -187,7 +187,8 @@ const FareCalc = (() => {
   function bairituNoKatachi(config) {
     const te = (config && config.surcharges) || [];
     for (const s of te)
-      if (!s || !baiOk(s.rate)) return '手で押す割増の倍率は、0より大きい数で入れてください';
+      if (!s || !baiOk(s.rate))
+        return '運転手が押して付ける割増の倍率は、0より大きい数で入れてください';
     const a = (config && config.autoSurcharges) || {};
     const iri = [
       ['深夜', a.night],

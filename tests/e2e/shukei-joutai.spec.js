@@ -253,7 +253,7 @@ const DK_B = [
   DK_ATAMA,
   '1月———2月———3月———4月———5月———6月———7月———8月———9月———10月———11月———12月3,3003,300—',
 ];
-const CHUSHA_B = ['12月の日件数駐車場代', '12/7(日)1件77012月の合計1件770'];
+const CHUSHA_B = ['12月の日回数駐車場代', '12/7(日)1回77012月の合計1回770'];
 // 年ごとの 表に して 4つとも 描かせる
 async function kirikaeB(page) {
   for (const s of ['[data-uri="year"]', '[data-kyori="year"]', '#dkSegD', '#dkSegM'])

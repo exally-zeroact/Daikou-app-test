@@ -26,13 +26,18 @@
         })
       : null;
     if ($('pHi') && $('pHi').value !== shimeHi()) $('pHi').value = shimeHi();
-    if ($('pRirekiBtn')) $('pRirekiBtn').textContent = '履歴 ' + (l ? l.length : '?');
+    var aru = !l || l.length > 0; // 0件は釦を出さず、開いていたら閉じる
+    if (!aru) SHIME_RIREKI_HIRAKU = false;
+    if ($('pRirekiBtn')) {
+      $('pRirekiBtn').textContent = '履歴 ' + (l ? l.length : '?');
+      $('pRirekiBtn').style.display = aru ? '' : 'none';
+    }
     var hi = shimeHi();
     var chui = '';
     if (!l) chui = '給料の締め日の履歴を読めませんでした。開き直してください';
     else if (hi)
       chui = ''; // いつからかは すぐ 上の「何日から」の 欄
-    else if (l.length) chui = String(l[0].from_date).slice(0, 10) + 'より前の分が変わります';
+    else if (l.length) chui = hiSura(l[0].from_date) + 'より前の分が変わります';
     // ★記録が 無い 時の 空＝今までの 全部の 月が 変わる★ 2026-10-24（前は 何も 出さず 黙って 全部の 月を 書き換えた・対立役 B／司さん「おけ」）
     else chui = '今までの全部の月が変わります';
     if ($('pHiChui')) $('pHiChui').textContent = chui;
@@ -42,7 +47,6 @@
     if (!SHIME_RIREKI_HIRAKU) return;
     var h = '<div class="rireki-waku"><b>給料の締め日の変更の履歴</b>';
     if (!l) h += '<div class="rolewarn">履歴を読めませんでした。開き直してください</div>';
-    else if (!l.length) h += '<div class="th-sub">まだ履歴はありません</div>';
     (l || []).forEach(function (x) {
       h +=
         '<div class="rireki-r"><input type="date" data-sk-hi="' +

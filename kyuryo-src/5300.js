@@ -116,6 +116,8 @@
     Object.keys(st.roles).forEach(function (r) {
       var v = yakuNoHiAtai(r, yakuHi(r)) || st.roles[r];
       var n = yakuRirekiNo(yakuMotoNo(r)).length;
+      var aru = !Array.isArray(RAW.yakuRireki) || n > 0; // 0件は釦を出さず、開いていたら閉じる
+      if (!aru) YAKU_RIREKI_HIRAKU[r] = false;
       html +=
         '<tr><td data-l="役割"><input class="txt" data-role="' +
         esc(r) +
@@ -127,11 +129,14 @@
         esc(r) +
         '" value="' +
         esc(yakuHi(r)) +
-        '"> <button class="btn ghost" type="button" data-yrk="' +
-        esc(r) +
-        '">履歴 ' +
-        (Array.isArray(RAW.yakuRireki) ? n : '?') +
-        '</button>' +
+        '">' +
+        (aru
+          ? ' <button class="btn ghost" type="button" data-yrk="' +
+            esc(r) +
+            '">履歴 ' +
+            (Array.isArray(RAW.yakuRireki) ? n : '?') +
+            '</button>'
+          : '') +
         yakuHiNoChui(r) +
         '<span class="saved" data-yk-saved="' +
         esc(r) +

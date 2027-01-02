@@ -19,6 +19,15 @@
       return x && x.employee_id === id;
     });
   }
+  // 履歴の釦を出すか＝1件以上・読めていない時（訳を見せる）
+  function rirekiAru(id) {
+    return !Array.isArray(RAW.rireki) || rirekiNoHito(id).length > 0;
+  }
+  // 開いている間に0件になったら閉じる
+  function rirekiHiraita(id) {
+    if (!rirekiAru(id)) RIREKI_HIRAKU[id] = false;
+    return !!RIREKI_HIRAKU[id];
+  }
   // 選んだ 日の その 人（計算と 同じ 引き方）。空＝最初から＝列の 値
   function hiNoHito(e) {
     var hi = empHi(e.employee_id);
@@ -35,7 +44,7 @@
       })
       .sort();
     if (!l.length) return '<div class="th-sub">最初から</div>';
-    return '<div class="th-sub">' + esc(l[0]) + 'より前の分</div>';
+    return '<div class="th-sub">' + esc(hiSura(l[0])) + 'より前の分</div>';
   }
   function rirekiAtai(x) {
     if (x.value === null || x.value === undefined) return '';
@@ -55,7 +64,6 @@
       return (
         h + '<div class="rolewarn">履歴を読めませんでした。開き直してください</div></div></td></tr>'
       );
-    if (!l.length) h += '<div class="th-sub">まだ履歴はありません</div>';
     l.forEach(function (x) {
       h +=
         '<div class="rireki-r"><input type="date" data-rk-hi="' +

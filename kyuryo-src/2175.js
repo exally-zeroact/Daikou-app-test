@@ -100,7 +100,7 @@
       .map(function (a) {
         return (
           '<div class="adj-gyou">' +
-          esc(String(a.date).slice(5).replace('-', '/')) +
+          esc(hiSura(a.date).slice(5)) +
           '　' +
           (a.kind === 'koujo' ? '控除' : '手当') +
           '　' +

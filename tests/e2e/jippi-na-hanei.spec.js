@@ -254,7 +254,7 @@ test('⑦ 売上表「日ごと」の 欄も「経費」だけ・打つと bridg
   const err = [];
   page.on('pageerror', (e) => err.push(e.message));
   await uriage(page, { kinds: ZERO_KINDS });
-  await page.locator('summary', { hasText: '一覧で見る' }).click();
+  await page.locator('#motoHyou > summary').click();
   await page.locator('button.rmore', { hasText: '経費を入れる' }).first().click();
   const ran = page.locator('.dedit input.yen');
   await expect(ran.first()).toBeVisible();
@@ -320,7 +320,7 @@ const GAKU_ARI = [
   { shift_id: 's2', toll_yen: 0, bridge_yen: 1520, other_yen: 0, hours: 8 },
 ];
 async function hiraku2(page) {
-  await page.locator('summary', { hasText: '一覧で見る' }).click();
+  await page.locator('#motoHyou > summary').click();
   await page.locator('button.rmore', { hasText: '経費を入れる' }).first().click();
   await expect(page.locator('.dedit input.yen').first()).toBeVisible();
   return page.evaluate(() => ({
@@ -414,7 +414,7 @@ test('⑯ 月次集計の 画面：会社が 付けた 名前の「（平日）�
 //   わざと壊す：uriage.html saveEdit の yomuEn の 門を 外す ⇒ ★赤 1本★（2026-10-30 実測）
 test('⑱ 売上表の 実費：崩れた 字は 送らない・「1,500」は 1500', async ({ page }) => {
   await uriage(page, { kinds: ZERO_KINDS });
-  await page.locator('summary', { hasText: '一覧で見る' }).click();
+  await page.locator('#motoHyou > summary').click();
   await page.locator('button.rmore', { hasText: '経費を入れる' }).first().click();
   const ran = page.locator('.dedit input.yen').first();
   await expect(ran).toBeVisible();

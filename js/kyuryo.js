@@ -182,6 +182,10 @@
     var d = new Date(+p[0], +p[1] - 1, +p[2]);
     return +p[1] + '/' + +p[2] + '(' + WD[d.getDay()] + ')';
   }
+  // 画面の日付「2026-12-05」→「2026/12/5」
+  function hiSura(d) {
+    return String(d).slice(0, 10).replace(/-0?/g, '/');
+  }
   function num(v) {
     var x = parseFloat(v);
     return isFinite(x) ? x : 0;
@@ -2116,7 +2120,7 @@
       .map(function (a) {
         return (
           '<div class="adj-gyou">' +
-          esc(String(a.date).slice(5).replace('-', '/')) +
+          esc(hiSura(a.date).slice(5)) +
           '　' +
           (a.kind === 'koujo' ? '控除' : '手当') +
           '　' +
@@ -5158,12 +5162,12 @@
       hi +
       '</span>' +
       '<span class="ms-pay">' +
-      c4[0] +
+      (c4[0] || '—') +
       '</span><span>' +
-      c4[1] +
+      (c4[1] || '—') +
       '</span>' +
       '<span class="ms-pool">' +
-      c4[2] +
+      (c4[2] || '—') +
       '</span>' +
       cars.join('') +
       '</div>'
@@ -5207,7 +5211,7 @@
         '"><i>' +
         esc(x.car.label) +
         '</i><b>' +
-        atai +
+        (atai || '—') +
         '</b></span>'
       );
     };
@@ -5874,7 +5878,7 @@
           '<tr><td colspan="7"><div class="yame-hi" role="button" tabindex="0" data-hi-naosu="' +
           esc(e.employee_id) +
           '">' +
-          (e.retired_on ? esc(String(e.retired_on).replace(/-/g, '/')) : '日付なし') +
+          (e.retired_on ? esc(hiSura(e.retired_on)) : '日付なし') +
           '</div><div class="yame-na"><span>' +
           esc(e.name) +
           '</span><i class="yame-yaku">' +
@@ -5898,7 +5902,7 @@
           (YAME_NAOSU[e.employee_id] ? yameNaosuRan(e) : '') +
           '</td></tr>' +
           // 記録の 一覧は 行の 隣に（td の 中に tr を 入れない・対立役 壊5）
-          (YAME_NAOSU[e.employee_id] && RIREKI_HIRAKU[e.employee_id] ? rirekiNoGyou(e) : '')
+          (YAME_NAOSU[e.employee_id] && rirekiHiraita(e.employee_id) ? rirekiNoGyou(e) : '')
         );
       })
       .join('');
@@ -6066,11 +6070,14 @@
           esc(e.employee_id) +
           '" value="' +
           esc(empHi(e.employee_id)) +
-          '"> <button class="btn ghost" type="button" data-rireki="' +
-          esc(e.employee_id) +
-          '">履歴 ' +
-          rirekiNoHito(e.employee_id).length +
-          '</button>' +
+          '">' +
+          (rirekiAru(e.employee_id)
+            ? ' <button class="btn ghost" type="button" data-rireki="' +
+              esc(e.employee_id) +
+              '">履歴 ' +
+              (Array.isArray(RAW.rireki) ? rirekiNoHito(e.employee_id).length : '?') +
+              '</button>'
+            : '') +
           hiNoChui(e)
       )
     );
@@ -6172,7 +6179,7 @@
         '<td data-l="退職" class="taishoku-ran"><button class="btn ghost" type="button" data-taishoku="' +
         esc(e.employee_id) +
         '">退職</button></td></tr>' +
-        (RIREKI_HIRAKU[e.employee_id] ? rirekiNoGyou(e0) : '');
+        (rirekiHiraita(e.employee_id) ? rirekiNoGyou(e0) : '');
     });
     if (!html) {
       // 全員が 辞めた 時に「まだ誰も」と 出していた（10-17 対立役 K3）
@@ -6280,6 +6287,15 @@
       return x && x.employee_id === id;
     });
   }
+  // 履歴の釦を出すか＝1件以上・読めていない時（訳を見せる）
+  function rirekiAru(id) {
+    return !Array.isArray(RAW.rireki) || rirekiNoHito(id).length > 0;
+  }
+  // 開いている間に0件になったら閉じる
+  function rirekiHiraita(id) {
+    if (!rirekiAru(id)) RIREKI_HIRAKU[id] = false;
+    return !!RIREKI_HIRAKU[id];
+  }
   // 選んだ 日の その 人（計算と 同じ 引き方）。空＝最初から＝列の 値
   function hiNoHito(e) {
     var hi = empHi(e.employee_id);
@@ -6296,7 +6312,7 @@
       })
       .sort();
     if (!l.length) return '<div class="th-sub">最初から</div>';
-    return '<div class="th-sub">' + esc(l[0]) + 'より前の分</div>';
+    return '<div class="th-sub">' + esc(hiSura(l[0])) + 'より前の分</div>';
   }
   function rirekiAtai(x) {
     if (x.value === null || x.value === undefined) return '';
@@ -6316,7 +6332,6 @@
       return (
         h + '<div class="rolewarn">履歴を読めませんでした。開き直してください</div></div></td></tr>'
       );
-    if (!l.length) h += '<div class="th-sub">まだ履歴はありません</div>';
     l.forEach(function (x) {
       h +=
         '<div class="rireki-r"><input type="date" data-rk-hi="' +
@@ -7076,7 +7091,7 @@
     }
     var r = y.kata ? PayrollPeriod.seiki(y.kata) : { ok: true, kata: { kind: 'thirds' } };
     if (!r.ok) {
-      setsu(r.riyuu);
+      setsu(kosu ? '' : r.riyuu); // 何月分が空＝すぐ上の欄が「（選んでください）」
       return;
     }
     // ★記録と 合わせた 区切り★（何日から 2026-10-19＝選んだ 日から この 形に した 時の 本当の 区切り・切り替わりの 短い 期も 出る）
@@ -7246,13 +7261,18 @@
         })
       : null;
     if ($('pHi') && $('pHi').value !== shimeHi()) $('pHi').value = shimeHi();
-    if ($('pRirekiBtn')) $('pRirekiBtn').textContent = '履歴 ' + (l ? l.length : '?');
+    var aru = !l || l.length > 0; // 0件は釦を出さず、開いていたら閉じる
+    if (!aru) SHIME_RIREKI_HIRAKU = false;
+    if ($('pRirekiBtn')) {
+      $('pRirekiBtn').textContent = '履歴 ' + (l ? l.length : '?');
+      $('pRirekiBtn').style.display = aru ? '' : 'none';
+    }
     var hi = shimeHi();
     var chui = '';
     if (!l) chui = '給料の締め日の履歴を読めませんでした。開き直してください';
     else if (hi)
       chui = ''; // いつからかは すぐ 上の「何日から」の 欄
-    else if (l.length) chui = String(l[0].from_date).slice(0, 10) + 'より前の分が変わります';
+    else if (l.length) chui = hiSura(l[0].from_date) + 'より前の分が変わります';
     // ★記録が 無い 時の 空＝今までの 全部の 月が 変わる★ 2026-10-24（前は 何も 出さず 黙って 全部の 月を 書き換えた・対立役 B／司さん「おけ」）
     else chui = '今までの全部の月が変わります';
     if ($('pHiChui')) $('pHiChui').textContent = chui;
@@ -7262,7 +7282,6 @@
     if (!SHIME_RIREKI_HIRAKU) return;
     var h = '<div class="rireki-waku"><b>給料の締め日の変更の履歴</b>';
     if (!l) h += '<div class="rolewarn">履歴を読めませんでした。開き直してください</div>';
-    else if (!l.length) h += '<div class="th-sub">まだ履歴はありません</div>';
     (l || []).forEach(function (x) {
       h +=
         '<div class="rireki-r"><input type="date" data-sk-hi="' +
@@ -7650,6 +7669,8 @@
     Object.keys(st.roles).forEach(function (r) {
       var v = yakuNoHiAtai(r, yakuHi(r)) || st.roles[r];
       var n = yakuRirekiNo(yakuMotoNo(r)).length;
+      var aru = !Array.isArray(RAW.yakuRireki) || n > 0; // 0件は釦を出さず、開いていたら閉じる
+      if (!aru) YAKU_RIREKI_HIRAKU[r] = false;
       html +=
         '<tr><td data-l="役割"><input class="txt" data-role="' +
         esc(r) +
@@ -7661,11 +7682,14 @@
         esc(r) +
         '" value="' +
         esc(yakuHi(r)) +
-        '"> <button class="btn ghost" type="button" data-yrk="' +
-        esc(r) +
-        '">履歴 ' +
-        (Array.isArray(RAW.yakuRireki) ? n : '?') +
-        '</button>' +
+        '">' +
+        (aru
+          ? ' <button class="btn ghost" type="button" data-yrk="' +
+            esc(r) +
+            '">履歴 ' +
+            (Array.isArray(RAW.yakuRireki) ? n : '?') +
+            '</button>'
+          : '') +
         yakuHiNoChui(r) +
         '<span class="saved" data-yk-saved="' +
         esc(r) +
@@ -8906,7 +8930,7 @@
       })
       .sort();
     if (!l.length) return h;
-    return h + '<div class="th-sub">' + esc(l[0]) + 'より前の分</div>';
+    return h + '<div class="th-sub">' + esc(hiSura(l[0])) + 'より前の分</div>';
   }
   // 決まり（今 画面に 在る 役割の 読み込んだ 時の 名前）に 無い 役割の 記録
   // ★給料の 設定を 読めて いないか（書く・消す 口は 全部 送る 前に これ 1つを 見る）★ K1
@@ -8966,7 +8990,6 @@
       return (
         h + '<div class="rolewarn">履歴を読めませんでした。開き直してください</div></div></td></tr>'
       );
-    if (!l.length) h += '<div class="th-sub">まだ履歴はありません</div>';
     l.forEach(function (x) {
       h +=
         '<div class="rireki-r"><input type="date" data-yk-hi="' +
@@ -9233,11 +9256,13 @@
         KARA_KAKUNIN = kagi;
         var mae =
           Array.isArray(RAW.shimeRireki) && RAW.shimeRireki.length
-            ? RAW.shimeRireki
-                .map(function (x) {
-                  return String(x.from_date).slice(0, 10);
-                })
-                .sort()[0] + 'より前の分'
+            ? hiSura(
+                RAW.shimeRireki
+                  .map(function (x) {
+                    return String(x.from_date).slice(0, 10);
+                  })
+                  .sort()[0]
+              ) + 'より前の分'
             : '今までの全部の月';
         return showErr(
           mae +
