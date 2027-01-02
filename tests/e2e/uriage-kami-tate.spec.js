@@ -165,7 +165,7 @@ test('★R10d 札＝画面の 合計・合計の 行＝出した 行の 和・31
   expect(yen(r.rows[0][3])).toBe(k[1].denshi);
   expect(k[1].denshi).toBeGreaterThanOrEqual(3000);
   expect(r.rows[4].slice(2)).toEqual(['2,000', '1,000']);
-  expect(r.rows[13].slice(1)).toEqual(['', '', '']); // 除いた 業務の 日＝空
+  expect(r.rows[13].slice(1)).toEqual(['—', '—', '—']); // 除いた 業務の 日＝「—」
   expect(r.msg).not.toContain('出せません');
   expect(err).toEqual([]);
 });
