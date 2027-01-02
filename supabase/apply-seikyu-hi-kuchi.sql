@@ -6,7 +6,7 @@
 --   ★下の 4つの 関数の 今の 形は ここ★（前の ファイルを ①の 後に 流すと 前の 形に 戻る）：
 --     public.dk_shift_hazusu（前＝apply-k2-shift-hazusu.sql）・public.dk_meisai_naosu（apply-meisai-naosu.sql）
 --     public.dk_te_gyou_hazusu（apply-te-gyou.sql）・daikome.dk_torikeshi_ireru（apply-torikeshi-ireru.sql）
---   呼べる 人は 前の まま（create or replace は 権限を 変えない）。戻す＝前の ファイル
+--   呼べる 人は 前の まま（create or replace は 権限を 変えない）。戻す＝modosu-te-jun.sql（引き金と 同じ 取引で 4つとも 前の 形に）
 -- ============================================================
 
 -- 倉庫の 時計（画面が 打った 時刻を 倉庫の 時計に 直す 為）
@@ -106,6 +106,10 @@ begin
   else
     update daikome.dk_manual_days m set seikyu_yen = p_yen::integer, updated_at = now()
      where m.company_id = v_co and m.work_date = p_date and m.device_id = p_device;
+  end if;
+  -- ★0行＝書けて いない のに ok を 返さない★（鍵を 取る 間に 他の 画面が 行を 消した）。raise＝全部 戻る・画面は「保存できませんでした」。perform が found を 変える ので すぐ 後で 見る
+  if not found then
+    raise exception 'dk_seikyu_hi: 手の 行が 無い（他の 画面が 消した）';
   end if;
   perform set_config('dk.seikyu_hi', '', true);
   -- 回の 古い 額は 外した 回も 全部 空（回の 額が 残ると そちらが 勝つ）

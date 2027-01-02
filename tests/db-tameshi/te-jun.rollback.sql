@@ -1,6 +1,6 @@
 -- ★M1c-a0〜a2 手の 額と メーターの どちらが 後の 修正か の 確かめ★ 2027-01-02
--- テスト線の 倉庫だけ・必ず rollback。まだ 当てて いない 時は SQL を 後ろに 並べる（手の行を 結ぶ 直しも 要る）：
---   node tests/db-tameshi/tameshi-rollback.mjs <worktree> tests/db-tameshi/te-jun.rollback.sql supabase/apply-te-gyou-musubu.sql supabase/apply-te-jun.sql supabase/apply-seikyu-hi-kuchi.sql
+-- テスト線の 倉庫だけ・必ず rollback。まだ 当てて いない 時は SQL を 後ろに 並べる（手の行を 結ぶ 直しも 要る＝★① の 後★・先に 並べると ① が 止まる）：
+--   node tests/db-tameshi/tameshi-rollback.mjs <worktree> tests/db-tameshi/te-jun.rollback.sql supabase/apply-te-jun.sql supabase/apply-seikyu-hi-kuchi.sql supabase/apply-te-gyou-musubu.sql
 -- ★2027-01-02 B1・B5★ 額0でも 後の 額を 数える（null に しない）・乗車の 無い 明細は 古い 物＝0 と 数え 直せば make（前は ochi・null）。請求書の 表は seikyu-hi.rollback.sql
 -- 出し：ALL＝合った 数/全部、続けて 場合ごと。値＝電子の事/請求の事/電子の後/請求の後（期待は 定めの 表から 手で 書いた）
 -- 1場合＝1日（2020-10-NN）・端末 zz-tj-a／zz-tj-b。前の 乗車＝その 日の 夜、後の 乗車＝明日の 時刻

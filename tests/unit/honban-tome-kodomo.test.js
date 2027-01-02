@@ -50,6 +50,11 @@ const DOUGU = [
   // 2027-01-02 M1c-a 手の 額と 乗車の どちらが 後かの 記録（表 2つ・関数・引き金 6本・窓）
   { f: 'apply-te-jun.mjs', hiki: ['--ateru'] },
   { f: 'apply-te-jun.mjs', hiki: ['--modosu'] },
+  // 2027-01-02 請求書＝車×日に 1額 の ④（--mado）・⑤（--hikkoshi）と 戻し（⑤ は 口を 閉じる）
+  { f: 'apply-seikyu-hi.mjs', hiki: ['--mado', '--ateru'] },
+  { f: 'apply-seikyu-hi.mjs', hiki: ['--mado', '--modosu'] },
+  { f: 'apply-seikyu-hi.mjs', hiki: ['--hikkoshi', '--ateru'] },
+  { f: 'apply-seikyu-hi.mjs', hiki: ['--hikkoshi', '--modosu'] },
   // 2026-12-25 K1a 住所の 裏の 比べの 数を 受ける 倉庫・--tojiru（閉じる）も 書く 側
   { f: 'apply-jusho-kage.mjs', hiki: ['--ateru'] },
   { f: 'apply-jusho-kage.mjs', hiki: ['--tojiru'] },
@@ -77,6 +82,10 @@ function ne(ref) {
     'apply-te-jun.sql',
     'apply-seikyu-hi-kuchi.sql',
     'modosu-te-jun.sql',
+    'apply-seikyu-hi-mado.sql',
+    'modosu-seikyu-hi-mado.sql',
+    'apply-seikyu-hi-hikkoshi.sql',
+    'tojiru-seikyu-hi.sql',
     'apply-jusho-kage.sql',
     'apply-k2-shift-hazusu.sql',
   ])

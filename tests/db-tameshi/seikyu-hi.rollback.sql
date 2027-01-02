@@ -196,6 +196,15 @@ begin
   perform pg_temp.miru('B8網f 同じ開始2つ＝額の合う1つ（現金）', pg_temp.sei(n) || ' ' || pg_temp.koto(n), '7500 gaku');
   n := 121; perform pg_temp.moto(n); perform pg_temp.nore(n, 'k2', 'invoice', 500, 'mae', 2); perform pg_temp.okuru(n, 2); perform pg_temp.utsu(n, 7500); update daikome.dk_shifts set excluded = true where shift_id = pg_temp.sid(n, 2); perform pg_temp.torikesu(n, 'k2', 'invoice', null, true);
   perform pg_temp.miru('B8網f 外した回の取消＝make なし・印はつく', pg_temp.koto(n) || ' ' || (select hanjita from daikome.dk_torikeshi where shift_started_at = pg_temp.hj(n, 2) and device_id = 'zz-sh-a'), 'gaku true');
+-- ── F2：鍵を 取る 間に 他の 画面が 行を 消した（2つの 繋ぎは 巻き戻せない ので 鍵の 関数を「行を 消して 返す」物に 替えて 写す）＝ok を 返さず 止まる ──
+  n := 122; perform pg_temp.moto(n); perform pg_temp.utsu(n, 5000);
+  perform pg_temp.miru('F2 打つ時に行が無い＝書けていないので止まる', pg_temp.kari(array[$k$create or replace function daikome.dk_te_hi_kagi(p_company uuid, p_date date, p_device text, p_tsukuru boolean) returns boolean language plpgsql security definer set search_path = '' as $f$ begin
+      perform set_config('dk.seikyu_hi', '1', true); delete from daikome.dk_manual_days m where m.company_id = p_company and m.work_date = p_date and m.device_id = p_device; perform set_config('dk.seikyu_hi', '', true); return false; end; $f$$k$], format('select pg_temp.yaru(%L)', 'select pg_temp.utsu(122, 7500)')), 'P0001');
+  perform pg_temp.miru('F2 消す時に行が無い＝止まる', pg_temp.kari(array[$k$create or replace function daikome.dk_te_hi_kagi(p_company uuid, p_date date, p_device text, p_tsukuru boolean) returns boolean language plpgsql security definer set search_path = '' as $f$ begin
+      perform set_config('dk.seikyu_hi', '1', true); delete from daikome.dk_manual_days m where m.company_id = p_company and m.work_date = p_date and m.device_id = p_device; perform set_config('dk.seikyu_hi', '', true); return false; end; $f$$k$], format('select pg_temp.yaru(%L)', 'select pg_temp.utsu(122, null)')), 'P0001');
+  perform pg_temp.miru('F2 自分で作った行を消す枝も同じ', pg_temp.kari(array[$k$create or replace function daikome.dk_te_hi_kagi(p_company uuid, p_date date, p_device text, p_tsukuru boolean) returns boolean language plpgsql security definer set search_path = '' as $f$ begin
+      perform set_config('dk.seikyu_hi', '1', true); delete from daikome.dk_manual_days m where m.company_id = p_company and m.work_date = p_date and m.device_id = p_device; perform set_config('dk.seikyu_hi', '', true); return true; end; $f$$k$], format('select pg_temp.yaru(%L)', 'select pg_temp.utsu(122, null)')), 'P0001');
+  perform pg_temp.miru('F2 止まった後も前の額のまま', pg_temp.sei(n) || ' ' || pg_temp.koto(n), '5000 gaku');
 end; $d$;
 
 -- ── 窓と 権限 ──

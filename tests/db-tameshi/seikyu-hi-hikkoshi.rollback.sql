@@ -4,11 +4,12 @@
 -- ★期待は 紙の 数 そのまま★（1台・メーター 8,000）。「前」＝本番の 前の 画面が 出す 額（pg_temp.mae）・「新」＝新しい 判じ
 begin;
 do $d$
-declare n int; s text; v_mae jsonb; v_yubi text; i int;
+declare n int; s text; v_kuchi text; v_mae jsonb; v_yubi text; i int;
   c_musubu text := @@supabase/apply-te-gyou-musubu.sql@@; c_musubu_m text := @@supabase/modosu-te-gyou-musubu.sql@@;
   c_1 text[] := array[@@supabase/apply-te-jun.sql@@, @@supabase/apply-seikyu-hi-kuchi.sql@@];
   c_4 text := @@supabase/apply-seikyu-hi-mado.sql@@; c_4m text := @@supabase/modosu-seikyu-hi-mado.sql@@;
   c_5 text := @@supabase/apply-seikyu-hi-hikkoshi.sql@@; c_tojiru text := @@supabase/tojiru-seikyu-hi.sql@@;
+  c_1m text := @@supabase/modosu-te-jun.sql@@; c_mon text := @@supabase/apply-tebiki-mon.sql@@;
 begin
 -- ── ① の 前の 材料 ──
 -- 1＝11-07 の 形：手の 額 3,500・手の 行 1,700＋1,800・メーター発の 1,800 は 後で 消した
@@ -26,13 +27,27 @@ begin
 -- 前の 画面が 回に 打った 古い 額
   insert into daikome.dk_shift_edits (shift_id, company_id, seikyu_yen) select pg_temp.sid(x), c, y from t, (values (2, 7500), (3, 6000), (4, 0), (5, 7500), (6, 7500), (7, 7500)) v(x, y);
 
+-- ── ① が 止まる 場・前の 口 4つの 動き（F1 の 手本）──
+  perform pg_temp.miru('① は musubu が先に当たっていたら止まる', pg_temp.kari(array[c_musubu, c_1[1] || c_1[2]], 'select 1'), 'NG P0001 先に 手の行を 結ぶ 直しを 戻す（modosu-te-gyou-musubu.sql）');
+  perform pg_temp.miru('① は 門だけが先に当たっていても止まる', pg_temp.kari(array[c_mon, c_1[1] || c_1[2]], 'select 1'), 'NG P0001 B10 の ④ の 後に この 紙は 流さない（窓が 前の 形に 戻る）');
+  v_kuchi := pg_temp.kuchi4();
+  perform pg_temp.miru('①前 手の額 7,500→空の回を外す', pg_temp.kari(array[]::text[], 'select pg_temp.kara_hazusu(13, 7500)'), 'true 7500 7500');
+  perform pg_temp.miru('①前 ほかの口3つ', pg_temp.kari(array[]::text[], 'select pg_temp.hoka3()'), '9000,5000,8000 true1 7500');
+
 -- ── ① ──
   perform pg_temp.miru('① 当たる', pg_temp.ateru(c_1[1] || c_1[2]), 'OK');
   perform pg_temp.miru('① 2度流しても同じ', pg_temp.ateru(c_1[1] || c_1[2]), 'OK');
   perform pg_temp.miru('① B1決7 0以外に gaku・事は1つ', pg_temp.koto(9) || ' ' || pg_temp.koto(10), 'gaku ');
   perform pg_temp.miru('① B7決4 初めの make は知らせを出さない', pg_temp.koto(1) || ' ' || (select count(*) from daikome.dk_te_jun where maketa_yen is not null and device_id = 'zz-sh-a'), 'gaku,make 0');
   perform pg_temp.miru('① の後も前の画面は同じ額', (select string_agg(pg_temp.mae(x), ',' order by x) from unnest(array[1, 2, 3, 4, 9, 10]) x), '3500,7500,6000,0,3500,8000');
-  perform pg_temp.miru('① 戻せる（窓16列・引き金0）', pg_temp.kari(array[@@supabase/modosu-te-jun.sql@@], 'select (select count(*) from pg_attribute where attrelid = ''public.dk_manual_days''::regclass and attnum > 0 and not attisdropped) || ''/'' || (select count(*) from pg_trigger where tgname like ''dk\_te\_jun%'')'), '16/0');
+  perform pg_temp.miru('① 戻せる（窓16列・引き金0）', pg_temp.kari(array[c_1m], 'select (select count(*) from pg_attribute where attrelid = ''public.dk_manual_days''::regclass and attnum > 0 and not attisdropped) || ''/'' || (select count(*) from pg_trigger where tgname like ''dk\_te\_jun%'')'), '16/0');
+  perform pg_temp.miru('①は口4つを置き換えている（下の比べが空振りでない）', (pg_temp.kuchi4() <> v_kuchi)::text, 'true');
+  perform pg_temp.miru('①戻し 手の額 7,500→空の回を外しても 7,500 のまま', pg_temp.kari(array[c_1m], 'select pg_temp.kara_hazusu(13, 7500)'), 'true 7500 7500');
+  perform pg_temp.miru('①戻し ほかの口3つも ①の前と同じ額', pg_temp.kari(array[c_1m], 'select pg_temp.hoka3()'), '9000,5000,8000 true1 7500');
+  perform pg_temp.miru('①戻し 口4つの字・definer・search_path・呼べる人が ①の前と同じ', (pg_temp.kari(array[c_1m], 'select pg_temp.kuchi4()') = v_kuchi)::text, 'true');
+  perform pg_temp.miru('①戻し 前の画面の額は全部同じ', pg_temp.kari(array[c_1m], 'select string_agg(pg_temp.mae(x), '','' order by x) from generate_series(1, 12) x'), '3500,7500,6000,0,7500,7500,7500,8000,3500,8000,0,1234');
+  perform pg_temp.miru('①戻し 手の行の字は1文字も変わらない', pg_temp.kari(array[c_1m], 'select pg_temp.yubi()'), pg_temp.yubi());
+  perform pg_temp.miru('①戻し→①を当て直せる', pg_temp.kari(array[c_1m, c_1[1] || c_1[2]], 'select pg_temp.sei(9) || ''/'' || (select count(*) from pg_trigger where tgname like ''dk\_te\_jun%'')'), '3500/6');
   perform pg_temp.miru('⑤ は ④ の前に当たらない', pg_temp.ateru(c_5), '先に ④（apply-seikyu-hi-mado.sql）を 当てる');
 
 -- ── ④ ──
@@ -41,6 +56,7 @@ begin
   perform pg_temp.miru('B10-2 ④〜⑤で違う→戻す（musubu→窓→門）＝元の額・門なし', pg_temp.kari(array[c_4, c_musubu_m, c_4m], 'select (select string_agg(pg_temp.mae(x), '','' order by x) from generate_series(1, 12) x) || '' '' || coalesce(to_regprocedure(''daikome.dk_tebiki_mon()'')::text, ''なし'')'), s || ' なし');
   perform pg_temp.miru('④ 戻す順を間違えると止まる', pg_temp.kari(array[c_4, c_4m], 'select 1'), 'NG P0001 先に modosu-te-gyou-musubu.sql（と 画面）を 戻す');
   perform pg_temp.miru('④ 当たる', pg_temp.ateru(c_4), 'OK');
+  perform pg_temp.miru('④ の後に ①戻し は流せない', pg_temp.ateru(c_1m), '先に ④ を 戻す（modosu-te-gyou-musubu.sql → 画面 → modosu-seikyu-hi-mado.sql）');
   perform pg_temp.miru('④ の後に ① は流せない', pg_temp.ateru(c_1[1]), 'B10 の ④ の 後に この 紙は 流さない（窓が 前の 形に 戻る）');
   perform pg_temp.miru('B10-3 11-07 ④の後 前／新', pg_temp.mae(1) || '/' || pg_temp.sei(1), '3500/3500');
   perform pg_temp.miru('④ 新しい判じは 1（結んだ）のほか全車日で同じ', (select string_agg(x.key, ',') from jsonb_each(pg_temp.zenbu()) x where x.value is distinct from v_mae -> x.key and x.key not like '%' || pg_temp.hi(1) || '/zz-sh-a'), null);
@@ -99,6 +115,7 @@ begin
   perform pg_temp.miru('B12決1 窓の古い名は null・新しい名は額', (select coalesce(seikyu_yen::text, 'null') || '/' || seikyu_hi_yen from public.dk_manual_days where work_date = pg_temp.hi(10) and device_id = 'zz-sh-a'), 'null/7500');
   perform pg_temp.miru('B10決5 ⑤の後に窓は戻せない', pg_temp.kari(array[c_musubu_m, c_4m], 'select 1'), 'NG P0001 ⑤（引っ越し）の 後は 戻さない');
   perform pg_temp.miru('B10決5 口を閉じる＝額は変わらない', pg_temp.ateru(c_tojiru) || ' ' || pg_temp.yaru_own('select public.dk_seikyu_hi(''' || pg_temp.hi(10) || ''', ''zz-sh-a'', 1, clock_timestamp(), null)') || ' ' || pg_temp.sei(10), 'OK 42501 7500');
+  perform pg_temp.miru('閉じた後に ⑤ を流し直すと口がまた開く（tojiru の頭の注意）・額は同じ', pg_temp.kari(array[c_5], 'select has_function_privilege(''authenticated'', ''public.dk_seikyu_hi(date,text,numeric,timestamptz,bigint)'', ''execute'') || '' '' || pg_temp.sei(10)'), 'true 7500');
   perform pg_temp.miru('B12決2 前の画面で行を消すのは通る', pg_temp.yaru_own('delete from public.dk_manual_days where device_id = ''zz-sh-a'' and work_date = ''' || pg_temp.hi(10) || '''') || ' ' || pg_temp.sei(10), 'TOOTTA 8000');
   perform pg_temp.miru('窓 reloptions', (select reloptions::text from pg_class where oid = 'public.dk_manual_days'::regclass), '{security_invoker=true}');
 end; $d$;

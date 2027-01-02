@@ -161,6 +161,28 @@ begin
   execute p_miru into r;
   raise exception using errcode = 'ZZ001', message = coalesce(r, 'null');
 exception when sqlstate 'ZZ001' then return sqlerrm; when others then return 'NG ' || sqlstate || ' ' || sqlerrm; end; $f$;
+-- ① で 置き換える 口 4つの 字（definer・search_path も 入る。注釈だけの 行は 投げる 道具が 外すので 見ない＝注釈も 含めた 字は 道具 apply-te-jun.mjs が 見る）と 呼べる 人
+create function pg_temp.kuchi4() returns text language sql as $f$
+  select string_agg(p.oid::regprocedure || ' ' || md5(regexp_replace(pg_get_functiondef(p.oid), '(^|\n)[ \t]*--[^\n]*', '', 'g')) || ' ' || p.proacl::text, E'\n' order by p.oid::regprocedure::text)
+    from pg_proc p where p.oid in ('public.dk_shift_hazusu(uuid,boolean)'::regprocedure, 'public.dk_meisai_naosu(uuid,integer,integer)'::regprocedure,
+      'public.dk_te_gyou_hazusu(uuid[],jsonb)'::regprocedure, 'daikome.dk_torikeshi_ireru(uuid,text,timestamptz,jsonb)'::regprocedure); $f$;
+-- 手の 請求書の 額を 打つ → 乗車の 無い 空の 回が 届く → 事務所が その 回を 外す。返り＝外れたか・手の 額・前の 画面の 額
+create function pg_temp.kara_hazusu(n int, p_yen int) returns text language plpgsql as $f$
+declare r json; begin
+  insert into daikome.dk_manual_days (company_id, work_date, device_id, seikyu_yen) select c, pg_temp.hi(n), 'zz-sh-a', p_yen from t;
+  perform pg_temp.okuru(n);
+  r := public.dk_shift_hazusu(pg_temp.sid(n), true);
+  return (r ->> 'ok') || ' ' || pg_temp.te(n) || ' ' || pg_temp.mae(n);
+end; $f$;
+-- ほかの 口 3つを 1回ずつ（2＝入力で r1 を 6,000・5＝r2 を 取り消す・6＝手の 行の 後）。返り＝前の 画面の 額（回に 打った 古い 額 7,500 が 外れて メーターの 額）と、13＝手の 額だけの 日
+create function pg_temp.hoka3() returns text language plpgsql as $f$
+declare g json; begin
+  insert into daikome.dk_manual_days (company_id, work_date, device_id, seikyu_yen) select c, pg_temp.hi(13), 'zz-sh-a', 7500 from t;
+  perform pg_temp.naosu(2, 'r1', 6000);
+  perform pg_temp.torikesu(5, 'r2', 'invoice');
+  g := public.dk_te_gyou_hazusu(null, jsonb_build_array(jsonb_build_object('car', 'SHA', 'date', pg_temp.hi(6)), jsonb_build_object('car', 'SHA', 'date', pg_temp.hi(13))));
+  return pg_temp.mae(2) || ',' || pg_temp.mae(5) || ',' || pg_temp.mae(6) || ' ' || (g ->> 'ok') || (g ->> 'n') || ' ' || pg_temp.te(13);
+end; $f$;
 -- この 端末の 全部の 行の 指紋（止まった 時に 何も 変わって いない 事）
 create function pg_temp.yubi() returns text language sql as $f$
   select md5(coalesce((select jsonb_agg(to_jsonb(m) order by m.work_date)::text from daikome.dk_manual_days m where m.device_id = 'zz-sh-a'), '')
