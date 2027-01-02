@@ -34,7 +34,7 @@
   // メートル → km（小数1桁）
   function km(m) {
     try {
-      return (n(m) / 1000).toFixed(1);
+      return (Math.round(n(m) / 100) / 10).toFixed(1); // 紙の 表（js/kami-hyou.js の km）と 同じ 四捨五入
     } catch (_) {
       return '0.0';
     }

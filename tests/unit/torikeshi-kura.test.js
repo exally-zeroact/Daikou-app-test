@@ -209,7 +209,8 @@ describe('④ 入力の 画面', () => {
     );
     expect(h).toContain('<span class="flabel">23:05・4.3km・3,200円</span>');
     expect(h).toContain('<span class="flabel">—・—・—</span>');
-    expect(h.split('事務所で直した額を、元に戻しました').length).toBe(2);
+    // 説明の 字は 出さない（2027-01-02）
+    expect(h).not.toContain('元に戻しました');
     expect(f({ shift_id: 'nai' })).toBe('');
     expect(f(null)).toBe('');
   });

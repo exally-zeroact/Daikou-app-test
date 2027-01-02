@@ -98,7 +98,6 @@
           'px">' +
           qrSvg(haifuUrl(x), 8) +
           '</div>' +
-          '<div class="note" style="text-align:center;max-width:24em">本人だけに渡してください</div>' +
           saiBtn('QRを作り直す', true)) +
       '<button class="btn ghost" type="button">閉じる</button>';
     var sb = d.querySelector('[data-mado-sai]');

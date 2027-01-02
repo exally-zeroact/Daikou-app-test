@@ -207,7 +207,7 @@ test('★① 20日締め：10月＝9/21〜10/20（売上・実費・請求書・
     )
   );
   expect(hiAtama).toHaveLength(32); // 30日＋計 2つ
-  expect(hiAtama[0]).toEqual(['9/21（月）', '0', '0', '0', '0', '0']);
+  expect(hiAtama[0]).toEqual(['9/21（月）', '—', '—', '—', '—', '—']);
   expect(hiAtama[4]).toEqual(['9/25（金）', '9,500', '7,000', '3,000', '0', '500']);
   expect(hiAtama[15].slice(0, 2)).toEqual(['前半の計（9/21 〜 10/5）', '29,500']);
   expect(hiAtama[31].slice(0, 2)).toEqual(['後半の計（10/6 〜 10/20）', '0']);

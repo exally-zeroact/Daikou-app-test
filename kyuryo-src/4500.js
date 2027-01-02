@@ -235,7 +235,7 @@
           '" value="' +
           esc((e0 && e0.retired_on) || kyouJst()) +
           '"></label> <button class="btn" type="button" data-hi-kakutei>直す</button> ' +
-          '<button class="btn ghost" type="button" data-hi-yameru>やめる</button>';
+          '<button class="btn ghost" type="button" data-hi-yameru>戻る</button>';
         d.querySelector('[data-hi-yameru]').onclick = function (ev) {
           ev.stopPropagation();
           renderYame();

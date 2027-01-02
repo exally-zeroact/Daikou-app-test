@@ -1690,7 +1690,6 @@
           'px">' +
           qrSvg(haifuUrl(x), 8) +
           '</div>' +
-          '<div class="note" style="text-align:center;max-width:24em">本人だけに渡してください</div>' +
           saiBtn('QRを作り直す', true)) +
       '<button class="btn ghost" type="button">閉じる</button>';
     var sb = d.querySelector('[data-mado-sai]');
@@ -1895,9 +1894,6 @@
         //   ★コードそのものは 1文字も 出さず★、?c= に 埋めるだけです。
         //   ⇒ ★出すと 事務所の 人が 見えてしまう★／★本人が 打つ 必要も 無い★
         //   ⇒ ★渡すのは リンク（QR）1つだけ★＝★リンクが 鍵★
-        (x.init_code
-          ? '<div class="note" style="margin:0 0 6px">本人だけに渡してください</div>'
-          : '') +
         // ★★本命は これ＝その場で 読ませる★★ 2026-09-04（司さん）
         //   「QRコードは 見せるだけで ええやろが」
         //   ★紙も 送信も 要りません★。押すと 画面いっぱいの QR が 出ます。
@@ -5076,7 +5072,7 @@
       return;
     }
     // 期の 日付は すぐ 上の 月の 帯（#monthLabel）に 出ている
-    $('haraiKi').textContent = '全員に渡す給料（' + REP.employees.length + '人）';
+    $('haraiKi').textContent = 'みんなの給料（' + REP.employees.length + '人）';
     $('haraiGaku').innerHTML = yen(REP.harai) + '<small> 円</small>';
     // ★差引支給が マイナスの 人が 居れば 一言★ 2026-11-06（作った後 対立役 注2）
     //   額は「みんなの給料」と 同じ（マイナスも 足す）＝額は 変えない（変えるなら お金の 決め＝司さんに 訊く）。字だけ 足す
@@ -5517,7 +5513,7 @@
           nokoriGyou('積立', hikuYen(REP.reserveTotal + REP.reserveOwnerTotal)) +
           nokoriGyou('みんなの給料', hikuYen(REP.harai)) +
           nokoriGyou('会社に残る分', yen(REP.nokori) + ' 円', true) +
-          nokoriGyou('時間の合計', hrs(REP.poolHoursTotal) + ' 時間')) +
+          nokoriGyou('全部の車の時間', hrs(REP.poolHoursTotal) + ' 時間')) +
       '</div>';
     // ★箱の 高さを 保って 入れ替える★ 2026-10-23（入れ替えた 直後は 紙の 箱が 空＝ページが 短く なり、
     //   幅を 測る 所で 巻いた 位置が その 底へ 詰められた。webkit 390×664 で 1147→469・kami-maki-zurenai）
@@ -5917,7 +5913,7 @@
           '" value="' +
           esc((e0 && e0.retired_on) || kyouJst()) +
           '"></label> <button class="btn" type="button" data-hi-kakutei>直す</button> ' +
-          '<button class="btn ghost" type="button" data-hi-yameru>やめる</button>';
+          '<button class="btn ghost" type="button" data-hi-yameru>戻る</button>';
         d.querySelector('[data-hi-yameru]').onclick = function (ev) {
           ev.stopPropagation();
           renderYame();

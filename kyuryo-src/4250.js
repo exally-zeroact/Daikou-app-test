@@ -413,7 +413,7 @@
           nokoriGyou('積立', hikuYen(REP.reserveTotal + REP.reserveOwnerTotal)) +
           nokoriGyou('みんなの給料', hikuYen(REP.harai)) +
           nokoriGyou('会社に残る分', yen(REP.nokori) + ' 円', true) +
-          nokoriGyou('時間の合計', hrs(REP.poolHoursTotal) + ' 時間')) +
+          nokoriGyou('全部の車の時間', hrs(REP.poolHoursTotal) + ' 時間')) +
       '</div>';
     // ★箱の 高さを 保って 入れ替える★ 2026-10-23（入れ替えた 直後は 紙の 箱が 空＝ページが 短く なり、
     //   幅を 測る 所で 巻いた 位置が その 底へ 詰められた。webkit 390×664 で 1147→469・kami-maki-zurenai）

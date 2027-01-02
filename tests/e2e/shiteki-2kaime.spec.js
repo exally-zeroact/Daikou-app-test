@@ -210,7 +210,7 @@ test('★★② 料金表の 2つの 表は 別々の 窓★★', async ({ page 
   //   ⇒ ★折り返して 収める★。横に すべる 箱は 作らない。
   expect(r.ima.yokoMado, '★横に すべる 箱を 作っています★').toBe(false);
   expect(r.km.tateMado, '★下の 表が 縦に すべりません★').toBe(true);
-  expect(r.imaTh, '★上の 表の 列が 違います★').toEqual(['料金', 'いくら', 'どこまで', 'それ以降']);
+  expect(r.imaTh, '★上の 表の 列が 違います★').toEqual(['料金', 'いくら', '範囲', 'それ以降']);
   expect(r.ima.hamidashi, '★上の 窓が 画面から はみ出しています★').toBe(false);
   expect(r.km.hamidashi, '★下の 窓が 画面から はみ出しています★').toBe(false);
   expect(r.yoko, '★ページが 横に すべります★').toBeLessThanOrEqual(0);

@@ -785,6 +785,12 @@
         margin-bottom: 4px;
       }
 
+      /* 電子決済の 額が 消える 知らせ＝その 欄を 直そうとした 時だけ（空の 乗った人の 行は 余白も 出さない） */
+      .frow:not(:focus-within) > [data-jouha-denshi],
+      .frow.nori:empty {
+        display: none;
+      }
+
       .frow > .carkesu {
         grid-column: 1 / -1;
         justify-self: start;
@@ -1412,9 +1418,6 @@
               '・' +
               esc(en) +
               '</span>' +
-              (x.jimusho_hazushi === true
-                ? '<span class="hint">事務所で直した額を、元に戻しました</span>'
-                : '') +
               '</div>';
           });
           return h + '</div>';
@@ -2709,7 +2712,7 @@
               '"><span class="en">円</span></div>' +
               shirushi +
               (pt === 'denshi'
-                ? '<span class="hint" data-jouha-denshi="1">' +
+                ? '<span class="hint" data-jouha-denshi="1" role="status">' +
                   '直すと、入れた電子決済の額が消えます</span>'
                 : '') +
               '</div>';
@@ -3077,6 +3080,7 @@
 
         // ★★乗った人★★（給料の 画面の「時数を入れる」から 移した・車ごとに 1回）
         function noriNaka(dev) {
+          // ★0人で、もう 乗れる 人も いない 車＝見出しだけを 出さない★
           var h = '<span class="flabel">乗った人</span>';
           if (NORI_NG) return h + '<span class="keikoku">' + esc(NORI_NG) + '</span>';
           var crew = noriOf(dev);
@@ -3118,7 +3122,7 @@
               tome +
               '>✕</button></div>';
           });
-          if (!dev) return h;
+          if (!dev) return crew.length ? h : '';
           // 足す（その日 まだ 乗っていない 人を 札で 並べる）。1台に 2人（運転手と 随伴）まで＝2人で 札を 消す（✕ で 戻る）
           if (crew.length >= 2) return h;
           var taken = {};
@@ -3139,7 +3143,7 @@
             mada.push(a);
             return false;
           });
-          if (!rest.length && !mada.length) return h;
+          if (!rest.length && !mada.length) return crew.length ? h : '';
           var fuda = function (a, hajime) {
             return (
               '<button class="chip" type="button" data-chip-emp="' +

@@ -924,6 +924,55 @@ describe('K1-7「消した経費」の 箱', () => {
     expect(h).toContain('高速代');
     expect(h).toContain('払い方を読めません');
   });
+  const modosu = (g) => g.els.jippiKeshiBody.nodes.filter((x) => 'data-modosu' in x.attrs);
+  it('［戻す］＝元の 行が 一番 下に 戻る（「足す」で 同じ 名前を 入れた 時と 同じ 物を 送る・払い方は 送らない）', async () => {
+    const db = kura([
+      R('k1', '洗車代', 40),
+      R('k2', '代車代', 20, { ...KESHI, pay_how: 'genkin' }),
+    ]);
+    const g = await hiraku(db);
+    expect(modosu(g).map((x) => x.attrs['data-modosu'])).toEqual(['k2']);
+    modosu(g)[0].onclick();
+    await nagasu();
+    expect(db.posts().length).toBe(1);
+    expect(db.posts()[0].body).toMatchObject({
+      kind_id: 'k2',
+      label: '代車代',
+      deleted_at: null,
+      active: true,
+      sort_order: 50,
+    });
+    expect(db.posts()[0].body).not.toHaveProperty('pay_how');
+    expect(db.rows.find((x) => x.kind_id === 'k2').pay_how).toBe('genkin');
+    expect(g.st().JIPPI.map((k) => k.kind_id)).toEqual(['k1', 'k2']);
+    expect(g.els.jippiKeshi.style.display).toBe('none');
+    expect(g.msg()).toBe('戻しました');
+    expect(g.st().TSUKURU).toBe(false);
+  });
+  it('［戻す］同じ 名前が もう 在る・読めない・書けない ⇒ 戻さず 字で 言う／駐車場代には 釦が 無い', async () => {
+    const K2 = R('k2', '洗車代', 20, { ...KESHI, pay_how: 'genkin' });
+    const db = kura([R('k1', '洗車代', 10), K2]);
+    const g = await hiraku(db);
+    modosu(g)[0].onclick();
+    await nagasu();
+    expect(g.msg()).toBe('同じ名前の経費が在ります');
+    expect(db.posts().length).toBe(0);
+    const db2 = kura([{ ...K2 }]);
+    const g2 = await hiraku(db2);
+    db2.getFail = 1;
+    modosu(g2)[0].onclick();
+    await nagasu();
+    expect(g2.msg()).toBe('経費の名前を読めませんでした。開き直してください');
+    expect(db2.posts().length).toBe(0);
+    db2.postFail = 1;
+    modosu(g2)[0].onclick();
+    await nagasu();
+    expect(g2.msg()).toContain('保存できませんでした');
+    expect(g2.st().JIPPI).toEqual([]);
+    const g3 = await hiraku(kura([R('k9', '駐車場代', 10, { ...KESHI, pay_how: 'genkin' })]));
+    expect(g3.els.jippiKeshiBody.innerHTML).toContain('駐車場代');
+    expect(modosu(g3).length).toBe(0);
+  });
 });
 
 describe('K1-8 会社を 選ぶ 画面', () => {

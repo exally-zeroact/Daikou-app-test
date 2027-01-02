@@ -71,11 +71,11 @@ test('★売上表：車ごとの 行と 1回ごとの 行が 直した 回数�
     .filter({ has: page.locator('input.carname[data-dev="d1"]') })
     .first();
   await expect(gyou.locator('.rsub'), '★車ごとの 行が 直した 数で ない★').toContainText(
-    '15回　実車 81.5 km　総走行 150.0 km'
+    '15回　実車距離 81.5 km　総走行距離 150.0 km'
   );
   await gyou.locator('.rmore').click();
   const sub = gyou.locator('.rdetail .dsub').first();
-  await expect(sub, '★1回ごとの 行が 直した 数で ない★').toContainText('15回　実車 81.5 km');
+  await expect(sub, '★1回ごとの 行が 直した 数で ない★').toContainText('15回　実車距離 81.5 km');
   await expect(sub).toContainText('（直した）');
   expect(err, '★画面が 落ちた★').toEqual([]);
 });

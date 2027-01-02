@@ -320,9 +320,7 @@ test('★記録 0 の 月＝字に「<」が 混ざらない・全部 0 円★',
   for (const x of [...g.売上, ...g.給料, ...g.会社に残る分, ...g.ue]) expect(x[1]).toBe('0 円');
 });
 
-test('★20日締め：期間の 行が 出て 題と 同じ・末日の 会社と 年の 札と 読み込み中には 無い★', async ({
-  page,
-}) => {
+test('★20日締め：期間は 題に 1回だけ（2行目を 出さない）・読み込み中は 空★', async ({ page }) => {
   await hiraku(page);
   await expect(page.locator('#kamiMado')).not.toContainText('締め）');
   await page.unroute('**/js/dk-session.js*');
@@ -331,11 +329,14 @@ test('★20日締め：期間の 行が 出て 題と 同じ・末日の 会社�
   });
   const g = await gamen(page);
   expect(g.dai).toBe('2026年 12月（11/21 〜 12/20）');
-  expect(g.ue[0]).toEqual(['12月の期間（20日締め）', '11/21 〜 12/20']);
+  expect(g.ue.map((x) => x[0])).toEqual(['会社に残る分', '給料', '積立']);
+  await expect(page.locator('#kamiMado')).not.toContainText('日締め');
   await page.locator('#kamiYear').click();
   await expect(page.locator('#kamiMado')).not.toContainText('日締め');
   await page.locator('#kamiMonth').click();
-  await expect(page.locator('#kamiMado')).toContainText('12月の期間（20日締め）');
+  await expect(page.locator('#kamiMado .gm h2').first()).toHaveText(
+    '2026年 12月（11/21 〜 12/20）'
+  );
   // ★PDF に 渡す 紙の 題にも 期間が 入る★（画面だけ 合って いて 紙が 違うのを 見逃さない）
   await page.locator('#kamiPdf').click();
   await expect.poll(() => page.evaluate(() => window.__dai)).toBe('2026年 12月（11/21 〜 12/20）');
@@ -489,6 +490,7 @@ const kamiOsu = async (page) => {
   }));
 };
 const ZERO5 = ['0', '0', '0', '0', '0'];
+const NASHI5 = ['—', '—', '—', '—', '—']; // 記録の 無い 日（紙は 0 の まま）
 
 test('★売上表：手で 書いた 額 ＝ 画面 ＝ 渡す 紙の マス・日曜は 薄い 赤・計の 名前に 期間★', async ({
   page,
@@ -516,7 +518,7 @@ test('★売上表：手で 書いた 額 ＝ 画面 ＝ 渡す 紙の マス・
   const h = g.日ごと;
   expect(h).toHaveLength(34); // 見出し＋31日＋計 2つ（月の 合計は 出さない）
   expect(h[0]).toEqual(['日付', '売上', '現金', '請求書', '電子決済', '経費']);
-  expect(h[1]).toEqual(['12/1（火）', ...ZERO5]);
+  expect(h[1]).toEqual(['12/1（火）', ...NASHI5]);
   // 12/5：現金＝100,000−20,000−30,000−6,000＝44,000
   expect(h[5]).toEqual(['12/5（土）', '94,000', '44,000', '20,000', '30,000', '6,000']);
   expect(h[6]).toEqual(['12/6（日）', '60,000', '60,000', '0', '0', '0']);
@@ -529,7 +531,7 @@ test('★売上表：手で 書いた 額 ＝ 画面 ＝ 渡す 紙の マス・
     '30,000',
     '6,000',
   ]);
-  expect(h[18]).toEqual(['12/17（木）', ...ZERO5]);
+  expect(h[18]).toEqual(['12/17（木）', ...NASHI5]);
   expect(h[33]).toEqual(['後半の計（12/17 〜 12/31）', ...ZERO5]);
   // 日曜＝行と 日付の マスが 紙の マスと 同じ 薄い 赤
   const aka = await page.evaluate(() =>
@@ -546,7 +548,9 @@ test('★売上表：手で 書いた 額 ＝ 画面 ＝ 渡す 紙の マス・
   expect(k.k.slice(1, 5)).toEqual(g.車ごと.slice(1));
   // 紙は「5土」・計は「計」。数字は 1マスずつ 同じ
   const kh = kamiHi(k.k);
-  expect(kh.map((r) => r.slice(1))).toEqual(h.slice(1).map((r) => r.slice(1)));
+  expect(kh.map((r) => r.slice(1))).toEqual(
+    h.slice(1).map((r) => r.slice(1).map((x) => (x === '—' ? '0' : x)))
+  );
   expect(kh.map((r) => r[0])).toEqual(
     h.slice(1).map((r) => (/計/.test(r[0]) ? '計' : r[0].replace(/^12\/(\d+)（(.)）$/, '$1$2')))
   );
@@ -642,10 +646,12 @@ test('★売上表：負・1円・0.4円・「—」は 紙の 字の まま・�
   const g = await gamen(page);
   expect(g.ookii).toBe('-1,201 円');
   expect(g.ue).toEqual([
+    ['メーターの合計', '5,459 円'],
+    ['経費', '− 6,660 円'],
+    ['売上', '-1,201 円'],
     ['現金', '1 円'],
     ['請求書', '0 円'],
     ['電子決済', '— 円'],
-    ['経費', '6,660 円'],
   ]);
   expect(g.日ごと[1]).toEqual(['12/1（火）', '-1,201', '1', '0', '0', '6,660']);
   expect(g.車ごと[1]).toEqual(['甲', '-1,201', '6,660']);

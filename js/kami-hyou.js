@@ -71,6 +71,19 @@
   function gk(ji, v) {
     return { ji: moji(ji), su: Math.round(n(v)) };
   }
+  // ★画面の 空の 印は「—」1つ★ 2027-01-02（記録の 無い 日・月。紙の 字は 変えない）
+  const NASHI = '—';
+  // 回数・距離の 画面の 行：3つとも 0＝走った 記録が 無い ⇒ 全部「—」（日ごとの 表と 同じ）
+  function gKyori(o, v) {
+    const x = o || {};
+    return v.map(n(x.kaisuu) || n(x.jissha) || n(x.sou) ? moji : () => NASHI);
+  }
+  // 回数・距離の 画面の 合計：回数の 0 も 距離と 同じく 数字で 出す（「— / 0.0 km」に しない）
+  function gKyoriKei(v) {
+    const j = v.map(moji);
+    if (j[0] === NASHI && j[1] !== NASHI) j[0] = '0';
+    return j;
+  }
   // 画面の「メーターの合計」＝売上＋経費（月次集計と 同じ 数）。売上が 無い 時は 売上と 同じ 印
   //   ★売上表の 紙には 出さない★（12-20 司さん＝紙に 経費の 行は 足さない）
   function gkMeter(d) {
@@ -280,7 +293,7 @@
         { name: '経費', key: 'keihi' },
       ],
       function (hi, r, ji) {
-        gHi[hi - 1].v[r] = moji(ji);
+        gHi[hi - 1].v[r] = (d.hi || {})[hi] ? moji(ji) : NASHI;
       },
       function (han, r, ji) {
         gKei[han].v[r] = moji(ji);
@@ -305,11 +318,13 @@
   // ── ③売上表・年ごと（A4縦）─────────────────────────
   // 年の 紙の 月の 行（12行・無い 月は 空の 印）＝紙の マスと 画面の 字を 同じ 変数から
   //   ji(月の 物か null) … マスの 字の 並び／gTsuki … 画面の 行を 入れる 箱
-  function nenGyou(tsuki, ji, gTsuki) {
+  //   gJi(月の 物, マスの 字)… 画面の 字（無ければ 紙と 同じ）
+  function nenGyou(tsuki, ji, gTsuki, gJi) {
     const rows = [];
     for (let i = 1; i <= 12; i++) {
-      const v = ji((tsuki || {})[i] || {});
-      gTsuki.push({ na: i + '月', v: v.map(moji) });
+      const o = (tsuki || {})[i] || {};
+      const v = ji(o);
+      gTsuki.push({ na: i + '月', v: gJi ? gJi(o, v) : v.map(moji) });
       rows.push('<tr><td>' + i + '月</td><td>' + v.join('</td><td>') + '</td></tr>');
     }
     return rows;
@@ -374,7 +389,7 @@
       const v = [kaz(c.kaisuu), km(c.jissha), km(c.sou)];
       gKuruma.push({
         na: String(c.name === null || c.name === undefined ? '' : c.name),
-        v: v.map(moji),
+        v: gKyori(c, v),
       });
       return (
         '<tr><td>' +
@@ -422,7 +437,7 @@
           K.hyou(ths, rows.slice(Math.ceil(rows.length / 2)), sum) +
           '</div></div>');
     h += K.ashi(k, '回数・距離（月ごと）', ym(k));
-    const gKei = kei.map(moji);
+    const gKei = gKyoriKei(kei);
     const gamen = {
       nen: nenGamen(d.nen),
       tsuki: { kaisuu: gKei[0], jissha: gKei[1], sou: gKei[2] },
@@ -450,6 +465,7 @@
     const gHi = [];
     const bou = []; // 日の 売上（画面の 棒の 高さだけ・字に しない）
     const rows = hibi.map(function (iso, i) {
+      const aru = !!hi[i + 1];
       const o = hi[i + 1] || {};
       Object.keys(kei).forEach(function (x) {
         kei[x] += Math.round(n(o[x]));
@@ -457,7 +473,14 @@
       const g = Object.assign(hiAtama(iso), {
         v: [yenKara(o.genkin), yenKara(o.seikyu), yenKara(o.denshi)],
       });
-      gHi.push(g);
+      // 画面：記録の 無い 日＝「—」・記録の 在る 日の 0円＝「0」（月次集計の 日ごとと 同じ）。紙は 0＝空の まま
+      gHi.push(
+        Object.assign({}, g, {
+          v: g.v.map(function (x) {
+            return aru ? x || '0' : NASHI;
+          }),
+        })
+      );
       bou.push(Math.round(n(o.uriage)));
       return (
         '<tr' +
@@ -498,7 +521,14 @@
       ) +
       '</div>' +
       K.ashi(k, '売上表（日ごと）', ym(k));
-    const gamen = { big: moji(big), bou: bou, hi: gHi, kei: goukei.map(moji) };
+    const gamen = {
+      big: moji(big),
+      meter: gkMeter(kei),
+      keihi: gk(en(kei.keihi), kei.keihi),
+      bou: bou,
+      hi: gHi,
+      kei: goukei.map(moji),
+    };
     return [{ el: K.ita('tate', h), muki: 'tate', gamen: gamen }];
   }
 
@@ -512,7 +542,7 @@
     if (!nen) return null;
     const g = { year: nen.year, made: nen.made };
     if (nen.dame) return Object.assign(g, { dame: true });
-    const v = nenJi(nen).map(moji);
+    const v = gKyoriKei(nenJi(nen));
     return Object.assign(g, { kaisuu: v[0], jissha: v[1], sou: v[2] });
   }
   function nenGoukei(nen) {
@@ -544,7 +574,7 @@
     const dai = k.year + '年';
     const kei = kyori(d.total || {});
     const gTsuki = [];
-    const rows = nenGyou(d.tsuki, kyori, gTsuki);
+    const rows = nenGyou(d.tsuki, kyori, gTsuki, gKyori);
     const h =
       K.atama(k, '回数・距離（年ごと）', dai) +
       '<div class="big">' +
@@ -559,7 +589,7 @@
         '<tr class="sum"><td>合計</td><td>' + kei.join('</td><td>') + '</td></tr>'
       ) +
       K.ashi(k, '回数・距離（年ごと）', dai);
-    const gamen = { dai: dai, tsuki: gTsuki, kei: kei.map(moji) };
+    const gamen = { dai: dai, tsuki: gTsuki, kei: gKyoriKei(kei) };
     return [{ el: K.ita('tate', h), muki: 'tate', gamen: gamen }];
   }
 

@@ -66,7 +66,7 @@
 
       /* ★iPhone の 時計・電池の 下に 潜らせない★（会社設定 dashboard.html と 同じ 逃がし） */
       .wrap {
-        max-width: 720px;
+        max-width: 1100px;
         margin: 0 auto;
         padding: 14px 16px 24px;
         padding-top: max(14px, env(safe-area-inset-top));
@@ -394,7 +394,7 @@
       }
 
       /* ★段・割増・期間・車種（JS で 作る 並び）★
-         ::before＝決まった 所で 次の 段へ 送る（段＝「mごとに」から・期間＝倍率から） */
+         ::before＝決まった 所で 次の 段へ 送る（期間＝倍率から） */
       .kumi {
         display: flex;
         flex-wrap: wrap;
@@ -435,14 +435,49 @@
         padding: 0 8px;
       }
 
-      #tiersList .kumi::before,
+      /* 段＝上下の 欄の 幅と 右端を 揃える（欄・単位・欄・単位・消す） */
+      #tiersList .kumi {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr) max-content max-content;
+      }
+
+      #tiersList .kumi input[type='number'] {
+        width: 100%;
+        min-width: 0;
+      }
+
+      #tiersList .kumi > :nth-child(5) {
+        grid-column: 1;
+      }
+
+      /* 電話の 幅＝消すは 次の 段の 右（欄を 細くしない） */
+      @media (max-width: 430px) {
+        #tiersList .kumi {
+          grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr) max-content;
+        }
+
+        #tiersList .kumi > .keshi {
+          grid-column: 1 / -1;
+          justify-self: end;
+        }
+      }
+
+      @media (max-width: 319px) {
+        #tiersList .kumi {
+          column-gap: 4px;
+        }
+
+        #tiersList .kumi input[type='number'] {
+          padding: 0 4px;
+        }
+      }
+
       #kikanList .kumi::before {
         content: '';
         flex: 0 0 100%;
         order: 1;
       }
 
-      #tiersList .kumi > :nth-child(n + 5),
       #kikanList .kumi > :nth-child(n + 5) {
         order: 2;
       }
@@ -749,9 +784,9 @@
         </div>
 
         <div class="card">
-          <div class="ttl">基本の料金</div>
+          <div class="ttl">基本料金と上がる料金</div>
           <div class="row">
-            <label for="fBase">最初の料金</label>
+            <label for="fBase">基本料金</label>
             <div class="in">
               <input id="fBase" type="number" inputmode="numeric" min="0" step="10" /><span
                 class="tani"
@@ -787,7 +822,7 @@
             </div>
           </div>
           <div class="row">
-            <label for="fRound">料金のきざみ<span class="hitomatome">（四捨五入）</span></label>
+            <label for="fRound">何円単位にするか<span class="hitomatome">（四捨五入）</span></label>
             <div class="in">
               <input id="fRound" type="number" inputmode="numeric" min="1" step="1" /><span
                 class="tani"
@@ -1415,7 +1450,7 @@
           if (h.base_fare < 0 || h.add_fare < 0) return '料金にマイナスは入れられません';
           if (h.base_distance_m < 0) return '距離にマイナスは入れられません';
           if (!(h.add_distance_m > 0)) return '「上がるごとの距離」は1以上にしてください';
-          if (!(h.rounding > 0)) return '「料金のきざみ」は1以上にしてください';
+          if (!(h.rounding > 0)) return '「何円単位にするか」は1以上にしてください';
           if (h.wait && h.wait.enabled) {
             if (!(h.wait.freeMins >= 0)) return '待ち時間の「無料の時間」を確かめてください';
             if (!(h.wait.ratePerMin >= 0)) return '待ち時間の「その先1分あたり」を確かめてください';
@@ -1438,12 +1473,20 @@
           // ★期間の 形は js/fare-calc.js の kikanNoKatachi 1か所で 確かめる（写しを 作らない）★
           var kk = (h.autoSurcharges && h.autoSurcharges.kikan) || [];
           for (var q = 0; q < kk.length; q++) {
-            // 足した ばかり（両方 空）＝形の 話を せず「入れてください」（止まる 事は 同じ）
-            if (kk[q] && !kk[q].from && !kk[q].to)
-              return '期間「' + (kk[q].name || '') + '」の日付を入れてください';
+            // 足した ばかり（両方 空）＝ここでは 言わない（保存を 押した 時に hiNashi が 止める）
+            if (kk[q] && !kk[q].from && !kk[q].to) continue;
             var dame = FareCalc.kikanNoKatachi(kk[q]);
             if (dame) return dame;
           }
+          return '';
+        }
+
+        // 日付を 入れていない 期間（在れば 字・保存は しない）
+        function hiNashi() {
+          var kk = (HENSHU.autoSurcharges && HENSHU.autoSurcharges.kikan) || [];
+          for (var q = 0; q < kk.length; q++)
+            if (kk[q] && !kk[q].from && !kk[q].to)
+              return '期間「' + (kk[q].name || '') + '」の日付を入れてください';
           return '';
         }
 
@@ -1451,6 +1494,7 @@
           atsumeru();
           var warui = tashikame();
           showErr(warui);
+          var mada = hiNashi(); // 日付が まだの 期間＝字は 保存を 押した 時に（見本は 出さない）
 
           var MIHON_M = mihonKyori(HENSHU);
           var tb = $('mihon');
@@ -1458,7 +1502,7 @@
           for (var i = 0; i < MIHON_M.length; i++) {
             var m = MIHON_M[i];
             var a = ikura(ZENBU, m);
-            var b = warui ? null : ikura(HENSHU, m);
+            var b = warui || mada ? null : ikura(HENSHU, m);
             var sa = a != null && b != null ? b - a : null;
             var tr = document.createElement('tr');
             var td1 = document.createElement('td');
@@ -1620,7 +1664,8 @@
 
         function imaKami() {
           var c = ZENBU || {};
-          var h = '<tr><th>料金</th><th>いくら</th><th>どこまで</th><th>それ以降</th></tr>';
+          // 範囲＝距離（2 km）・時間（22時〜5時）・日（12/15〜3/15）の どれも 入る
+          var h = '<tr><th>料金</th><th>いくら</th><th>範囲</th><th>それ以降</th></tr>';
           $('imaHead').innerHTML = h;
           var b = '';
           // 1倍より 小さい 割増（0.9）は「10%引き」と 出す（「-10%増」に しない）
@@ -1749,7 +1794,11 @@
         var HOZON_CHU = null; // 保存の 最中（移る 前の 門が 待つ）
         function hozon() {
           atsumeru();
-          if (tashikame()) return;
+          var tome = tashikame() || hiNashi();
+          if (tome) {
+            showErr(tome);
+            return;
+          }
           $('btnSave').disabled = true;
           showDone('');
           showErr('');

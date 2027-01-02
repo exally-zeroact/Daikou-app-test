@@ -74,7 +74,7 @@
       }
 
       .wrap {
-        max-width: 720px;
+        max-width: 1100px;
         margin: 0 auto;
         padding: 14px 16px 24px;
 
@@ -474,6 +474,14 @@
         display: block;
       }
 
+      #jippiKeshiBody tr.keshita-gyou {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        overflow-wrap: anywhere;
+      }
+
       /* ★払い方の 2つの 釦★ 2026-12-21 GENKIN-KEIHI（選んだ 方＝白い 札）
          段の 間 10px＝折れた 時も 上下の 押す所 44（::after）が 重ならない（12-21 CI e2e(1) 赤 y21） */
       .jippi-how-botan {
@@ -838,7 +846,7 @@
               <button class="btn" id="jippiAdd" type="button">足す</button>
             </div>
             <div class="mada" id="jippiMsg"></div>
-            <!-- ★消した 経費★ クレジット払いで ない 物が 在る 時だけ 出す（払い方だけ 直せる・戻すのは 上の「足す」） 2027-01-01 K1 -->
+            <!-- ★消した 経費★ クレジット払いで ない 物が 在る 時だけ 出す（払い方を 直せる・［戻す］） 2027-01-01 K1 -->
             <details id="jippiKeshi" style="display: none">
               <summary>消した経費<span class="ya" aria-hidden="true">▼</span></summary>
               <table class="kami">
@@ -1173,9 +1181,18 @@
           JIPPI_KESHI.forEach(function (k) {
             if (k.pay_how === 'atobarai') return;
             kh +=
-              '<tr><td><b>' +
+              '<tr class="keshita-gyou"><td><b>' +
               esc(k.label || k.kind_id) +
-              '</b></td></tr>' +
+              '</b>' +
+              // 駐車場代は 経費に しない＝「足す」と 同じで 戻せない
+              (jippiChusha(k.label)
+                ? ''
+                : '<button class="btn ghost" type="button" data-modosu="' +
+                  esc(k.kind_id) +
+                  '"' +
+                  (JIPPI_TSUKURU ? ' disabled' : '') +
+                  '>戻す</button>') +
+              '</td></tr>' +
               jippiHowGyou(k, 'ari', 1);
           });
           if (kb) kb.innerHTML = kh;
@@ -1199,6 +1216,13 @@
               };
             });
           });
+          // ★［戻す］★ 2027-01-02＝同じ 名前を「足す」で 入れた 時と 同じ 道（元の 行を 戻す・送る 物も 同じ）
+          if (kb)
+            Array.prototype.forEach.call(kb.querySelectorAll('[data-modosu]'), function (b) {
+              b.onclick = function () {
+                jippiModosu(b.getAttribute('data-modosu'));
+              };
+            });
           Array.prototype.forEach.call(tb.querySelectorAll('[data-k]'), function (i) {
             i.onchange = function () {
               var f = i.getAttribute('data-f');
@@ -1529,6 +1553,43 @@
                   dekita('足しました')
                 );
               return tsukuru(j, tsugi);
+            })
+            .then(function () {
+              JIPPI_TSUKURU = false;
+              jippiDraw();
+            });
+        }
+        // ★消した 経費を 戻す★ 押した 時に 読み直して、まだ 消えて いれば 一番 下に 戻す
+        function jippiModosu(kindId) {
+          if (!COMPANY || JIPPI_TSUKURU) return Promise.resolve();
+          JIPPI_TSUKURU = true;
+          jippiDraw();
+          return jippiYomu()
+            .then(function (j) {
+              if (!j) return jippiMsg(JIPPI_YOMENAI);
+              JIPPI_YOMI_BAN++;
+              jippiOku(j);
+              var k = JIPPI_KESHI.filter(function (x) {
+                return x.kind_id === kindId;
+              })[0];
+              if (!k) return jippiMsg('もう戻っています'); // 他の 画面で 戻した
+              if (jippiChusha(k.label)) return jippiMsg('駐車場代は請求書で入れてください');
+              var onaji = JIPPI.some(function (x) {
+                return jippiKi(x.label) === jippiKi(k.label);
+              });
+              if (onaji) return jippiMsg('同じ名前の経費が在ります');
+              var tsugi = 10;
+              JIPPI.forEach(function (x) {
+                tsugi = Math.max(tsugi, (x.sort_order || 0) + 10);
+              });
+              return jippiSave(
+                kindId,
+                { deleted_at: null, active: true, sort_order: tsugi },
+                null,
+                function () {
+                  jippiMsg('戻しました');
+                }
+              );
             })
             .then(function () {
               JIPPI_TSUKURU = false;

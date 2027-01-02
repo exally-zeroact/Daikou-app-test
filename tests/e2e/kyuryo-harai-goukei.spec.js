@@ -78,7 +78,7 @@ test('① 期を 替える たびに その 期に 渡す 給料の 合計が �
     }));
     mita.push({ pidx, range: r.range, ki: r.ki, gaku: r.gaku, note: r.note, ninzu: r.ninzu });
     expect(r.range, '★期の 字が 読めない＝この 見張りは 何も 見ていない★').not.toBe('');
-    expect(r.ki).toBe('全員に渡す給料（' + r.ninzu + '人）');
+    expect(r.ki).toBe('みんなの給料（' + r.ninzu + '人）');
     expect(r.gaku, '★下の「みんなの給料」と 違う★').toBe(minnaNo(r.shita));
     expect(r.note, '★マイナスの 人が 居ないのに 一言が 出た★').toBe('');
     // 1人ずつの 額を 足すと 上の 合計（案1 で 名前の 右に 額を 出す・2026-12-27）
@@ -201,7 +201,7 @@ test('③ 期を 替えた 読み込み中は（名前を 選び直しても）�
     timeout: 20000,
   });
   const ki = await page.locator('#haraiKi').textContent();
-  expect(ki).toMatch(/^全員に渡す給料（\d+人）$/);
+  expect(ki).toMatch(/^みんなの給料（\d+人）$/);
   expect(err).toEqual([]);
 });
 

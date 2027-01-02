@@ -27,7 +27,7 @@
       return;
     }
     // 期の 日付は すぐ 上の 月の 帯（#monthLabel）に 出ている
-    $('haraiKi').textContent = '全員に渡す給料（' + REP.employees.length + '人）';
+    $('haraiKi').textContent = 'みんなの給料（' + REP.employees.length + '人）';
     $('haraiGaku').innerHTML = yen(REP.harai) + '<small> 円</small>';
     // ★差引支給が マイナスの 人が 居れば 一言★ 2026-11-06（作った後 対立役 注2）
     //   額は「みんなの給料」と 同じ（マイナスも 足す）＝額は 変えない（変えるなら お金の 決め＝司さんに 訊く）。字だけ 足す

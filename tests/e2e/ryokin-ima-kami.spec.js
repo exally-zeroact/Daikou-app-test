@@ -117,7 +117,7 @@ test('★今の 料金が 紙で 出る／横に すべらない★', async ({ p
 
   // ★0を 見て 緑に しない★
   expect(r.gyou.length, '★今の 料金が 1行も 出ていません★').toBeGreaterThan(1);
-  expect(r.head, '★見出しが 違います★').toEqual(['料金', 'いくら', 'どこまで', 'それ以降']);
+  expect(r.head, '★見出しが 違います★').toEqual(['料金', 'いくら', '範囲', 'それ以降']);
 
   // ★中身が 入力欄と 食い違っていないか★（基本料金 1,300円／2km）
   const kihon = r.gyou[0];

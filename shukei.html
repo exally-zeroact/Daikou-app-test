@@ -1649,7 +1649,7 @@
     <script src="js/kane-hi.js"></script>
     <!-- ★紙（A4のPDF）★ 2026-09-25 … 押した時だけ vendor を読む（js/kami-pdf.js の中） -->
     <script src="js/kami-kumu.js"></script>
-    <script src="js/kami-hyou.js?v=6f41f7090a"></script>
+    <script src="js/kami-hyou.js?v=ff1c1fa379"></script>
     <script src="js/kami-shukei.js"></script>
     <script src="js/pdf-okuru.js"></script>
     <script src="js/kami-pdf.js"></script>
@@ -2309,10 +2309,6 @@
           return {
             mai: KamiHyou.getsuji(k, KamiShukei.getsujiData(m, kamiCarsOf(tsuki))),
             na: na0(k) + '_月次集計_' + mm,
-            // 締め日が 末日で ない 会社だけ＝紙の 題と 同じ 期間の 字
-            kikan: k.kikanJi
-              ? { na: tsuki + '月の期間（' + kHi() + '日締め）', ji: k.kikanJi }
-              : null,
           };
         }
         // ★★4つの 札の 数字（案1）★★ 2026-12-27 J9b・J9c
@@ -2478,10 +2474,9 @@
           return gm;
         }
         // 月次集計
-        function gamenGetsuji(g, kikan) {
+        function gamenGetsuji(g) {
           var gm = gEl('div', 'gm');
           var ue = gSec(gm, g.dai, 'g-ue');
-          if (kikan) gGyou(ue, kikan.na, kikan.ji);
           gOokii(ue, g.uriage.ji);
           if (g.bou) {
             var obi = gEl('div', 'g-obi');
@@ -2547,7 +2542,7 @@
             var g = r.mai[0].gamen;
             // 古い 控えの js/kami-hyou.js と 組に なった 時（数字を 出せない）
             if (!g) return kae('dame', '読み込みに失敗しました。通信を確認してください。');
-            var gm = GAMEN[KAMI_SHU](g, r.kikan); // 作り終えてから 1度に 入れ替える（巻いた 位置を 保つ）
+            var gm = GAMEN[KAMI_SHU](g); // 作り終えてから 1度に 入れ替える（巻いた 位置を 保つ）
             var mado = $('kamiMado');
             mado.textContent = '';
             mado.appendChild(gm);
@@ -3752,6 +3747,9 @@
           body.innerHTML =
             gyou
               .map(function (r) {
+                // 走った 記録が 無い 月・日＝「—」（上の 表と 同じ 印）
+                if (!r.k.kaisuu && !r.k.jissha && !r.k.sou)
+                  return '<tr><td>' + esc(r.na) + '</td><td>—</td><td>—</td><td>—</td></tr>';
                 return (
                   '<tr><td>' +
                   esc(r.na) +
@@ -4301,14 +4299,14 @@
               'の内訳'
             : YEAR + '年まるごとの内訳';
           var items = [
-            { k: '売上（経費を引いた後）', v: m.salesTotal, hi: true },
+            { k: '売上', v: m.salesTotal, hi: true },
             { k: 'うち税抜き', v: m.exTax },
             { k: 'うち消費税10%', v: m.tax },
             { k: '現金', v: m.cash },
             { k: 'あとで入るお金（請求書＋電子決済）', v: m.unpaid },
             { k: '　請求書', v: m.invoice },
             { k: '　電子決済', v: m.denshi },
-            { k: '給料合計', v: m.payTotal },
+            { k: '給料', v: m.payTotal },
             { k: keihiNoNa(), v: m.expense },
             { k: '積立', v: m.reserve },
             { k: '会社に残る分', v: m.ownerShare, hi: true },
@@ -4466,7 +4464,7 @@
           }
           $('dkBody').innerHTML = html;
         }
-        // 電子決済の 表の 1行（0円は 空）
+        // 電子決済の 表の 1行（0円は「—」）
         function denshiGyou(na, x) {
           var me = (x && x.meter) || 0;
           var te = (x && x.te) || 0;
@@ -4474,11 +4472,11 @@
             '<tr><td>' +
             na +
             '</td><td>' +
-            (me + te ? yen(me + te) : '') +
+            (me + te ? yen(me + te) : '—') +
             '</td><td>' +
-            (me ? yen(me) : '') +
+            (me ? yen(me) : '—') +
             '</td><td>' +
-            (te ? yen(te) : '') +
+            (te ? yen(te) : '—') +
             '</td></tr>'
           );
         }
