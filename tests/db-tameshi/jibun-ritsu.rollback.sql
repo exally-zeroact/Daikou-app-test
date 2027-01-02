@@ -1,5 +1,5 @@
 -- 自分の車の率の記録（dk_jibun_ritsu_rireki）と本人の関数の確かめ 2027-01-02＝テスト線の倉庫だけ・必ず rollback
--- 当て方：apply-jibun-ritsu.sql → apply-kaisha-on-dake.sql → apply-jibun-ritsu-kyuryo-get.sql を当てた後に
+-- 当て方：apply-jibun-ritsu.sql → node scripts/apply-jibun-ritsu.mjs --ateru の後に
 --         node tests/db-tameshi/tameshi-rollback.mjs <worktree> このファイル
 -- 期待：1 持ち主は自分の会社に書ける（窓から）＝2
 --       2 同じ日の2件目＝ことわり（取引の終わりまで待たずその場で）

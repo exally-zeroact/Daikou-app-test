@@ -39,6 +39,9 @@ const DOUGU = [
   { f: 'apply-meisai-naosu.mjs', hiki: ['--ateru'] },
   // 2026-12-13 TEGYOU 手の行を 結ぶ 関数 3本＋引き金（dk_te_gyou_*）・--k2 も 同じ 止めを 通る
   { f: 'apply-te-gyou.mjs', hiki: ['--ateru'] },
+  // 2027-01-02 自分の車の率（引き金 1つと 本人の 関数）
+  { f: 'apply-jibun-ritsu.mjs', hiki: ['--ateru'] },
+  { f: 'apply-jibun-ritsu.mjs', hiki: ['--modosu'] },
   // 2027-01-02 T2 足した 経費を 鍵 1つだけ 直す 関数 2つ
   { f: 'apply-keihi-1kagi.mjs', hiki: ['--ateru'] },
   { f: 'apply-keihi-1kagi.mjs', hiki: ['--modosu'] },
@@ -74,6 +77,8 @@ function ne(ref) {
     'apply-home-city-kansuu.sql',
     'apply-meisai-naosu.sql',
     'apply-te-gyou.sql',
+    'apply-jibun-ritsu-kyuryo-get.sql',
+    'apply-kaisha-on-dake.sql',
     'apply-keihi-1kagi.sql',
     'modosu-keihi-1kagi.sql',
     'apply-tebiki-mon.sql',

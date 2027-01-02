@@ -8,9 +8,8 @@
 --   ・RLS・権限・窓は dk_yaku_rireki の写し（会社の持ち主だけ 読める／書ける／消せる）
 --   ★当てる順★
 --     1 このファイル
---     2 supabase/apply-kaisha-on-dake.sql（★当て直す★＝止めた会社の書きを断る引き金がこの表にも付く）
---     3 supabase/apply-jibun-ritsu-kyuryo-get.sql（本人の画面の関数）
---     4 画面
+--     2 node scripts/apply-jibun-ritsu.mjs --ateru（止めた会社の書きを断る引き金をこの表に付ける＋本人の画面の関数・1つの取引）
+--     3 画面
 --   ★1回だけ流す★（create policy は2回目に「もう在る」で止まる＝それでよい）
 --   試し＝tests/db-tameshi/jibun-ritsu.rollback.sql
 -- ============================================================
