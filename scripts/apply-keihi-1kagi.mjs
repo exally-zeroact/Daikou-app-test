@@ -4,7 +4,7 @@
 //
 //   定め＝reports/daikome_kotoba_2027-01-01/sadame_tebiki_1ran_v3_T2.md
 //   SQL＝supabase/apply-keihi-1kagi.sql・戻す＝supabase/modosu-keihi-1kagi.sql
-//   ★なぜ 専用の 道具か★ SQL の 門（sql-guard.mjs）は create function を 通さない（apply-seikyu-uchi.mjs と 同じ 訳）
+//   ★なぜ 専用の 道具か★ SQL の 門（sql-guard.mjs）は create function を 通さない（apply-te-jun.mjs と 同じ 訳）
 //   ★紙に 決まりの 外の 文が 1つでも 在れば 当てない★（kumitate）
 //   ★関数は invoker★＝守りは 窓の security_invoker と 表の RLS。その どちらかが 欠けた 倉庫には 当てない（tarinai）
 //   ★当てる 順★ これ → 画面。★戻す 順は 逆★ 呼ぶ 画面が 出て いる 間は 戻さない（画面が 出たかは 道具では 見えない）

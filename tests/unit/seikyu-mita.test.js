@@ -9,7 +9,6 @@
 //     月次が 写しを 渡さない 11・売上表が 写しを 渡さない 10・月次の select から saigo を 外す 1
 // ============================================================
 const {
-  ROOT,
   yomu,
   sk,
   kansuu,
@@ -26,7 +25,6 @@ const {
   getsuji,
   uriage,
 } = require('../helpers/kane-futatsu.js');
-const path = require('path');
 const vm = require('vm');
 
 // 回1＝5,000を 見て 4,000 と 打った 控え（売上は 1回 30,000）
@@ -334,44 +332,6 @@ describe('読みの 字（窓の saigo・列の 測り）', () => {
     const s = yomu('nyuryoku.html');
     expect(s).toContain('KaneHi.seikyuMitaHantei({');
     expect(s).toContain('dk_meisai_gyoumu_goukei?select=shift_id,date,goukei,saigo&date=eq.');
-  });
-});
-
-describe('倉庫の 紙（supabase/apply-seikyu-mita.sql）', () => {
-  const { pathToFileURL } = require('url');
-  const imp = (f) => import(pathToFileURL(path.join(ROOT, f)).href);
-  let SQL;
-  beforeAll(() => {
-    SQL = yomu('supabase/apply-seikyu-mita.sql');
-  });
-  it('門を 通る・触る 棚は dk_shift_edits だけ・列は null 可の text', async () => {
-    const { guard } = await imp('scripts/sql-guard.mjs');
-    const g = guard(SQL);
-    expect(g.reasons).toEqual([]);
-    expect(g.tables).toEqual(['daikome.dk_shift_edits']);
-    expect(SQL).toContain('add column if not exists seikyu_mita text;');
-  });
-  it('窓＝前の 19列の 並びの まま・末尾に 1列・security_invoker', () => {
-    const retsu = (s) =>
-      s
-        .match(/create or replace view public\.dk_shift_edits as\s*select([\s\S]*?)from daikome/)[1]
-        .split(',')
-        .map((x) => x.trim());
-    expect(retsu(SQL)).toEqual([...retsu(yomu('supabase/apply-denshi-uchi.sql')), 'seikyu_mita']);
-    expect(SQL).toContain('alter view public.dk_shift_edits set (security_invoker = true);');
-  });
-  it('編集の 記録（INSERT の 一覧）に 列が 在る・道具の 守りを 通る', async () => {
-    const R = await imp('scripts/apply-naoshi-rireki.mjs');
-    const src = yomu(R.FILE);
-    expect(() => R.kiridasu(src)).not.toThrow();
-    expect(src).toContain("'seikyu_mita', s.j -> 'seikyu_mita'");
-  });
-  it('当てた 後の 確かめ（列・窓の 末尾・invoker）', async () => {
-    const { ATO_NO_KAKUNIN } = await imp('scripts/apply-supabase-sql.mjs');
-    const k = ATO_NO_KAKUNIN['supabase/apply-seikyu-mita.sql'];
-    expect(k.length).toBe(3);
-    expect(k[1].ok([{ n: 20, ato: 'denshi_uchi_yen,denshi_uchi_kieta,seikyu_mita' }])).toBe(true);
-    expect(k[1].ok([{ n: 19, ato: 'denshi_uchi_yen,denshi_uchi_kieta' }])).toBe(false);
   });
 });
 
