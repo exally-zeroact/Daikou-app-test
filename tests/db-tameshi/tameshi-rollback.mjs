@@ -25,7 +25,14 @@ const yomu = (f) =>
 const mae = process.argv.slice(4).map(yomu).join('\n');
 if (/^\s*(begin|rollback|end)\s*;/im.test(mae.replace(/\$(\w*)\$[\s\S]*?\$\1\$/g, '')))
   throw new Error('前に 当てる SQL に 取引の 文が 在る');
-const q = yomu(process.argv[3]).replace(/^\s*begin;/i, (m) => m + '\n' + mae);
+// ★途中で 当てる★ 2027-01-02：試しの 中の @@supabase/x.sql@@ を、その 紙の 字（$ateru$ で 囲った 1つの 字）に 替える＝材料を 作った 後に execute で 当てる・止まる 事も 試せる
+const hameru = (s) =>
+  s.replace(/@@([\w./-]+\.sql)@@/g, (_, f) => {
+    const ji = yomu(path.join(root, f));
+    if (ji.includes('$ateru$')) throw new Error('$ateru$ は 使えない: ' + f);
+    return '$ateru$' + ji + '$ateru$';
+  });
+const q = hameru(yomu(process.argv[3])).replace(/^\s*begin;/i, (m) => m + '\n' + mae);
 if (!/^\s*begin;/i.test(q) || !/rollback;\s*$/i.test(q))
   throw new Error('begin; … rollback; で 囲う 事');
 if (/\bcommit\b/i.test(q)) throw new Error('commit は 書かない');

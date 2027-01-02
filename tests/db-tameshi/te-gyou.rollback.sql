@@ -2,6 +2,8 @@
 -- テスト線の 倉庫だけ・必ず rollback（後に 残る 行 0）。固定データは この 中で 作り rollback で 消える。
 -- 当て方：apply-te-gyou.mjs → apply-meisai-naosu.mjs → 窓 2本 → apply-te-gyou.mjs --k2 を 当てた 後に
 --   node tests/db-tameshi/tameshi-rollback.mjs <worktree> tests/db-tameshi/te-gyou.rollback.sql
+-- ★2027-01-02 B3 の 4★ 外した 数は 回で なく 車日で 1（P01・N01）＝B10 の ① の 後の 形。まだ 当てて いない 倉庫では 後ろに
+--   supabase/apply-te-jun.sql supabase/apply-seikyu-hi-kuchi.sql supabase/apply-seikyu-hi-mado.sql を 並べる
 -- 出し：1行目 ALL＝合った 数/全部の 数、続けて 場合ごとに n・v（出た 値）・kitai（期待）・ok
 -- ★関数の 書いた 後を 読む 時は 次の 文で（同じ 文の 中は 書く 前の 姿が 見える）＝update k で 足す
 -- 日は 2099-12（本物の 行と 混ざらない）・端末は zz-tg-*
@@ -174,7 +176,7 @@ insert into k select 'P01 外す(同じ車×日の2回・うち0が1)',
   (select r->>'ok' || '/' || (r->>'n') || '/' || (r->>'n0') from (select public.dk_te_gyou_hazusu(array[(select id from me where na = 'm1')], '[]'::jsonb)::jsonb r) x);
 update k set v = v || '/' || (select count(*) from daikome.dk_shift_edits where shift_id in ((select id from sh where na = 'a1'), (select id from sh where na = 'a2')) and seikyu_yen is not null)
  where n = 'P01 外す(同じ車×日の2回・うち0が1)';
-insert into e values ('P01 外す(同じ車×日の2回・うち0が1)', 'true/2/1/0');
+insert into e values ('P01 外す(同じ車×日の2回・うち0が1)', 'true/1/0/0');
 insert into k select 'P02 結べない(回なし)＝ok n0',
   (select r->>'ok' || '/' || (r->>'n') from (select public.dk_te_gyou_hazusu(array[(select id from me where na = 'mN')], '[]'::jsonb)::jsonb r) x);
 insert into e values ('P02 結べない(回なし)＝ok n0', 'true/0');
@@ -220,7 +222,7 @@ update k set v = v
   || '/' || (select fare_total_yen from daikome.dk_shifts where shift_id = (select id from sh where na = 'a2'))
   || '/' || (select count(*) from daikome.dk_shift_edits where shift_id in ((select id from sh where na = 'a1'), (select id from sh where na = 'a2')) and seikyu_yen is not null)
  where n = 'N01 手の行の額を直す(te・外した2・うち0が1)';
-insert into e values ('N01 手の行の額を直す(te・外した2・うち0が1)', 'true/true/2/1/0/2000/3000/0');
+insert into e values ('N01 手の行の額を直す(te・外した2・うち0が1)', 'true/true/1/0/0/2000/3000/0');
 insert into k select 'N02 控えと違う＝chigau',
   (select r->>'ok' || '/' || (r->>'reason') from (select public.dk_meisai_naosu((select id from me where na = 'm1'), 2500, 1800)::jsonb r) x);
 insert into e values ('N02 控えと違う＝chigau', 'false/chigau');

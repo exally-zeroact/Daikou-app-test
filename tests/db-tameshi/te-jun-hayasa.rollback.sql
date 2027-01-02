@@ -1,6 +1,6 @@
 -- ★M1c-a の 速さ★ 2027-01-02：本番（01-02＝乗車 2014・回 213・手の日 23・明細 1855）より 多い 行で 測る。テスト線の 倉庫だけ・必ず rollback
 --   前：node tests/db-tameshi/tameshi-rollback.mjs <worktree> tests/db-tameshi/te-jun-hayasa.rollback.sql
---   後：同じ 命令の 後ろに supabase/apply-te-gyou-musubu.sql supabase/apply-te-jun.sql
+--   後：同じ 命令の 後ろに supabase/apply-te-jun.sql supabase/apply-seikyu-hi-kuchi.sql（★④ は 並べない★＝門が 手の日を 入れさせない）
 --   入れる 行＝120日×2台：回 240・乗車 2400・手の日 240・明細 3000（ダイコメ発 1200）。出し＝動き ごとの ミリ秒
 begin;
 create temp table t as select c.company_id c, c.owner_id o from daikome.dk_companies c

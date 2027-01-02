@@ -1,6 +1,7 @@
 -- ★M1c-a0〜a2 手の 額と メーターの どちらが 後の 修正か の 確かめ★ 2027-01-02
--- テスト線の 倉庫だけ・必ず rollback。まだ 当てて いない 時は SQL を 後ろに 並べる：
---   node tests/db-tameshi/tameshi-rollback.mjs <worktree> tests/db-tameshi/te-jun.rollback.sql supabase/apply-te-jun.sql
+-- テスト線の 倉庫だけ・必ず rollback。まだ 当てて いない 時は SQL を 後ろに 並べる（手の行を 結ぶ 直しも 要る）：
+--   node tests/db-tameshi/tameshi-rollback.mjs <worktree> tests/db-tameshi/te-jun.rollback.sql supabase/apply-te-gyou-musubu.sql supabase/apply-te-jun.sql supabase/apply-seikyu-hi-kuchi.sql
+-- ★2027-01-02 B1・B5★ 額0でも 後の 額を 数える（null に しない）・乗車の 無い 明細は 古い 物＝0 と 数え 直せば make（前は ochi・null）。請求書の 表は seikyu-hi.rollback.sql
 -- 出し：ALL＝合った 数/全部、続けて 場合ごと。値＝電子の事/請求の事/電子の後/請求の後（期待は 定めの 表から 手で 書いた）
 -- 1場合＝1日（2020-10-NN）・端末 zz-tj-a／zz-tj-b。前の 乗車＝その 日の 夜、後の 乗車＝明日の 時刻
 begin;
@@ -63,10 +64,10 @@ do $d$
 declare v uuid;
 begin
 -- a0
-  perform pg_temp.te(1, 3000, 0); perform pg_temp.miru('a0-01 手の額を入れる', 1, 'gaku/-/0/-');
-  perform pg_temp.okuru(1, 'denshi 500'); perform pg_temp.okuru(1, 'denshi 700'); perform pg_temp.miru('a0-02 負けた後', 1, 'make/-/0/-');
-  perform pg_temp.te(1, 3500, 0); perform pg_temp.miru('a0-03 額を変える＝また手が勝つ', 1, 'gaku/-/0/-');
-  perform pg_temp.te(1, 0, 0); perform pg_temp.miru('a0-04 0にする', 1, 'gaku/-/-/-');
+  perform pg_temp.te(1, 3000, 0); perform pg_temp.miru('a0-01 手の額を入れる', 1, 'gaku/-/0/0');
+  perform pg_temp.okuru(1, 'denshi 500'); perform pg_temp.okuru(1, 'denshi 700'); perform pg_temp.miru('a0-02 負けた後', 1, 'make/-/0/0');
+  perform pg_temp.te(1, 3500, 0); perform pg_temp.miru('a0-03 額を変える＝また手が勝つ', 1, 'gaku/-/0/0');
+  perform pg_temp.te(1, 0, 0); perform pg_temp.miru('a0-04 0にする', 1, 'gaku/-/0/0');
   perform pg_temp.moto(2); update daikome.dk_manual_days set hours = 5, updated_at = now() where device_id = 'zz-tj-a' and work_date = pg_temp.hi(2);
   insert into k select 'a0-05 時間だけの保存は gaku を足さない', (select count(*)::text from daikome.dk_te_jun where device_id = 'zz-tj-a' and work_date = pg_temp.hi(2)), '2';
   perform pg_temp.te(3, 3000, 3000); perform pg_temp.okuru(3, '', tc => 5); perform pg_temp.miru('a0-06 trip_count>0 で乗車0件＝null', 3, 'gaku/gaku/-/-');
@@ -127,9 +128,9 @@ begin
   perform pg_temp.miru('a2-18 後の乗車の明細を直す', 25, 'gaku/gaku/0/4000');
   perform pg_temp.moto(26); perform pg_temp.dk(26, 'm26', 2000, 2); perform pg_temp.okuru(26, 'cash 1', kai => 2);
   update daikome.dk_shifts set excluded = true where shift_id = pg_temp.sid(26); update daikou.meisai set amount = 2100 where note = 'm26'; perform pg_temp.miru('a2-19 外した回の明細を直す', 26, 'gaku/gaku/0/0');
-  perform pg_temp.moto(27); perform pg_temp.dk(27, 'm27', 2000, 9); perform pg_temp.miru('a2-20 明細の乗車が無い＝請求の後だけ null', 27, 'gaku/gaku/0/-');
-  update daikou.meisai set amount = 2100 where note = 'm27'; perform pg_temp.miru('a2-21 乗車の無い明細を直す＝ochi', 27, 'gaku/ochi/0/-');
-  perform pg_temp.te(27, 3000, 3300); perform pg_temp.miru('a2-22 打ち直せば消える', 27, 'gaku/gaku/0/-');
+  perform pg_temp.moto(27); perform pg_temp.dk(27, 'm27', 2000, 9); perform pg_temp.miru('a2-20 明細の乗車が無い＝後の額に数えない', 27, 'gaku/gaku/0/0');
+  update daikou.meisai set amount = 2100 where note = 'm27'; perform pg_temp.miru('a2-21 乗車の無い明細を直す＝古い物の直し', 27, 'gaku/make/0/0');
+  perform pg_temp.te(27, 3000, 3300); perform pg_temp.miru('a2-22 打ち直せばまた手が勝つ', 27, 'gaku/gaku/0/0');
 -- 改名
   perform pg_temp.moto(28); perform pg_temp.dare('sync'); perform pg_temp.mei(28, 'm28', 500, '{"dk_car":"TJA"}'); perform pg_temp.dare('own');
   update daikome.dk_device_labels set label = 'TJC' where device_id = 'zz-tj-a'; perform pg_temp.miru('a2-23 車の改名', 28, 'gaku/gaku/0/0');
@@ -163,7 +164,7 @@ begin
   perform pg_temp.miru('a2-25 止めた会社の明細を直す', 29, 'gaku/make/0/0');
   perform pg_temp.moto(30, 'denshi 1000,invoice 2000'); perform pg_temp.dk(30, 'm30', 2000, 2); perform pg_temp.moto(31); perform pg_temp.dk(31, 'm31', 2000, 2);
 end; $d$;
-create or replace function daikome.dk_te_make(p_company uuid, p_date date, p_device text, p_koumoku text[]) returns void language plpgsql security definer set search_path = '' as $f$ begin raise exception 'わざと'; end; $f$;
+create or replace function daikome.dk_te_make(p_company uuid, p_date date, p_device text, p_koumoku text[], p_moto uuid default null) returns void language plpgsql security definer set search_path = '' as $f$ begin raise exception 'わざと'; end; $f$;
 do $d$
 begin
   perform pg_temp.okuru(30, 'denshi 1500,invoice 2000'); perform pg_temp.miru('x1 乗車の印が転ぶ＝ochi', 30, 'ochi/ochi/0/0');
@@ -172,7 +173,7 @@ begin
   insert into k select 'x4 明細は入っている', (select amount::text from daikou.meisai where note = 'm31'), '2222';
   insert into daikome.dk_shift_edits (shift_id, company_id, denshi_uchi_yen) select pg_temp.sid(31), t.c, 5 from t; perform pg_temp.miru('x5 欄の印が転ぶ＝ochi', 31, 'ochi/ochi/0/0');
 end; $d$;
-create or replace function daikome.dk_te_gaku(p_company uuid, p_date date, p_device text, p_koumoku text) returns void language plpgsql security definer set search_path = '' as $f$ begin raise exception 'わざと'; end; $f$;
+create or replace function daikome.dk_te_gaku(p_company uuid, p_date date, p_device text, p_koumoku text, p_koto text) returns void language plpgsql security definer set search_path = '' as $f$ begin raise exception 'わざと'; end; $f$;
 select pg_temp.te(16, 3000, 3900);
 select pg_temp.miru('x6 手の額の印が転ぶ＝ochi', 16, 'gaku/ochi/0/0');
 
