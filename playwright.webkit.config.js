@@ -98,6 +98,7 @@ export const WEBKIT_KUMI = [
   'nyuryoku-te-jun.spec.js',
   'fare-hozon-shippai-uwagaki.spec.js',
   'meter-ryokin-miru-dake.spec.js',
+  'ryokin-ima-hyou.spec.js', // 今の料金表（4/31 の 日付は ブラウザごとに 読み方が 違う・見切れ・HYOU）
   'ryokin-kara-tome.spec.js', // 料金の 欄が 空・読めない 字（badInput は ブラウザごとに 違う・KARA）
   'ryokin-gyoumu.spec.js', // 業務の 間は 同じ 料金（A3a）
   'ryokin-torinaosu.spec.js', // 開いた ままの 端末の 取り直し（A3b）

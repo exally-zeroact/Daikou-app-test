@@ -543,18 +543,23 @@
       }
 
       #imaTbl :is(th, td) {
-        width: 50%;
+        width: 42%;
         white-space: normal;
         overflow-wrap: anywhere;
         word-break: keep-all;
       }
 
       #imaTbl :is(th, td):first-child {
-        width: 28%;
+        width: 32%;
       }
 
       #imaTbl :is(th, td):nth-child(2) {
-        width: 22%;
+        width: 26%;
+      }
+
+      /* ひとまとまりの 字（1,500mごと・（四捨五入））は 途中で 折らない */
+      #imaTbl span {
+        white-space: nowrap;
       }
 
       /* ★★行が 多い 表は 窓の 中で 縦に すべらせる★★（何キロでいくら 2026-09-08・いくらになるか 2026-09-03）
@@ -1873,48 +1878,154 @@
           }
         }
 
-        function imaKami() {
-          var c = ZENBU || {};
-          // 範囲＝距離（2kmまで・500mごと）・時間（22時〜5時）・日（12/15〜3/15）の どれも 入る
-          var h = '<tr><th>料金</th><th>いくら</th><th>範囲</th></tr>';
-          $('imaHead').innerHTML = h;
-          var b = '';
-          // 1倍より 小さい 割増（0.9）は「10%引き」と 出す（「-10%増」に しない）
+        // ★★「今の料金表」の 行★★ 2027-01-02（HYOU）＝保存した 料金で 実際に 掛かる 物を 全部・掛からない 物は 出さない
+        //   期間・冬・段が 効くかは ここで 判じない＝計算と 保存の 部品に 訊く（条件を 写すと 必ず ずれる）
+        function imaGyou(c) {
+          var F = FareCalc;
+          var S = window.FareConfigStore || {};
+          var out = [];
+          function gyou(na, a, b2) {
+            out.push([na, a, b2 || '—']);
+          }
+          function kazu(v) {
+            return typeof v === 'number' && isFinite(v);
+          }
+          function plus(v) {
+            return kazu(v) && v > 0;
+          }
+          function matome(x) {
+            return '<span>' + x + '</span>';
+          }
+          function kmJi(m) {
+            return km(m).replace(' ', '');
+          }
+          // 打った 桁の まま（1.0825 → 8.25%増・0.9 → 10%引き）。浮動小数の ごみだけ 落とす
           function wariJi(rate) {
-            const p = Math.round((rate || 1) * 100 - 100);
+            var bai = typeof rate === 'number' && isFinite(rate) ? rate : 1;
+            var p = Number((bai * 100 - 100).toFixed(8));
             return p < 0 ? -p + '%引き' : p + '%増';
           }
-          function gyou(na, a, b2) {
-            return '<tr><td>' + na + '</td><td>' + a + '</td><td>' + (b2 || '—') + '</td></tr>';
+          gyou('基本料金', yen(c.base_fare), kmJi(c.base_distance_m) + 'まで');
+          var dan = c.tiersEnabled !== false && Array.isArray(c.tiers) && c.tiers.length > 0;
+          if (!dan) gyou('上がる<wbr>料金', yen(c.add_fare), matome(gotoJi(c.add_distance_m)));
+          else if (typeof S.danKatachi === 'function' && S.danKatachi(c))
+            gyou('上がる<wbr>料金', '—', '距離の段が<wbr>つながっていません');
+          else
+            c.tiers.forEach(function (t) {
+              if (!t) return;
+              gyou(
+                '上がる<wbr>料金',
+                yen(t.add_fare),
+                kmJi(t.from_m) +
+                  '〜' +
+                  (t.to_m == null ? '' : kmJi(t.to_m)) +
+                  ' ' +
+                  matome(gotoJi(t.add_distance_m))
+              );
+            });
+          var w = c.wait;
+          if (w && w.enabled) {
+            // 抜けて いる 時の 数は 計算（FareCalc.keisan）と 同じ
+            var muryo = kazu(w.freeMins) ? w.freeMins : 5;
+            gyou(
+              '待ち時間の<wbr>料金',
+              yen(kazu(w.ratePerMin) ? w.ratePerMin : 100),
+              (muryo > 0 ? muryo + '分を過ぎて<wbr>' : '') + '1分あたり'
+            );
           }
-          // ★名前は 実物（KO の key と autoSurcharges）から 取る★ 2026-09-05
-          //   ★1度 間違えた★＝base_fare_yen と 書いたが 実物は base_fare
-          b += gyou('基本料金', yen(c.base_fare), km(c.base_distance_m).replace(' ', '') + 'まで');
-          b += gyou('上がる<wbr>料金', yen(c.add_fare), gotoJi(c.add_distance_m));
+          if (plus(c.minFare)) gyou('一番安い<wbr>料金', yen(c.minFare));
+          if (plus(c.maxFare)) gyou('一番高い<wbr>料金', yen(c.maxFare));
+          if (kazu(c.rounding) && c.rounding > 1)
+            gyou('料金の単位<wbr>' + matome('（四捨五入）'), yen(c.rounding));
+
           var a = c.autoSurcharges || {};
-          if (a.night && a.night.enabled)
-            b += gyou(
-              '深夜割増',
-              wariJi(a.night.rate),
-              (a.night.from || 0) + '時〜' + (a.night.to || 0) + '時'
-            );
-          if (a.weekend && a.weekend.enabled)
-            b += gyou('土日割増', wariJi(a.weekend.rate), '土・日');
-          if (a.winter && a.winter.enabled)
-            b += gyou(
+          var jidou = 0;
+          var hi = false; // 土日・冬・期間＝日で 決まる 物が 1つでも 在るか
+          function auto(na, rate, hani, hiKa) {
+            gyou(na, wariJi(rate), hani);
+            jidou++;
+            if (hiKa) hi = true;
+          }
+          if (a.night && a.night.enabled && plus(a.night.rate))
+            auto('深夜割増', a.night.rate, (a.night.from || 0) + '時〜' + (a.night.to || 0) + '時');
+          if (a.weekend && a.weekend.enabled && plus(a.weekend.rate))
+            auto('土日割増', a.weekend.rate, '土・日', true);
+          if (a.winter && a.winter.enabled && plus(a.winter.rate))
+            auto(
               '冬の割増',
-              wariJi(a.winter.rate),
-              esc(hiJi(a.winter.from)) + '〜' + esc(hiJi(a.winter.to)) // ★字は 逃がす（表に そのまま 入る）★
+              a.winter.rate,
+              typeof F.fuyuNoKatachi === 'function' && F.fuyuNoKatachi(c)
+                ? '日付を<wbr>直してください'
+                : esc(hiJi(a.winter.from)) + '〜<wbr>' + esc(hiJi(a.winter.to)),
+              true
             );
+          // 期間の 始まりか 終わりの 日の 正午（日本時間）。字を Date に 読ませない＝4/31 は 翌月の 日に なる（WebKit は 読めない）
+          function shougo(s) {
+            var m = /^(?:(\d{4})-)?(\d{2})-(\d{2})$/.exec(String(s));
+            // 毎年の 日付は うるう年で 訊く（2/29）
+            return m && new Date(Date.UTC(Number(m[1] || 2028), m[2] - 1, Number(m[3]), 3));
+          }
+          function kikanKiku(k) {
+            if (typeof F.tekiyou !== 'function') return true; // 古い 部品＝今まで 通り 全部
+            return [k.from, k.to].some(function (s) {
+              var d = shougo(s);
+              return !!d && F.tekiyou({ autoSurcharges: { kikan: [k] } }, d).kikan.length > 0;
+            });
+          }
           (Array.isArray(a.kikan) ? a.kikan : []).forEach(function (k) {
-            b += gyou(
-              // ★会社が 打った 名前・日付は 逃がす★（<b> や & で 表が 崩れる・字が 動く を 起こさない・対立役）
+            if (!k || !kikanKiku(k)) return;
+            // ★会社が 打った 名前・日付は 逃がす★（<b> や & で 表が 崩れる・字が 動く を 起こさない・対立役）
+            auto(
               esc(k.name || '期間') + 'の割増',
-              wariJi(k.rate),
-              esc(hiJi(k.from)) + '〜' + esc(hiJi(k.to))
+              k.rate,
+              esc(hiJi(k.from)) + '〜<wbr>' + esc(hiJi(k.to)),
+              true
             );
           });
-          $('imaBody').innerHTML = b;
+          if (hi)
+            gyou(
+              '割増の日の<wbr>決め方',
+              a.hiNoKijun === 'hashitta' ? '走った<wbr>時の日' : '仕事を<wbr>始めた日'
+            );
+          var kasane = a.kasanari === 'ookii' || a.kasanari === 'tasu' ? a.kasanari : '';
+          if (jidou >= 2)
+            gyou(
+              '割増が<wbr>重なった時',
+              kasane === 'ookii'
+                ? '一番高い<wbr>割増だけ'
+                : kasane === 'tasu'
+                  ? '増えた分を<wbr>足す'
+                  : '全部<wbr>かける'
+            );
+          // 手で 押す 割増＝同じ id は 最初の 1つだけ 効く（計算と 同じ 順＝先に 1つを 選んでから 倍率を 見る）
+          var mita = [];
+          (Array.isArray(c.surcharges) ? c.surcharges : []).forEach(function (s) {
+            if (!s || !s.id || mita.indexOf(s.id) >= 0) return;
+            mita.push(s.id);
+            if (!plus(s.rate)) return;
+            gyou(
+              esc(s.name || '割増'),
+              wariJi(s.rate),
+              (s.active_default ? '最初から付く' : '運転手が<wbr>押した時') +
+                (jidou >= 2 && kasane ? '<wbr>' + matome('（さらにかける）') : '')
+            );
+          });
+          return out;
+        }
+
+        function imaKami() {
+          function narabe(li, tag) {
+            return (
+              '<tr><' + tag + '>' + li.join('</' + tag + '><' + tag + '>') + '</' + tag + '></tr>'
+            );
+          }
+          // 範囲＝距離（2kmまで・500mごと）・時間（22時〜5時）・日（12/15〜3/15）の どれも 入る
+          $('imaHead').innerHTML = narabe(['料金', 'いくら', '範囲'], 'th');
+          $('imaBody').innerHTML = imaGyou(ZENBU || {})
+            .map(function (g) {
+              return narabe(g, 'td');
+            })
+            .join('');
         }
 
         // ★★「見るだけ」か「決める」か★★ 2026-09-05（司さん）

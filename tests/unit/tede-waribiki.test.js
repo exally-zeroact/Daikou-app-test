@@ -165,7 +165,7 @@ describe('精算の 内訳（index-src/3706.js の 距離料金の 行）', () =
 
 it('事務所の「今の料金」の字：0.9 は「10%引き」・1.2 は「20%増」・1 は「0%増」', () => {
   const html = fs.readFileSync(path.join(ROOT, 'ryokinhyou.html'), 'utf8');
-  const m = html.match(/function wariJi\(rate\) \{[\s\S]*?\n {10}\}/);
+  const m = html.match(/\n( +)function wariJi\(rate\) \{[\s\S]*?\n\1\}/);
   expect(m).not.toBeNull();
   const wariJi = new Function(m[0] + ';return wariJi;')();
   expect([0.9, 0.85, 1, 1.2, undefined].map(wariJi)).toEqual([
@@ -175,7 +175,9 @@ it('事務所の「今の料金」の字：0.9 は「10%引き」・1.2 は「20
     '20%増',
     '0%増',
   ]);
-  // 4つの 行（深夜・土日・冬・期間）が 全部 これを 使う・「%増」を 直に 付ける 所は 残らない
-  expect((html.match(/wariJi\((a\.night|a\.weekend|a\.winter|k)\.rate\)/g) || []).length).toBe(4);
+  // 4つの 行（深夜・土日・冬・期間）が 全部 これを 使う（auto が 1か所で 字に する）・「%増」を 直に 付ける 所は 残らない
+  const yobi = [...html.matchAll(/\bauto\(\s*[^;]*?\b(a\.night|a\.weekend|a\.winter|k)\.rate,/g)];
+  expect(yobi.map((x) => x[1]).sort()).toEqual(['a.night', 'a.weekend', 'a.winter', 'k']);
+  expect((html.match(/gyou\(na, wariJi\(rate\), hani\)/g) || []).length).toBe(1);
   expect((html.match(/'%増'/g) || []).length).toBe(1);
 });
