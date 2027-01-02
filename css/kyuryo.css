@@ -98,6 +98,7 @@ body {
   background: none;
   border: none;
   color: var(--blue);
+  font-family: inherit;
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
@@ -2523,7 +2524,7 @@ td.taishoku-ran {
     order: 3;
   }
 
-  body.jimusho :is(.yame-haifu, .yame-naosu, .yame-naosu-chui) {
+  body.jimusho :is(.yame-haifu, .yame-naosu) {
     flex: 1 1 100%;
     order: 4;
     min-width: 0;
@@ -2679,6 +2680,11 @@ td.taishoku-ran {
 
   body.jimusho .hoka-dan {
     grid-template-columns: minmax(0, 1fr) 90px;
+  }
+
+  /* 単位「円以上」の 分だけ 空ける */
+  body.jimusho .wrap .hoka-dan > .tani:first-child > input {
+    padding-right: 54px;
   }
 
   body.jimusho .hoka-hi {
@@ -3073,6 +3079,13 @@ td.taishoku-ran {
     }
   }
 
+  /* 見出し「全部の車の時間」が 1行で 入る 幅が 在る 時 */
+  @container (min-width: 286px) {
+    body.jimusho .ms-hyou > .ms-hi {
+      grid-template-columns: 62px minmax(0, 1fr) 52px 86px;
+    }
+  }
+
   @container (min-width: 266px) {
     body.jimusho .k0 > .ms-hi {
       grid-template-columns: 62px minmax(74px, 1fr) 52px 60px;
@@ -3282,6 +3295,55 @@ td.taishoku-ran {
       order: 1;
     }
   }
+
+  /* ↓ 1日 1行の 形でも 同じ（幅が 26px 余る 所から） */
+  @container (min-width: 292px) {
+    body.jimusho .k0 > .ms-hi {
+      grid-template-columns: 62px minmax(74px, 1fr) 52px 86px;
+    }
+  }
+
+  @container (min-width: 386px) {
+    body.jimusho .k1 > .ms-hi {
+      grid-template-columns: 62px minmax(74px, 1fr) 52px repeat(1, minmax(74px, 1fr)) 100px;
+    }
+  }
+
+  @container (min-width: 466px) {
+    body.jimusho .k2 > .ms-hi {
+      grid-template-columns: 62px minmax(74px, 1fr) 52px repeat(2, minmax(74px, 1fr)) 100px;
+    }
+  }
+
+  @container (min-width: 546px) {
+    body.jimusho .k3 > .ms-hi {
+      grid-template-columns: 62px minmax(74px, 1fr) 52px repeat(3, minmax(74px, 1fr)) 100px;
+    }
+  }
+
+  @container (min-width: 626px) {
+    body.jimusho .k4 > .ms-hi {
+      grid-template-columns: 62px minmax(74px, 1fr) 52px repeat(4, minmax(74px, 1fr)) 100px;
+    }
+  }
+
+  @container (min-width: 706px) {
+    body.jimusho .k5 > .ms-hi {
+      grid-template-columns: 62px minmax(74px, 1fr) 52px repeat(5, minmax(74px, 1fr)) 100px;
+    }
+  }
+
+  @container (min-width: 786px) {
+    body.jimusho .k6 > .ms-hi {
+      grid-template-columns: 62px minmax(74px, 1fr) 52px repeat(6, minmax(74px, 1fr)) 100px;
+    }
+  }
+
+  @container (min-width: 866px) {
+    body.jimusho .k7 > .ms-hi {
+      grid-template-columns: 62px minmax(74px, 1fr) 52px repeat(7, minmax(74px, 1fr)) 100px;
+    }
+  }
 }
 
 @media screen and (min-width: 900px) {
@@ -3321,5 +3383,25 @@ td.taishoku-ran {
 @media screen and (max-width: 340px) {
   body.jimusho .hoka-nikkyu {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* 手当・控除を 足す 行＝広い 画面では［足す］まで 1行 */
+@media screen and (min-width: 640px) {
+  .adj-form {
+    flex-wrap: nowrap;
+  }
+
+  .adj-form input {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .adj-form input[type='date'] {
+    flex: 0 0 150px;
+  }
+
+  .adj-form :is(select, .btn) {
+    flex: none;
   }
 }

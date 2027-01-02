@@ -2279,7 +2279,7 @@
       .then(function (j) {
         if (b) {
           b.disabled = false;
-          b.textContent = '配る';
+          b.textContent = 'QRを作る';
         }
         if (HAIFU_BAN[eid] !== ban) return 'atarashii'; // もっと 新しい 取り直し か 作り直しが 在る（落ちたのでは ない）
         if (!j || j.ok !== true) {
@@ -2312,7 +2312,7 @@
       .catch(function () {
         if (b) {
           b.disabled = false;
-          b.textContent = '配る';
+          b.textContent = 'QRを作る';
         }
         if (!damatte) haifuErr('QRを作れませんでした。通信を確かめて、もう一度押してください');
         return false;
@@ -3782,8 +3782,8 @@
       (hidariW
         ? '<div style="flex:0 0 ' +
           hidariW +
-          'px;min-width:0;display:flex;flex-direction:column;gap:2px;">'
-        : '<div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:2px;">') +
+          'px;min-width:0;display:flex;flex-direction:column;gap:2px;line-height:1.2;">'
+        : '<div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:2px;line-height:1.2;">') +
       '<div><div style="font-size:20px;font-weight:800;color:#14243d;white-space:nowrap;">給料明細' +
       // ★2枚以上に分かれた時だけ 何枚めかを出す★（2026-10-23 期間の 字の 後ろから 給料明細の 横へ＝期間の 行を 短く）
       (maiN > 1
@@ -4567,9 +4567,9 @@
     var ue = $('tplIma');
     if (ue) {
       ue.innerHTML = imaY.kata
-        ? '今の給料の設定は <b>' +
+        ? '<b>' +
           esc(haraiNa(imaY.kata)) +
-          '</b> です。変えたい時は<button type="button" class="linkbtn" data-tpl-settei="1" style="padding: 0 2px">給料の設定</button>で変えてください'
+          '</b> <button type="button" class="linkbtn" data-tpl-settei="1">変える</button>'
         : '<span class="rolewarn">' + esc(imaY.dame) + '</span>';
       var sb = ue.querySelector('[data-tpl-settei]');
       if (sb)
@@ -5181,7 +5181,7 @@
     var hi = msHi(
       ' ms-mida',
       '日付',
-      ['金額', '時間', '全部の車<br>の時間'],
+      ['金額', '時間', '全部の車<wbr>の時間'],
       cars.map(function (x) {
         return '<span class="ms-car"><b>' + esc(x.car.label) + '</b></span>';
       })
@@ -5843,7 +5843,7 @@
           // ★配る（QR・送る・作り直す）★ 2026-10-17 司さん「退職者のページからでもURLの配付ができないかん」
           '<button class="btn ghost" type="button" data-yame-haifu="' +
           esc(e.employee_id) +
-          '">配る</button>' +
+          '">明細を渡す</button>' +
           // ★歩合・役割を 直す★ 2026-10-20 司さん 10-17「辞めた人の歩合等を復職させずに直せる様に」
           '<button class="btn ghost" type="button" data-yame-naosu="' +
           esc(e.employee_id) +
@@ -5940,30 +5940,21 @@
   var YAME_HAIFU = {}; // 配る 箱
   // 辞めた 人の 歩合・役割・最低保証を 直す 欄（今いる人と 同じ 欄・同じ 押し口・復職は しない）
   //   ★何日から の 既定は 今日★（司さん 10-17「今いる人も 辞めた人も 同じ」）
-  //   選んだ 日より 後の 分だけに 効く＝前の 分を 直す 時の 日の 選び方を いつも 字で 出す
+  //   選んだ 日より 後の 分だけに 効く＝いつからかは「何日から」の 欄が 見せる
   //   （辞めた 日で「効きません」とは 言い切らない＝計算は 辞めた 日を 見ない・対立役 止1。
   //    辞めた 日より 後を 選んだ 時に 黙らない・対立役 2回目 C）
   function yameNaosuRan(e0) {
-    var hi = empHi(e0.employee_id);
-    var md = function (d) {
-      return String(d).slice(5).replace('-', '/').replace(/^0/, '').replace('/0', '/');
-    };
-    return (
-      '<div class="yame-naosu">' +
-      hitoRan(hiNoHito(e0), 'label') +
-      '</div>' +
-      (hi ? '<div class="th-sub yame-naosu-chui">' + esc(md(hi)) + 'から変わります</div>' : '')
-    );
+    return '<div class="yame-naosu">' + hitoRan(hiNoHito(e0), 'label') + '</div>';
   }
   // 退職者ページの 配る 札を 描く（配ってあれば 札・まだなら「配る」）
   function yameHaifuNuru(box, eid) {
     var x = haifuHito(eid);
     box.innerHTML = x
       ? haifuFuda(x)
-      : '<div class="card" style="margin:10px 0 0"><div class="note" style="margin:0 0 8px">まだ配っていません</div>' +
+      : '<div class="card" style="margin:10px 0 0"><div class="note" style="margin:0 0 8px">QRはまだありません</div>' +
         '<button class="btn chi" type="button" data-hhito="' +
         esc(eid) +
-        '">配る</button></div>';
+        '">QRを作る</button></div>';
     box.onclick = function (ev) {
       var t = ev.target;
       var hh = t && t.getAttribute && t.getAttribute('data-hhito');
@@ -6150,7 +6141,7 @@
     html += roleDatalist();
     $('empBody').innerHTML = html;
     hitoAtamaMusubu();
-    // 退職：押すと 辞めた 日（既定は 日本時間の 今日・遡って 直せる）と「退職にする」「やめる」を 出す
+    // 退職：押すと 辞めた 日（既定は 日本時間の 今日・遡って 直せる）と「退職にする」「戻る」を 出す
     Array.prototype.forEach.call(document.querySelectorAll('[data-taishoku]'), function (b) {
       b.onclick = function () {
         var id = b.getAttribute('data-taishoku');
@@ -6162,7 +6153,7 @@
           '" value="' +
           kyouJst() +
           '"></label> <button class="btn" type="button" data-kakutei>退職にする</button> ' +
-          '<button class="btn ghost" type="button" data-yameru>やめる</button>';
+          '<button class="btn ghost" type="button" data-yameru>戻る</button>';
         td.querySelector('[data-yameru]').onclick = function () {
           renderEmp();
         };
@@ -6519,7 +6510,7 @@
     if (!cars.length) return '<span class="th-sub">まだ車がありません</span>' + chuu;
     var mine = empSlipCars(e.employee_id);
     return (
-      (mine ? '' : '<span class="th-sub">会社の決まり</span>') +
+      (mine ? '' : '<span class="th-sub">みんなと同じ</span>') +
       cars
         .map(function (c) {
           var dasu = carShowsInSlip(c.device_id);
@@ -7244,9 +7235,9 @@
     var hi = shimeHi();
     var chui = '';
     if (!l) chui = '給料の締め日の履歴を読めませんでした。開き直してください';
-    else if (hi) {
-      chui = hi + 'から変わります';
-    } else if (l.length) chui = String(l[0].from_date).slice(0, 10) + 'より前の分が変わります';
+    else if (hi)
+      chui = ''; // いつからかは すぐ 上の「何日から」の 欄
+    else if (l.length) chui = String(l[0].from_date).slice(0, 10) + 'より前の分が変わります';
     // ★記録が 無い 時の 空＝今までの 全部の 月が 変わる★ 2026-10-24（前は 何も 出さず 黙って 全部の 月を 書き換えた・対立役 B／司さん「おけ」）
     else chui = '今までの全部の月が変わります';
     if ($('pHiChui')) $('pHiChui').textContent = chui;
@@ -8315,7 +8306,7 @@
         var t = dk[i] || {};
         dan +=
           '<div class="hoka-gyou hoka-dan">' +
-          a('d' + i + 'i', t.ijou, '円') +
+          a('d' + i + 'i', t.ijou, '円以上') +
           a('d' + i + 'r', t.rate ? Math.round(t.rate * 1000) / 10 : '', '％') +
           '</div>';
       }
@@ -8348,7 +8339,7 @@
         '" data-hk="nikkyuHoshou"' +
         (x.nikkyuHoshou === false ? '' : ' checked') +
         '>最低でも払う額より下げない</label>' +
-        '<div class="hoka-lab">売上が多い日の歩合（円以上で％）</div>' +
+        '<div class="hoka-lab">売上で変わる歩合</div>' +
         dan +
         '</div>';
     });

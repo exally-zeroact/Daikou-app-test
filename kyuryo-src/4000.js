@@ -224,9 +224,9 @@
     var ue = $('tplIma');
     if (ue) {
       ue.innerHTML = imaY.kata
-        ? '今の給料の設定は <b>' +
+        ? '<b>' +
           esc(haraiNa(imaY.kata)) +
-          '</b> です。変えたい時は<button type="button" class="linkbtn" data-tpl-settei="1" style="padding: 0 2px">給料の設定</button>で変えてください'
+          '</b> <button type="button" class="linkbtn" data-tpl-settei="1">変える</button>'
         : '<span class="rolewarn">' + esc(imaY.dame) + '</span>';
       var sb = ue.querySelector('[data-tpl-settei]');
       if (sb)

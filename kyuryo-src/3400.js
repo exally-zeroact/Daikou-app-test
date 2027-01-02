@@ -296,8 +296,8 @@
       (hidariW
         ? '<div style="flex:0 0 ' +
           hidariW +
-          'px;min-width:0;display:flex;flex-direction:column;gap:2px;">'
-        : '<div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:2px;">') +
+          'px;min-width:0;display:flex;flex-direction:column;gap:2px;line-height:1.2;">'
+        : '<div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:2px;line-height:1.2;">') +
       '<div><div style="font-size:20px;font-weight:800;color:#14243d;white-space:nowrap;">給料明細' +
       // ★2枚以上に分かれた時だけ 何枚めかを出す★（2026-10-23 期間の 字の 後ろから 給料明細の 横へ＝期間の 行を 短く）
       (maiN > 1

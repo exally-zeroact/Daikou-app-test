@@ -267,8 +267,8 @@ test('★① 回数・距離：年・月・日・車の 順・画面の マス�
   // 4業務（除いた 1本は 入らない）＝4回・実車 4.0・総走行 8.0
   const goukei = [
     ['回数', '4'],
-    ['実車 km', '4.0'],
-    ['総走行 km', '8.0'],
+    ['実車距離', '4.0 km'],
+    ['総走行距離', '8.0 km'],
   ];
   expect(g.gyou).toEqual([...goukei, ...goukei]);
   const [hi, sha] = await hyou(page);
@@ -277,7 +277,7 @@ test('★① 回数・距離：年・月・日・車の 順・画面の マス�
   expect(hi[2]).toEqual(['12/22（火）', '—', '—', '—']);
   expect(hi[32]).toEqual(['合計', '4', '4.0', '8.0']);
   expect(sha).toEqual([
-    ['車', '回数', '実車 km', '総走行 km'],
+    ['車', '回数', '実車距離', '総走行距離'],
     ['1号車', '2', '2.0', '4.0'],
     ['2号車', '2', '2.0', '4.0'],
     ['3号車', '—', '0.0', '0.0'],
@@ -379,7 +379,7 @@ test('★① 年の 読みだけ 失敗：年は「読めません」（数字�
     });
   expect(await nen()).toEqual({
     dai: '年間の合計（2027年1〜6月）',
-    naka: ['回数1', '実車 km1.0', '総走行 km2.0'],
+    naka: ['回数1', '実車距離1.0 km', '総走行距離2.0 km'],
   });
   // 前の 月までの 業務（2026-12-01〜）だけ 読めない
   await yoi(page, {
@@ -391,7 +391,7 @@ test('★① 年の 読みだけ 失敗：年は「読めません」（数字�
   });
   await page.click('#kamiSoukou');
   const n = await nen();
-  expect(n.naka).toEqual(['読めません']);
+  expect(n.naka).toEqual(['記録を読めないので出せません']);
   const [hi] = await hyou(page);
   expect(hi[hi.length - 1]).toEqual(['合計', '1', '1.0', '2.0']);
   await expect(page.locator(PDF)).toBeEnabled();
@@ -851,10 +851,10 @@ for (const [w, h] of HABA) {
 // ---------- ⑤ 下の 一覧（J8b） ----------
 const kesu = (t) => t.replace(/\s+/g, ' ').trim();
 // 倉庫 kura() から 手で 書いた 数（名前・売上・回数と 距離・釦）
-const ONE = '1件 実車 1.0 km 総走行 2.0 km';
-const TWO = '2件 実車 2.0 km 総走行 4.0 km';
-const ZERO = '0件 実車 0.0 km 総走行 0.0 km';
-const KEI = ['合計', '36,200 円', '4件 実車 4.0 km 総走行 8.0 km経費 −800 円', ''];
+const ONE = '1回 実車 1.0 km 総走行 2.0 km';
+const TWO = '2回 実車 2.0 km 総走行 4.0 km';
+const ZERO = '0回 実車 0.0 km 総走行 0.0 km';
+const KEI = ['合計', '36,200 円', '4回 実車 4.0 km 総走行 8.0 km経費 −800 円', ''];
 const KURUMA = [
   ['1号車', '17,000 円', TWO, '日ごと・経費を入れる ▼'],
   ['2号車', '13,500 円', TWO + '経費 −500 円', '日ごと・経費を入れる ▼'],

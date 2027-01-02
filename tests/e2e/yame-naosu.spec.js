@@ -115,7 +115,7 @@ test('① 退職者ページで 日付を 選んで 最低保証を 直す ⇒ �
     box: [...document.querySelectorAll('#empBody [data-yame-box]')].some(
       (b) => b.style.display !== 'none'
     ),
-    chui: ((document.querySelector('#empBody .yame-naosu-chui') || {}).textContent || '').trim(),
+    chui: (document.querySelector('#empBody .yame-naosu') || {}).textContent || '',
     yame: document.querySelectorAll('#empBody [data-fukushoku]').length,
   }));
   // eslint-disable-next-line no-console
@@ -124,7 +124,8 @@ test('① 退職者ページで 日付を 選んで 最低保証を 直す ⇒ �
   expect(ato.kiroku, '★記録の 数が 増えていない★').toBe('履歴 1');
   expect(ato.hi, '★選んだ 日が 今日に 戻った★').toBe('2026-08-01');
   expect(ato.box, '★書いた 後に 配る 箱が 閉じた★').toBe(true);
-  expect(ato.chui, '★選んだ 日から 後だけに 効く 字が 無い★').toContain('8/1から変わります');
+  expect(ato.chui, '★いつからかの 欄が 無い★').toContain('何日から');
+  expect(ato.chui, '★同じ 日を 字で 繰り返した★').not.toContain('から変わります');
   expect(ato.yame, '★退職者ページで なくなった★').toBeGreaterThan(0);
   expect(err).toEqual([]);
 });
@@ -216,7 +217,7 @@ test('④ スマホの 幅：欄が 潰れない・辞めた 日より 後を �
           return new Set([...rg.getClientRects()].map((q) => Math.round(q.top))).size;
         }
       ),
-      chui: ((document.querySelector('#empBody .yame-naosu-chui') || {}).textContent || '').trim(),
+      chui: (document.querySelector('#empBody .yame-naosu') || {}).textContent || '',
     };
   });
   // eslint-disable-next-line no-console
@@ -228,7 +229,7 @@ test('④ スマホの 幅：欄が 潰れない・辞めた 日より 後を �
   expect(r.hi, '★日付の 欄が 潰れている★').toBeGreaterThanOrEqual(100);
   expect(r.hami, '★画面が 横に はみ出している★').toBeLessThanOrEqual(0);
   expect(Math.max(...r.tate), '★名前か ボタンの 字が 縦に 割れている★').toBeLessThanOrEqual(1);
-  expect(r.chui, '★いつから変わるかが無い★').toContain('から変わります');
+  expect(r.chui, '★いつから変わるかの 欄が 無い★').toContain('何日から');
   expect(err).toEqual([]);
 });
 

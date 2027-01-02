@@ -49,9 +49,9 @@
     var hi = shimeHi();
     var chui = '';
     if (!l) chui = '給料の締め日の履歴を読めませんでした。開き直してください';
-    else if (hi) {
-      chui = hi + 'から変わります';
-    } else if (l.length) chui = String(l[0].from_date).slice(0, 10) + 'より前の分が変わります';
+    else if (hi)
+      chui = ''; // いつからかは すぐ 上の「何日から」の 欄
+    else if (l.length) chui = String(l[0].from_date).slice(0, 10) + 'より前の分が変わります';
     // ★記録が 無い 時の 空＝今までの 全部の 月が 変わる★ 2026-10-24（前は 何も 出さず 黙って 全部の 月を 書き換えた・対立役 B／司さん「おけ」）
     else chui = '今までの全部の月が変わります';
     if ($('pHiChui')) $('pHiChui').textContent = chui;

@@ -1373,7 +1373,7 @@
           });
           return out;
         }
-        // 回の 下の 灰色の 行「取消 N件 ¥X」＋1件ずつ（時刻・距離・料金・無い 値＝—）
+        // 回の 下の 灰色の 行「取消 N回 ¥X」＋1件ずつ（時刻・距離・料金・無い 値＝—）
         function torikeshiHtml(s) {
           var xs = (s && s.shift_id && TORIKESHI[s.shift_id]) || [];
           if (!xs.length) return '';
@@ -1385,7 +1385,7 @@
           var h =
             '<div class="torikeshi" style="opacity:.7"><div class="kai-ttl">取消 ' +
             xs.length +
-            '件 ¥' +
+            '回 ¥' +
             esc(gaku.toLocaleString('ja-JP')) +
             '</div>';
           xs.forEach(function (x) {
@@ -2634,7 +2634,7 @@
             (aku ? ' open' : '') +
             '><summary class="jouha-midashi"><span>乗車の履歴（' +
             rows.length +
-            '件）</span><span class="jouha-ya" aria-hidden="true">▼</span></summary>';
+            '回）</span><span class="jouha-ya" aria-hidden="true">▼</span></summary>';
           if (JOUHA_KEKKA && JOUHA_KEKKA.dev === dev && JOUHA_KEKKA.hi === HI)
             h +=
               '<div class="frow ji"><span class="hint" data-jouha-kekka="1" style="font-weight:700">' +
@@ -2670,13 +2670,13 @@
                 label +
                 '</span><span class="mise-gaku">' +
                 esc(en(t.fare_yen)) +
-                '</span><span class="hint">' +
-                esc(wake) +
-                '</span></div>'
+                '</span>' +
+                (wake ? '<span class="hint">' + esc(wake) + '</span>' : '') +
+                '</div>'
               );
             };
             if (pt !== 'cash' && pt !== 'denshi') {
-              h += mise('請求書の明細で直します');
+              h += mise(''); // 直すのは すぐ 下の「請求書の明細」の 欄
               return;
             }
             if (!t.started_at) {
@@ -2906,7 +2906,7 @@
                 ? '<span class="hint" style="color:#b3261e;font-weight:700">売上の数が正しくありません。入れ直してください</span>'
                 : naoshi
                   ? '<span class="hint">メーター ' +
-                    JippiHozon.seisuu(s.fare_total_yen) +
+                    JippiHozon.seisuu(s.fare_total_yen).toLocaleString('ja-JP') +
                     '円</span>'
                   : '') +
               '</div>';
@@ -3331,7 +3331,9 @@
               JippiHozon.seisuu(hashitta.meter) +
               '" data-yomitori="1"><span class="en">円</span></div>' +
               (naoshi
-                ? '<span class="hint">メーター ' + JippiHozon.seisuu(hashitta.meter) + '円</span>'
+                ? '<span class="hint">メーター ' +
+                  JippiHozon.seisuu(hashitta.meter).toLocaleString('ja-JP') +
+                  '円</span>'
                 : '') +
               '</div>';
           } else if (hashitta) {

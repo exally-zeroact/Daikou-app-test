@@ -325,7 +325,9 @@ test('④ 締めの 欄を 触らずに 保存 ⇒ 記録を 書かない／選�
   await page.dispatchEvent('#pHi', 'change');
   expect(await page.inputValue('#pMode')).toBe('tsuki1');
   expect(await page.inputValue('#pShimeHi')).toBe('20');
-  await expect(page.locator('#pHiChui')).toHaveText('2026-09-15から変わります');
+  // いつからかは すぐ 上の「何日から」の 欄だけで 見せる（同じ 日を 字で 繰り返さない）2027-01-02
+  await expect(page.locator('#pHi')).toHaveValue('2026-09-15');
+  await expect(page.locator('#pHiChui')).toHaveText('');
   // ★古い タブ★：別の 画面で 10/1 の 記録が 消された（倉庫は 空）。この 画面は 10/5 を 末日と 見た まま
   await page.fill('#pHi', '2026-10-05');
   await page.dispatchEvent('#pHi', 'change');

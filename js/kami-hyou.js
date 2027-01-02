@@ -48,6 +48,10 @@
       ? '<span class="z">—</span>'
       : n(v).toLocaleString('ja-JP', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   }
+  // 上の 札の 距離に 単位を 付ける（無い 時の「—」は その まま）
+  function kmTani(h) {
+    return moji(h) === '—' ? h : h + ' km';
+  }
   function kaz(v) {
     return v === null || v === undefined || n(v) === 0
       ? '<span class="z">—</span>'
@@ -151,7 +155,7 @@
           '<tr><td>− 経費</td><td>' + keihi + '</td></tr>',
           '<tr><td>売上</td><td>' + uriage + '</td></tr>',
           '<tr><td>− 給料</td><td>' + kyuryo + '</td></tr>',
-          '<tr><td>− 積立金' + ritsuJi + '</td><td>' + tsumitate + '</td></tr>',
+          '<tr><td>− 積立' + ritsuJi + '</td><td>' + tsumitate + '</td></tr>',
         ],
         '<tr class="sum"><td>会社に残る分</td><td>' + nokori + '</td></tr>'
       ) +
@@ -346,11 +350,11 @@
       (d.nen ? '<h2>' + esc(ym(k)) + '</h2>' : '') +
       '<div class="big">' +
       K.box('回数', kei[0]) +
-      K.box('実車 km', kei[1]) +
+      K.box('実車距離', kmTani(kei[1])) +
       // ★「迎え・戻り km」は 札も 表の 列も 出さない★ 2026-12-20 札・12-21 列（司さん「おれが消せってゆうたやつやろが」）
-      K.box('総走行 km', kei[2]) +
+      K.box('総走行距離', kmTani(kei[2])) +
       '</div>';
-    const ths = ['<th>車</th>', '<th>回数</th>', '<th>実車 km</th>', '<th>総走行 km</th>'];
+    const ths = ['<th>車</th>', '<th>回数</th>', '<th>実車距離</th>', '<th>総走行距離</th>'];
     const gKuruma = [];
     const rows = cars.map(function (c) {
       const v = [kaz(c.kaisuu), km(c.jissha), km(c.sou)];
@@ -387,8 +391,8 @@
       d.hi,
       [
         { name: '回数', key: 'kaisuu', fmt: kaz },
-        { name: '実車 km', key: 'jissha', fmt: kmHi },
-        { name: '総走行 km', key: 'sou', fmt: kmHi },
+        { name: '実車距離', key: 'jissha', fmt: kmHi },
+        { name: '総走行距離', key: 'sou', fmt: kmHi },
       ],
       function (hi, r, ji) {
         gHi[hi - 1].v[r] = moji(ji);
@@ -486,7 +490,7 @@
 
   // ★★年間の 合計（その 年の 1月〜 この 月）★★ 2026-12-20（司さん「今年間の合計が分からない」）
   //   nen＝{ year, made（月）, kaisuu, jissha（km）, sou（km） }／読めない＝{ year, made, dame: true }
-  //   ★読めない 時は 0 に しない★（「読めません」と 出す）・nen が 無い 呼び方は 何も 出さない
+  //   ★読めない 時は 0 に しない★（「記録を読めないので出せません」と 出す）・nen が 無い 呼び方は 何も 出さない
   function nenJi(nen) {
     return [kaz(nen.kaisuu), km(nen.jissha), km(nen.sou)];
   }
@@ -505,15 +509,15 @@
       '年' +
       (nen.made === 1 ? '1月' : '1月〜' + nen.made + '月') +
       '）</h2>';
-    if (nen.dame) return dai + '<p class="nen-dame">読めません</p>';
+    if (nen.dame) return dai + '<p class="nen-dame">記録を読めないので出せません</p>';
     // ★上の 札と 同じ 形★ 2026-12-20（司さん「余白が多くて分かりにくい」）
     const v = nenJi(nen);
     return (
       dai +
       '<div class="big">' +
       K.box('回数', v[0]) +
-      K.box('実車 km', v[1]) +
-      K.box('総走行 km', v[2]) +
+      K.box('実車距離', kmTani(v[1])) +
+      K.box('総走行距離', kmTani(v[2])) +
       '</div>'
     );
   }
@@ -531,12 +535,12 @@
       K.atama(k, '回数・距離（年ごと）', dai) +
       '<div class="big">' +
       K.box('回数', kei[0]) +
-      K.box('実車 km', kei[1]) +
-      K.box('総走行 km', kei[2]) +
+      K.box('実車距離', kmTani(kei[1])) +
+      K.box('総走行距離', kmTani(kei[2])) +
       '</div>' +
       '<h2>月ごと</h2>' +
       K.hyou(
-        ['<th>月</th>', '<th>回数</th>', '<th>実車 km</th>', '<th>総走行 km</th>'],
+        ['<th>月</th>', '<th>回数</th>', '<th>実車距離</th>', '<th>総走行距離</th>'],
         rows,
         '<tr class="sum"><td>合計</td><td>' + kei.join('</td><td>') + '</td></tr>'
       ) +

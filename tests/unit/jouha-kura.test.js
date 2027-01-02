@@ -260,7 +260,7 @@ describe('③ 入力の 画面', () => {
   it('確かめ1 現金1,800・請求書3,000・電子決済2,500の日＝3行・時刻順・請求書の 行に 欄なし', () => {
     const f = kansuu('jouhaRirekiHtml', mae({ jouha: { s1: sanbon() } }));
     const h = f({ ids: ['s1'] }, 'd1');
-    expect(h).toContain('乗車の履歴（3件）');
+    expect(h).toContain('乗車の履歴（3回）');
     // 2026-12-26 案1：左＝時刻と 支払・その 下に 場所／請求書は 額を 右に 出す（欄なし）
     const i1 = h.indexOf(
       '19:10 <span style="display: inline-block">現金</span><small>駅前→山手</small>'
@@ -273,7 +273,9 @@ describe('③ 入力の 画面', () => {
     );
     expect(i1 > 0 && i1 < i2 && i2 < i3).toBe(true);
     expect((h.match(/data-jouha-sid=/g) || []).length).toBe(2);
-    expect(h).toContain('請求書の明細で直します');
+    // 請求書の 行に 説明の 字は 出さない（直すのは すぐ 下の「請求書の明細」）2027-01-02
+    expect(h).not.toContain('請求書の明細で直します');
+    expect(h.slice(i2, i3)).not.toContain('class="hint"');
     expect(h).toContain('data-jouha-seq="1" data-jouha-hikae="1800"');
     expect(h).toContain('data-jouha-seq="3" data-jouha-hikae="2500"');
     // 電子決済は 押す 前に 字で 出す

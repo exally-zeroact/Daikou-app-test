@@ -1632,7 +1632,7 @@
     <script src="js/kane-hi.js"></script>
     <!-- ★紙（A4のPDF）★ 2026-09-25 … 押した時だけ vendor を読む（js/kami-pdf.js の中） -->
     <script src="js/kami-kumu.js"></script>
-    <script src="js/kami-hyou.js?v=c030818746"></script>
+    <script src="js/kami-hyou.js?v=469fe0172a"></script>
     <script src="js/kami-shukei.js"></script>
     <script src="js/pdf-okuru.js"></script>
     <script src="js/kami-pdf.js"></script>
@@ -2436,9 +2436,9 @@
         function gamenSoukouN(g) {
           var gm = gEl('div', 'gm');
           var ue = gSec(gm, g.dai, 'g-ue');
-          var retsu = ['回数', '実車 km', '総走行 km'];
+          var retsu = ['回数', '実車距離', '総走行距離'];
           retsu.forEach(function (na, i) {
-            gGyou(ue, na, g.kei[i]);
+            gGyou(ue, na, g.kei[i] + (i && g.kei[i] !== '—' ? ' km' : ''));
           });
           gTsuki(gSec(gm, '月ごと'), retsu, g);
           return gm;
@@ -2473,7 +2473,7 @@
           [
             ['会社に残る分', g.nokori],
             ['給料', g.kyuryo],
-            ['積立金', g.tsumitate],
+            ['積立', g.tsumitate],
           ].forEach(function (x, i) {
             var r = gGyou(ue, x[0], gYen(x[1]));
             r.firstChild.insertBefore(gEl('i', 'g-iro' + i), r.firstChild.firstChild);
@@ -2499,7 +2499,7 @@
           gGyou(no, 'メーターの合計', gYen(g.meter));
           gHiku(no, '経費', g.keihi);
           gHiku(no, '給料', g.kyuryo);
-          gHiku(no, '積立金' + g.ritsuJi, g.tsumitate);
+          gHiku(no, '積立' + g.ritsuJi, g.tsumitate);
           gGyou(no, '会社に残る分', gYen(g.nokori), 'g-kei');
 
           gKuruma(migi, g, '車');
@@ -3371,7 +3371,10 @@
 
         // ★km は 小数1桁★（Excel と 同じ 出し方）
         function km(m) {
-          return (Math.round((Number(m) || 0) / 100) / 10).toFixed(1);
+          return (Math.round((Number(m) || 0) / 100) / 10).toLocaleString('ja-JP', {
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 1,
+          });
         }
 
         // ★その 勤務が どの 日か★（始めた 時刻の 日本時間）
@@ -4026,7 +4029,7 @@
               .join('') +
             '<th>合計</th></tr>';
           $('thead2').innerHTML =
-            '<tr><th>月</th><th>売上</th><th>− 給料</th><th>− 積立金</th>' +
+            '<tr><th>月</th><th>売上</th><th>− 給料</th><th>− 積立</th>' +
             '<th>会社に残る分</th></tr>';
           renderUri(); // ★売上の 表も 一緒に 出す★
           renderKyori(); // ★距離の 表も 一緒に 出す★
@@ -4156,7 +4159,7 @@
         function tsukibar() {
           var n = $('tsukiSel');
           if (!n || !YR) return;
-          var h = '<option value="0">― 全体（年まるごと）―</option>';
+          var h = '<option value="0">1年の合計</option>';
           for (var i = 1; i <= 12; i++) {
             var mm = YR.months[i - 1] || {};
             var ari = Number(mm.net_fare_yen || 0) > 0;
@@ -4285,7 +4288,7 @@
             { k: '　電子決済', v: m.denshi },
             { k: '給料合計', v: m.payTotal },
             { k: keihiNoNa(), v: m.expense },
-            { k: '積立金', v: m.reserve },
+            { k: '積立', v: m.reserve },
             { k: '会社に残る分', v: m.ownerShare, hi: true },
           ];
           // ★★内訳も 紙で 見せる★★ 2026-09-06（司さん「なんで紙で見せるになってないんど」）

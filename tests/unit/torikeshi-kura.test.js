@@ -179,7 +179,7 @@ describe('④ 入力の 画面', () => {
     ';\nvar JST_MS = 9 * 3600 * 1000;\n' +
     kiri('esc') +
     kiri('hhmm');
-  it('灰色の 行：取消 N件 ¥X＋1件ずつ（時刻・距離・料金・無い 値＝—）・事務所の 直しを 外した 印', () => {
+  it('灰色の 行：取消 N回 ¥X＋1件ずつ（時刻・距離・料金・無い 値＝—）・事務所の 直しを 外した 印', () => {
     // 2026-12-10 23:05 JST＝14:05Z
     const ms = Date.parse('2026-12-10T14:05:00Z');
     const f = kansuu(
@@ -205,7 +205,7 @@ describe('④ 入力の 画面', () => {
     );
     const h = f({ shift_id: 's1' });
     expect(h).toContain(
-      '<div class="torikeshi" style="opacity:.7"><div class="kai-ttl">取消 2件 ¥3,200</div>'
+      '<div class="torikeshi" style="opacity:.7"><div class="kai-ttl">取消 2回 ¥3,200</div>'
     );
     expect(h).toContain('<span class="flabel">23:05・4.3km・¥3,200</span>');
     expect(h).toContain('<span class="flabel">—・—・—</span>');
@@ -219,7 +219,7 @@ describe('④ 入力の 画面', () => {
       mae({ s1: [{ shift_id: 's1', trip_start_ms: 0, distance_m: 0, fare_yen: 1500 }] })
     );
     const h = f({ shift_id: 's1' });
-    expect(h).toContain('取消 1件 ¥1,500');
+    expect(h).toContain('取消 1回 ¥1,500');
     expect((h.match(/class="frow"/g) || []).length).toBe(1);
     // 合計・給料・保存の 所は TORIKESHI を 読まない（読むのは 描き方・外せるか・読みの 3か所だけ）
     const yobi = ny.match(/TORIKESHI\[/g) || [];

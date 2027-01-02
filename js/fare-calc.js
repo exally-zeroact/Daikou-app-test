@@ -154,7 +154,7 @@ const FareCalc = (() => {
     const mm = MMDD.test(k.from) && MMDD.test(k.to);
     const ym = YMD.test(k.from) && YMD.test(k.to);
     if (!mm && !ym)
-      return nm + 'の日付は、始めと終わりを同じ形で入れてください（04-29 か 2027-04-29）';
+      return nm + 'の日付は、始めと終わりを同じ形で入れてください（4/29 か 2027/4/29）';
     if (ym && k.from > k.to) return nm + 'の終わりが始めより前です';
     if (mm) {
       // ★年を 跨いで 半年を 超える 毎年の 期間＝始めと 終わりを 逆に 入れた 形（05-05〜04-29 は 360日）★
@@ -177,8 +177,7 @@ const FareCalc = (() => {
   function fuyuNoKatachi(config) {
     const w = config && config.autoSurcharges && config.autoSurcharges.winter;
     if (!w || !w.enabled) return '';
-    if (!MMDD.test(w.from) || !MMDD.test(w.to))
-      return '冬の日付は、半角で 12-15 のように入れてください';
+    if (!MMDD.test(w.from) || !MMDD.test(w.to)) return '冬の日付は、12/15 のように入れてください';
     if (kikanNiHairu({ m: 7, d: 1 }, w.from, w.to))
       return '冬の日付に夏が入っています。始めと終わりが逆になっていないか確かめてください';
     return '';

@@ -795,13 +795,6 @@
               >
             </div>
           </div>
-          <!-- ★説明を 決め打ちに しない★ 2026-09-03（司さん「説明の1000mまでの解釈が違うやろが」）
-               ★入れた数字から 組み立てる★＝js/fare-calc.js の setsumeiBun（★メーターと 同じファイル★）。
-               前は 金額も 距離も ★決め打ちの 文★でした（1,300円/1,000m と 直に 書いてあった）。
-               ★999 と 入れても 1,000m まで と 出ていた＝嘘★だった。 -->
-          <div class="note" id="fareSetsumei">
-            <!-- ここは 画面が 入れます（入れた数字から 組み立てた 文） -->
-          </div>
         </div>
 
         <div class="card">
@@ -847,10 +840,10 @@
           <label class="hako"><input type="checkbox" id="fWinOn" /> <span>冬</span></label>
           <div class="g3">
             <div class="in t2">
-              <input id="fWinFrom" type="text" placeholder="12-15" /><span class="tani">から</span>
+              <input id="fWinFrom" type="text" placeholder="12/15" /><span class="tani">から</span>
             </div>
             <div class="in t2">
-              <input id="fWinTo" type="text" placeholder="03-15" /><span class="tani">まで</span>
+              <input id="fWinTo" type="text" placeholder="3/15" /><span class="tani">まで</span>
             </div>
             <div class="in bai">
               <input id="fWinRate" type="number" inputmode="decimal" step="0.05" /><span
@@ -1098,8 +1091,44 @@
         function yen(n) {
           return n == null ? '—' : Number(n).toLocaleString('ja-JP') + '円';
         }
+        // 2 km・2.5 km（要らない 0 は 出さない）
         function km(m) {
-          return (m / 1000).toFixed(m % 1000 === 0 ? 0 : 3) + ' km';
+          return String(Number((m / 1000).toFixed(3))) + ' km';
+        }
+        // 上がるごとの 距離＝打つ 欄と 同じ m で 出す（500mごと）
+        function gotoJi(m) {
+          return Number(m).toLocaleString('ja-JP') + 'mごと';
+        }
+        // 見る 所の 日付（12-15 → 12/15・2027-04-29 → 2027/4/29）。保存の 値は 変えない（打つ 欄は hiRan／hiYomu）
+        function hiJi(s) {
+          var m = /^(?:(\d{4})-)?(\d{1,2})-(\d{1,2})$/.exec(String(s == null ? '' : s).trim());
+          return m ? (m[1] ? m[1] + '/' : '') + Number(m[2]) + '/' + Number(m[3]) : s;
+        }
+        // 打った 日付 → 保存の 形（12/15・12-15・１２／１５ → 12-15／2027/4/29 → 2027-04-29）。日付で 無い 字は そのまま＝tashikame が 止める
+        function hiYomu(s) {
+          var t = String(s == null ? '' : s)
+            .normalize('NFKC')
+            .trim();
+          var m = /^(?:(\d{4})[-/])?(\d{1,2})[-/](\d{1,2})$/.exec(t);
+          return m
+            ? (m[1] ? m[1] + '-' : '') + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0')
+            : t;
+        }
+        // 保存の 値 → 打つ 欄の 字。★保存の 形で ない 日付（12/15 等）は 空★＝欄の 字は 正しく 見えるのに 料金に 効いて いない、を 作らない
+        function hiRan(s) {
+          var t = String(s == null ? '' : s);
+          return hiYomu(t) === t ? hiJi(t) : '';
+        }
+        // いくらになるか の 距離の 字（基本・区切りの 1m 先は「2 kmを超えた時」）
+        function mihonJi(h, m) {
+          var sakai = [Number(h && h.base_distance_m)];
+          if (h && h.tiersEnabled && Array.isArray(h.tiers))
+            h.tiers.forEach(function (t) {
+              sakai.push(Number(t && t.from_m));
+            });
+          return m > 1 && m % 1000 !== 0 && sakai.indexOf(m - 1) >= 0
+            ? km(m - 1) + 'を超えた時'
+            : km(m);
         }
 
         // ★お金の 計算は ここに 書かない★＝メーターと 同じ ファイルを 呼ぶ
@@ -1177,8 +1206,8 @@
           h.autoSurcharges.winter.enabled = $('fWinOn').checked;
           // ★冬が 入なら 打った 字の まま（空も）＝tashikame が 止める★。切の 時だけ 空を 初めの 値に
           var fuyuIn = h.autoSurcharges.winter.enabled;
-          h.autoSurcharges.winter.from = $('fWinFrom').value || (fuyuIn ? '' : '12-15');
-          h.autoSurcharges.winter.to = $('fWinTo').value || (fuyuIn ? '' : '03-15');
+          h.autoSurcharges.winter.from = hiYomu($('fWinFrom').value) || (fuyuIn ? '' : '12-15');
+          h.autoSurcharges.winter.to = hiYomu($('fWinTo').value) || (fuyuIn ? '' : '03-15');
           h.autoSurcharges.winter.rate = suji('fWinRate', fuyuIn ? null : 1);
           // ★選んだ 時だけ 書く★（触っていない 料金表に 項目を 足さない＝既定は 業務を 始めた 日）
           if ($('fHiKijun').value === 'hashitta') h.autoSurcharges.hiNoKijun = 'hashitta';
@@ -1217,8 +1246,8 @@
           $('fWeekOn').checked = !!k.enabled;
           $('fWeekRate').value = typeof k.rate === 'number' ? k.rate : 1.1;
           $('fWinOn').checked = !!f.enabled;
-          $('fWinFrom').value = f.from || '12-15';
-          $('fWinTo').value = f.to || '03-15';
+          $('fWinFrom').value = hiRan(f.from || '12-15');
+          $('fWinTo').value = hiRan(f.to || '03-15');
           $('fWinRate').value = typeof f.rate === 'number' ? f.rate : 1.1;
           $('fHiKijun').value = a.hiNoKijun === 'hashitta' ? 'hashitta' : 'hajime';
           $('fKasanari').value =
@@ -1329,12 +1358,12 @@
             ire(d, 'text', x.name || '', '名前（GWなど）', function (v) {
               li[i].name = v;
             });
-            ire(d, 'text', x.from || '', '04-29', function (v) {
-              li[i].from = String(v).trim();
+            ire(d, 'text', hiRan(x.from), '4/29', function (v) {
+              li[i].from = hiYomu(v);
             });
             tani(d, '〜');
-            ire(d, 'text', x.to || '', '05-05', function (v) {
-              li[i].to = String(v).trim();
+            ire(d, 'text', hiRan(x.to), '5/5', function (v) {
+              li[i].to = hiYomu(v);
             });
             ire(d, 'number', x.rate, '1.2', function (v) {
               li[i].rate = v === '' ? null : Number(v); // ★空・0 は 確かめで 止める（黙って 1倍に しない）★
@@ -1347,13 +1376,6 @@
               kakinaosu();
             });
           });
-          // 日付は 2通り（毎年／その年だけ）＝行が 在る 時だけ 例を 薄い 字で 出す
-          if (li.length) {
-            var rei = document.createElement('div');
-            rei.className = 'note';
-            rei.textContent = '毎年は 04-29／その年だけは 2027-04-29';
-            root.appendChild(rei);
-          }
         }
 
         function kakuVeh() {
@@ -1368,11 +1390,11 @@
             ire(d, 'number', x.multiplier, '1.0', function (v) {
               li[i].multiplier = Number(v) || 1;
             });
-            tani(d, '倍 ＋');
+            tani(d, '倍');
             ire(d, 'number', x.addon, '0', function (v) {
               li[i].addon = Number(v) || 0;
             });
-            tani(d, '円');
+            tani(d, '円足す');
             keshiBtn(d, function () {
               li.splice(i, 1);
               kakuVeh();
@@ -1427,19 +1449,6 @@
           var warui = tashikame();
           showErr(warui);
 
-          // ★説明文を 入れた数字から 組み立てる★ 2026-09-03
-          //   ★決まりは メーターと 同じ ファイル★（js/fare-calc.js の setsumeiBun）＝2か所に 書かない。
-          //   前は 金額も 距離も ★決め打ちの 文★でした。999 と入れても 1,000m と出ていた。
-          try {
-            /* global FareCalc */
-            var setsu = $('fareSetsumei');
-            if (setsu) {
-              setsu.textContent = FareCalc.setsumeiBun(HENSHU);
-            }
-          } catch (_) {
-            /* 出せなくても 料金表の 保存は 止めない */
-          }
-
           var MIHON_M = mihonKyori(HENSHU);
           var tb = $('mihon');
           tb.innerHTML = '';
@@ -1450,7 +1459,7 @@
             var sa = a != null && b != null ? b - a : null;
             var tr = document.createElement('tr');
             var td1 = document.createElement('td');
-            td1.textContent = km(m);
+            td1.textContent = mihonJi(HENSHU, m);
             var td2 = document.createElement('td');
             td2.textContent = yen(a);
             var td3 = document.createElement('td');
@@ -1464,6 +1473,8 @@
             tr.appendChild(td4);
             tb.appendChild(tr);
           }
+
+          madoAwase();
 
           // ★元に 戻した時は 保存を 出さない★（丸ごと 突き合わせる）
           var onaji = KIJUN != null && JSON.stringify(HENSHU) === KIJUN;
@@ -1495,7 +1506,7 @@
 
         // ★★車種の 選び★★ 2026-09-08（司さん「そもそも見せとけよ」）
         //   ★使っている 時★ … 車種を 選ぶ（選ぶと 下の 表が その車の 額に なる）
-        //   ★使っていない 時★ … その事を 書く（在るのに 気づけない を なくす）
+        //   ★使っていない 時★ … 何も 出さない（2027-01-02 説明の 字を 消す）
         var SHASHU = ''; // 今 選んでいる 車種の id（空＝素の 料金）
         function shashuDasu() {
           var hako = $('shashuHako');
@@ -1506,7 +1517,7 @@
           var tsukau = !!(c && c.vehiclesEnabled) && li.length > 0;
           if (!tsukau) {
             hako.style.display = 'none';
-            note.textContent = '車種ごとの料金：使っていません';
+            note.textContent = '';
             return;
           }
           hako.style.display = '';
@@ -1535,11 +1546,28 @@
             ? ima.name +
               '＝' +
               (typeof ima.multiplier === 'number' ? ima.multiplier : 1) +
-              '倍・' +
-              (ima.addon < 0 ? '－' : '＋') +
-              yen(typeof ima.addon === 'number' ? Math.abs(ima.addon) : 0)
+              '倍' +
+              (ima.addon ? '・' + yen(Math.abs(ima.addon)) + (ima.addon < 0 ? '引く' : '足す') : '')
             : '';
         }
+
+        // ★窓の 一番 下の 行を 途中で 切らない★＝css の 高さの 中に 丸ごと 入る 行までの 高さに する
+        function madoAwase() {
+          document.querySelectorAll('.mado-tate, .mihon-box').forEach(function (w) {
+            w.style.maxHeight = '';
+            var waku = w.getBoundingClientRect();
+            if (!waku.height || w.scrollHeight <= w.clientHeight) return;
+            var ue = w.scrollTop;
+            var taka = 0;
+            w.querySelectorAll('tbody tr').forEach(function (r) {
+              var sita = r.getBoundingClientRect().bottom - waku.top + ue;
+              if (sita <= w.clientHeight) taka = sita;
+            });
+            if (taka) w.style.maxHeight = taka + (w.offsetHeight - w.clientHeight) + 'px';
+          });
+        }
+        window.addEventListener('resize', madoAwase);
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(madoAwase);
 
         function kmKami() {
           shashuDasu();
@@ -1581,6 +1609,7 @@
               '</td></tr>';
           });
           tb.innerHTML = h;
+          madoAwase();
           if (note) {
             note.textContent = '今の時間の料金';
           }
@@ -1612,7 +1641,7 @@
           // ★名前は 実物（KO の key と autoSurcharges）から 取る★ 2026-09-05
           //   ★1度 間違えた★＝base_fare_yen と 書いたが 実物は base_fare
           b += gyou('基本料金', yen(c.base_fare), km(c.base_distance_m), '—');
-          b += gyou('上がる<wbr>料金', yen(c.add_fare), '—', km(c.add_distance_m) + 'ごと');
+          b += gyou('上がる<wbr>料金', yen(c.add_fare), '—', gotoJi(c.add_distance_m));
           var a = c.autoSurcharges || {};
           if (a.night && a.night.enabled)
             b += gyou(
@@ -1627,7 +1656,7 @@
             b += gyou(
               '冬の割増',
               wariJi(a.winter.rate),
-              esc(a.winter.from) + '〜' + esc(a.winter.to), // ★字は 逃がす（表に そのまま 入る）★
+              esc(hiJi(a.winter.from)) + '〜' + esc(hiJi(a.winter.to)), // ★字は 逃がす（表に そのまま 入る）★
               '—'
             );
           (Array.isArray(a.kikan) ? a.kikan : []).forEach(function (k) {
@@ -1635,7 +1664,7 @@
               // ★会社が 打った 名前・日付は 逃がす★（<b> や & で 表が 崩れる・字が 動く を 起こさない・対立役）
               esc(k.name || '期間') + 'の割増',
               wariJi(k.rate),
-              esc(k.from) + '〜' + esc(k.to),
+              esc(hiJi(k.from)) + '〜' + esc(hiJi(k.to)),
               '—'
             );
           });
@@ -1682,6 +1711,7 @@
           imaKami();
           kmKami();
           dashiwake();
+          madoAwase(); // 見える 様に なってから 測る
           // ★★「最後に 変えた 人」は 出しません★★ 2026-09-08（司さん「いらん」）
           //   ★倉庫には 残っています★（dk_fare_config.updated_at / updated_by）
         }

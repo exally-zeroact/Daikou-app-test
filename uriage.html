@@ -838,7 +838,7 @@
     <!-- ★紙（A4のPDF）★ 2026-09-25 … vendor は 押した時だけ 読む（js/kami-pdf.js の中）
          ★本体より 前に 読む★ 2026-10-05：開いた 時に 紙を 描くので、後ろに 置くと 読み終わる 前に 描いて 落ちた -->
     <script src="js/kami-kumu.js"></script>
-    <script src="js/kami-hyou.js?v=c030818746"></script>
+    <script src="js/kami-hyou.js?v=469fe0172a"></script>
     <script src="js/pdf-okuru.js"></script>
     <script src="js/kami-pdf.js?v=61a902a0e7"></script>
     <script>
@@ -1280,11 +1280,15 @@
           });
           f.appendChild(j);
         }
+        // 距離の 字に 単位を 付ける（無い 時の「—」は その まま）
+        function kmTsuki(ji) {
+          return ji === '—' ? ji : ji + ' km';
+        }
         function gyouEl(f, o) {
           [
             ['回数', o.kaisuu],
-            ['実車 km', o.jissha],
-            ['総走行 km', o.sou],
+            ['実車距離', kmTsuki(o.jissha)],
+            ['総走行距離', kmTsuki(o.sou)],
           ].forEach(function (x) {
             var g = tsukuruEl('div', 'g-gyou');
             g.appendChild(tsukuruEl('span', '', x[0]));
@@ -1305,13 +1309,14 @@
         }
         function soukouEl(g) {
           var f = document.createDocumentFragment();
-          var KM = ['回数', '実車 km', '総走行 km'];
+          var KM = ['回数', '実車距離', '総走行距離'];
           if (g.nen) {
             var h = tsukuruEl('h2', '', '年間の合計');
             var made = g.nen.made === 1 ? '1月' : '1〜' + g.nen.made + '月';
             h.appendChild(tsukuruEl('span', 'g-kikan', '（' + g.nen.year + '年' + made + '）'));
             f.appendChild(h);
-            if (g.nen.dame) f.appendChild(tsukuruEl('div', 'g-gyou', '読めません'));
+            if (g.nen.dame)
+              f.appendChild(tsukuruEl('div', 'g-gyou', '記録を読めないので出せません'));
             else gyouEl(f, g.nen);
           }
           f.appendChild(tsukuruEl('h2', '', MONTH.getMonth() + 1 + '月'));
@@ -1980,15 +1985,19 @@
           return Number(p[1]) + '/' + Number(p[2]) + '（' + w + '）';
         }
 
+        // 見せる 距離＝UriageAgg.km の 字に 桁の 区切りを 付けるだけ
+        function kmKanma(m) {
+          return UriageAgg.km(m).replace(/\B(?=(\d{3})+\.)/g, ',');
+        }
         // 回数・実車・総走行（1つずつ 折れない）
         function kazuJi(r) {
           return (
             '<span class="ore">' +
             r.trip_count +
-            '件</span> <span class="ore">実車 ' +
-            UriageAgg.km(r.actual_total_m) +
+            '回</span> <span class="ore">実車 ' +
+            kmKanma(r.actual_total_m) +
             ' km</span> <span class="ore">総走行 ' +
-            UriageAgg.km(r.total_distance_m) +
+            kmKanma(r.total_distance_m) +
             ' km</span>'
           );
         }

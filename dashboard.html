@@ -272,6 +272,11 @@
         overflow-wrap: anywhere;
       }
 
+      .erabu-midashi {
+        color: #2b2f36;
+        font-weight: 700;
+      }
+
       .url-box {
         margin: 8px 0;
         padding: 9px 10px;
@@ -2099,6 +2104,10 @@
           show('register', false);
           var el = $('loading');
           el.textContent = '';
+          var h = document.createElement('div');
+          h.textContent = '会社を選ぶ';
+          h.className = 'erabu-midashi';
+          el.appendChild(h);
           list.forEach(function (c) {
             var b = document.createElement('button');
             b.type = 'button';

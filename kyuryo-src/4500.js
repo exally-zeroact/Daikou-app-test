@@ -162,7 +162,7 @@
           // ★配る（QR・送る・作り直す）★ 2026-10-17 司さん「退職者のページからでもURLの配付ができないかん」
           '<button class="btn ghost" type="button" data-yame-haifu="' +
           esc(e.employee_id) +
-          '">配る</button>' +
+          '">明細を渡す</button>' +
           // ★歩合・役割を 直す★ 2026-10-20 司さん 10-17「辞めた人の歩合等を復職させずに直せる様に」
           '<button class="btn ghost" type="button" data-yame-naosu="' +
           esc(e.employee_id) +
@@ -259,30 +259,21 @@
   var YAME_HAIFU = {}; // 配る 箱
   // 辞めた 人の 歩合・役割・最低保証を 直す 欄（今いる人と 同じ 欄・同じ 押し口・復職は しない）
   //   ★何日から の 既定は 今日★（司さん 10-17「今いる人も 辞めた人も 同じ」）
-  //   選んだ 日より 後の 分だけに 効く＝前の 分を 直す 時の 日の 選び方を いつも 字で 出す
+  //   選んだ 日より 後の 分だけに 効く＝いつからかは「何日から」の 欄が 見せる
   //   （辞めた 日で「効きません」とは 言い切らない＝計算は 辞めた 日を 見ない・対立役 止1。
   //    辞めた 日より 後を 選んだ 時に 黙らない・対立役 2回目 C）
   function yameNaosuRan(e0) {
-    var hi = empHi(e0.employee_id);
-    var md = function (d) {
-      return String(d).slice(5).replace('-', '/').replace(/^0/, '').replace('/0', '/');
-    };
-    return (
-      '<div class="yame-naosu">' +
-      hitoRan(hiNoHito(e0), 'label') +
-      '</div>' +
-      (hi ? '<div class="th-sub yame-naosu-chui">' + esc(md(hi)) + 'から変わります</div>' : '')
-    );
+    return '<div class="yame-naosu">' + hitoRan(hiNoHito(e0), 'label') + '</div>';
   }
   // 退職者ページの 配る 札を 描く（配ってあれば 札・まだなら「配る」）
   function yameHaifuNuru(box, eid) {
     var x = haifuHito(eid);
     box.innerHTML = x
       ? haifuFuda(x)
-      : '<div class="card" style="margin:10px 0 0"><div class="note" style="margin:0 0 8px">まだ配っていません</div>' +
+      : '<div class="card" style="margin:10px 0 0"><div class="note" style="margin:0 0 8px">QRはまだありません</div>' +
         '<button class="btn chi" type="button" data-hhito="' +
         esc(eid) +
-        '">配る</button></div>';
+        '">QRを作る</button></div>';
     box.onclick = function (ev) {
       var t = ev.target;
       var hh = t && t.getAttribute && t.getAttribute('data-hhito');
@@ -469,7 +460,7 @@
     html += roleDatalist();
     $('empBody').innerHTML = html;
     hitoAtamaMusubu();
-    // 退職：押すと 辞めた 日（既定は 日本時間の 今日・遡って 直せる）と「退職にする」「やめる」を 出す
+    // 退職：押すと 辞めた 日（既定は 日本時間の 今日・遡って 直せる）と「退職にする」「戻る」を 出す
     Array.prototype.forEach.call(document.querySelectorAll('[data-taishoku]'), function (b) {
       b.onclick = function () {
         var id = b.getAttribute('data-taishoku');
@@ -481,7 +472,7 @@
           '" value="' +
           kyouJst() +
           '"></label> <button class="btn" type="button" data-kakutei>退職にする</button> ' +
-          '<button class="btn ghost" type="button" data-yameru>やめる</button>';
+          '<button class="btn ghost" type="button" data-yameru>戻る</button>';
         td.querySelector('[data-yameru]').onclick = function () {
           renderEmp();
         };

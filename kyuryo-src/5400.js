@@ -25,7 +25,7 @@
         var t = dk[i] || {};
         dan +=
           '<div class="hoka-gyou hoka-dan">' +
-          a('d' + i + 'i', t.ijou, '円') +
+          a('d' + i + 'i', t.ijou, '円以上') +
           a('d' + i + 'r', t.rate ? Math.round(t.rate * 1000) / 10 : '', '％') +
           '</div>';
       }
@@ -58,7 +58,7 @@
         '" data-hk="nikkyuHoshou"' +
         (x.nikkyuHoshou === false ? '' : ' checked') +
         '>最低でも払う額より下げない</label>' +
-        '<div class="hoka-lab">売上が多い日の歩合（円以上で％）</div>' +
+        '<div class="hoka-lab">売上で変わる歩合</div>' +
         dan +
         '</div>';
     });

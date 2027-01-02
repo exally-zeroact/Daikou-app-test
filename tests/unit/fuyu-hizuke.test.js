@@ -14,7 +14,7 @@ const F = yomi();
 const fuyu = (from, to, hoka) => ({
   autoSurcharges: { winter: Object.assign({ enabled: true, from, to, rate: 1.1 }, hoka) },
 });
-const KATACHI = '冬の日付は、半角で 12-15 のように入れてください';
+const KATACHI = '冬の日付は、12/15 のように入れてください';
 const SAKASA = '冬の日付に夏が入っています。始めと終わりが逆になっていないか確かめてください';
 
 describe('冬の 日付の 確かめ（fuyuNoKatachi）', () => {

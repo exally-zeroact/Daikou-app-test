@@ -936,7 +936,7 @@ describe('K1-8 会社を 選ぶ 画面', () => {
     expect(S.pickCompany([C1], null)).toMatchObject({ mode: 'one', company: C1 });
     expect(S.pickCompany([C1, C2], null)).toMatchObject({ mode: 'choose', company: null });
   });
-  it('2社＝会社の 名前の 釦だけ（字の 箱は 無い）・押した 会社を 出す', () => {
+  it('2社＝「会社を選ぶ」と 会社の 名前の 釦・押した 会社を 出す', () => {
     const i = DASH.indexOf('        function renderCompanyChooser(list) {');
     const src = DASH.slice(i, DASH.indexOf('\n        }\n', i) + 11);
     const el = { ko: [], appendChild: (x) => el.ko.push(x) };
@@ -959,11 +959,12 @@ describe('K1-8 会社を 選ぶ 画面', () => {
     );
     f.f([C1, C2]);
     expect(el.ko.map((x) => [x.tag, x.textContent])).toEqual([
+      ['div', '会社を選ぶ'],
       ['button', '甲'],
       ['button', '乙'],
     ]);
     expect(f.co()).toBe(null);
-    el.ko[1].onclick();
+    el.ko[2].onclick();
     expect(rec).toEqual(['c2', 'draw']);
   });
 });

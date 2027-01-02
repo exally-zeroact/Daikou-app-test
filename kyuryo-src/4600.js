@@ -291,7 +291,7 @@
     if (!cars.length) return '<span class="th-sub">まだ車がありません</span>' + chuu;
     var mine = empSlipCars(e.employee_id);
     return (
-      (mine ? '' : '<span class="th-sub">会社の決まり</span>') +
+      (mine ? '' : '<span class="th-sub">みんなと同じ</span>') +
       cars
         .map(function (c) {
           var dasu = carShowsInSlip(c.device_id);

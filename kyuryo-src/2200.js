@@ -23,7 +23,7 @@
       .then(function (j) {
         if (b) {
           b.disabled = false;
-          b.textContent = '配る';
+          b.textContent = 'QRを作る';
         }
         if (HAIFU_BAN[eid] !== ban) return 'atarashii'; // もっと 新しい 取り直し か 作り直しが 在る（落ちたのでは ない）
         if (!j || j.ok !== true) {
@@ -56,7 +56,7 @@
       .catch(function () {
         if (b) {
           b.disabled = false;
-          b.textContent = '配る';
+          b.textContent = 'QRを作る';
         }
         if (!damatte) haifuErr('QRを作れませんでした。通信を確かめて、もう一度押してください');
         return false;

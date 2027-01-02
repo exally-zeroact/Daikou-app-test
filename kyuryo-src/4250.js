@@ -78,7 +78,7 @@
     var hi = msHi(
       ' ms-mida',
       '日付',
-      ['金額', '時間', '全部の車<br>の時間'],
+      ['金額', '時間', '全部の車<wbr>の時間'],
       cars.map(function (x) {
         return '<span class="ms-car"><b>' + esc(x.car.label) + '</b></span>';
       })

@@ -134,9 +134,7 @@ test('⑤ テンプレの 上に 今の 設定の 締め日と 変える所・�
   await page.click('.tab[data-tab="tpl"]');
   const ue = page.locator('#tplIma');
   await expect(ue).toBeVisible();
-  await expect(ue).toHaveText(
-    '今の給料の設定は 月3回（10日・20日・末日締め） です。変えたい時は給料の設定で変えてください'
-  );
+  await expect(ue).toHaveText('月3回（10日・20日・末日締め） 変える');
   const on = page.locator('#tplGrid .tpl-card.on');
   await expect(on).toHaveCount(1);
   await expect(on.locator('.tpl-name')).toHaveText('月3回（10日・20日・末日締め）');
@@ -150,7 +148,7 @@ test('⑤ テンプレの 上に 今の 設定の 締め日と 変える所・�
 test('⑤b 設定が 20日締めなら テンプレの上も 月1回の見本も 20日締め', async ({ page }) => {
   await openKyuryo(page, settei({ kind: 'tsuki', hi: [20], nazuke: 'shime' }));
   await page.click('.tab[data-tab="tpl"]');
-  await expect(page.locator('#tplIma')).toContainText('今の給料の設定は 月1回（20日締め） です');
+  await expect(page.locator('#tplIma')).toHaveText('月1回（20日締め） 変える');
   const na = await page.locator('#tplGrid .tpl-card[data-shurui="tsuki1"] .tpl-name').textContent();
   expect(na).toContain('20日締め');
   // 今の 払い方に ✓
