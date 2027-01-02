@@ -133,7 +133,7 @@ test('返事が来ない ⇒ 明細と紙が止まり、箱の釦は押せない
   await expect(futsuu).toHaveCount(0);
   await tab(page, 'slip');
   await expect(page.locator('#paneSlip')).toContainText(
-    '保存しています。終わるまで給料の明細・紙は止めています。'
+    '保存中です。終わるまで給料の明細は出ません'
   );
   await expect(page.locator('#slips')).not.toContainText('¥');
   await tab(page, 'set');
