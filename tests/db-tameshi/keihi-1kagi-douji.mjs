@@ -118,7 +118,7 @@ async function main() {
   try {
     await sql(`begin;
 insert into daikome.dk_shifts (shift_id, company_id, device_id, started_at, ended_at, elapsed_sec, trip_count, fare_total_yen, actual_total_m, excluded)
-  select id, '${c}', 'zz-kh-douji', '${HI}T09:00:00+09:00', '${HI}T09:20:00+09:00', 1200, 1, 1000, 1000, false from unnest(array[${IDS}]::uuid[]) id;
+  select id, '${c}', 'zz-kh-douji', '${HI}T09:00:00+09:00'::timestamptz + n * interval '1 hour', '${HI}T09:20:00+09:00'::timestamptz + n * interval '1 hour', 1200, 1, 1000, 1000, false from unnest(array[${IDS}]::uuid[]) with ordinality t(id, n);
 insert into daikome.dk_shift_edits (shift_id, company_id, expenses) values ('${ID[1]}', '${c}', '{"etc": 700}');
 insert into daikome.dk_manual_days (company_id, work_date, device_id, expenses) values ('${c}', '${HI}', '${DEV[1]}', '{"etc": 700}');
 commit;`);
