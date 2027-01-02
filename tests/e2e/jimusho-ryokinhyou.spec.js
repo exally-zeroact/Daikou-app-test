@@ -472,8 +472,11 @@ test('★★⑮ 冬の 日付が 変なら 保存を 押せない・直せば �
     await expect(page.locator('#btnSave'), '★変な 冬の 日付で 押せます★').toBeDisabled();
     await expect(page.locator('#err')).toContainText(FUYU_JI);
   }
-  // 切れば 日付は 問わない（他を 変えて 保存できる）
+  // 切っても 空は 止まる（KARA 2027-01-02＝空を 黙って 12/15 に しない）。字が 在れば 切の 日付は 問わない
   await page.locator('#fWinOn').uncheck();
+  await expect(page.locator('#btnSave')).toBeDisabled();
+  await expect(page.locator('#err')).toContainText('冬の「から」を入れてください');
+  await page.fill('#fWinFrom', '12');
   await page.selectOption('#fHiKijun', 'hashitta');
   await page.waitForTimeout(200);
   await expect(page.locator('#btnSave'), '★冬を 切っても 押せません★').toBeEnabled();

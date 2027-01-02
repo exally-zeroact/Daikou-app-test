@@ -30,7 +30,12 @@ function mono(tag) {
     textContent: '',
     classList: { add() {} },
     setAttribute() {},
-    appendChild: (x) => e.ko.push(x),
+    removeAttribute() {},
+    remove: () => e.oya.ko.splice(e.oya.ko.indexOf(e), 1),
+    appendChild: (x) => {
+      x.oya = e;
+      e.ko.push(x);
+    },
     addEventListener: (na, f) => (kiku[na] = kiku[na] || []).push(f),
     utsu(v) {
       if (typeof v === 'boolean') e.checked = v;
@@ -52,6 +57,12 @@ function mono(tag) {
 async function hiraku(config) {
   const ids = {};
   for (const m of HTML.matchAll(/<(\w+)[^>]*?\sid="([^"]+)"/g)) ids[m[2]] = mono(m[1]);
+  // 本物の 画面と 同じ 並び＝上から（箱の 中の 欄も）
+  const naka = (e) => [e, ...e.ko.flatMap(naka)];
+  ids.honbun.querySelectorAll = (t) =>
+    Object.values(ids)
+      .flatMap(naka)
+      .filter((e) => e.tag === t);
   const g = { souko: utsusu(config), mae: null, okutta: [] };
   const document = {
     body: mono('body'),

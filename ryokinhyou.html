@@ -372,6 +372,11 @@
         border-color: var(--blue);
       }
 
+      /* 止まっている 欄＝赤。打っている 間の 青より 後に 置く */
+      input:not([type='checkbox'])[aria-invalid='true'] {
+        border-color: var(--danger);
+      }
+
       /* 自動の 割増＝1つに 3つの 欄 */
       .g3 {
         display: grid;
@@ -1109,6 +1114,79 @@
             .slice(0, 60);
         }
 
+        // ★直した 後に 額が 変わる 距離を 必ず 出す★（0〜100km・今の 時間・待ち 無し）
+        //   比べる 点＝前と 後の 境目の 全部＋段の 切れ目＋1km ごと。額は 点と 点の 間で 変わらない。
+        //   違いが 無ければ 今までの 見本の まま。在れば 見本 12行まで＋違う 行＝合わせて 60行まで。
+        function chigaiKyori(mae, ato, gaku) {
+          var MAX = 100000;
+          if (typeof FareCalc.hyouNoTen !== 'function') return mihonKyori(ato);
+          var ten = {};
+          function ireru(m) {
+            m = Number(m);
+            if (m > 0 && m <= MAX) ten[m] = 1;
+          }
+          for (var k = 1000; k <= MAX; k += 1000) ireru(k);
+          [mae, ato].forEach(function (h) {
+            if (!h) return;
+            FareCalc.hyouNoTen(h, MAX).forEach(ireru);
+            (Array.isArray(h.tiers) ? h.tiers : []).forEach(function (t) {
+              if (!t) return;
+              ireru(Number(t.from_m) + 1);
+              ireru(t.to_m != null ? t.to_m : Number(t.from_m) + 10000);
+            });
+          });
+          function narabe(a, b) {
+            return a - b;
+          }
+          var chigau = [];
+          Object.keys(ten)
+            .map(Number)
+            .sort(narabe)
+            .forEach(function (m) {
+              var a = gaku(mae, m);
+              var b = gaku(ato, m);
+              if (a != null && b != null && a !== b) chigau.push({ m: m, sa: b - a });
+            });
+          if (!chigau.length) return mihonKyori(ato);
+
+          var base = Number(ato && ato.base_distance_m) || 0;
+          var dasu = {};
+          [
+            base,
+            base + 1,
+            1000,
+            2000,
+            3000,
+            5000,
+            10000,
+            15000,
+            20000,
+            30000,
+            50000,
+            100000,
+          ].forEach(function (m) {
+            if (m > 0 && (base > 0 || m !== 1)) dasu[m] = 1;
+          });
+          // 最初・最後・一番 上がる・一番 下がる は 必ず 残す
+          var ue = chigau[0];
+          var shita = chigau[0];
+          chigau.forEach(function (c) {
+            if (c.sa > ue.sa) ue = c;
+            if (c.sa < shita.sa) shita = c;
+          });
+          [chigau[0], chigau[chigau.length - 1], ue, shita].forEach(function (c) {
+            dasu[c.m] = 1;
+          });
+          var nokori = chigau.filter(function (c) {
+            return !dasu[c.m];
+          });
+          var aki = 60 - Object.keys(dasu).length;
+          var haba = Math.max(1, nokori.length / aki);
+          for (var i = 0; i < aki && Math.floor(i * haba) < nokori.length; i++)
+            dasu[nokori[Math.floor(i * haba)].m] = 1;
+          return Object.keys(dasu).map(Number).sort(narabe);
+        }
+
         function yen(n) {
           return n == null ? '—' : Number(n).toLocaleString('ja-JP') + '円';
         }
@@ -1205,33 +1283,32 @@
         }
 
         // ─── 画面 → HENSHU ───
+        // ★空・読めない 字は null（0・1・22 等に しない）★＝入切に 関係なく ranNoTome が 保存を 止める
         function atsumeru() {
           var h = HENSHU;
-          for (var i = 0; i < KO.length; i++) h[KO[i].key] = suji(KO[i].id, 0);
+          for (var i = 0; i < KO.length; i++) h[KO[i].key] = suji(KO[i].id, null);
 
           h.tiersEnabled = $('fTiersOn').checked;
 
           h.wait = h.wait || {};
           h.wait.enabled = $('fWaitOn').checked;
-          h.wait.freeMins = suji('fWaitFree', 0);
-          h.wait.ratePerMin = suji('fWaitRate', 0);
+          h.wait.freeMins = suji('fWaitFree', null);
+          h.wait.ratePerMin = suji('fWaitRate', null);
 
           h.autoSurcharges = h.autoSurcharges || {};
           h.autoSurcharges.night = h.autoSurcharges.night || {};
           h.autoSurcharges.night.enabled = $('fNightOn').checked;
-          h.autoSurcharges.night.from = suji('fNightFrom', 22);
-          h.autoSurcharges.night.to = suji('fNightTo', 5);
-          h.autoSurcharges.night.rate = suji('fNightRate', $('fNightOn').checked ? null : 1);
+          h.autoSurcharges.night.from = suji('fNightFrom', null);
+          h.autoSurcharges.night.to = suji('fNightTo', null);
+          h.autoSurcharges.night.rate = suji('fNightRate', null);
           h.autoSurcharges.weekend = h.autoSurcharges.weekend || {};
           h.autoSurcharges.weekend.enabled = $('fWeekOn').checked;
-          h.autoSurcharges.weekend.rate = suji('fWeekRate', $('fWeekOn').checked ? null : 1);
+          h.autoSurcharges.weekend.rate = suji('fWeekRate', null);
           h.autoSurcharges.winter = h.autoSurcharges.winter || {};
           h.autoSurcharges.winter.enabled = $('fWinOn').checked;
-          // ★冬が 入なら 打った 字の まま（空も）＝tashikame が 止める★。切の 時だけ 空を 初めの 値に
-          var fuyuIn = h.autoSurcharges.winter.enabled;
-          h.autoSurcharges.winter.from = hiYomu($('fWinFrom').value) || (fuyuIn ? '' : '12-15');
-          h.autoSurcharges.winter.to = hiYomu($('fWinTo').value) || (fuyuIn ? '' : '03-15');
-          h.autoSurcharges.winter.rate = suji('fWinRate', fuyuIn ? null : 1);
+          h.autoSurcharges.winter.from = hiYomu($('fWinFrom').value);
+          h.autoSurcharges.winter.to = hiYomu($('fWinTo').value);
+          h.autoSurcharges.winter.rate = suji('fWinRate', null);
           // ★選んだ 時だけ 書く★（触っていない 料金表に 項目を 足さない＝既定は 業務を 始めた 日）
           if ($('fHiKijun').value === 'hashitta') h.autoSurcharges.hiNoKijun = 'hashitta';
           else delete h.autoSurcharges.hiNoKijun;
@@ -1242,10 +1319,29 @@
 
           // ★空なら 使わない（0 に しない）★
           if ($('fMin').value === '') delete h.minFare;
-          else h.minFare = suji('fMin', 0);
+          else h.minFare = suji('fMin', null);
           if ($('fMax').value === '') delete h.maxFare;
-          else h.maxFare = suji('fMax', 0);
+          else h.maxFare = suji('fMax', null);
           return h;
+        }
+
+        // 倉庫の 値 → 数（数の 字も 数に）。読めなければ null
+        function kazu(v) {
+          if (typeof v === 'string' && v.trim() !== '') v = Number(v);
+          return typeof v === 'number' && isFinite(v) ? v : null;
+        }
+        // 欄に 出す 値。無い 時は 切なら 初めの 値・入なら 空（空で 見せて 止める）
+        function ranAtai(v, iri, kitei) {
+          var n = kazu(v);
+          if (n != null) return n;
+          return v == null && !iri ? kitei : '';
+        }
+        function narasu(li, keys) {
+          (Array.isArray(li) ? li : []).forEach(function (x) {
+            keys.forEach(function (k) {
+              if (x && typeof x[k] === 'string' && kazu(x[k]) != null) x[k] = kazu(x[k]);
+            });
+          });
         }
 
         // ─── HENSHU → 画面 ───
@@ -1255,27 +1351,31 @@
           $('fTiersOn').checked = !!h.tiersEnabled;
           var w = h.wait || {};
           $('fWaitOn').checked = !!w.enabled;
-          $('fWaitFree').value = typeof w.freeMins === 'number' ? w.freeMins : 5;
-          $('fWaitRate').value = typeof w.ratePerMin === 'number' ? w.ratePerMin : 100;
+          $('fWaitFree').value = ranAtai(w.freeMins, w.enabled, 5);
+          $('fWaitRate').value = ranAtai(w.ratePerMin, w.enabled, 100);
           var a = h.autoSurcharges || {};
           var n = a.night || {};
           var k = a.weekend || {};
           var f = a.winter || {};
           $('fNightOn').checked = !!n.enabled;
-          $('fNightFrom').value = typeof n.from === 'number' ? n.from : 22;
-          $('fNightTo').value = typeof n.to === 'number' ? n.to : 5;
-          $('fNightRate').value = typeof n.rate === 'number' ? n.rate : 1.2;
+          $('fNightFrom').value = ranAtai(n.from, n.enabled, 22);
+          $('fNightTo').value = ranAtai(n.to, n.enabled, 5);
+          $('fNightRate').value = ranAtai(n.rate, n.enabled, 1.2);
           $('fWeekOn').checked = !!k.enabled;
-          $('fWeekRate').value = typeof k.rate === 'number' ? k.rate : 1.1;
+          $('fWeekRate').value = ranAtai(k.rate, k.enabled, 1.1);
           $('fWinOn').checked = !!f.enabled;
-          $('fWinFrom').value = hiRan(f.from || '12-15');
-          $('fWinTo').value = hiRan(f.to || '03-15');
-          $('fWinRate').value = typeof f.rate === 'number' ? f.rate : 1.1;
+          $('fWinFrom').value = hiRan(f.from == null && !f.enabled ? '12-15' : f.from);
+          $('fWinTo').value = hiRan(f.to == null && !f.enabled ? '03-15' : f.to);
+          $('fWinRate').value = ranAtai(f.rate, f.enabled, 1.1);
           $('fHiKijun').value = a.hiNoKijun === 'hashitta' ? 'hashitta' : 'hajime';
           $('fKasanari').value =
             a.kasanari === 'ookii' || a.kasanari === 'tasu' ? a.kasanari : 'kakeru';
-          $('fMin').value = typeof h.minFare === 'number' ? h.minFare : '';
-          $('fMax').value = typeof h.maxFare === 'number' ? h.maxFare : '';
+          $('fMin').value = ranAtai(h.minFare, true);
+          $('fMax').value = ranAtai(h.maxFare, true);
+          // 段・割増の 中の 数の 字（"1.5"）も 数に 直す。読めない 物は 触らない
+          narasu(h.tiers, ['from_m', 'to_m', 'add_distance_m', 'add_fare']);
+          narasu(h.surcharges, ['rate']);
+          narasu(a.kikan, ['rate']);
           kakuTiers();
           kakuSur();
           kakuKikan();
@@ -1317,42 +1417,58 @@
           oya.appendChild(b);
         }
 
-        function kakuTiers() {
-          var root = $('tiersList');
-          root.innerHTML = '';
-          var li = (HENSHU.tiers = HENSHU.tiers || []);
-          li.forEach(function (t, i) {
-            var d = kumi(root);
-            ire(d, 'number', t.from_m, '0', function (v) {
-              li[i].from_m = Number(v) || 0;
-            });
-            tani(d, 'mから');
-            ire(d, 'number', t.to_m == null ? '' : t.to_m, 'ずっと', function (v) {
-              li[i].to_m = v === '' ? null : Number(v);
-              madeDashi();
-            });
-            // 空＝「ずっと」だけ。場所は 空けた まま（上下の 欄の 幅を 揃える）
-            var made = tani(d, 'mまで');
-            function madeDashi() {
-              made.style.visibility = li[i].to_m == null ? 'hidden' : '';
-            }
+        // 空なら null＝止まる（0・1 に しない）
+        function karaNull(v) {
+          return v === '' ? null : Number(v);
+        }
+        // ★段の 行は 作り直さない★＝行の 物 1つに 欄 1組。作り直すと 読めない 字が 消えて「ずっと」に 化ける
+        function tierGyou(t) {
+          var d = kumi($('tiersList'));
+          function na(ran) {
+            return function () {
+              return (
+                '「距離で変わる料金」' + (HENSHU.tiers.indexOf(t) + 1) + '行目の「' + ran + '」'
+              );
+            };
+          }
+          var e = ire(d, 'number', t.from_m, '0', function (v) {
+            t.from_m = karaNull(v);
+          });
+          miru(e, na('から'), true);
+          tani(d, 'mから');
+          e = ire(d, 'number', t.to_m, 'ずっと', function (v) {
+            t.to_m = karaNull(v);
             madeDashi();
-            ire(d, 'number', t.add_distance_m, '420', function (v) {
-              li[i].add_distance_m = Number(v) || 1;
-            });
-            tani(d, 'mごとに＋');
-            ire(d, 'number', t.add_fare, '100', function (v) {
-              li[i].add_fare = Number(v) || 0;
-            });
-            tani(d, '円');
-            keshiBtn(d, function () {
-              li.splice(i, 1);
-              kakuTiers();
-              kakinaosu();
-            });
+          });
+          miru(e, na('まで'), false);
+          // 空＝「ずっと」だけ。場所は 空けた まま（上下の 欄の 幅を 揃える）
+          var made = tani(d, 'mまで');
+          function madeDashi() {
+            made.style.visibility = t.to_m == null ? 'hidden' : '';
+          }
+          madeDashi();
+          e = ire(d, 'number', t.add_distance_m, '420', function (v) {
+            t.add_distance_m = karaNull(v);
+          });
+          miru(e, na('ごと'), true);
+          tani(d, 'mごとに＋');
+          e = ire(d, 'number', t.add_fare, '100', function (v) {
+            t.add_fare = karaNull(v);
+          });
+          miru(e, na('円'), true);
+          tani(d, '円');
+          keshiBtn(d, function () {
+            HENSHU.tiers.splice(HENSHU.tiers.indexOf(t), 1);
+            d.remove();
+            kakinaosu();
           });
         }
-
+        // 倉庫から 読んだ 時だけ 全部 作る
+        function kakuTiers() {
+          $('tiersList').innerHTML = '';
+          HENSHU.tiers = HENSHU.tiers || [];
+          HENSHU.tiers.forEach(tierGyou);
+        }
         function kakuSur() {
           var root = $('surList');
           root.innerHTML = '';
@@ -1362,9 +1478,10 @@
             ire(d, 'text', x.name || '', '名前', function (v) {
               li[i].name = v;
             });
-            ire(d, 'number', x.rate, '1.2', function (v) {
-              li[i].rate = v === '' ? null : Number(v);
+            var bai = ire(d, 'number', x.rate, '1.2', function (v) {
+              li[i].rate = karaNull(v);
             });
+            miru(bai, '「運転手が押して付ける割増」' + (i + 1) + '行目の「倍」', 'aka');
             tani(d, '倍');
             keshiBtn(d, function () {
               li.splice(i, 1);
@@ -1393,9 +1510,10 @@
             ire(d, 'text', hiRan(x.to), '例）5/5', function (v) {
               li[i].to = hiYomu(v);
             });
-            ire(d, 'number', x.rate, '1.2', function (v) {
-              li[i].rate = v === '' ? null : Number(v); // ★空・0 は 確かめで 止める（黙って 1倍に しない）★
+            var bai = ire(d, 'number', x.rate, '1.2', function (v) {
+              li[i].rate = karaNull(v); // ★空・0 は 確かめで 止める（黙って 1倍に しない）★
             });
+            miru(bai, '期間の割増' + (i + 1) + '行目の「倍」', 'aka');
             tani(d, '倍');
             keshiBtn(d, function () {
               li.splice(i, 1);
@@ -1410,8 +1528,78 @@
           return atama + '_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
         }
 
+        // ─── 空・読めない 字を 止める（判じは ここ 1か所）───
+        //   you＝true 空なら 止める／false 空で よい／'aka' 空は 今ある 検査が 言う（ここは 赤だけ）
+        function miru(e, na, you) {
+          e.dkNa = na;
+          e.dkYou = you;
+        }
+        [
+          ['fBase', '「基本料金」'],
+          ['fBaseM', '「基本料金で走る距離」'],
+          ['fAdd', '「上がる料金」'],
+          ['fAddM', '「上がるごとの距離」'],
+          ['fRound', '「料金の単位」'],
+          ['fNightFrom', '深夜の「時から」'],
+          ['fNightTo', '深夜の「時まで」'],
+          ['fNightRate', '深夜の「倍」', 'fNightOn'],
+          ['fWinFrom', '冬の「から」', 'fWinOn'],
+          ['fWinTo', '冬の「まで」', 'fWinOn'],
+          ['fWinRate', '冬の「倍」', 'fWinOn'],
+          ['fWeekRate', '土日の「倍」', 'fWeekOn'],
+          ['fWaitFree', '待ち時間の「無料の時間」'],
+          ['fWaitRate', '待ち時間の「その先1分あたり」'],
+        ].forEach(function (x) {
+          // 3つ目＝入の 時は 今ある 検査（倍率・日付の 形）が 言う
+          miru(
+            $(x[0]),
+            x[1],
+            x[2]
+              ? function () {
+                  return $(x[2]).checked ? 'aka' : true;
+                }
+              : true
+          );
+        });
+        miru($('fMin'), '「これより安くしない」', false);
+        miru($('fMax'), '「これより高くしない」', false);
+
+        // 読めない 字（欄の 値は 空に 見えるので、欄に 訊く）
+        function yomenai(e) {
+          return !!(e.validity && e.validity.badInput);
+        }
+        function ranZenbu() {
+          return Array.prototype.filter.call($('honbun').querySelectorAll('input'), function (e) {
+            return !!e.dkNa;
+          });
+        }
+        function yomenaiAru() {
+          return ranZenbu().some(yomenai);
+        }
+        // 止まる 欄を 全部 赤に して、上から 1つ目の 字を 返す（'' ＝ よい）
+        function ranNoTome() {
+          var ji = '';
+          ranZenbu().forEach(function (e) {
+            var bad = yomenai(e);
+            var you = typeof e.dkYou === 'function' ? e.dkYou() : e.dkYou;
+            // 冬が 入＝日付に 読めない 字も 赤（字は 今ある 検査が 言う）。切なら 空だけ 止める
+            var hi = you === 'aka' && (e.id === 'fWinFrom' || e.id === 'fWinTo');
+            var atai = hi ? hiRan(hiYomu(e.value)) : e.value;
+            var kara = !bad && !!you && String(atai).trim() === '';
+            if (bad || kara) e.setAttribute('aria-invalid', 'true');
+            else e.removeAttribute('aria-invalid');
+            if (ji || (!bad && !(kara && you === true))) return;
+            ji =
+              (typeof e.dkNa === 'function' ? e.dkNa() : e.dkNa) +
+              (bad ? 'を数字で入れ直してください' : 'を入れてください');
+          });
+          return ji;
+        }
+
         function tashikame() {
           var h = HENSHU;
+          var ran = ranNoTome();
+          if (ran) return ran;
           for (var i = 0; i < KO.length; i++) {
             if (!isFinite(Number(h[KO[i].key]))) return '数字を入れてください';
           }
@@ -1476,7 +1664,10 @@
           showErr(warui);
           var mada = hiNashi(); // 日付が まだの 期間＝字は 保存を 押した 時に（見本は 出さない）
 
-          var MIHON_M = mihonKyori(HENSHU);
+          // ★元に 戻した時は 保存を 出さない★（丸ごと 突き合わせる）。読めない 字は HENSHU に 出ないので 別に 見る
+          var onaji = KIJUN != null && JSON.stringify(HENSHU) === KIJUN && !yomenaiAru();
+          var MIHON_M =
+            warui || mada || onaji ? mihonKyori(HENSHU) : chigaiKyori(ZENBU, HENSHU, ikura);
           var tb = $('mihon');
           tb.innerHTML = '';
           for (var i = 0; i < MIHON_M.length; i++) {
@@ -1503,8 +1694,6 @@
 
           madoAwase();
 
-          // ★元に 戻した時は 保存を 出さない★（丸ごと 突き合わせる）
-          var onaji = KIJUN != null && JSON.stringify(HENSHU) === KIJUN;
           $('btnSave').disabled = !!warui || onaji;
           if (!onaji) showDone(''); // 欄を 直したら「保存しました」等を 消す（読み直した 直後は 同じ＝残る）
           $('wariKimeCard').hidden = !wariAru();
@@ -1811,7 +2000,7 @@
             } catch (_) {
               /* 集められなくても 下で 比べる */
             }
-            if (JSON.stringify(HENSHU) === KIJUN) return { ok: true };
+            if (JSON.stringify(HENSHU) === KIJUN && !yomenaiAru()) return { ok: true };
             return {
               ok: false,
               suteru: true,
@@ -1891,14 +2080,16 @@
         $('btnTierAdd').onclick = function () {
           HENSHU.tiers = HENSHU.tiers || [];
           var mae = HENSHU.tiers[HENSHU.tiers.length - 1];
-          HENSHU.tiers.push({
-            from_m: mae && mae.to_m != null ? mae.to_m : HENSHU.base_distance_m || 1000,
+          // ★基本の 欄を そのまま 写す★＝空なら 空（止まる）・0 は 0。決め打ちの 数を 入れない
+          var t = {
+            from_m: mae && mae.to_m != null ? mae.to_m : HENSHU.base_distance_m,
             to_m: null,
-            add_distance_m: HENSHU.add_distance_m || 420,
-            add_fare: HENSHU.add_fare || 100,
-          });
+            add_distance_m: HENSHU.add_distance_m,
+            add_fare: HENSHU.add_fare,
+          };
+          HENSHU.tiers.push(t);
           $('fTiersOn').checked = true;
-          kakuTiers();
+          tierGyou(t);
           kakinaosu();
         };
         $('btnKikanAdd').onclick = function () {
