@@ -1537,9 +1537,22 @@
 
         // ★期間の 割増★ 2026-10-08（司さん「冬だけやなかろがGWとかもあるし、そこは自由にカスタムできるようにしとけや」）
         //   並びが 空に なったら 項目ごと 消す（触っていない 料金表に 項目を 足さない）
+        // 期間の 日付の 欄（期間の 物で 掴む）。空か どうかは ★見えている 字★で 見る（前からの「4/29」形は 欄が 空に 見える）
+        var KIKAN_RAN = [];
+        function hiKara(k) {
+          return k.ran.filter(function (e) {
+            return String(e.value).trim() === '';
+          });
+        }
+        function akaku(li) {
+          li.forEach(function (e) {
+            e.setAttribute('aria-invalid', 'true');
+          });
+        }
         function kakuKikan() {
           var root = $('kikanList');
           root.innerHTML = '';
+          KIKAN_RAN = [];
           var a = HENSHU.autoSurcharges || {};
           var li = Array.isArray(a.kikan) ? a.kikan : [];
           li.forEach(function (x, i) {
@@ -1547,13 +1560,14 @@
             ire(d, 'text', x.name || '', '名前（GWなど）', function (v) {
               li[i].name = v;
             });
-            ire(d, 'text', hiRan(x.from), '例）4/29', function (v) {
+            var kara = ire(d, 'text', hiRan(x.from), '例）4/29', function (v) {
               li[i].from = hiYomu(v);
             });
             tani(d, '〜');
-            ire(d, 'text', hiRan(x.to), '例）5/5', function (v) {
+            var made = ire(d, 'text', hiRan(x.to), '例）5/5', function (v) {
               li[i].to = hiYomu(v);
             });
+            KIKAN_RAN.push({ x: x, ran: [kara, made] });
             var bai = ire(d, 'number', x.rate, '1.2', function (v) {
               li[i].rate = karaNull(v); // ★空・0 は 確かめで 止める（黙って 1倍に しない）★
             });
@@ -1623,6 +1637,11 @@
         // 止まる 欄を 全部 赤に して、上から 1つ目の 字を 返す（'' ＝ よい）
         function ranNoTome() {
           var ji = '';
+          KIKAN_RAN.forEach(function (k) {
+            k.ran.forEach(function (e) {
+              e.removeAttribute('aria-invalid');
+            });
+          });
           ranZenbu().forEach(function (e) {
             var bad = yomenai(e);
             var you = typeof e.dkYou === 'function' ? e.dkYou() : e.dkYou;
@@ -1690,7 +1709,12 @@
             // 足した ばかり（両方 空）＝ここでは 言わない（保存を 押した 時に hiNashi が 止める）
             if (kk[q] && !kk[q].from && !kk[q].to) continue;
             var dame = FareCalc.kikanNoKatachi(kk[q]);
-            if (dame) return dame;
+            if (dame) {
+              KIKAN_RAN.forEach(function (k) {
+                if (k.x === kk[q]) akaku(hiKara(k));
+              });
+              return dame;
+            }
           }
           return '';
         }
@@ -1752,7 +1776,7 @@
 
           madoAwase();
 
-          $('btnSave').disabled = !!warui || onaji;
+          $('btnSave').disabled = !!warui || onaji || !!HOZON_CHU;
           if (!onaji) showDone(''); // 欄を 直したら「保存しました」等を 消す（読み直した 直後は 同じ＝残る）
           $('wariKimeCard').hidden = !wariAru();
         }
@@ -1965,10 +1989,15 @@
             });
         }
 
-        var HOZON_CHU = null; // 保存の 最中（移る 前の 門が 待つ）
+        var HOZON_CHU = null; // 保存か「前の料金に戻す」の 最中（重ねて 書かない・移る 前の 門が 待つ）
         function hozon() {
+          if (HOZON_CHU) return;
           atsumeru();
-          var tome = tashikame() || hiNashi();
+          var tome = tashikame();
+          if (!tome && (tome = hiNashi()))
+            KIKAN_RAN.forEach(function (k) {
+              if (hiKara(k).length === 2) akaku(k.ran);
+            });
           // 置き場が 古い まま（端末に 残った 字）＝段を 確かめられない
           if (!tome && !window.FareConfigStore.danKatachi) tome = '画面を開き直してください';
           if (tome) {
@@ -1976,6 +2005,7 @@
             return;
           }
           $('btnSave').disabled = true;
+          $('btnUndo').disabled = true;
           showDone('');
           showErr('');
           var okuru = utsushi(HENSHU);
@@ -1985,9 +2015,11 @@
           x.then(
             function () {
               HOZON_CHU = null;
+              $('btnUndo').disabled = false;
             },
             function () {
               HOZON_CHU = null;
+              $('btnUndo').disabled = false;
             }
           );
           return x
@@ -2010,28 +2042,44 @@
             });
         }
 
+        // 保存の 送り中に 戻すと 2つ前の 料金を 書く（記録が まだ 無い）＝HOZON_CHU の 間は 何も しない
         function modosu() {
+          if (HOZON_CHU) return;
+          try {
+            atsumeru();
+          } catch (_) {
+            /* 集められなくても 下で 比べる */
+          }
+          var mada = JSON.stringify(HENSHU) !== KIJUN || yomenaiAru();
+          var toi = '前に保存した料金に戻しますか？' + (mada ? '入力中の料金は消えます' : '');
+          if (!window.confirm(toi)) return;
           $('btnUndo').disabled = true;
+          $('btnSave').disabled = true;
           showDone('');
           showErr('');
-          window.FareConfigStore.modosu(
+          // 送り中の 印を 外し、保存の 釦を 今の 欄の 通りに 戻してから 字を 出す
+          function owari(ji) {
+            HOZON_CHU = null;
+            $('btnUndo').disabled = false;
+            if (!ji) return;
+            kakinaosu();
+            showErr(ji);
+          }
+          HOZON_CHU = window.FareConfigStore.modosu(
             SESS,
             COMPANY.company_id,
             dareNoNamae(),
             FareCalc.hyouNoKatachi
           )
             .then(function (r) {
-              $('btnUndo').disabled = false;
-              if (!r) {
-                showErr('前の料金がありません');
-                return;
-              }
+              if (!r) return owari('前の料金がありません');
               showDone('前の料金に戻しました');
-              return yomikomu();
+              return yomikomu().then(function () {
+                owari('');
+              });
             })
             .catch(function (e) {
-              $('btnUndo').disabled = false;
-              showErr(
+              owari(
                 '戻せませんでした。' +
                   (window.dkErrJi
                     ? window.dkErrJi(e, 'もう一度押してください')

@@ -416,6 +416,7 @@ test('★★「前の料金に戻す」＝崩れた 前の 料金へは 戻せ�
         })
       : r.fulfill({ status: 201, body: '[]' })
   );
+  page.on('dialog', (d) => d.accept());
   await page.click('#btnUndo');
   await expect(page.locator('#err')).toHaveText('戻せませんでした。' + DAN_JI);
   expect(hakatta(okutta)).toEqual([]);
@@ -445,4 +446,154 @@ test('★★置き場の 字が 古い 端末＝見る・足すは 落ちない�
   await page.click('#btnSave');
   await expect(page.locator('#err')).toHaveText('画面を開き直してください');
   expect([hakatta(okutta), ochita]).toEqual([[], []]);
+});
+
+// ============================================================
+// 「前の料金に戻す」の 確かめ・送り中の 重なり・期間の 日付の 赤（MODOSU・2027-01-02）
+// ============================================================
+// 本物と 同じ 順で 覚える 倉庫：保存＝料金を 書く → 記録を 書く（記録は tomeru で 止められる）
+async function oboeru(page, hajime, mae) {
+  const g = { ima: hajime, rireki: mae ? [{ before_config: mae }] : [], kaita: [], tomeru: null };
+  await dasu(page, hajime);
+  const mono = (r) => {
+    const b = JSON.parse(r.request().postData());
+    return Array.isArray(b) ? b[0] : b;
+  };
+  const kaesu = (r, b) =>
+    r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b) });
+  await page.route('**/rest/v1/dk_fare_config?*', async (r) => {
+    if (r.request().method() === 'GET')
+      return kaesu(r, [
+        { config: g.ima, updated_at: '2026-08-20T02:03:04.000Z', updated_by: null },
+      ]);
+    g.ima = mono(r).config;
+    g.kaita.push(g.ima.base_fare);
+    return r.fulfill({ status: 201, contentType: 'application/json', body: '[]' });
+  });
+  await page.route('**/rest/v1/dk_fare_config_history*', async (r) => {
+    if (r.request().method() === 'GET') return kaesu(r, g.rireki.slice(-1));
+    const b = mono(r);
+    if (g.tomeru) await g.tomeru;
+    g.rireki.push(b);
+    return r.fulfill({ status: 201, contentType: 'application/json', body: '[]' });
+  });
+  g.toi = [];
+  g.kotae = true;
+  page.on('dialog', (d) => {
+    g.toi.push(d.message());
+    return g.kotae ? d.accept() : d.dismiss();
+  });
+  return g;
+}
+const TOI = '前に保存した料金に戻しますか？';
+
+test('★★戻す＝1回 確かめる：いいえ＝何も 書かず 打ちかけも 残る／はい＝1回だけ 書く★★', async ({
+  page,
+}) => {
+  const g = await oboeru(page, RYOKIN({ base_fare: 1300 }), RYOKIN({ base_fare: 1000 }));
+  g.kotae = false;
+  await page.click('#btnUndo');
+  await page.fill('#fBase', '1444');
+  await page.click('#btnUndo');
+  expect(g.toi).toEqual([TOI, TOI + '入力中の料金は消えます']);
+  expect(g.kaita).toEqual([]);
+  await expect(page.locator('#fBase')).toHaveValue('1444');
+  await expect(page.locator('#btnSave')).toBeEnabled();
+  await expect(page.locator('#btnUndo')).toBeEnabled();
+  g.kotae = true;
+  await page.evaluate(() => {
+    const b = document.getElementById('btnUndo');
+    b.click();
+    b.click();
+  });
+  await expect(page.locator('#done')).toHaveText('前の料金に戻しました');
+  await expect(page.locator('#fBase')).toHaveValue('1000');
+  expect(g.kaita).toEqual([1000]);
+  expect(g.toi.length).toBe(3);
+  await page.fill('#fBase', '1100');
+  await expect(page.locator('#btnSave')).toBeEnabled();
+});
+
+test('★★保存の 送り中は 戻せない・戻す 送り中は 保存できない（2つ前の 料金を 書かない）★★', async ({
+  page,
+}) => {
+  const g = await oboeru(page, RYOKIN({ base_fare: 1300 }), RYOKIN({ base_fare: 1000 }));
+  let hanasu;
+  g.tomeru = new Promise((ok) => (hanasu = ok));
+  await page.fill('#fBase', '1500');
+  await page.click('#btnSave');
+  await expect.poll(() => g.kaita).toEqual([1500]);
+  await expect(page.locator('#btnUndo')).toBeDisabled();
+  await page.evaluate(() => document.getElementById('btnUndo').onclick());
+  expect(g.toi).toEqual([]);
+  hanasu();
+  await expect(page.locator('#done')).toHaveText('保存しました');
+  await expect(page.locator('#btnUndo')).toBeEnabled();
+  g.tomeru = new Promise((ok) => (hanasu = ok));
+  await page.click('#btnUndo');
+  await expect.poll(() => g.kaita).toEqual([1500, 1300]);
+  await page.fill('#fBase', '1777');
+  await expect(page.locator('#btnSave')).toBeDisabled();
+  await page.evaluate(() => document.getElementById('btnSave').onclick());
+  hanasu();
+  await expect(page.locator('#done')).toHaveText('前の料金に戻しました');
+  await expect(page.locator('#fBase')).toHaveValue('1300');
+  expect(g.kaita).toEqual([1500, 1300]);
+});
+
+test('★★戻すが 失敗・前が 無い＝打ちかけが 残り 保存も 戻すも また 押せる★★', async ({ page }) => {
+  const g = await oboeru(page, RYOKIN({ base_fare: 1300 }), null);
+  await page.fill('#fBase', '1444');
+  await page.click('#btnUndo');
+  await expect(page.locator('#err')).toHaveText('前の料金がありません');
+  await expect(page.locator('#btnSave')).toBeEnabled();
+  g.rireki.push({ before_config: RYOKIN({ base_fare: 1000 }) });
+  await page.route('**/rest/v1/dk_fare_config?*', (r) =>
+    r.request().method() === 'GET' ? r.fallback() : r.fulfill({ status: 500, body: '{}' })
+  );
+  await page.click('#btnUndo');
+  await expect(page.locator('#err')).toContainText('戻せませんでした。');
+  await expect(page.locator('#fBase')).toHaveValue('1444');
+  await expect(page.locator('#btnSave')).toBeEnabled();
+  await expect(page.locator('#btnUndo')).toBeEnabled();
+  expect(g.kaita).toEqual([]);
+});
+
+test('★★期間の 日付が 空＝その 欄が 赤・次に 打つと 消える★★', async ({ page }) => {
+  const g = await oboeru(page, RYOKIN({}), null);
+  const ran = (n, i) => page.locator('#kikanList .kumi').nth(n).locator('input').nth(i);
+  const aka = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('#kikanList .kumi')].map((k) =>
+        [...k.querySelectorAll('input')]
+          .map((e) => (e.getAttribute('aria-invalid') ? 1 : 0))
+          .join('')
+      )
+    );
+  for (let i = 0; i < 2; i++) {
+    await page.click('#btnKikanAdd');
+    await ran(i, 0).fill('GW' + i);
+    await ran(i, 3).fill('1.2');
+  }
+  expect(await aka()).toEqual(['0000', '0000']);
+  await page.click('#btnSave');
+  await expect(page.locator('#err')).toHaveText('期間「GW0」の日付を入れてください');
+  expect(await aka()).toEqual(['0110', '0110']);
+  await ran(0, 0).fill('GWa');
+  expect(await aka()).toEqual(['0000', '0000']);
+  // 片方だけ 空＝打っている 間に 空の 方だけ
+  await ran(1, 1).fill('4/29');
+  expect(await aka()).toEqual(['0000', '0010']);
+  await ran(1, 2).fill('5/5');
+  expect(await aka()).toEqual(['0000', '0000']);
+  await page.click('#btnSave');
+  expect(await aka()).toEqual(['0110', '0000']);
+  // 1つ目を 消す＝残った 期間に 赤は 移らない・保存できる
+  await page.locator('#kikanList .kumi').first().locator('button').click();
+  expect(await aka()).toEqual(['0000']);
+  await page.click('#btnSave');
+  await expect(page.locator('#done')).toHaveText('保存しました');
+  expect(g.ima.autoSurcharges.kikan.map((k) => [k.name, k.from, k.to])).toEqual([
+    ['GW1', '04-29', '05-05'],
+  ]);
 });

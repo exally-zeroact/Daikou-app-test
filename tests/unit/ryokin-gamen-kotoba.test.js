@@ -74,6 +74,7 @@ async function hiraku(config) {
   const co = { company_id: 'c1', name: '見張り用' };
   const window = {
     addEventListener() {},
+    confirm: () => true,
     DKSession: {
       ensure: async () => ({ access_token: 't' }),
       myCompanies: async () => ({ json: async () => [co] }),

@@ -358,6 +358,7 @@ test('★★⑧b 前の料金に戻す＝前の 記録の 車種は 送らない
   );
   await hiraku(page);
   const hontai = () => okutta.filter((o) => /\/dk_fare_config\?/.test(o.url));
+  page.on('dialog', (d) => d.accept());
   await page.click('#btnUndo');
   await expect.poll(() => hontai().length, { message: '★戻りません★' }).toBe(1);
   const sent = JSON.parse(hontai()[0].body).config;
@@ -523,6 +524,7 @@ test('★★⑯ 前の料金に戻す＝前の 冬の 日付が 変なら 書か
   );
   await hiraku(page);
   const hontai = () => okutta.filter((o) => /\/dk_fare_config\?/.test(o.url)).length;
+  page.on('dialog', (d) => d.accept());
   await page.click('#btnUndo');
   await expect(page.locator('#err')).toContainText('戻せませんでした。' + FUYU_JI);
   expect(hontai(), '★変な 日付を 書き戻しました★').toBe(0);
@@ -581,6 +583,7 @@ test('★★⑰d 前の料金に戻す＝前の 倍率が 0なら 書かずに �
     })
   );
   await hiraku(page);
+  page.on('dialog', (d) => d.accept());
   await page.click('#btnUndo');
   await expect(page.locator('#err')).toContainText(
     '戻せませんでした。運転手が押して付ける割増の' + BAI_JI
