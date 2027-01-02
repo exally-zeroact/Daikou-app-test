@@ -3,6 +3,6 @@
   function yomeTome() {
     if (LP_YOMICHU) return '読み込み中…';
     if (DKSession.loadFailed(LOAD))
-      return '読めない 記録が あるので 出せません。上の「もう一度読む」を 押してください。';
+      return '読めない記録があるので出せません。「もう一度読む」を押してください';
     return '';
   }

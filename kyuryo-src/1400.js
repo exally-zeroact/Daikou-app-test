@@ -41,10 +41,10 @@
       //   （その人が 配る 一覧に 居ない＝「従業員」から 外れている 等）
       haifuMado(
         '<div id="haifuMiseNai" style="font-weight:800;font-size:18px;text-align:center;max-width:20em">' +
-          'この人の QR は 作れませんでした</div>' +
+          'この人のQRを作れませんでした</div>' +
           '<div class="note" style="text-align:center;max-width:22em">' +
-          '通信を 確かめて、もう一度 押してください。</div>' +
-          '<div class="note">（どこかを 押すと 閉じます）</div>'
+          '通信を確かめて、もう一度押してください</div>' +
+          '<button class="btn ghost" type="button">閉じる</button>'
       );
       return;
     }
@@ -83,11 +83,11 @@
     d.innerHTML =
       '<div style="font-weight:800;font-size:20px">' +
       esc(x.name || '') +
-      '　殿</div>' +
+      'さんの登録用QR</div>' +
       (x.tomatta
         ? '<div class="rolewarn" id="haifuMiseTomatta" style="max-width:22em;text-align:center">' +
-          '3回 続けて 間違えて 止まっています。この リンク（QR）は もう 使えません。' +
-          '「作り直す」で 新しい リンク（QR）に してください。</div>' +
+          '3回間違えて止まっています。' +
+          '「作り直す」を押してください</div>' +
           saiBtn('作り直す')
         : '<div id="haifuMiseQr" data-url-mihari="' +
           esc(haifuUrl(x)) +
@@ -98,26 +98,14 @@
           'px">' +
           qrSvg(haifuUrl(x), 8) +
           '</div>' +
-          '<div class="note" style="text-align:center;max-width:22em">' +
-          (x.pw_ari
-            ? 'スマホの カメラで この QR を 読んでください。'
-            : 'スマホの カメラで この QR を 読んで、自分の パスワードを 決めてください。') +
-          '</div>' +
-          '<div class="note" style="text-align:center;max-width:24em">' +
-          'リンクが 鍵です。本人にだけ 渡してください。<br />忘れた・漏れた 時は 作り直す' +
-          '（前の リンクは 使えなく なります）</div>' +
-          saiBtn('リンクを 作り直す', true)) +
-      '<div class="note">（ほかの 所を 押すと 閉じます）</div>';
+          saiBtn('QRを作り直す', true)) +
+      '<button class="btn ghost" type="button">閉じる</button>';
     var sb = d.querySelector('[data-mado-sai]');
     if (sb)
       sb.onclick = function (ev) {
         ev.stopPropagation(); // ★押しても 窓を 閉じない★
         // 止まって いない 時は 生きて いる リンクを 殺す＝1度 確かめる（止まって いる 時は もう 使えない ので 聞かない）
-        if (
-          !x.tomatta &&
-          !window.confirm('作り直すと 前の リンク（QR）は 使えなく なります。作り直しますか？')
-        )
-          return;
+        if (!x.tomatta && !window.confirm('QRを作り直しますか？前のQRは使えなくなります')) return;
         haifuSaihakkou(eid, sb);
       };
     // ★中の QR を 箱いっぱいに 広げる★（svg は そのままだと 元の 大きさ）

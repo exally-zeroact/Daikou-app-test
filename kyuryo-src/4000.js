@@ -21,19 +21,19 @@
   }
   // ★今の 給料の 設定の 形（今日に 効く 形）★ 読めない 時は dame（既定を 黙って 出さない）
   function tplImaKata() {
-    if (!SET_YONDA) return { dame: '給料の 設定を 読み込み中です' };
+    if (!SET_YONDA) return { dame: '給料の設定を読み込み中です' };
     var y = PayrollPeriod.yomu(SET);
-    if (!y || !y.ok) return { dame: '給料の 設定を 読めませんでした（開き直してください）' };
+    if (!y || !y.ok) return { dame: '給料の設定を読めませんでした。開き直してください' };
     // ★記録が 読めない・壊れて いる 時に 列の 形へ 黙って 落ちない★（対立役 S1：shimeNoHiKata は null で 返す＝|| で 列の 形が 出た）
     var rk = PayrollPeriod.rirekiKata(y.kata, RAW.shimeRireki);
     if (!rk || rk.dame)
       return {
-        dame: '給料の 設定（締めを 変えた 記録）を 読めませんでした（開き直してください）',
+        dame: '給料の締め日の履歴を読めませんでした。開き直してください',
       };
     var k = PayrollPeriod.kataNoHi(rk, kyouJst());
     var t = k.kind === 'thirds' ? { ok: true, kata: k } : PayrollPeriod.seiki(k);
     if (!t.ok || !haraiNa(t.kata))
-      return { dame: '給料の 設定を 読めませんでした（開き直してください）' };
+      return { dame: '給料の設定を読めませんでした。開き直してください' };
     return { kata: t.kata };
   }
   // 見本の 並び（種類ごとに 1つ）。今の 形が 既定に 無い 種類（月4回 等）なら その 種類を 足す
@@ -53,12 +53,10 @@
       l.push({ shurui: imaS, raw: imaRaw });
     return l.map(function (t) {
       var r = PayrollPeriod.seiki(t.raw);
-      var hs = r.ok ? haraiSetsumei(r.kata) : null;
       return {
         shurui: t.shurui,
         raw: t.raw,
-        na: hs ? hs.na : '',
-        desc: hs ? hs.bun.slice(hs.bun.indexOf('：') + 1) : '',
+        na: (r.ok && haraiNa(r.kata)) || '',
       };
     });
   }
@@ -211,7 +209,7 @@
       m.style.cssText =
         'position:absolute;left:0;right:0;bottom:2px;text-align:center;font-size:13px;line-height:15px;' +
         'font-weight:700;color:#c0392b;white-space:nowrap;';
-      m.textContent = '見本（払い方を 選ぶ ための 紙です・本物の 明細では ありません）';
+      m.textContent = '見本';
       x.el.style.position = x.el.style.position || 'relative';
       x.el.insertBefore(m, x.el.firstChild);
     });
@@ -225,13 +223,11 @@
     var imaY = tplImaKata();
     var ue = $('tplIma');
     if (ue) {
-      var imaNa = imaY.kata ? haraiNa(imaY.kata) : '';
-      ue.innerHTML =
-        (imaY.kata
-          ? '今の 給料の 設定は <b>' + esc(imaNa) + '</b> です。'
-          : '<span class="rolewarn">' + esc(imaY.dame) + '</span>') +
-        // ★テンプレを 押して 選べる★ 2026-10-24（司さん「テンプレから選択して変えれないのはなぜか」）
-        '下の テンプレを 押すと その 払い方が <button type="button" class="linkbtn" data-tpl-settei="1" style="padding: 0 2px">給料の 設定</button> に 入ります（「保存する」を 押すまで 変わりません）。';
+      ue.innerHTML = imaY.kata
+        ? '<b>' +
+          esc(haraiNa(imaY.kata)) +
+          '</b> <button type="button" class="linkbtn" data-tpl-settei="1">変える</button>'
+        : '<span class="rolewarn">' + esc(imaY.dame) + '</span>';
       var sb = ue.querySelector('[data-tpl-settei]');
       if (sb)
         sb.onclick = function () {
@@ -253,14 +249,13 @@
           i +
           '"><div class="tpl-badge">✓</div><div class="tpl-thumb" data-tpl-thumb="' +
           i +
-          '"><span class="tpl-thumb-msg">見本を 作っています…</span></div><div class="tpl-meta"><div class="tpl-name">' +
+          '"><span class="tpl-thumb-msg">見本を作っています…</span></div><div class="tpl-meta"><div class="tpl-name">' +
           esc(t.na) +
-          '</div><div class="tpl-desc">' +
-          esc(t.desc) +
-          (on ? '（今の 払い方）' : '') +
-          '</div><button class="tpl-pdf" type="button" data-tpl-pdf="' +
+          '</div>' +
+          (on ? '<div class="tpl-desc">（今の設定）</div>' : '') +
+          '<button class="tpl-pdf" type="button" data-tpl-pdf="' +
           i +
-          '">PDFで 見る</button></div></div>'
+          '">PDFで見る</button></div></div>'
         );
       })
       .join('');
@@ -274,19 +269,18 @@
     // ★明細が 止まる 時は 見本も 出さない★（明細と 同じ 門・対立役 止2 の ついで）
     var tome =
       KEISAN_NG || !CTX
-        ? '明細を 計算 できて いない ので<br />見本は 出しません'
+        ? '明細を計算できないので<br />見本を出せません'
         : LP_YOMICHU
           ? '読み込み中です'
           : DKSession.loadFailed(LOAD) || kyuDameBun(CTX)
-            ? '明細が 止まって いる ので<br />見本は 出しません'
+            ? '明細が止まっているので<br />見本を出せません'
             : '';
     var hyouji = Number(g.getAttribute('data-gen') || 0) + 1;
     g.setAttribute('data-gen', String(hyouji));
     var oku = function (ctx) {
       // ★見本の 材料にも 明細と 同じ 止め★（今の 区切りの 外に 読めない 売上の 直し 等が 在る 時・対立役 止B）
       var tomeZ = kyuDameBunHoka(ctx);
-      if (tomeZ)
-        return dasuMsg('見本の 期間に 計算 できない 所が ある ので<br />見本は 出しません');
+      if (tomeZ) return dasuMsg('計算できない所があるので<br />見本を出せません');
       Array.prototype.forEach.call(thumbs, function (box) {
         var i = Number(box.getAttribute('data-tpl-thumb'));
         var m = null;
@@ -297,8 +291,7 @@
         }
         mihon[i] = m;
         if (!m || !m.sheets.length) {
-          box.innerHTML =
-            '<span class="tpl-thumb-msg">この 月に 時数が 入ると<br />ここに 実際の 紙が 出ます</span>';
+          box.innerHTML = '<span class="tpl-thumb-msg">この月はまだ記録がありません</span>';
           return;
         }
         // ★札には 写しを 縮めて 置く★（元の 紙は PDF へ そのまま 渡す＝縮めた 紙を PDF に 描かない・札から 紙を 抜かない・対立役 止1）
@@ -324,12 +317,12 @@
         .then(function (z) {
           // 読み終える 前に 描き直した・別の タブへ 行った ⇒ 置かない
           if (TAB !== 'tpl' || g.getAttribute('data-gen') !== String(hyouji)) return;
-          if (!z || z.dame) return dasuMsg('記録を 読めなかった ので<br />見本は 出しません');
+          if (!z || z.dame) return dasuMsg('記録を読めないので<br />見本を出せません');
           oku(z.ctx);
         })
         .catch(function () {
           if (g.getAttribute('data-gen') === String(hyouji))
-            dasuMsg('記録を 読めなかった ので<br />見本は 出しません');
+            dasuMsg('記録を読めないので<br />見本を出せません');
         });
     // ★札を 押す＝その 払い方を 給料の 設定の 欄に 入れる★（PDF の ボタンは 選ばない）
     Array.prototype.forEach.call(g.querySelectorAll('.tpl-card[data-tpl]'), function (c) {
@@ -343,7 +336,7 @@
         var i = Number(b.getAttribute('data-tpl-pdf'));
         var m = mihon[i];
         if (!m || !m.sheets.length)
-          return showErr('この 月に 時数が 無いので 見本の 紙を 作れません。');
+          return showErr('この月は時間が入っていないので、見本を出せません');
         showMsg('PDFを作っています…（見本）');
         var kai2 = window.PdfOkuru ? PdfOkuru.kesu() : null;
         loadPdfLibs()
@@ -355,7 +348,7 @@
           })
           .catch(function () {
             showMsg('');
-            showErr('見本の PDF を 作れませんでした。もう一度 押してください。');
+            showErr('見本を作れませんでした。もう一度押してください');
           });
       };
     });
@@ -378,11 +371,7 @@
     // ★欄を 触った 印★（手で 選んだ 時と 同じ＝保存で 何日からの 記録を 書く・何日からを 変えても 欄を 戻さない）
     SHIME_SAWATTA = true;
     kikanDashiwake();
-    showMsg(
-      'テンプレの「' +
-        t.na +
-        '」を 入れました。「何日から」を 決めて「保存する」を 押すと 変わります。'
-    );
+    showMsg('「' + t.na + '」を選びました。「保存する」を押してください');
   }
   function tplSetteiHe() {
     TAB = 'set';

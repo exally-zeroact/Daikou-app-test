@@ -25,7 +25,7 @@
       msg.parentNode.insertBefore(el, msg.nextSibling);
     }
     if (!el) return;
-    el.textContent = on ? '消した車が読めません（消した車も出ています）' : '';
+    el.textContent = on ? '消した車を読めません（消した車も並んでいます）' : '';
     el.style.display = on ? 'block' : 'none';
   }
   function loadMasters() {
@@ -168,7 +168,7 @@
       if ($('slips')) $('slips').innerHTML = '';
       renderPeriodBar();
       showErr('');
-      showMsg('この 月に 締める 給料は ありません。');
+      showMsg('この月の給料はありません');
       LP_YOMICHU = false; // ★止めた／期が 無い＝読み込み中 では ない★
       return;
     }
@@ -295,9 +295,9 @@
   function uriageDameBun(ctx) {
     var k = (ctx && ctx.uriageDame && ctx.uriageDame.length) || 0;
     return k
-      ? '売上の 直しが 読めない 業務が ' +
+      ? '売上の数が正しくない記録が' +
           k +
-          '件 あります。給料の 明細・紙は 止めています。下の 帯の「入力」で その 日の 車を 開き、売上を 直してください。'
+          '件あるので、給料を止めています。「入力」で直してください'
       : '';
   }
 
@@ -308,7 +308,7 @@
     var y = (ctx && ctx.yakuDameRiyuu) || '';
     return (
       uriageDameBun(ctx) ||
-      (y && yakuKimariYomenai() ? '給料の 設定を 読めませんでした（開き直してください）。' : y)
+      (y && yakuKimariYomenai() ? '給料の設定を読めませんでした。開き直してください' : y)
     );
   }
   function kyuDameBun(ctx) {

@@ -78,7 +78,7 @@ test('① 期を 替える たびに その 期に 渡す 給料の 合計が �
     }));
     mita.push({ pidx, range: r.range, ki: r.ki, gaku: r.gaku, note: r.note, ninzu: r.ninzu });
     expect(r.range, '★期の 字が 読めない＝この 見張りは 何も 見ていない★').not.toBe('');
-    expect(r.ki).toBe('全員に渡す給料（' + r.ninzu + '人）');
+    expect(r.ki).toBe('みんなの給料（' + r.ninzu + '人）');
     expect(r.gaku, '★下の「みんなの給料」と 違う★').toBe(minnaNo(r.shita));
     expect(r.note, '★マイナスの 人が 居ないのに 一言が 出た★').toBe('');
     // 1人ずつの 額を 足すと 上の 合計（案1 で 名前の 右に 額を 出す・2026-12-27）
@@ -201,7 +201,7 @@ test('③ 期を 替えた 読み込み中は（名前を 選び直しても）�
     timeout: 20000,
   });
   const ki = await page.locator('#haraiKi').textContent();
-  expect(ki).toMatch(/^全員に渡す給料（\d+人）$/);
+  expect(ki).toMatch(/^みんなの給料（\d+人）$/);
   expect(err).toEqual([]);
 });
 
@@ -210,7 +210,7 @@ const KITAI = ['36,900 円', '16,000 円', '0 円']; // 2026-11-06 測った（1
 
 // ④ 差引支給が マイナスの 人が 居る ⇒ 額は「みんなの給料」と 同じ（変えない）・字で 一言（作った後 対立役 注2）
 //   わざと壊す：haraiNuru の minus の 一言を 外す ⇒ 赤
-test('④ マイナスの 人が 居る ⇒ 額は 下と 同じ・「マイナスの 人 1人を 含みます」', async ({
+test('④ マイナスの 人が 居る ⇒ 額は 下と 同じ・「給料がマイナスの人が1人います」', async ({
   page,
 }) => {
   const err = [];
@@ -240,10 +240,10 @@ test('④ マイナスの 人が 居る ⇒ 額は 下と 同じ・「マイナ�
   // eslint-disable-next-line no-console
   console.log('★マイナス★ ' + JSON.stringify({ gaku: r.gaku, note: r.note }));
   expect(r.shita, '★マイナスの 人の 知らせが 無い＝材料が 効いていない★').toContain(
-    '差引 支給が マイナスの 人'
+    '給料がマイナスの人'
   );
   expect(r.gaku).toBe(minnaNo(r.shita));
-  expect(r.note).toContain('差引支給が マイナスの 人 1人を 含みます');
+  expect(r.note).toContain('給料がマイナスの人が1人います');
   expect(err).toEqual([]);
 });
 

@@ -113,7 +113,7 @@ async function hiraku(page, opt) {
   await page.waitForTimeout(500);
 }
 
-test('売上の 直しが 読めない 業務が 在れば 明細の 画面・PDF（全員・1人）を 止める', async ({
+test('売上の数が正しくない記録が在れば 明細の 画面・PDF（全員・1人）を 止める', async ({
   page,
 }) => {
   await hiraku(page, {
@@ -123,7 +123,7 @@ test('売上の 直しが 読めない 業務が 在れば 明細の 画面・PD
   });
   await page.click('.tab[data-tab="slip"]');
   await page.waitForTimeout(600);
-  await expect(page.locator('#slips')).toContainText('売上の 直しが 読めない');
+  await expect(page.locator('#slips')).toContainText('売上の数が正しくない');
   await page.evaluate(() => {
     const e = document.getElementById('err');
     e.textContent = '';
@@ -137,11 +137,11 @@ test('売上の 直しが 読めない 業務が 在れば 明細の 画面・PD
     window.printAll(null);
   });
   await page.waitForTimeout(500);
-  await expect(page.locator('#err')).toContainText('売上の 直しが 読めない');
+  await expect(page.locator('#err')).toContainText('売上の数が正しくない');
 });
 
 // 1人を 選んだ 画面（.ms・［PDF］）の 双子 2027-01-01 J10a
-test('売上の 直しが 読めない 業務が 在れば 1人を 選んだ 明細の 画面も 止める', async ({ page }) => {
+test('売上の数が正しくない記録が在れば 1人を 選んだ 明細の 画面も 止める', async ({ page }) => {
   const ms = page.locator('#slips .ms, #slips [data-ms-pdf]');
   await hiraku(page);
   await page.selectOption('#hitoSel', TARO);
@@ -152,7 +152,7 @@ test('売上の 直しが 読めない 業務が 在れば 1人を 選んだ 明
     },
   });
   await page.selectOption('#hitoSel', TARO);
-  await expect(page.locator('#slips')).toContainText('売上の 直しが 読めない');
+  await expect(page.locator('#slips')).toContainText('売上の数が正しくない');
   await expect(ms, '★計算 できない のに 1人の 明細が 出た★').toHaveCount(0);
   await expect(page.locator('#haraiCard')).toBeHidden();
 });
@@ -171,7 +171,7 @@ test('役割の 決まりに 無い 人（歩合・保証が 空）が 居れば
   });
   await page.click('.tab[data-tab="slip"]');
   await page.waitForTimeout(600);
-  await expect(page.locator('#slips')).toContainText('役割の 決まりが 無くて');
+  await expect(page.locator('#slips')).toContainText('設定に無い役割の人がいる');
   await expect(page.locator('#slips')).toContainText('テスト太郎（丙）');
   await expect(page.locator('#slips .slip')).toHaveCount(0);
   await page.evaluate(() => {
@@ -186,7 +186,7 @@ test('役割の 決まりに 無い 人（歩合・保証が 空）が 居れば
     window.printAll(null);
   });
   await page.waitForTimeout(500);
-  await expect(page.locator('#err')).toContainText('役割の 決まりが 無くて');
+  await expect(page.locator('#err')).toContainText('設定に無い役割の人がいる');
 });
 
 test('役割の 決まりに 無くても 歩合と 保証を 両方 打った 人は 止めない（司さん 08-25）', async ({
@@ -205,7 +205,7 @@ test('役割の 決まりに 無くても 歩合と 保証を 両方 打った �
   });
   await page.click('.tab[data-tab="slip"]');
   await page.waitForTimeout(600);
-  await expect(page.locator('#slips')).not.toContainText('役割の 決まりが 無くて');
+  await expect(page.locator('#slips')).not.toContainText('設定に無い役割の人がいる');
   await expect(page.locator('#slips')).toContainText('テスト太郎');
   await expect(page.locator('#slips .slip').first()).toBeVisible();
 });
@@ -267,7 +267,7 @@ for (const nageruNo of ['buildCtx', 'report']) {
       await page.evaluate(() => window.__pdf),
       '★計算が 転んだ 期から 前の 期の 額で 明細 PDF を 作った★'
     ).toEqual([]);
-    expect(await errJi(page)).toContain('画面の計算で問題が出ました');
+    expect(await errJi(page)).toContain('計算できません');
   });
 }
 
@@ -311,7 +311,7 @@ for (const w of ['buildCtx', 'report']) {
       '★名前で 選ぶと 前の 期の 明細が 出た★'
     ).toBe('');
     expect(await page.locator('[data-meisai-adj]').count(), '★手当を 足す 口が 出た★').toBe(0);
-    expect(await errJi(page)).toContain('画面の計算で問題が出ました');
+    expect(await errJi(page)).toContain('計算できません');
   });
 }
 
@@ -321,7 +321,7 @@ test('計算が 転んだ 間は 別の 成功で 字を 消しても 計算の 
   await korobu(page, 'buildCtx');
   await page.click('#nextM');
   await page.waitForTimeout(1500);
-  expect(await errJi(page)).toContain('画面の計算で問題が出ました');
+  expect(await errJi(page)).toContain('計算できません');
   // 計算と 関係 無い 保存（車の 名前）を 成功させる＝その 返事で 字を 消す 道を 通す
   await page.click('.tab[data-tab="set"]');
   await page.waitForTimeout(600);
@@ -339,6 +339,6 @@ test('計算が 転んだ 間は 別の 成功で 字を 消しても 計算の 
     '★車の 名前を 送って いない＝字を 消す 道を 通って いない★'
   ).toBe(1);
   expect(await errJi(page), '★別の 成功で 計算の 訳が 消えた★').toContain(
-    '画面の計算で問題が出ました'
+    '計算できなかったので、画面を読み込み直してください'
   );
 });

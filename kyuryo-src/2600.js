@@ -84,8 +84,7 @@
       showErr(msg);
       flash('carSaved', '保存できませんでした');
     };
-    if (yakuKimariYomenai())
-      return modosu('給料の 設定を 読めませんでした（開き直してください）。');
+    if (yakuKimariYomenai()) return modosu('給料の設定を読めませんでした。開き直してください');
     sc.disabled = true;
     // ★読んだ 時の 時刻の 行だけを 先に 書く★（KURUMA）＝当たれば 間に 誰も 変えて いない。
     //   当たらない 時は 印だけ 書き、時刻は 写さない（写すと 次の「保存する」が 他の 画面の 決まりを 古い 物で 上書きした）
@@ -108,7 +107,7 @@
           return r.json();
         })
         .then(function (rows) {
-          if (!Array.isArray(rows)) throw new Error('返りが 読めない');
+          if (!Array.isArray(rows)) throw new Error('保存できたか分かりません');
           return rows;
         });
     };
@@ -126,9 +125,7 @@
         if (rows.length === 0) {
           // 設定の 行が まだ 無い（または 当たらない）＝ここでは 作らない（全部の 保存へ 倒すと 隠れた 率が
           //   画面の 丸めで 書き換わり、結果も 待たずに「保存しました」と 出した・対立役 S-A）
-          modosu(
-            'まだ 給料の 設定が 保存されていません。給料の 画面の「給料の 設定」で 一度 保存してから 選んでください。'
-          );
+          modosu('先に「給料の設定」を保存してください');
           return;
         }
         showErr('');
@@ -140,9 +137,7 @@
         recalc();
       })
       .catch(function () {
-        modosu(
-          '「給料明細に 車ごとの売上を 載せる」を 保存できませんでした。通信を 確かめて もう一度 押してください。'
-        );
+        modosu('保存できませんでした。通信を確かめて、もう一度押してください');
       })
       .then(function () {
         sc.disabled = false;

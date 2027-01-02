@@ -348,6 +348,11 @@
   //   返り値は ★必ず オブジェクト（throw しない）★
   //     { ok:true, config, moto:'souko'|'kitei' } … 取れた
   //     { ok:false, reason }                      … 取れなかった（★写しは 消しません★）
+  //   ★10秒（本文の 読みまで）で 切る・遅れて 届いた 答えは どこにも 入れない（A3b 1・2027-01-01）★
+  //     通信に 番号を 付ける。自分より 後に 始めた 通信が 在れば 古い 答え＝捨てる。
+  const KIRU_MS = 10 * 1000;
+  let _ban = 0; // 一番 新しい 通信の 番号
+  let _hajimeta = null; // それを 始めた 時刻
   async function torikomu(opts) {
     opts = opts || {};
     const cfg = _cfg();
@@ -355,32 +360,91 @@
     const deviceId = opts.deviceId || _get(DEVICE_ID_KEY) || '';
     if (!cfg) return { ok: false, reason: 'no_config' };
     if (!urlToken || !deviceId) return { ok: false, reason: 'not_activated' };
-    let res;
-    try {
-      res = await fetch(cfg.fn('dk-fare-config'), {
-        method: 'POST',
-        headers: cfg.headers(),
-        body: JSON.stringify({ url_token: urlToken, device_id: deviceId }),
-      });
-    } catch (e) {
-      return { ok: false, reason: 'network' }; // ★圏外＝写しは そのまま★
-    }
-    if (!res || !res.ok) return { ok: false, reason: 'http_' + ((res && res.status) || 0) };
-    let body;
-    try {
-      body = await res.json();
-    } catch (_) {
-      return { ok: false, reason: 'bad_json' };
-    }
+    const ban = ++_ban;
+    _hajimeta = Date.now();
+    const kotae = await _toruHontai(cfg, { url_token: urlToken, device_id: deviceId });
+    if (kotae.reason) return { ok: false, reason: kotae.reason };
+    const body = kotae.body;
     // ★待つ 間に 会社が 変わった＝前の 会社の 答え。どこにも 残さない（A3d 3）★
     if (!opts.urlToken && urlToken !== (_get(K_COMPANY) || ''))
       return { ok: false, reason: 'kaisha' };
+    if (ban !== _ban) return { ok: false, reason: 'furui' };
     if (!body || body.ok !== true) return { ok: false, reason: (body && body.reason) || 'ng' };
     // ★config が null＝棚に まだ 無い★。★写しを 消さない★（前の料金で 走り続ける）
     if (body.config == null) return { ok: false, reason: 'no_row' };
+    // ★生の 中身を 見てから 入れる（A3b 1）★ 足りない 鍵を 既定で 埋めて 1,300円に しない
+    if (!_yoi(body.config)) {
+      // eslint-disable-next-line no-console
+      console.warn('[料金表] 中身が おかしいので 入れません（今の 控えの まま）');
+      return { ok: false, reason: 'katachi' };
+    }
+    // ★待つ 間に 代行が 始まった＝控えを 動かさない★ 次の 取り直しは 60秒を 待たない（業務終了で 取る・A3b v11）
+    if (typeof opts.yasumu === 'function' && opts.yasumu()) {
+      _hajimeta = null;
+      return { ok: false, reason: 'yasumi' };
+    }
     const c = totonoeru(body.config);
     _yaku(c, body.updated_at, null, body.updated_by || null, urlToken);
     return { ok: true, config: c, moto: 'souko', updated_at: body.updated_at || null };
+  }
+
+  // 取りに行って 本文まで 読む。{ body } か { reason }（throw しない）。10秒で 答えを 打ち切る
+  async function _toruHontai(cfg, okuru) {
+    const ac = typeof AbortController === 'function' ? new AbortController() : null;
+    let tokei = null;
+    const kireru = new Promise((owari) => {
+      tokei = setTimeout(() => {
+        owari({ reason: 'jikan' }); // 止める 合図を 聞かない 通信でも ここで 終わる
+        if (ac) ac.abort();
+      }, KIRU_MS);
+    });
+    const yomu1 = async () => {
+      let res;
+      try {
+        res = await fetch(cfg.fn('dk-fare-config'), {
+          method: 'POST',
+          headers: cfg.headers(),
+          body: JSON.stringify(okuru),
+          signal: ac ? ac.signal : undefined,
+        });
+      } catch (_) {
+        return { reason: 'network' }; // ★圏外＝写しは そのまま★
+      }
+      if (!res || !res.ok) return { reason: 'http_' + ((res && res.status) || 0) };
+      try {
+        return { body: await res.json() };
+      } catch (_) {
+        return { reason: 'bad_json' };
+      }
+    };
+    try {
+      return await Promise.race([yomu1(), kireru]);
+    } finally {
+      clearTimeout(tokei);
+    }
+  }
+
+  // ★取り直しの 口（A3b 2）★ 開きっぱなしの 端末の 控えを 新しくする。投げない・失敗は 黙って 今の 控え。
+  //   同時は 1本（同じ 会社で 10秒 以内の 物が 在れば 同じ 答えを 待つ。会社が 違えば 新しく 取る）。
+  //   o.yasumu＝控えに 書く 直前に 呼ぶ。true なら 書かない（代行が 始まって いた）
+  //   o.ma＝前に 通信を 始めた 時から 60秒 以内は 取らない（裏から 戻る・圏外から 戻る・5分ごと 等）
+  const MA_MS = 60 * 1000;
+  let _tochuu = null; // { kaisha, p }
+  const _tatta = () => (_hajimeta == null ? Infinity : Date.now() - _hajimeta);
+  const _inai = (ms) => _tatta() >= 0 && _tatta() < ms; // 時計が 戻った 端末は「過ぎた」と 見る
+  function ryokinTorinaosu(o) {
+    const kaisha = _get(K_COMPANY) || '';
+    if (_tochuu && _tochuu.kaisha === kaisha && _inai(KIRU_MS)) return _tochuu.p;
+    if (o && o.ma && _inai(MA_MS)) return Promise.resolve({ ok: false, reason: 'mada' });
+    const jibun = { kaisha: kaisha, p: null };
+    jibun.p = torikomu({ yasumu: o && o.yasumu })
+      .catch(() => ({ ok: false, reason: 'ng' }))
+      .then((r) => {
+        if (_tochuu === jibun) _tochuu = null;
+        return r;
+      });
+    _tochuu = jibun;
+    return jibun.p;
   }
 
   // ★メーターから 料金表を 変える★（今の 設定画面の 力を 落とさない）
@@ -530,6 +594,7 @@
     dareMoji: dareMoji,
     FURUI_NICHI: FURUI_NICHI,
     torikomu: torikomu,
+    ryokinTorinaosu: ryokinTorinaosu,
     kakuMeter: kakuMeter,
     kimeru: kimeru,
     kaishaKawatta: kaishaKawatta,

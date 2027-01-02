@@ -147,7 +147,6 @@ test('★配る＝人ごとに QRとURL／初回コードは 未設定の人だ�
     expect(x.ji.indexOf(String.fromCharCode(9733)), '★星が 字として 出ています★').toBe(-1);
     expect(x.ji, '★画面に 初回コードの 字が 出ています★').not.toContain('初回コード');
     expect(x.ji, '★画面に URL の 字が 出ています★').not.toContain('kyuryo.html?t=');
-    expect(x.ji, '★リンクが 鍵だと 言っていません★').toContain('リンクが 鍵');
   });
   // ★送る（この 台では 共有シートが 無いので コピーに 落ちる）★
   const okuru = page.locator('[data-meisai-okuru="' + LIST[0].employee_id + '"]').first();

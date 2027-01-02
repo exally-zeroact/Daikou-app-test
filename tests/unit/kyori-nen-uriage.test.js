@@ -2,7 +2,7 @@
 // ============================================================
 // ★★回数・距離の 紙＝「迎え・戻り」札を 消す・年間の 合計を 毎月 出す★★ 2026-12-20（司さん U1）
 //   ①札は 回数・実車・総走行 の 3つ（迎え・戻りの 札も 表の 列も 無い・12-21）
-//   ②年間の 合計の 表（その 年の 1月〜 その 月）・読めない＝「読めません」（0 に しない）
+//   ②年間の 合計の 表（その 年の 1月〜 その 月）・読めない＝「記録を読めないので出せません」（0 に しない）
 //   ③数え方は 月次集計と 同じ 1か所（js/kyori-nen.js）＝1〜3月の 和＝3月までの 年間の 数
 //     12月の 紙の 年間＝月次集計の 年ごとの 合計（同じ 関数・同じ 年の 期間）
 //   ④手入力は 同じ 車・同じ 日の メーターが 在れば 足さない・直した 回数距離を 使う・使わない 印は 数えない
@@ -59,8 +59,8 @@ describe('①札は 3つ', () => {
   it('迎え・戻りの 札が 無い・総走行が 最後（色付き）', () => {
     const b = bigOf(html(D));
     expect(b).toContain('回数');
-    expect(b).toContain('実車 km');
-    expect(b).toContain('総走行 km');
+    expect(b).toContain('実車距離');
+    expect(b).toContain('総走行距離');
     expect(b, '★迎え・戻りの 札が 残っています★').not.toContain('迎え・戻り');
     expect((b.match(/class="k"/g) || []).length).toBe(3);
   });
@@ -76,7 +76,7 @@ describe('②年間の 合計の 表', () => {
         nen: { year: 2026, made: 3, kaisuu: 321, jissha: 1234.5, sou: 2345.6 },
       })
     );
-    expect(s).toContain('年間の合計（2026年1月〜3月）');
+    expect(s).toContain('2026年1月〜3月の合計');
     expect(s).toContain('321');
     expect(s).toContain('1,234.5');
     expect(s).toContain('2,345.6');
@@ -85,12 +85,12 @@ describe('②年間の 合計の 表', () => {
     const s = html(
       Object.assign({}, D, { nen: { year: 2026, made: 1, kaisuu: 1, jissha: 1, sou: 1 } })
     );
-    expect(s).toContain('年間の合計（2026年1月）');
+    expect(s).toContain('2026年1月の合計');
   });
-  it('読めない＝「読めません」・0 を 出さない', () => {
+  it('読めない＝「記録を読めないので出せません」・0 を 出さない', () => {
     const s = html(Object.assign({}, D, { nen: { year: 2026, made: 3, dame: true } }));
-    expect(s).toContain('読めません');
-    const i = s.indexOf('年間の合計');
+    expect(s).toContain('記録を読めないので出せません');
+    const i = s.indexOf('2026年1月〜3月の合計');
     const j = s.indexOf('<h2>', i);
     expect(s.slice(i, j)).not.toContain('<table');
     expect(s.slice(i, j)).not.toContain('class="big"');
@@ -102,7 +102,7 @@ describe('②年間の 合計の 表', () => {
         nen: { year: 2026, made: 3, kaisuu: 321, jissha: 1234.5, sou: 2345.6 },
       })
     );
-    const i = s.indexOf('年間の合計');
+    const i = s.indexOf('2026年1月〜3月の合計');
     const j = s.indexOf('<h2>', i);
     const nen = s.slice(i, j);
     expect(nen).not.toContain('<table');
@@ -116,7 +116,7 @@ describe('②年間の 合計の 表', () => {
     expect(s.slice(kuruma)).not.toContain('前半');
   });
   it('nen が 無い 呼び方は 何も 足さない', () => {
-    expect(html(D)).not.toContain('年間の合計');
+    expect(html(D)).not.toMatch(/月の合計<\/h2>/);
   });
 });
 

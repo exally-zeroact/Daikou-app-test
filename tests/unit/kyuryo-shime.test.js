@@ -180,7 +180,7 @@ describe('★止める（黙って 月3回に しない）★', () => {
     ['空の 締め日', { period_shime: { kind: 'tsuki', hi: [] } }],
     ['20日締めで 何月分が 無い', { period_shime: { kind: 'tsuki', hi: [20] } }],
     ['週で 何月分が 無い', { period_shime: { kind: 'shuu', youbi: 0 } }],
-    ['曜日が おかしい', { period_shime: { kind: 'shuu', youbi: 7, nazuke: 'shime' } }],
+    ['曜日がおかしい', { period_shime: { kind: 'shuu', youbi: 7, nazuke: 'shime' } }],
     ['何月分が 知らない 値', { period_shime: { kind: 'tsuki', hi: [20], nazuke: 'raigetsu' } }],
   ];
   D.forEach(([na, row]) => {

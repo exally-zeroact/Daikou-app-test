@@ -17,13 +17,13 @@
   }
   function shimeAkiBun(l) {
     return (
-      'この 変え方だと ' +
+      'これだと' +
       l
         .map(function (x) {
           return Number(x.slice(0, 4)) + '年' + Number(x.slice(5, 7)) + '月分';
         })
         .join('・') +
-      'の 給料が 無くなります（給料は 毎月 払う 決まり）。'
+      'の給料が無くなります。'
     );
   }
   function shimeRowsYomu() {
@@ -33,10 +33,7 @@
       kaishaDake('dk_shime_rireki?select=*&order=from_date.asc&limit=100000'),
       y
     ).then(function (rows) {
-      if (y.failed > 0)
-        throw new Error(
-          '締めの 変えた 記録を 読み直せませんでした（通信）。保存していません。もう一度 押してください。'
-        );
+      if (y.failed > 0) throw new Error('保存していません。通信を確かめて、もう一度押してください');
       return rows || [];
     });
   }
@@ -67,7 +64,7 @@
         var f0 = shimeAkiFueta(retsu, rows, t.kata, rows);
         return f0.length
           ? shimeAkiBun(f0) +
-              '最初からの 払い方か 何月分の 呼び方を 選び直してください。設定も 保存していません。'
+              '保存していません。給料の締め日か「何月分にするか」を選び直してください'
           : '';
       }
       var ato = function (d) {
@@ -101,24 +98,20 @@
       return (
         shimeAkiBun(f) +
         (chika
-          ? '変える 日を ' +
-            Number(chika.slice(5, 7)) +
-            '/' +
-            Number(chika.slice(8, 10)) +
-            ' に すると 空きません。'
+          ? Number(chika.slice(5, 7)) + '/' + Number(chika.slice(8, 10)) + 'からにすると直ります。'
           : '') +
-        '変える 日か 何月分の 呼び方を 選び直してください。設定も 保存していません。'
+        '保存していません。日付か「何月分にするか」を選び直してください'
       );
     });
   }
   //   記録の 日付を 直す・消す 前の 門（rowsAto＝倉庫から 読み直した 行を 変えた 物）
   function shimeAkiMonRows(henkou) {
     if (yakuKimariYomenai())
-      return Promise.resolve('給料の 設定を 読めませんでした（開き直してください）。');
+      return Promise.resolve('給料の設定を読めませんでした。開き直してください');
     var retsu = shimeRetsuKata();
     return shimeRowsYomu().then(function (rows) {
       var f = shimeAkiFueta(retsu, rows, retsu, henkou(rows));
-      return f.length ? shimeAkiBun(f) + '別の 日に するか、払い方を 先に 直してください。' : '';
+      return f.length ? shimeAkiBun(f) + '別の日にするか、先に給料の締め日を直してください' : '';
     });
   }
   // ★保存の 後に 締めの 記録を 書く★（倉庫の 今の 記録を 読み直して 比べる・同じ 形なら 書かない＝対立役 直4）
@@ -131,7 +124,7 @@
       kaishaDake('dk_shime_rireki?select=*&order=from_date.asc&limit=100000'),
       y
     ).then(function (rows) {
-      if (y.failed > 0) return '締めの 記録を 読み直せませんでした（通信）';
+      if (y.failed > 0) return '給料の締め日の履歴を読めませんでした';
       RAW.shimeRireki = rows || [];
       var b = shimeRetsuKata();
       var k = b ? PayrollPeriod.rirekiKata(b, RAW.shimeRireki) : null;
@@ -157,10 +150,14 @@
         body: JSON.stringify({ company_id: COMPANY.company_id, from_date: hi, value: mine }),
       }).then(function (r) {
         if (r && (r.status === 401 || r.status === 403))
-          return 'ログインが 切れました。ログインし直してください';
-        if (!r || !r.ok) return '倉庫が 断りました（' + (r ? r.status : '?') + '）';
+          return 'ログインが切れました。ログインし直してください';
+        if (!r || !r.ok) {
+          // eslint-disable-next-line no-console -- 番号は客に見せず開発用に残す
+          if (window.console) console.warn('[給料の締め日] 保存', r ? r.status : '?');
+          return '保存が通りませんでした';
+        }
         return r.json().then(function (j) {
-          return Array.isArray(j) && j.length === 1 ? '' : '書けた 行が ありません';
+          return Array.isArray(j) && j.length === 1 ? '' : '保存が通りませんでした';
         });
       });
     });

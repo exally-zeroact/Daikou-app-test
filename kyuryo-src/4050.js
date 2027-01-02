@@ -94,20 +94,18 @@
     if (kyuDameBun(CTX)) return showErr(kyuDameBun(CTX));
     // ★「選んだ人」で 呼ばれたのに 選びが 空＝★全員には しない★（10-03 対立役：前は 全員ぶん 出た）
     if (Array.isArray(dake) && !dake.length) {
-      showErr('選んだ人が いません。明細の チェックで 選んでください。');
+      showErr('人を選んでください');
       return;
     }
     if (!boxes.length) {
-      showErr(dake && dake.length ? '選んだ人の 明細が ありません。' : '明細がありません。');
+      showErr(dake && dake.length ? '選んだ人の明細がありません' : '明細がありません');
       return;
     }
     // ★★読めなかった 物が 在る 時は 明細の PDF を 作らない★★ 2026-10-07（対立役：手当・控除が 読めないと
     //   控除の 無い 明細が 出た＝司さん「計算できなければ 止めて 警告」）
     if (DKSession.loadFailed(LOAD)) {
       yomiNaoshiObi(); // ★帯を 出す★（押す 所が 無い 文で 止めない・対立役 10-07）
-      showErr(
-        '読めなかった 物が あるので 明細の PDF は 作りません。上の「もう一度読む」を 押してください。'
-      );
+      showErr('読めない記録があるので、PDFを作れません。「もう一度読む」を押してください');
       return;
     }
     var ym = String(YM.year) + '-' + String(YM.month).padStart(2, '0');

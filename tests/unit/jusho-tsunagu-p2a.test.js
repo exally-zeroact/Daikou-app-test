@@ -90,6 +90,7 @@ function tanmatsu(o = {}) {
     gets: [], // ban.json を 除いた 網
     banGets: 0,
     opens: 0, // caches を 開いた 数
+    pages: 0, // 開いた 頁の 数（印の 名）
     onKeys: null,
     onSets: null,
     os: 'ios',
@@ -176,6 +177,7 @@ function tanmatsu(o = {}) {
         return d.uke;
       },
       dev: T.sender({ root: {}, ls: d.ls, now: () => 0, rnd16: () => 'd'.repeat(16) })._dev,
+      rnd16: () => String(++d.pages).padStart(16, '0'),
       os: d.os,
       io: pg.io || {
         inflate: async (u) => new Uint8Array(zlib.inflateRawSync(u)),
@@ -272,7 +274,8 @@ describe('P2a-1 落ちた 公開は この端末で もう しない', () => {
     await d.hiraku();
     expect([d.gets, d.opens, d.tomari().why]).toEqual([[`sets/${SET_A}.json`], 1, 'killed']);
   });
-  it('一式を 取って いる 途中で 落ちる → 次は 字だけ 取り 始めない', async () => {
+  // A2b K1（2027-01-01）わざと 変えた：比べて いない 間は 印を 持たない＝ここで 閉じても 落ちた に しない
+  it('一式を 取って いる 途中で 落ちる → 落ちた に しない・次は 比べる', async () => {
     const d = tanmatsu();
     d.onSets = () => new Promise(() => {});
     await d.hiraku({ matanai: true });
@@ -281,16 +284,17 @@ describe('P2a-1 落ちた 公開は この端末で もう しない', () => {
     d.onSets = null;
     d.gets = [];
     const b = await d.hiraku();
-    expect([b.state(), d.gets, d.tomari().why]).toEqual(['off', [`sets/${SET_A}.json`], 'killed']);
+    expect([b.state(), d.tomari(), d.whys()]).toEqual(['shadow', null, []]);
   });
-  it('落ちる → 圏外で 起動（印は 残る・何も しない）→ つながった 起動で 止まり・1通', async () => {
+  // A2b K2（2027-01-01）わざと 変えた：圏外の 起動でも その場で 止めて 記録に 残す
+  it('落ちる → 圏外で 起動（その場で 止まる・印は 消える）→ つながった 起動で 1通', async () => {
     const d = tanmatsu();
     await d.hiraku();
     d.down = true;
     const b = await d.hiraku();
     expect(b.state()).toBe('off');
-    b.kakusu(); // 持って いない 頁は 前の 印を 消さない
-    expect(d.iki()).toBe(`${SET_A}|${AT1}`);
+    expect([d.iki(), d.tomari()]).toEqual([null, { k: `${SET_A}|${AT1}`, why: 'killed' }]);
+    b.kakusu();
     expect(d.whys()).toEqual([]);
     d.down = false;
     d.gets = [];

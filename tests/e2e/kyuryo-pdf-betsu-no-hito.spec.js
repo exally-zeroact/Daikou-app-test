@@ -12,7 +12,7 @@ const { openKyuryo } = require('./kyuryo-harness');
 // 時計を 止める 試験（⑦）が 在るので 時間帯も 名指しする（CI は UTC）
 test.use({ timezoneId: 'Asia/Tokyo' });
 
-const KAWATTA = '画面が 変わったので 明細の PDF は 作りません。もう一度 押してください。';
+const KAWATTA = '画面が変わりました。もう一度押してください';
 
 // 字体を 待たせる（道具を 読む 間）／dasu を 待たせる（道具を 読んだ 後・作り終える 前）
 async function hiraku(page, { jitai = false, tsukuru = false } = {}) {
@@ -150,7 +150,7 @@ for (const [na, suru] of [
     await HANASU2(page);
     await expect.poll(() => kazu(page)).toEqual({ h: 1, s: 0, p: 0 });
     await expect(page.locator('#msg')).not.toContainText('PDFを作っています');
-    await expect(page.locator('#err')).not.toContainText('画面が 変わった');
+    await expect(page.locator('#err')).not.toContainText('画面が変わりました');
     expect(z.err).toEqual([]);
   });
 
@@ -177,7 +177,7 @@ test('⑤ 一覧で A → B と 続けて 押す ⇒ 両方 開く・A が 先�
   await page.evaluate(() => window.__mon[1]());
   await expect.poll(() => kazu(page)).toEqual({ h: 2, s: 0, p: 0 });
   await expect(page.locator('#msg')).not.toContainText('PDFを作っています');
-  await expect(page.locator('#err')).not.toContainText('画面が 変わった');
+  await expect(page.locator('#err')).not.toContainText('画面が変わりました');
 });
 
 test('⑤b 同じ 人を 2度 押す ⇒ 開くのは 1つ', async ({ page }) => {
@@ -241,7 +241,7 @@ test('⑦ 道具が 返らない ⇒ 30秒で 止める・印刷しない・も�
   await osu(page);
   await expect(page.locator('#msg')).toContainText('PDFを作っています');
   await page.clock.runFor(31000);
-  await expect(page.locator('#err')).toContainText('30秒 かかっても終わりませんでした');
+  await expect(page.locator('#err')).toContainText('時間がかかりすぎたため、PDFを作れませんでした');
   await expect(page.locator('#msg')).not.toContainText('PDFを作っています');
   expect(await kazu(page)).toEqual(NASHI);
   await page.evaluate(() => (window.KamiEgaku.yomu = window.__yomu));

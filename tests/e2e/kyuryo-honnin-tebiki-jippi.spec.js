@@ -13,7 +13,7 @@ test('本人の 明細：印 tebikiJippi が 無い 返事なら 紙を 出さ�
   await hiraku(page, null, { tebikiJippi: undefined });
   await maeNoTsuki(page);
   await expect(page.locator('#slips')).not.toContainText('読み込み中');
-  await expect(page.locator('#slips')).toContainText('手入力の 日の 実費を 読めなかった');
+  await expect(page.locator('#slips')).toContainText('経費を読めない');
   await expect(page.locator('#hnKami'), '★止めたのに 紙が 出た★').toHaveCount(0);
 });
 
@@ -22,5 +22,5 @@ test('本人の 明細：印が 在れば 紙を 出す（止めっぱなしに 
   await hiraku(page, null, {});
   await maeNoTsuki(page);
   await expect(page.locator('#slips')).not.toContainText('読み込み中');
-  await expect(page.locator('#slips')).not.toContainText('手入力の 日の 実費を 読めなかった');
+  await expect(page.locator('#slips')).not.toContainText('経費を読めない');
 });

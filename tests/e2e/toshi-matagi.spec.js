@@ -85,7 +85,7 @@ test('給料：元日に 開いて 前の月へ ⇒ 12月 21日〜末日に 大�
   expect(t).toContain('売上合計28,400 円');
   expect(t).toContain('積立− 1,420 円');
   expect(t).toContain('みんなの給料− 36,900 円');
-  expect(t).toContain('時数合計25.50 時間');
+  expect(t).toContain('全部の車の時間25.50 時間');
 });
 
 test('月次集計：元日に 開いて 前の年へ ⇒ 12月は 28,400（元日の 夜は 入らない）', async ({

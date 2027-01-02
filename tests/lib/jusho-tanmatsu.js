@@ -1,5 +1,5 @@
 // 住所の 比べの 端末 1台（作り物）：本物の page と sender を 繋ぎ、倉庫は 中で 大きい 方を 1行で 持つ（A2a 2027-01-01）
-//   箱（localStorage・caches）と 倉庫は 頁を 越えて 残る。使う＝tests/unit/jusho-tsunagu-a2a.test.js・tests/db-tameshi/jusho-a2a-kazu.mjs
+//   箱（localStorage・caches）と 倉庫は 頁を 越えて 残る。使う＝tests/unit/jusho-tsunagu-a2a.test.js・jusho-tsunagu-a2b.test.js・tests/db-tameshi/jusho-a2a-kazu.mjs
 'use strict';
 const path = require('path');
 const zlib = require('zlib');
@@ -74,6 +74,9 @@ function tanmatsu(o = {}) {
     rows: new Map(), // 倉庫の 行（大きい 方）
     matte: [], // hang の 返事の 口
     kakenai: null, // (k) → true＝その 鍵は 書けない
+    onSets: null, // 一式を 返す 前に 待つ 物
+    dame: null, // (送った 中身) → true＝その 1通だけ 届かない
+    pages: 0, // 開いた 頁の 数（頁の 印の 元）
     ua: 'Mozilla/5.0 (Linux; Android 14; Pixel 7)',
     c: 0,
     ...o,
@@ -114,6 +117,7 @@ function tanmatsu(o = {}) {
     const b = JSON.parse(opt.body);
     d.posts.push(b);
     const js = (v) => new Response(JSON.stringify(v), { status: 200 });
+    if (d.dame && d.dame(b)) return Promise.reject(new TypeError('net'));
     if (d.down || d.souko === 'down') return Promise.reject(new TypeError('net'));
     if (d.souko === 'lost') {
       ireru(b);
@@ -127,8 +131,10 @@ function tanmatsu(o = {}) {
   d.aru = (msg) => [...d.rows.values()].filter((r) => r.p_msg === msg);
   d.sums = () => d.aru('sum').map((r) => [r.p_set[0], r.p_n, r.p_town]);
   d.kiroku = () => (box['jusho-kazu'] ? JSON.parse(box['jusho-kazu']) : null);
+  // po.js＝別の 版の jusho-tsunagu.js（古い 版の 窓）・po.io＝確かめの 部品の 差し替え
   d.hiraku = async (po = {}) => {
-    const pg = { vis: true, zero: [], run: RUN1, ...po };
+    const pg = { vis: true, zero: [], run: RUN1, js: T, ...po };
+    const na = (0x9000 + ++d.pages).toString(16).padStart(16, '0');
     const g = {
       DKConfig: { SB_URL: 'https://souko.example', ANON_KEY: 'ANON' },
       navigator: { userAgent: d.ua, webdriver: !!d.wd },
@@ -139,9 +145,9 @@ function tanmatsu(o = {}) {
     };
     const now = () => d.clock.t;
     const rnd16 = () => (++d.c).toString(16).padStart(16, '0');
-    const snd = T.sender({ root: g, ls: d.ls, now, rnd16 });
+    const snd = pg.js.sender({ root: g, ls: d.ls, now, rnd16 });
     pg.devs = [];
-    pg.p = T.page({
+    pg.p = pg.js.page({
       fetch: async (url, opt) => {
         if (d.down) throw new TypeError('net');
         const k = url.slice(HOST.length).split('?')[0];
@@ -150,7 +156,11 @@ function tanmatsu(o = {}) {
           const ban = { v: 4, state: d.state, set: d.kou.set, at: d.kou.at, rireki: [] };
           return new Response(JSON.stringify({ ...ban, metaSha: sha(metaB(d.kou)) }));
         }
-        if (/^sets\//.test(k)) return new Response(metaB(d.kou));
+        if (/^sets\//.test(k)) {
+          const m = metaB(d.kou);
+          if (d.onSets) await d.onSets();
+          return new Response(m);
+        }
         const b = CHIZU.files[k.slice(2)];
         const m = /bytes=(\d+)-(\d+)/.exec((opt && opt.headers && opt.headers.Range) || '');
         return m ? new Response(b.slice(+m[1], +m[2] + 1), { status: 206 }) : new Response(b.slice());
@@ -173,10 +183,12 @@ function tanmatsu(o = {}) {
         pg.devs.push(k);
         return snd._dev(k);
       },
+      rnd16: po.naNashi ? undefined : () => na,
       os: 'android',
       io: {
         inflate: async (u) => new Uint8Array(zlib.inflateRawSync(u)),
         sha256: async (u) => sha(u),
+        ...po.io,
       },
     });
     await pg.p.setRun(pg.run);
@@ -199,6 +211,15 @@ function tanmatsu(o = {}) {
     pg.online = async () => {
       d.down = false;
       await pg.p.onOnline();
+      await mawasu();
+    };
+    pg.kakusu = () => {
+      pg.vis = false;
+      pg.p.onVisible(false);
+    };
+    pg.miseru = async () => {
+      pg.vis = true;
+      pg.p.onVisible(true);
       await mawasu();
     };
     pg.tojiru = () => {

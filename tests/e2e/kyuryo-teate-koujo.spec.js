@@ -56,7 +56,7 @@ test('★手当 500・控除 3,000 ⇒ 紙に 内わけ・合計は −2,500★'
   console.log('★合計★ 前=' + mae + ' 後=' + ato);
   expect(mae, '★明細の 合計が 読めていない★').toBeGreaterThan(0);
   expect(ato - mae, '★手当 500・控除 3,000 で 合計が −2,500 に ならない★').toBe(-2500);
-  expect(ji, '★紙に 差引 支給 が 出ていない★').toContain('差引 支給');
+  expect(ji, '★紙に 差引支給額 が 出ていない★').toContain('差引支給額');
   expect(ji, '★手当の 名前が 出ていない★').toContain('ガソリン代');
   expect(ji, '★控除の 名前が 出ていない★').toContain('前借り');
   await p1.close();
@@ -104,7 +104,7 @@ test('★「手当・控除」から 足すと 倉庫へ 送る★', async ({ pa
 
 // ★★外した 人の 手当・控除は 知らせる★★（対立役 10-06：どの 明細にも 出ない・給料の 合計 REP.harai にも 入らない＝2026-11-06 字を 直した）
 //   わざと壊す（10-06 実測）：adjChui を 空に する ⇒ ★赤★
-test('★外した 人に 手当・控除が 在ると 知らせが 出る★', async ({ page }) => {
+test('★明細に出ない人に手当・控除が在ると 知らせが 出る★', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openKyuryo(page, (f) => {
     const w = f.workHours[0];
@@ -127,13 +127,15 @@ test('★外した 人に 手当・控除が 在ると 知らせが 出る★', 
   });
   // eslint-disable-next-line no-console
   console.log('★知らせ★ ' + ji);
-  expect(ji, '★外した 人の 手当・控除の 知らせが 無い★').toContain('外した 人');
+  expect(ji, '★明細に出ない人の 手当・控除の 知らせが 無い★').toContain('明細に出ない人');
   expect(ji).toContain('1,200');
 });
 
 // ★★外した 人の 手当と 控除が 同じ 額でも 知らせる★★（対立役 10-06：打ち消して 0円 だと 知らせが 消えた）
 //   わざと壊す（10-06 実測）：知らせの 判定を 額（nokori）に 戻す ⇒ ★赤★
-test('★外した 人の 手当 1,000・控除 1,000（打ち消し）でも 知らせが 出る★', async ({ page }) => {
+test('★明細に出ない人の 手当 1,000・控除 1,000（打ち消し）でも 知らせが 出る★', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openKyuryo(page, (f) => {
     const w = f.workHours[0];

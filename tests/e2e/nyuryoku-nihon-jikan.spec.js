@@ -83,6 +83,6 @@ test.describe('★日本の 外の 端末★', () => {
     // eslint-disable-next-line no-console
     console.log('★外の 端末★ ' + JSON.stringify(r));
     expect(r.tz, '★端末が 日本の 外で ない＝空回り★').toBe('America/Los_Angeles');
-    expect(r.ji, '★端末の 時計の 日（9/19）で 出た★').toContain('09/20');
+    expect(r.ji, '★端末の 時計の 日（9/19）で 出た★').toContain('9/20 の');
   });
 });

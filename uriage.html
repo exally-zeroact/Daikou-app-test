@@ -435,7 +435,6 @@
         font-weight: 700;
       }
 
-      #kamiMado .g-kikan,
       #kamiMado .g-hi td:first-child,
       #kamiMado .g-kuruma td:not(:first-child) {
         white-space: nowrap;
@@ -914,9 +913,9 @@
     <!-- ★紙（A4のPDF）★ 2026-09-25 … vendor は 押した時だけ 読む（js/kami-pdf.js の中）
          ★本体より 前に 読む★ 2026-10-05：開いた 時に 紙を 描くので、後ろに 置くと 読み終わる 前に 描いて 落ちた -->
     <script src="js/kami-kumu.js"></script>
-    <script src="js/kami-hyou.js?v=c030818746"></script>
+    <script src="js/kami-hyou.js?v=ff1c1fa379"></script>
     <script src="js/pdf-okuru.js"></script>
-    <script src="js/kami-pdf.js?v=4b8f55e1ed"></script>
+    <script src="js/kami-pdf.js?v=61a902a0e7"></script>
     <script>
       (function () {
         'use strict';
@@ -1357,12 +1356,19 @@
           });
           f.appendChild(j);
         }
+        // 距離の 字に 単位を 付ける（無い 時の「—」は その まま）
+        function kmTsuki(ji) {
+          return ji === '—' ? ji : ji + ' km';
+        }
         function gyouEl(f, o) {
-          [
+          gyouNarabe(f, [
             ['回数', o.kaisuu],
-            ['実車 km', o.jissha],
-            ['総走行 km', o.sou],
-          ].forEach(function (x) {
+            ['実車距離', kmTsuki(o.jissha)],
+            ['総走行距離', kmTsuki(o.sou)],
+          ]);
+        }
+        function gyouNarabe(f, gyou) {
+          gyou.forEach(function (x) {
             var g = tsukuruEl('div', 'g-gyou');
             g.appendChild(tsukuruEl('span', '', x[0]));
             g.appendChild(tsukuruEl('b', '', x[1]));
@@ -1376,19 +1382,28 @@
           o.appendChild(tsukuruEl('small', '', ' 円'));
           f.appendChild(o);
           bouEl(f, g.bou);
+          // メーターの合計 − 経費 ＝ 売上（下の 日ごとの 表は 経費を 引く 前の 額・月次集計と 同じ 並び）
+          gyouNarabe(f, [
+            ['メーターの合計', g.meter.ji + ' 円'],
+            [
+              (g.keihi.su < 0 ? '− ' : '') + '経費',
+              (g.keihi.su > 0 ? '− ' : '') + g.keihi.ji + ' 円',
+            ],
+            ['売上', g.big + ' 円'],
+          ]);
           f.appendChild(tsukuruEl('h2', '', '日ごと'));
           f.appendChild(hiHyou(g, ['現金', '請求書', '電子決済']));
           return f;
         }
         function soukouEl(g) {
           var f = document.createDocumentFragment();
-          var KM = ['回数', '実車 km', '総走行 km'];
-          if (g.nen) {
-            var h = tsukuruEl('h2', '', '年間の合計');
-            var made = g.nen.made === 1 ? '1月' : '1〜' + g.nen.made + '月';
-            h.appendChild(tsukuruEl('span', 'g-kikan', '（' + g.nen.year + '年' + made + '）'));
-            f.appendChild(h);
-            if (g.nen.dame) f.appendChild(tsukuruEl('div', 'g-gyou', '読めません'));
+          var KM = ['回数', '実車距離', '総走行距離'];
+          // 1月は 年の 合計＝月の 合計なので 1回だけ 出す
+          if (g.nen && g.nen.made !== 1) {
+            // 足す 範囲＝その 年の 1月の 期間の 頭〜 見ている 月の 期間の 終わり（nenKazoeru）
+            f.appendChild(tsukuruEl('h2', '', g.nen.year + '年1月〜' + g.nen.made + '月の合計'));
+            if (g.nen.dame)
+              f.appendChild(tsukuruEl('div', 'g-gyou', '記録を読めないので出せません'));
             else gyouEl(f, g.nen);
           }
           f.appendChild(tsukuruEl('h2', '', MONTH.getMonth() + 1 + '月'));
@@ -2088,15 +2103,19 @@
           return Number(p[1]) + '/' + Number(p[2]) + '（' + w + '）';
         }
 
+        // 見せる 距離＝UriageAgg.km の 字に 桁の 区切りを 付けるだけ
+        function kmKanma(m) {
+          return UriageAgg.km(m).replace(/\B(?=(\d{3})+\.)/g, ',');
+        }
         // 回数・実車・総走行（1つずつ 折れない）
         function kazuJi(r) {
           return (
             '<span class="ore">' +
             r.trip_count +
-            '件</span> <span class="ore">実車 ' +
-            UriageAgg.km(r.actual_total_m) +
-            ' km</span> <span class="ore">総走行 ' +
-            UriageAgg.km(r.total_distance_m) +
+            '回</span> <span class="ore">実車距離 ' +
+            kmKanma(r.actual_total_m) +
+            ' km</span> <span class="ore">総走行距離 ' +
+            kmKanma(r.total_distance_m) +
             ' km</span>'
           );
         }
@@ -2126,8 +2145,9 @@
               var u = UriageAgg.uriageOf(s, e);
               if (u === null) return '読めません';
               var naoshi = e.uriage_yen !== null && e.uriage_yen !== undefined;
+              // ★経費を 引いた 額★＝上の 車の 額・日ごとの 札と 同じ（足すと 合う）2027-01-02
               return (
-                money(u) +
+                money(u - UriageAgg.deductOf(e)) +
                 (naoshi
                   ? '</span><span class="ore">（直した・メーター ' + money(s.fare_total_yen) + '）'
                   : '')
@@ -2140,6 +2160,9 @@
               var kz = UriageAgg.kazuOf(s, e);
               return kazuJi(kz) + (kz.naoshi ? ' <span class="ore">（直した）</span>' : '');
             })() +
+            (UriageAgg.deductOf(e)
+              ? '<div class="rhiku">経費 −' + money(UriageAgg.deductOf(e)) + '</div>'
+              : '') +
             '</div>' +
             '<div class="dedit">' +
             (s.isManual

@@ -51,7 +51,7 @@ describe('★人ごとに 明細に出す車★', () => {
     expect(HTML, '★見出しが無い★').toContain('明細に出す車');
     expect(HTML, '★狭い画面で 何のマスか分からない★').toContain('data-l="明細に出す車"');
     expect(HTML, '★何も付けない時どうなるか 書いていない★').toContain(
-      '何も付けない=会社の決まりどおり'
+      '<span class="th-sub">みんなと同じ</span>'
     );
   });
 

@@ -79,6 +79,7 @@
               );
               if (!yes) return; // ★続ける＝何もしない（勝手に締めない）★
               Business.end();
+              _ryokinToru({ ma: true }); // onBusinessEnd と 同じ（A3b 3）
               _syncAfterEnd();
               appState = 'businessStart';
               if (typeof showScreen === 'function') showScreen('businessStart');

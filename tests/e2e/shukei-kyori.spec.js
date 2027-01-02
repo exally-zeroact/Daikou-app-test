@@ -373,7 +373,7 @@ test('★★月を 選ぶと 内訳が 切り替わる（代行請求書と 同�
   expect(mae.cls, '★fselect（実物と 同じ 形）に なっていません★').toContain('fselect');
   expect(mae.bar, '★filterbar の 中に 入っていません★').toBe(true);
   expect(mae.kazu, '★全体＋12ヶ月＝13行 ありません★').toBe(13);
-  expect(mae.atama, '★1行目が 全体に なっていません★').toContain('全体');
+  expect(mae.atama, '★1行目が 1年の 合計に なっていません★').toContain('1年の合計');
   expect(mae.ttl, '★まるごとの 内訳に なっていません★').toContain('まるごと');
 
   // ★9月を 選ぶ★

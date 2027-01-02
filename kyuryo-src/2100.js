@@ -24,18 +24,18 @@
     var t = '';
     if (nokoriKen) {
       t +=
-        '<div>外した 人に 手当・控除が ' +
+        '<div>明細に出ない人に手当・控除が' +
         nokoriKen +
-        '件（差し引き ¥' +
+        '件（' +
         yen(nokori) +
-        '）あります（どの 明細にも 出ません・給料の 合計にも 入れていません）。</div>';
+        ' 円）あります（合計に入れていません）</div>';
     }
     if (minus.length) {
       t +=
-        '<div>差引 支給が マイナスの 人：' +
+        '<div>給料がマイナスの人：' +
         minus
           .map(function (e) {
-            return esc(e.name) + ' ¥' + yen(e.totalPay);
+            return esc(e.name) + ' ' + yen(e.totalPay) + ' 円';
           })
           .join('、') +
         '</div>';

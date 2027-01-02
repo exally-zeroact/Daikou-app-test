@@ -21,11 +21,11 @@
           // 倉庫の 内側の 名前を そのまま 出さない（10-17 対立役 K2。辞めた 人も 作り直せる 様に なったので taishoku は 来ない）
           haifuErr(
             j && j.reason === 'not_yours'
-              ? 'この 会社の 人では ないので 作り直せません。開き直してください。'
+              ? 'この会社の人ではありません。開き直してください'
               : '作り直せませんでした（' +
                   (window.dkErrJi
-                    ? window.dkErrJi({ reason: j && j.reason }, '理由不明')
-                    : (j && j.reason) || '理由不明') +
+                    ? window.dkErrJi({ reason: j && j.reason }, '訳は分かりません')
+                    : (j && j.reason) || '訳は分かりません') +
                   '）。'
           );
           return false;
@@ -55,7 +55,7 @@
       .catch(function () {
         HAIFU_SAI[sai] = false;
         if (t) t.disabled = false;
-        haifuErr('作り直せませんでした（通信）。');
+        haifuErr('作り直せませんでした。通信を確かめてください');
         return false;
       });
   }

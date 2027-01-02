@@ -13,7 +13,7 @@
           esc(r) +
           '" data-hk="' +
           k +
-          '" value="' +
+          '" placeholder="なし" value="' +
           (v ? v : '') +
           '" inputmode="decimal"><i>' +
           tani +
@@ -25,11 +25,11 @@
         var t = dk[i] || {};
         dan +=
           '<div class="hoka-gyou hoka-dan">' +
-          a('d' + i + 'i', t.ijou, '円') +
+          a('d' + i + 'i', t.ijou, '円以上') +
           a('d' + i + 'r', t.rate ? Math.round(t.rate * 1000) / 10 : '', '％') +
           '</div>';
       }
-      var mode = ['kawari:歩合の 代わり', 'tasu:歩合に 足す', 'takai:歩合と 高い方']
+      var mode = ['kawari:歩合の代わりに日給', 'tasu:歩合＋日給', 'takai:歩合と日給の高い方']
         .map(function (o) {
           var p = o.split(':');
           return (
@@ -57,8 +57,8 @@
         esc(r) +
         '" data-hk="nikkyuHoshou"' +
         (x.nikkyuHoshou === false ? '' : ' checked') +
-        '>最低保証も 効かせる</label>' +
-        '<div class="hoka-lab">売上の 段階（円 以上で 歩合 ％）</div>' +
+        '>最低でも払う額より下げない</label>' +
+        '<div class="hoka-lab">売上で変わる歩合</div>' +
         dan +
         '</div>';
     });
@@ -75,45 +75,45 @@
         d +
         '"><span class="tani"><input class="yen" data-hw="' +
         j +
-        '" data-hk="mult" value="' +
+        '" data-hk="mult" placeholder="なし" value="' +
         (o.mult || '') +
         '" inputmode="decimal"><i>倍</i></span><input class="txt" data-hw="' +
         j +
         '" data-hk="label" value="' +
         esc(o.label || '') +
-        '" placeholder="名前（大晦日 など）"></div>';
+        '" placeholder="名前（大晦日など）"></div>';
     }
     h +=
-      '<div class="hoka-yaku"><div class="hoka-na">会社 全体</div>' +
+      '<div class="hoka-yaku"><div class="hoka-na">会社全体</div>' +
       // ★回数・距離は 1台 として★（司さん 10-06「回数距離は1台としてやろが」）
-      '<div class="hoka-2"><div><div class="hoka-lab">1回 いくら（1台 あたり）</div><span class="tani"><input class="yen" data-hk="kaisu" value="' +
+      '<div class="hoka-2"><div><div class="hoka-lab">1回いくら（1台あたり）</div><span class="tani"><input class="yen" data-hk="kaisu" placeholder="なし" value="' +
       (ex.kaisu || '') +
       '" inputmode="decimal"><i>円</i></span></div>' +
-      '<div><div class="hoka-lab">1km いくら（1台 あたり）</div><span class="tani"><input class="yen" data-hk="kyori" value="' +
+      '<div><div class="hoka-lab">1kmいくら（1台あたり）</div><span class="tani"><input class="yen" data-hk="kyori" placeholder="なし" value="' +
       (ex.kyori || '') +
       '" inputmode="decimal"><i>円</i></span></div></div>' +
-      '<div class="hoka-lab">1台の 額の 分け方</div><div class="hoka-gyou"><select data-hk="bunpai"><option value="ritsu"' +
+      '<div class="hoka-lab">乗った人での分け方</div><div class="hoka-gyou"><select data-hk="bunpai"><option value="ritsu"' +
       (ex.bunpai === 'touwari' ? '' : ' selected') +
-      '>役の 歩合の 比で 分ける</option><option value="touwari"' +
+      '>歩合に合わせて分ける</option><option value="touwari"' +
       (ex.bunpai === 'touwari' ? ' selected' : '') +
-      '>乗った 人数で 等分</option></select></div>' +
-      '<div class="hoka-lab">1km の 距離は</div><div class="hoka-gyou"><select data-hk="kyoriShu"><option value="jissha"' +
+      '>同じ額で分ける</option></select></div>' +
+      '<div class="hoka-lab">どの距離で計算するか</div><div class="hoka-gyou"><select data-hk="kyoriShu"><option value="jissha"' +
       (ex.kyoriShu === 'sou' ? '' : ' selected') +
-      '>客を 乗せた 距離</option><option value="sou"' +
+      '>実車距離</option><option value="sou"' +
       (ex.kyoriShu === 'sou' ? ' selected' : '') +
-      '>全部の 距離</option></select></div>' +
+      '>総走行距離</option></select></div>' +
       '<label class="empcar"><input type="checkbox" data-hk="kasanAto"' +
       (ex.kasanAto ? ' checked' : '') +
-      '>1回・1km の 分は 最低保証と 比べた 後で 足す</label>' +
-      '<div class="hoka-na2">指定日の 割増（倍率）</div>' +
+      '>1回・1kmの分は、最低でも払う額とは別に足す</label>' +
+      '<div class="hoka-na2">決めた日の割増（倍）</div>' +
       wr +
-      '<div class="hoka-lab">掛け方</div><div class="hoka-gyou"><select data-hk="wariMode"><option value="buai"' +
+      '<div class="hoka-lab">何を増やすか</div><div class="hoka-gyou"><select data-hk="wariMode"><option value="buai"' +
       (ex.wariMode === 'zentai' ? '' : ' selected') +
-      '>歩合だけに 掛ける</option><option value="zentai"' +
+      '>歩合だけ</option><option value="zentai"' +
       (ex.wariMode === 'zentai' ? ' selected' : '') +
-      '>その日の 給料 全体に 掛ける</option></select></div>' +
+      '>その日の給料全部</option></select></div>' +
       // ★★夜の 割増★★ 2026-10-06（車の 打刻から 夜の 時間の 割合を 出して 掛ける・手で 入れた 日は 付かない）
-      '<div class="hoka-na2">夜の 割増</div>' +
+      '<div class="hoka-na2">夜の割増</div>' +
       '<div class="hoka-gyou hoka-yoru"><input type="time" aria-label="始まり" data-hk="yKara" value="' +
       hmOf(ex.yakan && ex.yakan.kara, '22:00') +
       '">〜<input type="time" aria-label="終わり" data-hk="yMade" value="' +
@@ -121,20 +121,18 @@
       '"><span class="tani"><input class="yen" data-hk="yMult" value="' +
       ((ex.yakan && ex.yakan.mult) || '') +
       // 空の 時は 割増 無し（計算は 1 より 大きい 時だけ）＝例と 分かる 字に する 2026-10-19（自動の 数を 濃く した 時の 対立役 指摘）
-      '" inputmode="decimal" placeholder="例 1.25"><i>倍</i></span></div>' +
-      '<div class="hoka-lab">掛け方</div><div class="hoka-gyou"><select data-hk="yMode"><option value="buai"' +
+      '" inputmode="decimal" placeholder="なし"><i>倍</i></span></div>' +
+      '<div class="hoka-lab">何を増やすか</div><div class="hoka-gyou"><select data-hk="yMode"><option value="buai"' +
       (ex.yakan && ex.yakan.mode === 'zentai' ? '' : ' selected') +
-      '>歩合だけに 掛ける</option><option value="zentai"' +
+      '>歩合だけ</option><option value="zentai"' +
       (ex.yakan && ex.yakan.mode === 'zentai' ? ' selected' : '') +
-      '>その日の 給料 全体に 掛ける</option></select></div>' +
-      '<div class="hoka-lab">指定日と 重なる 日は</div><div class="hoka-gyou"><select data-hk="kasane"><option value="kakeru"' +
+      '>その日の給料全部</option></select></div>' +
+      '<div class="hoka-lab">決めた日と重なる時</div><div class="hoka-gyou"><select data-hk="kasane"><option value="kakeru"' +
       (ex.kasane === 'tasu' ? '' : ' selected') +
-      '>掛け合わせる</option><option value="tasu"' +
+      '>両方かける（1.1と1.5→1.65倍）</option><option value="tasu"' +
       (ex.kasane === 'tasu' ? ' selected' : '') +
-      '>足す</option></select></div>' +
-      '<div class="hoka-chui">車の 打刻（始まり〜終わり）の うち 時間帯に 入る 割合で 掛けます。手で 入れた 日は 時刻が 無いので 付きません。</div>' +
-      '</div>' +
-      '<div class="hoka-chui">空の 所は 使いません（今の 給料の まま）。決めたら 下の「保存する」。</div>';
+      '>足す（1.1と1.5→1.6倍）</option></select></div>' +
+      '</div>';
     $('hokaBody').innerHTML = h;
     Array.prototype.forEach.call(
       document.querySelectorAll('#hokaBody input, #hokaBody select'),

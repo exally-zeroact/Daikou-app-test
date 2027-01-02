@@ -18,10 +18,8 @@
   //   ⇒ ★出してよい 物だけ 出す（白名簿）★ に した。
   //     新しい カードを 足しても ★既定で 出ない★。
   // ★止まった・作り直された 時の 字★ 2026-10-20（docs/pw-4keta.md）
-  var HONNIN_TOMATTA_BUN =
-    '3回 続けて 間違えたので 止めました。会社（事務所）に、リンクを 作り直して もらってください。';
-  var HONNIN_TSUKURINAOSHI_BUN =
-    'この リンクは 作り直されました。会社から 新しい リンク（QR）を もらってください。';
+  var HONNIN_TOMATTA_BUN = '3回間違えたので止めました。会社に新しいQRをもらってください';
+  var HONNIN_TSUKURINAOSHI_BUN = 'このQRは古くなりました。会社に新しいQRをもらってください';
   // 入口の 箱を 訳だけに する（欄と ボタンを 出さない）
   function honninTomeru(bun, barNokosu) {
     var box = document.getElementById('slips');

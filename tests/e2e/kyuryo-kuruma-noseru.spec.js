@@ -13,12 +13,9 @@ const { hirakuSouko, CO } = require('./kyuryo-nise-souko.js');
 test.use({ viewport: { width: 390, height: 900 } });
 
 const T = 'dk_payroll_settings';
-const TOMETA =
-  '給料の 設定が 他の 画面で 変わりました。上書き しない 様に 止めました。画面を 開き直してから もう一度 直してください。';
-const DAME =
-  '「給料明細に 車ごとの売上を 載せる」を 保存できませんでした。通信を 確かめて もう一度 押してください。';
-const MADA =
-  'まだ 給料の 設定が 保存されていません。給料の 画面の「給料の 設定」で 一度 保存してから 選んでください。';
+const TOMETA = '他の画面で変わったので、保存していません。開き直してください';
+const DAME = '保存できませんでした。通信を確かめて、もう一度押してください';
+const MADA = '先に「給料の設定」を保存してください';
 const HAJIME = () => ({ 甲: { rate: 0.3, floor: 1000 }, 乙: { rate: 0.25, floor: 900 } });
 const HOKA = () => ({
   甲: { rate: 0.3, floor: 1200 },

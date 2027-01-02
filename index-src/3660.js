@@ -65,6 +65,46 @@
         }
       }
 
+      // ★控えを 新しくし続ける（A3b・2027-01-01・紙＝reports/daikome_ryokin_A3b_sadame_v11）★
+      //   新しくするのは 控えだけ。走行中・代行 1本以上の 業務の 間は 控えも 動かさない。
+      //   o.ma＝60秒 空ける。null＝古い js（取り直しの 口が 無い）
+      function _ryokinToru(o) {
+        try {
+          return typeof FareConfigStore !== 'undefined' &&
+            typeof FareConfigStore.ryokinTorinaosu === 'function'
+            ? FareConfigStore.ryokinTorinaosu(o)
+            : null;
+        } catch (e) {
+          console.error('[料金] 取り直しで 失敗:', e);
+          return null;
+        }
+      }
+      // ★休む★ 走行中（業務の 記録が 無くても）と、代行 1本以上の 業務の 間は 控えを 動かさない
+      //   ＝業務の 料金は 後から 空きが 無くなって 端末から 下りる 事が 在る。落ちた 後は 控えで 戻すので、
+      //   控えが 変わって いると 業務の 途中で 額が 変わる。支払の 画面も メーターは 動いて いる。
+      function _ryokinYasumu() {
+        if (Meter.getState().running) return true;
+        if (typeof Business === 'undefined') return false;
+        const s = Business.getState();
+        return s.active === true && s.trip_count > 0;
+      }
+      function _ryokinTokidoki() {
+        try {
+          if (!_ryokinYasumu()) _ryokinToru({ ma: true, yasumu: _ryokinYasumu });
+        } catch (e) {
+          console.error('[料金] 取り直しの 前で 失敗:', e);
+        }
+      }
+      // 裏から 戻った・圏外から 戻った・見えて いる 間 5分ごと
+      function _ryokinMihari() {
+        const mieru = () => {
+          if (document.visibilityState === 'visible') _ryokinTokidoki();
+        };
+        document.addEventListener('visibilitychange', mieru);
+        window.addEventListener('online', _ryokinTokidoki);
+        setInterval(mieru, 5 * 60 * 1000);
+      }
+
       // [業務開始] 押下：Business.start() 発火 → 待機画面へ
       // 2026/05/01 仕様変更：[業務開始] で GPS・センサー許可・NoSleep を発火
       //   司さん仕様「業務開始から1日の総距離もほしい」に合致
@@ -190,6 +230,7 @@
           // Business 状態を active に
           Business.start();
           _maeShirase(); // ★持ち越し（前の 業務が 事務所へ 未送信）を 知らせる (10-11)★
+          _ryokinToru({ yasumu: _ryokinYasumu }); // 1件目の 前に 新しい 料金表を 取りに行く（待たない・A3b 3）
           // ★設計変更宣言 (2026-05-14・業務リセット仕様変更):
           //   旧: autoResetCheck (時刻ベース・12:00 等で発火) で表示値リセット
           //   新: 代行開始ボタン押下時 (= ここ) でホーム画面の集計表示を全部 0 にリセット

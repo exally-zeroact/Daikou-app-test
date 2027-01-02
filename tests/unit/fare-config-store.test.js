@@ -259,7 +259,7 @@ describe('★料金表の 引っ越し（旧クラウド → Supabase）★', ()
     try {
       await expect(
         h.S2.modosu({ access_token: 'jwt' }, 'c1', 'b', F.fuyuNoKatachi)
-      ).rejects.toThrow('冬の日付は、半角で 12-15 のように');
+      ).rejects.toThrow('冬の日付は、12/15 のように');
       expect(kaita(), '★変な 日付を 書き戻しました★').toBe(0);
       ima = mae('12-15');
       await h.S2.modosu({ access_token: 'jwt' }, 'c1', 'b', F.fuyuNoKatachi);
@@ -276,7 +276,16 @@ describe('★料金表の 引っ越し（旧クラウド → Supabase）★', ()
           return {
             ok: true,
             status: 200,
-            json: async () => ({ ok: true, config: { base_fare: 1500 }, updated_at: 'x' }),
+            json: async () => ({
+              ok: true,
+              config: {
+                base_fare: 1500,
+                base_distance_m: 1000,
+                add_distance_m: 420,
+                add_fare: 100,
+              },
+              updated_at: 'x',
+            }),
           };
         return null;
       },

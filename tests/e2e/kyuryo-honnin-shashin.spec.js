@@ -156,7 +156,7 @@ test('★本人の 画面を 撮る（はじめて → 決めた後）★', asyn
   await nise(page, true);
 
   // ① リンクを 開いた すぐ
-  await expect(page.locator('#hnGo')).toHaveText('パスワードを 決める');
+  await expect(page.locator('#hnGo')).toHaveText('パスワードを決める');
   await page.screenshot({ path: OUT('honnin-1-hajimete.png'), fullPage: true });
 
   // ② パスワードを 決めた 後

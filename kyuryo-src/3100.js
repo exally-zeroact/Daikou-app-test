@@ -81,16 +81,50 @@
     return _measCtx.measureText(String(text || '')).width;
   }
 
+  // ★折った 時に 何行に なるか★（紙の 車名と 同じ 折り方＝word-break:break-all・折り目の 余りも 数える）
+  //   「2行分の 合計の 幅」で 見ると、1行に 入らない 1字の 余りが 2行分 積もり 3行目に 落ちた（幅 60px・字 13px＝1行 4字）
+  var _ORI_ATAMA_DAME =
+    /[ \u3000、。，．,.:;!?！？：；・）)」』】〕〉》］\]｝}…‥々ゝゞヽヾ%％/／-]/;
+  var _ORI_OWARI_DAME = /[（(「『【〔〈《［[｛{]/;
+  function _oruGyou(text, px, lineW) {
+    var ji = Array.from(text.replace(/[ \t\n\r]+/g, ' ').trim());
+    var gyou = 0;
+    var i = 0;
+    while (i < ji.length) {
+      var n = i + 1;
+      while (
+        n < ji.length &&
+        _textW(
+          ji
+            .slice(i, n + 1)
+            .join('')
+            .replace(/[ \u3000]+$/, ''),
+          px,
+          400
+        ) <= lineW
+      )
+        n++;
+      if (n < ji.length) {
+        // 行の 頭・終わりに 置けない 字は 1つ前で 折る（置ける 所が 無ければ そのまま）
+        var m = n;
+        while (m > i && (_ORI_ATAMA_DAME.test(ji[m]) || _ORI_OWARI_DAME.test(ji[m - 1]))) m--;
+        if (m > i) n = m;
+      }
+      gyou++;
+      i = n;
+    }
+    return gyou;
+  }
+
   // ★2行に収まらない車名は 自分で切って「…」を付ける★
   //   overflow:hidden だけだと ★黙って 途中で消える★＝紙を見た人は
   //   「これで全部」と読む。切ったなら ★切ったと分かる形★で出す。
   function _fit2(text, px, lineW, lines) {
     var t = String(text || '');
-    if (_textW(t, px, 400) <= lineW * lines) return t;
-    var dots = _textW('…', px, 400);
-    var kagiri = lineW * lines - dots;
-    var n = t.length;
-    while (n > 0 && _textW(t.slice(0, n), px, 400) > kagiri) n--;
-    return t.slice(0, n) + '…';
+    if (_oruGyou(t, px, lineW) <= lines) return t;
+    var ji = Array.from(t);
+    var n = ji.length;
+    while (n > 0 && _oruGyou(ji.slice(0, n).join('') + '…', px, lineW) > lines) n--;
+    return ji.slice(0, n).join('') + '…';
   }
 

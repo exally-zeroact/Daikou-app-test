@@ -105,8 +105,9 @@
           (a.kind === 'koujo' ? '控除' : '手当') +
           '　' +
           esc(a.label || '') +
-          '　¥' +
+          '　<span class="adj-gaku">' +
           yen(a.yen) +
+          ' 円</span>' +
           (a.adj_id
             ? ' <button class="xbtn" data-adj-del="' +
               esc(a.adj_id) +
@@ -118,7 +119,7 @@
       .join('');
     var tojiru = a.okuri || a.fumei ? ' disabled' : '';
     p.innerHTML =
-      (rows || '<div class="adj-nashi">まだ ありません。</div>') +
+      (rows || '<div class="adj-nashi">まだありません</div>') +
       '<div class="adj-form">' +
       '<input type="date" data-adj-f="date" value="' +
       esc(a.date) +
@@ -131,9 +132,9 @@
       '>' +
       '<select data-adj-f="kind"' +
       tojiru +
-      '><option value="teate">手当（足す）</option><option value="koujo"' +
+      '><option value="teate">手当を足す</option><option value="koujo"' +
       (a.kind === 'koujo' ? ' selected' : '') +
-      '>控除（引く）</option></select>' +
+      '>控除を足す</option></select>' +
       '<input type="text" data-adj-f="label" placeholder="名前（ガソリン代など）" value="' +
       esc(a.label) +
       '"' +
@@ -150,7 +151,7 @@
       (a.okuri ? ' disabled' : '') +
       '>足す</button></div>' +
       (a.fumei && !a.okuri
-        ? '<div class="adj-msg" data-adj-fumei>入ったか分かりません。もう一度「足す」を押してください（二重にはなりません）。</div>'
+        ? '<div class="adj-msg" data-adj-fumei>保存できたか分かりません。もう一度「足す」を押してください（2回分にはなりません）</div>'
         : '') +
       '<div class="adj-msg" data-adj-msg></div>';
     p.style.display = '';
@@ -172,11 +173,11 @@
     var en = Math.round(num(a.yen));
     var msg = p.querySelector('[data-adj-msg]');
     if (!a.date || a.date < PERIOD.start || a.date > PERIOD.end) {
-      if (msg) msg.textContent = '日付は ' + PERIOD.rangeLabel + ' の 中に してください。';
+      if (msg) msg.textContent = PERIOD.rangeLabel + 'の日付を入れてください';
       return;
     }
     if (!(en > 0)) {
-      if (msg) msg.textContent = '円を 入れてください。';
+      if (msg) msg.textContent = '金額を入れてください';
       return;
     }
     // ★分からない 返事の 後は 前と 全く 同じ 中身で 送る★
@@ -193,7 +194,7 @@
     a.aki = true;
     a.okuri = true;
     adjNuru(eid);
-    var DAME = '手当・控除を 保存できませんでした。';
+    var DAME = '手当・控除を保存できませんでした。';
     // 返事は ★送った 時の 打ちかけ★ だけを 動かす（一覧に 出て 捨てた 後・新しい 打ちかけには 触らない）
     var nuru = function () {
       if (adjKagi(eid) === kagi) adjNuru(eid);
@@ -229,12 +230,12 @@
       method: 'DELETE',
     })
       .then(function (r) {
-        if (!r.ok) return saveErr('手当・控除を 消せませんでした。', r);
+        if (!r.ok) return saveErr('手当・控除を消せませんでした。', r);
         showErr('');
         loadPeriod();
       })
       .catch(function () {
-        showErr('手当・控除を 消せませんでした。');
+        showErr('手当・控除を消せませんでした。');
       });
   }
 

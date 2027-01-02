@@ -29,10 +29,10 @@
       }
       haifuMado(
         '<div style="font-weight:800;font-size:18px;text-align:center;max-width:20em">' +
-          'この人の リンクは 作れませんでした</div>' +
+          'この人のQRを作れませんでした</div>' +
           '<div class="note" style="text-align:center;max-width:22em">' +
-          '通信を 確かめて、もう一度 押してください。</div>' +
-          '<div class="note">（どこかを 押すと 閉じます）</div>'
+          '通信を確かめて、もう一度押してください</div>' +
+          '<button class="btn ghost" type="button">閉じる</button>'
       );
     });
   }

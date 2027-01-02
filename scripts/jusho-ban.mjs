@@ -8,6 +8,7 @@
 //     判定の 前に 毎回 1行「材料 揃った」か「材料 まだ：足りない 物」（K1c-2・終わりの 番号は 変えない）
 //     一番 初めに 終わりの 知らせ（30日 たった・切った 後も 数が 残って いる）。在れば 0 で なく 5（K1c-3）
 //     続けて 期限の 消し（倉庫の 定時・80日で 自分で 消す）の 様子。動いて いなければ 0 で なく 5・読めなければ 3（K1d）
+//     前の 公開（出し直しで 替わった 裏）も 止める 線だけ 見る。立てば 0 で なく 5（4に しない）・読めなければ 3・--at の 時は 見ない（A2c）
 //   souji（K1c-3）＝裏の 数を 倉庫から 消す。無印は 見るだけ・--yaru で 消す。裏が 出て いる 間は 断る。0 残り 無し／5 まだ 在る／3 止めた
 import fs from 'fs';
 import path from 'path';
@@ -370,14 +371,14 @@ export async function kouZen(kura) {
   let p;
   do {
     p = await kuraGet(kura, T_KOU, {
-      select: 'set,at',
+      select: 'set,at,run',
       order: 'set,at',
       limit: String(YOMI_GYOU),
       offset: String(off),
     });
     for (const r of p.rows) {
       if (!r) throw new Mon('kou の 行の 形が 違う');
-      m.set(JSON.stringify([r.set, r.at]), { set: r.set, at: r.at });
+      m.set(JSON.stringify([r.set, r.at]), { set: r.set, at: r.at, run: r.run });
     }
     off += p.rows.length;
   } while (p.rows.length && off < p.total);
@@ -1330,8 +1331,10 @@ export async function kazu(o, deps = {}) {
   const b = await banJotai(() => get('ban.json'));
   let kiku = false;
   let dame = null;
+  let kou = [];
   try {
-    const s = shirase(await kouZen(kuraNo()), b, now);
+    kou = await kouZen(kuraNo());
+    const s = shirase(kou, b, now);
     for (const x of s.ji) d.log(x);
     kiku = s.kiku;
   } catch (e) {
@@ -1347,10 +1350,46 @@ export async function kazu(o, deps = {}) {
     dame = dame || e;
   }
   if (b.e) throw b.e;
+  if (!o.at) {
+    const m = await maeNoSen(maeNoKou(b.ban, kou), d, kuraNo);
+    kiku = kiku || m.kiku;
+    dame = dame || m.dame;
+  }
   const v = await kazuNakami(o, d, { ban: b.ban, get, kuraNo, now });
   if (v === 4) return 4;
   if (dame) throw dame;
   return kiku ? 5 : v;
+}
+// A2c（2027-01-01）：前の 公開＝kazu が 選ぶ 行より 前の shadow で、kou が まだ 在る 物
+//   定め＝C:/Users/zeroa/reports/daikome_kengai_A2c_v1_2027-01-01.md K7
+function maeNoKou(ban, kou) {
+  const kagi = (r) => JSON.stringify([r.set, r.at]);
+  const rows = ban.rireki.filter((r) => r && r.state === 'shadow').map(kagi);
+  const ima = rows.pop();
+  return kou.filter((k) => kagi(k) !== ima && rows.includes(kagi(k)));
+}
+// 端末は 圏外で 数えた 物を 後から 送る＝替わった 後に 届いた 止める 線を 出す。もう 替わって いるので 4 には しない
+//   1つが 読めなくても 残りを 読む。読めた 所までの 線は 出す
+async function maeNoSen(mae, d, kuraNo) {
+  let kiku = false;
+  let dame = null;
+  for (const { set, at, run } of mae)
+    try {
+      if (!str(run)) throw new Mon('前の 公開の run が 読めない');
+      const y = await kageYomu(kuraNo(), { set, at });
+      const c = countDevices(y.rows, { id: set, at, run });
+      const tome = tomeSen(c);
+      if (tome.length) {
+        d.log(`前の 公開 ${at}: ${tome.join('／')}`);
+        kiku = true;
+      }
+      if (y.dame) throw y.dame;
+      if (c.katachi) throw new Mon(`前の 公開に 形の 違う 行が ${c.katachi}行`);
+    } catch (e) {
+      d.log(`前の 公開 ${at}: 読めない`);
+      dame = dame || e;
+    }
+  return { kiku, dame };
 }
 async function kazuNakami(o, d, { ban, get, kuraNo, now }) {
   const { set, at } = shadowRow(ban, o.at);

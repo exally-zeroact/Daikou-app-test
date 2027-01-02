@@ -61,7 +61,7 @@
     if ($('pHi')) $('pHi').value = shimeHi();
     showErr(
       // ★字は「保存を 止めた」だけ 言い切る★（日の 変わりの 後に 客が 選び直した 欄は 今日に 戻らない＝「戻しました」は 嘘に なる・対立役 4回目 任2）
-      '日付が 変わったので 保存を 止めました。「何日から」の 日付を 確かめて もう一度 入れてください（保存は していません）。'
+      '日付が変わったので保存していません。「何日から」を確かめて、もう一度入れてください'
     );
     return true;
   }
@@ -95,25 +95,20 @@
         .then(
           function (r) {
             if (!r || !r.ok) {
-              saveErr(nani + 'に できませんでした。', r);
+              saveErr(nani + 'にできませんでした。', r);
               return null;
             }
             return r.json();
           },
           function () {
-            showErr(nani + 'に できませんでした。通信を 確かめて もう一度 押してください。');
+            showErr(nani + 'にできませんでした。通信を確かめて、もう一度押してください');
             return null;
           }
         )
         .then(function (rows) {
           if (rows === null) return false;
           if (!Array.isArray(rows) || rows.length !== 1 || rows[0].active !== active) {
-            showErr(
-              nani +
-                'に できませんでした。倉庫に 書けた 行が ありません（' +
-                (Array.isArray(rows) ? rows.length : '?') +
-                '行）。会社が 合っているか 確かめて、開き直してください。'
-            );
+            showErr(nani + 'にできませんでした。開き直してください');
             return false;
           }
           showErr('');
@@ -136,7 +131,7 @@
           return true;
         })
         .catch(function () {
-          showErr(nani + 'に できませんでした。通信を 確かめて もう一度 押してください。');
+          showErr(nani + 'にできませんでした。通信を確かめて、もう一度押してください');
           return false;
         });
     });
@@ -167,7 +162,7 @@
           // ★配る（QR・送る・作り直す）★ 2026-10-17 司さん「退職者のページからでもURLの配付ができないかん」
           '<button class="btn ghost" type="button" data-yame-haifu="' +
           esc(e.employee_id) +
-          '">配る</button>' +
+          '">明細を渡す</button>' +
           // ★歩合・役割を 直す★ 2026-10-20 司さん 10-17「辞めた人の歩合等を復職させずに直せる様に」
           '<button class="btn ghost" type="button" data-yame-naosu="' +
           esc(e.employee_id) +
@@ -184,7 +179,7 @@
         );
       })
       .join('');
-    if (!yame.length) html = '<tr><td colspan="7" class="empty">退職者は 居ません。</td></tr>';
+    if (!yame.length) html = '<tr><td colspan="7" class="empty">退職者はいません</td></tr>';
     $('empBody').innerHTML = html + roleDatalist();
     // 開いて いた 配る 箱は 描き直しても 開いた まま（対立役 壊1）
     yame.forEach(function (e) {
@@ -240,7 +235,7 @@
           '" value="' +
           esc((e0 && e0.retired_on) || kyouJst()) +
           '"></label> <button class="btn" type="button" data-hi-kakutei>直す</button> ' +
-          '<button class="btn ghost" type="button" data-hi-yameru>やめる</button>';
+          '<button class="btn ghost" type="button" data-hi-yameru>戻る</button>';
         d.querySelector('[data-hi-yameru]').onclick = function (ev) {
           ev.stopPropagation();
           renderYame();
@@ -248,8 +243,8 @@
         d.querySelector('[data-hi-kakutei]').onclick = function (ev) {
           ev.stopPropagation();
           var hi = d.querySelector('.taishoku-hi').value;
-          if (!/^\d{4}-\d{2}-\d{2}$/.test(hi)) return showErr('辞めた日を 入れてください。');
-          if (hi > kyouJst()) return showErr('辞めた日は 今日より 先に できません。');
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(hi)) return showErr('辞めた日を入れてください');
+          if (hi > kyouJst()) return showErr('今日までの日付を入れてください');
           var kb = this;
           kb.disabled = true;
           empTaishoku(id, false, hi).then(function (ok) {
@@ -264,40 +259,21 @@
   var YAME_HAIFU = {}; // 配る 箱
   // 辞めた 人の 歩合・役割・最低保証を 直す 欄（今いる人と 同じ 欄・同じ 押し口・復職は しない）
   //   ★何日から の 既定は 今日★（司さん 10-17「今いる人も 辞めた人も 同じ」）
-  //   選んだ 日より 後の 分だけに 効く＝前の 分を 直す 時の 日の 選び方を いつも 字で 出す
+  //   選んだ 日より 後の 分だけに 効く＝いつからかは「何日から」の 欄が 見せる
   //   （辞めた 日で「効きません」とは 言い切らない＝計算は 辞めた 日を 見ない・対立役 止1。
   //    辞めた 日より 後を 選んだ 時に 黙らない・対立役 2回目 C）
   function yameNaosuRan(e0) {
-    var hi = empHi(e0.employee_id);
-    var md = function (d) {
-      return String(d).slice(5).replace('-', '/').replace(/^0/, '').replace('/0', '/');
-    };
-    return (
-      '<div class="yame-naosu">' +
-      hitoRan(hiNoHito(e0), 'label') +
-      '</div>' +
-      (hi
-        ? '<div class="th-sub yame-naosu-chui">' +
-          esc(md(hi)) +
-          ' から 後の 分だけに 効きます（前の 分は 前の 値の まま）。' +
-          (e0.retired_on && hi > e0.retired_on
-            ? '辞めた 日（' +
-              esc(md(e0.retired_on)) +
-              '）より 後に 働いた 日・手当・控除が 無ければ、明細は 変わりません。'
-            : '') +
-          '前の 分を 直す 時は「何日から」に 直したい 初めの 日を 選んでください。</div>'
-        : '')
-    );
+    return '<div class="yame-naosu">' + hitoRan(hiNoHito(e0), 'label') + '</div>';
   }
   // 退職者ページの 配る 札を 描く（配ってあれば 札・まだなら「配る」）
   function yameHaifuNuru(box, eid) {
     var x = haifuHito(eid);
     box.innerHTML = x
       ? haifuFuda(x)
-      : '<div class="card" style="margin:10px 0 0"><div class="note" style="margin:0 0 8px">まだ 配っていません</div>' +
+      : '<div class="card" style="margin:10px 0 0"><div class="note" style="margin:0 0 8px">QRはまだありません</div>' +
         '<button class="btn chi" type="button" data-hhito="' +
         esc(eid) +
-        '">配る</button></div>';
+        '">QRを作る</button></div>';
     box.onclick = function (ev) {
       var t = ev.target;
       var hh = t && t.getAttribute && t.getAttribute('data-hhito');
@@ -333,7 +309,7 @@
           esc(e.employee_id) +
           '" data-f="role" value="' +
           esc(e.role || '') +
-          '" placeholder="役割を打つ／選ぶ">' +
+          '" placeholder="役割を入れる">' +
           (function () {
             var w = _roleWarn(e);
             return w ? '<div class="rolewarn">' + w + '</div>' : '';
@@ -352,7 +328,7 @@
           '">'
       ) +
       waku(
-        '最低保証',
+        '最低でも払う額（1時間）',
         '<span class="tani"><input class="yen" data-emp="' +
           esc(e.employee_id) +
           '" data-f="pay_floor" inputmode="numeric" placeholder="' +
@@ -369,7 +345,7 @@
           esc(empHi(e.employee_id)) +
           '"> <button class="btn ghost" type="button" data-rireki="' +
           esc(e.employee_id) +
-          '">記録 ' +
+          '">履歴 ' +
           rirekiNoHito(e.employee_id).length +
           '</button>' +
           hiNoChui(e)
@@ -402,7 +378,7 @@
       esc(e.employee_id) +
       '" aria-label="' +
       esc(e.name || '') +
-      'の 欄" aria-expanded="' +
+      'の欄" aria-expanded="' +
       aki +
       '">' +
       (aki ? '▲' : '▼') +
@@ -458,7 +434,7 @@
         esc(e.name) +
         '"></td>' +
         hitoRan(e, 'td') +
-        '<td data-l="並び"><input class="hrs" data-emp="' +
+        '<td data-l="順番"><input class="hrs" data-emp="' +
         esc(e.employee_id) +
         '" data-f="sort_order" value="' +
         (e.sort_order || 0) +
@@ -478,13 +454,13 @@
     if (!html) {
       // 全員が 辞めた 時に「まだ誰も」と 出していた（10-17 対立役 K3）
       html = RAW.employees.length
-        ? '<tr><td colspan="9" class="empty">今いる人は 居ません（辞めた 人は「退職者」に 居ます）。</td></tr>'
-        : '<tr><td colspan="9" class="empty">まだ誰も登録されていません。</td></tr>';
+        ? '<tr><td colspan="9" class="empty">今いる人はいません（辞めた人は「退職者」にいます）</td></tr>'
+        : '<tr><td colspan="9" class="empty">まだ誰も登録されていません</td></tr>';
     }
     html += roleDatalist();
     $('empBody').innerHTML = html;
     hitoAtamaMusubu();
-    // 退職：押すと 辞めた 日（既定は 日本時間の 今日・遡って 直せる）と「退職にする」「やめる」を 出す
+    // 退職：押すと 辞めた 日（既定は 日本時間の 今日・遡って 直せる）と「退職にする」「戻る」を 出す
     Array.prototype.forEach.call(document.querySelectorAll('[data-taishoku]'), function (b) {
       b.onclick = function () {
         var id = b.getAttribute('data-taishoku');
@@ -496,17 +472,14 @@
           '" value="' +
           kyouJst() +
           '"></label> <button class="btn" type="button" data-kakutei>退職にする</button> ' +
-          '<button class="btn ghost" type="button" data-yameru>やめる</button>';
+          '<button class="btn ghost" type="button" data-yameru>戻る</button>';
         td.querySelector('[data-yameru]').onclick = function () {
           renderEmp();
         };
         td.querySelector('[data-kakutei]').onclick = function () {
           var hi = td.querySelector('.taishoku-hi').value;
-          if (!/^\d{4}-\d{2}-\d{2}$/.test(hi)) return showErr('辞めた日を 入れてください。');
-          if (hi > kyouJst())
-            return showErr(
-              '辞めた日は 今日より 先に できません。その日まで 働く 人は、辞めた 後に 押してください。'
-            );
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(hi)) return showErr('辞めた日を入れてください');
+          if (hi > kyouJst()) return showErr('今日までの日付を入れてください');
           var kb = this;
           kb.disabled = true;
           empTaishoku(id, false, hi).then(function (ok) {
@@ -527,9 +500,7 @@
           v = _collectEmpCars(i.getAttribute('data-emp'));
           if (v === EMP_ZENBU_HAZUSHI) {
             // ★全部 外すは 送らない★ K4（null は「車タブ どおり＝全部 出る」になる）
-            showErr(
-              '1台も無いと 明細に 車の 売上が 出ません。会社の 全員で 出さない 時は［車ごとの売上を載せる］を 外してください。'
-            );
+            showErr('1台は選んでください');
             empCarBoxesKaku(i.getAttribute('data-emp'));
             return;
           }

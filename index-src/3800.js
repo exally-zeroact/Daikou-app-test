@@ -99,6 +99,11 @@
         console.error('[loadSettings] error:', e && e.message, e && e.stack);
       }
       try {
+        _ryokinMihari(); // 料金表の 控えを 新しくし続ける（A3b）
+      } catch (e) {
+        console.error('[料金] 見張りを 付けられません:', e);
+      }
+      try {
         FB.setIdle();
       } catch (e) {
         console.error('FB setIdle error:', e);

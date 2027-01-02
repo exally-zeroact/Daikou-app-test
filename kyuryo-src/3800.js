@@ -5,18 +5,18 @@
   function pdfAtoshimatsu(boxes, dougu, err, ki) {
     if (hamiTomeru(boxes, ki)) return;
     var m = String((err && err.message) || err || '');
-    if (dougu && m.indexOf('PDF が ') !== 0) {
+    if (dougu && m.indexOf(JIKANGIRE) !== 0) {
       showMsg('');
       showErr(
-        '明細の 紙を 作れませんでした（' +
+        '明細を作れませんでした（' +
           (window.dkErrJi ? window.dkErrJi(err, '中で止まりました') : m) +
-          '）。PDF は 出していません。もう一度 押してください。'
+          '）。もう一度押してください'
       );
       return;
     }
     _pdfShippai(err);
   }
-  var KAWATTA_JI = '画面が 変わったので 明細の PDF は 作りません。もう一度 押してください。';
+  var KAWATTA_JI = '画面が変わりました。もう一度押してください';
   function gamenKawatta(boxes, ki) {
     return (
       LP_YOMICHU ||
@@ -45,13 +45,13 @@
       // ★測れない（紙を 組めない）時も 止める★ 2026-10-08（前は 投げて「PDFを作っています…」の まま 止まった・対立役）
       showMsg('');
       showErr(
-        '明細の 紙を 組めませんでした（' +
+        '明細を作れませんでした（' +
           (window.dkErrJi
             ? window.dkErrJi(e, '中で止まりました')
             : e && e.message
               ? e.message
               : e) +
-          '）。明細の PDF は 作りません。もう一度 開いてください。'
+          '）。開き直してください'
       );
       return true;
     }
@@ -62,8 +62,7 @@
         .map(function (b) {
           return b.name;
         })
-        .join('・') +
-        ' さんの 手当・控除が 多すぎて 明細の 紙に 入りません。明細の PDF は 作りません（手当・控除を まとめてください）。'
+        .join('・') + 'さんの手当・控除が多すぎて、明細に入りません。まとめてください'
     );
     return true;
   }

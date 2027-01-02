@@ -156,7 +156,7 @@ test('F4 倉庫が fuda_kire を 返したら 札を 消して 入れる 画面�
   await okuFuda(page, Date.now() + 3600e3);
   await page.goto('/kyuryo.html?t=TOK');
   await expect(page.locator('#hnPw')).toBeVisible();
-  await expect(page.locator('#hnErr')).toContainText('24時間');
+  await expect(page.locator('#hnErr')).toContainText('もう一度パスワードを入れてください');
   expect(await yomuFuda(page)).toBeNull();
   // 入れ直すと 新しい 札で 明細
   await page.fill('#hnPw', '1234');

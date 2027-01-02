@@ -12,7 +12,7 @@
       var st = r && r.status;
       if (st === 401 || st === 403) {
         var nm = (COMPANY && COMPANY.name) || '(会社が選ばれていません)';
-        return showErr(msg + ' ' + nm + ' には書き込めません。');
+        return showErr(msg + ' ' + nm + 'には保存できません');
       }
     } catch (_) {
       /* 名前が出せなくても、元の言い方はそのまま出す */

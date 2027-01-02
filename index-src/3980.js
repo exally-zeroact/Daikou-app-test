@@ -1078,7 +1078,7 @@
           const tsugi = ryokinTsugi();
           ateru(tsugi.config);
           itsunoFuda(tsugi.fuda);
-          FareConfigStore.torikomu().then((r) => {
+          (_ryokinToru() || FareConfigStore.torikomu()).then((r) => {
             const t = ryokinTsugi(r);
             if (r && r.ok) ateru(t.config);
             // ★取り直しても 取れなくても 出し直す★（古いままの時こそ 見せたい）

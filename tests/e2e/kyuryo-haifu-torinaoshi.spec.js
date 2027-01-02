@@ -135,12 +135,12 @@ test('③ 取り直しが 落ちたら 見せる 窓に その 事を 出す', a
     .locator('[data-meisai-qr="' + TARO + '"]')
     .first()
     .click();
-  await expect(page.locator('#haifuMiseFurui')).toContainText('新しいか 確かめられませんでした');
+  await expect(page.locator('#haifuMiseFurui')).toContainText('新しいか確かめられませんでした');
 });
 test('④ 画面に 戻った 時の 取り直しが 落ちても 赤字を 出さない', async ({ page, context }) => {
   await haifuWoHiraku(page, context);
   await page.evaluate(() => (window.__hitoriOchiru = true));
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await page.waitForTimeout(800);
-  await expect(page.locator('#err')).not.toContainText('配れませんでした');
+  await expect(page.locator('#err')).not.toContainText('QRを作れませんでした');
 });

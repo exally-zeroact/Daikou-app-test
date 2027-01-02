@@ -63,7 +63,9 @@ describe('★実費の「消す」は 一覧から 消える（お金は 動か�
     const mawari = DASH.slice(DASH.indexOf("querySelectorAll('[data-keshi]')"));
     const kire = mawari.slice(0, 1400);
     // 送る 中身（jippiSave の {...}）だけを 見る＝覚書の 中の active は 数えない
-    const hikisuu = kire.slice(kire.indexOf('jippiSave('), kire.indexOf('});') + 3);
+    const hajime = kire.indexOf('jippiSave(');
+    const hikisuu = kire.slice(hajime, kire.indexOf('});', hajime) + 3);
+    expect(hikisuu, '★送る 中身を 切り出せていません（空振り）★').toContain('deleted_at');
     expect(
       /active/.test(hikisuu),
       '★消す が active を 書いています★\n' +

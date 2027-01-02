@@ -786,6 +786,12 @@
         margin-bottom: 4px;
       }
 
+      /* 電子決済の 額が 消える 知らせ＝その 欄を 直そうとした 時だけ（空の 乗った人の 行は 余白も 出さない） */
+      .frow:not(:focus-within) > [data-jouha-denshi],
+      .frow.nori:empty {
+        display: none;
+      }
+
       .frow > .carkesu {
         grid-column: 1 / -1;
         justify-self: start;
@@ -1688,7 +1694,7 @@
           });
           return out;
         }
-        // 回の 下の 灰色の 行「取消 N件 ¥X」＋1件ずつ（時刻・距離・料金・無い 値＝—）
+        // 回の 下の 灰色の 行「取消 N回 X円」＋1件ずつ（時刻・距離・料金・無い 値＝—）
         function torikeshiHtml(s) {
           var xs = (s && s.shift_id && TORIKESHI[s.shift_id]) || [];
           if (!xs.length) return '';
@@ -1700,9 +1706,9 @@
           var h =
             '<div class="torikeshi" style="opacity:.7"><div class="kai-ttl">取消 ' +
             xs.length +
-            '件 ¥' +
+            '回 ' +
             esc(gaku.toLocaleString('ja-JP')) +
-            '</div>';
+            '円</div>';
           xs.forEach(function (x) {
             var ms = Number(x.trip_start_ms);
             var ji =
@@ -1718,7 +1724,7 @@
             var en =
               x.fare_yen === null || x.fare_yen === undefined || !isFinite(y)
                 ? '—'
-                : '¥' + y.toLocaleString('ja-JP');
+                : y.toLocaleString('ja-JP') + '円';
             h +=
               '<div class="frow"><span class="flabel">' +
               esc(ji || '—') +
@@ -1727,9 +1733,6 @@
               '・' +
               esc(en) +
               '</span>' +
-              (x.jimusho_hazushi === true
-                ? '<span class="hint">事務所で直した額を、元に戻しました</span>'
-                : '') +
               '</div>';
           });
           return h + '</div>';
@@ -3345,7 +3348,7 @@
             (aku ? ' open' : '') +
             '><summary class="jouha-midashi"><span>乗車の履歴（' +
             rows.length +
-            '件）</span><span class="jouha-ya" aria-hidden="true">▼</span></summary>';
+            '回）</span><span class="jouha-ya" aria-hidden="true">▼</span></summary>';
           if (JOUHA_KEKKA && JOUHA_KEKKA.dev === dev && JOUHA_KEKKA.hi === HI)
             h +=
               '<div class="frow ji"><span class="hint" data-jouha-kekka="1" style="font-weight:700">' +
@@ -3381,13 +3384,13 @@
                 label +
                 '</span><span class="mise-gaku">' +
                 esc(en(t.fare_yen)) +
-                '</span><span class="hint">' +
-                esc(wake) +
-                '</span></div>'
+                '</span>' +
+                (wake ? '<span class="hint">' + esc(wake) + '</span>' : '') +
+                '</div>'
               );
             };
             if (pt !== 'cash' && pt !== 'denshi') {
-              h += mise('請求書の明細で直します');
+              h += mise(''); // 直すのは すぐ 下の「請求書の明細」の 欄
               return;
             }
             if (!t.started_at) {
@@ -3420,7 +3423,7 @@
               '"><span class="en">円</span></div>' +
               shirushi +
               (pt === 'denshi'
-                ? '<span class="hint" data-jouha-denshi="1">' +
+                ? '<span class="hint" data-jouha-denshi="1" role="status">' +
                   '直すと、入れた電子決済の額が消えます</span>'
                 : '') +
               '</div>';
@@ -3769,7 +3772,7 @@
                 ? '<span class="hint" style="color:#b3261e;font-weight:700">売上の数が正しくありません。入れ直してください</span>'
                 : naoshi
                   ? '<span class="hint">メーター ' +
-                    JippiHozon.seisuu(s.fare_total_yen) +
+                    JippiHozon.seisuu(s.fare_total_yen).toLocaleString('ja-JP') +
                     '円</span>'
                   : '') +
               '</div>';
@@ -3948,6 +3951,7 @@
 
         // ★★乗った人★★（給料の 画面の「時数を入れる」から 移した・車ごとに 1回）
         function noriNaka(dev) {
+          // ★0人で、もう 乗れる 人も いない 車＝見出しだけを 出さない★
           var h = '<span class="flabel">乗った人</span>';
           if (NORI_NG) return h + '<span class="keikoku">' + esc(NORI_NG) + '</span>';
           var crew = noriOf(dev);
@@ -3989,7 +3993,7 @@
               tome +
               '>✕</button></div>';
           });
-          if (!dev) return h;
+          if (!dev) return crew.length ? h : '';
           // 足す（その日 まだ 乗っていない 人を 札で 並べる）。1台に 2人（運転手と 随伴）まで＝2人で 札を 消す（✕ で 戻る）
           if (crew.length >= 2) return h;
           var taken = {};
@@ -4010,7 +4014,7 @@
             mada.push(a);
             return false;
           });
-          if (!rest.length && !mada.length) return h;
+          if (!rest.length && !mada.length) return crew.length ? h : '';
           var fuda = function (a, hajime) {
             return (
               '<button class="chip" type="button" data-chip-emp="' +
@@ -4213,7 +4217,9 @@
               JippiHozon.seisuu(hashitta.meter) +
               '" data-yomitori="1"><span class="en">円</span></div>' +
               (naoshi
-                ? '<span class="hint">メーター ' + JippiHozon.seisuu(hashitta.meter) + '円</span>'
+                ? '<span class="hint">メーター ' +
+                  JippiHozon.seisuu(hashitta.meter).toLocaleString('ja-JP') +
+                  '円</span>'
                 : '') +
               '</div>';
           } else if (hashitta) {

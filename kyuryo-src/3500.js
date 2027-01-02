@@ -69,21 +69,17 @@
   //       ＝出さない方がまし。起きた事を そのまま出す。
   function _pdfShippai(err) {
     showMsg('');
-    var jikangire = String((err && err.message) || err || '').indexOf('PDF が ') === 0;
+    var jikangire = String((err && err.message) || err || '').indexOf(JIKANGIRE) === 0;
     if (jikangire) {
-      showErr(
-        '紙を作るのに ' +
-          Math.round(PDF_TIMEOUT_MS / 1000) +
-          '秒 かかっても終わりませんでした。PDFは出していません。'
-      );
+      showErr('時間がかかりすぎたため、PDFを作れませんでした');
       return;
     }
     // ★事務所は 印刷へ 落とさない★ 2027-01-01 J10a（1人の 画面には 印刷に 出る 紙が 無い＝白紙が 出る）
     if (!HONNIN) {
-      showErr('PDFの道具が読めませんでした。通信を確認してもう一度押してください。');
+      showErr('PDFを作れませんでした。通信を確認して、もう一度押してください');
       return;
     }
-    showErr('PDFの道具が読めませんでした。印刷で出します。');
+    showErr('PDFを作れないので、印刷で出します');
     try {
       window.print();
     } catch (_) {

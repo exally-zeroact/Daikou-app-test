@@ -245,6 +245,10 @@ describe('壊れたデータでも止まらない', () => {
 
 describe('表示の形', () => {
   it('メートルを km（小数1桁）にする', () => {
+    // 紙の 表と 同じ 四捨五入（前は 150m が 上の 表 0.2・下の 一覧 0.1）
+    expect(Agg.km(150)).toBe('0.2');
+    expect(Agg.km(2250)).toBe('2.3');
+    expect(Agg.km(149)).toBe('0.1');
     expect(Agg.km(12345.6)).toBe('12.3');
     expect(Agg.km(0)).toBe('0.0');
     expect(Agg.km('x')).toBe('0.0');

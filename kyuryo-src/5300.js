@@ -88,7 +88,7 @@
     //     売上の 分け方「自分の車を 除いた 全部」の 取り分が 変わる）
     if (st.ownerDeviceId && devs.indexOf(st.ownerDeviceId) < 0) devs.push(st.ownerDeviceId);
     $('ownerDev').innerHTML =
-      '<option value="">（決めていない）</option>' +
+      '<option value="">なし</option>' +
       devs
         .map(function (d) {
           var lab = _carName(d); // ★UUIDは出さない (2026-08-05)★
@@ -128,7 +128,7 @@
         esc(yakuHi(r)) +
         '"> <button class="btn ghost" type="button" data-yrk="' +
         esc(r) +
-        '">記録 ' +
+        '">履歴 ' +
         (Array.isArray(RAW.yakuRireki) ? n : '?') +
         '</button>' +
         yakuHiNoChui(r) +
@@ -140,7 +140,7 @@
         '" data-f="rate" value="' +
         v.rate +
         '"></td>' +
-        '<td data-l="最低保証"><span class="tani"><input class="yen" data-role="' +
+        '<td data-l="最低でも払う額（1時間）"><span class="tani"><input class="yen" data-role="' +
         esc(r) +
         '" data-f="floor" value="' +
         v.floor +
@@ -154,7 +154,7 @@
     if (yakuKimariYomenai())
       html = SET_YONDA
         ? '<tr class="rireki-tr"><td colspan="5"><div class="rolewarn">' +
-          '給料の 設定を 読めませんでした（開き直してください）。' +
+          '給料の設定を読めませんでした。開き直してください' +
           '</div></td></tr>'
         : '';
     else
@@ -168,26 +168,23 @@
         var r = b.getAttribute('data-role-del');
         var st2 = PayrollDaily.normSettings(SET, RAW.shimeRireki);
         // ★最後の 1つは 消させない★（空に すると 既定の 役割に 黙って 戻る）2026-10-17
-        if (Object.keys(st2.roles).length <= 1)
-          return showErr('役割を 全部 消す 事は できません。1つは 残してください。');
+        if (Object.keys(st2.roles).length <= 1) return showErr('役割は1つ残してください');
         // ★その 役割の 人（辞めた 人も）が 居れば 消させない★（消すと その人の 給料が 計算できない）
         var hito = yakuNoHito(r);
         if (hito.length)
           return showErr(
             '「' +
               r +
-              '」の 人が 居るので 消せません：' +
+              '」の人がいるので消せません：' +
               hito.slice(0, 5).join('・') +
               (hito.length > 5 ? ' ほか ' + (hito.length - 5) + '人' : '') +
-              '。先に「従業員」で その 人の 役割を 変えてください。'
+              '。先に「従業員」で役割を変えてください'
           );
         // ★変えた 記録の 在る 役割は 消させない★（何日から 10-18＝同じ 名前を 足すと 古い 記録が 黙って 効く）
         if (!Array.isArray(RAW.yakuRireki))
-          return showErr('役割の 変えた 記録を 読めていないので 消せません。開き直してください。');
+          return showErr('履歴を読めないので消せません。開き直してください');
         if (yakuRirekiNo(yakuMotoNo(r)).length)
-          return showErr(
-            '「' + r + '」には 変えた 記録が 在るので 消せません。先に「記録」で 消してください。'
-          );
+          return showErr('「' + r + '」には履歴があります。先に履歴を消してください');
         delete st2.roles[r];
         delete YAKU_MOTO[r];
         stageRoles(st2.roles);
@@ -209,7 +206,7 @@
           // ★在る 名前には 直させない★（その 役割の 決まりが 上書きされる）2026-10-17
           if (Object.prototype.hasOwnProperty.call(st2.roles, nv)) {
             i.value = old;
-            return showErr('「' + nv + '」は もう 在る 役割です。同じ 名前には できません。');
+            return showErr('「' + nv + '」はもうあります');
           }
           // ★この 画面で 消した 名前には 保存の 前に 直させない★（倉庫には まだ 在る＝保存で「同じ 名前」と 断られる）
           if (
@@ -219,11 +216,7 @@
             })
           ) {
             i.value = old;
-            return showErr(
-              '「' +
-                nv +
-                '」は この 画面で 消した 名前です。一度 保存してから その 名前に 直してください。'
-            );
+            return showErr('「' + nv + '」はまだ使えません。先に「保存する」を押してください');
           }
           // ★変えた 記録が 残っている 名前には 直させない★（その 記録が 黙って 効く・対立役 2回目 止1）
           if (
@@ -238,7 +231,7 @@
             return showErr(
               '「' +
                 nv +
-                '」には 変えた 記録が 在ります。開き直しても 同じ 時だけ、先に その 記録を 消してください。'
+                '」の履歴が残っています。開き直しても同じ時だけ、先にその履歴を消してください'
             );
           }
           if (Object.prototype.hasOwnProperty.call(YAKU_HI, old)) {
@@ -314,9 +307,9 @@
           esc(d) +
           '"' +
           (d === NARABI_UGOITA ? ' class="car-ugoita"' : '') +
-          '><td data-l="今の呼び方">' +
+          '><td data-l="車">' +
           // ★つまみ★ 2026-12-13 N5：長押しで 行を つかんで 上下へ（押す所 44px）
-          '<button class="car-tsumami" type="button" aria-label="長押しで並べ替え" data-tsumami="' +
+          '<button class="car-tsumami" type="button" aria-label="並べ替え" data-tsumami="' +
           esc(d) +
           '">≡</button><span class="car-na' +
           // 長い 名前は 欄に 入りきらない＝欄の 下に 全部の 字を 出す（css）
@@ -325,7 +318,7 @@
           esc(names[d] || '車') +
           '</span>' +
           // ★持ち主の 車の 印★ 12-06 K4 残り：この 行の 印だけ 既定が 外れ（owner_in_slip）＝見分けが 付くように
-          (d === ownerDev() ? '<div class="th-sub">持ち主の車</div>' : '') +
+          (d === ownerDev() ? '<div class="th-sub">社長の車</div>' : '') +
           '</td>' +
           '<td data-l="名前"><input class="txt" data-car="' +
           esc(d) +
@@ -334,7 +327,7 @@
           '" value="' +
           esc(cur.label || '') +
           '"></td>' +
-          '<td data-l="並び"><input class="hrs" data-car="' +
+          '<td data-l="順番"><input class="hrs" data-car="' +
           esc(d) +
           '" data-f="sort_order" inputmode="numeric" value="' +
           (cur.sort_order === null || cur.sort_order === undefined ? '' : cur.sort_order) +
@@ -357,7 +350,7 @@
       })
       .join('');
     if (!sorted.length) {
-      html = '<tr><td colspan="5" class="empty">まだ車がありません。</td></tr>';
+      html = '<tr><td colspan="5" class="empty">まだ車がありません</td></tr>';
     }
     $('carBody').innerHTML = html;
     kesitaKaku(kesita, names);
@@ -411,7 +404,7 @@
     //   行を 作ると payroll-daily が「知っている車」に 入れ、記録の 無い 月の 明細にも 空の 売上列が 出る（K3+K5 と 同じ 形）
     //   ＝動かす 車に 行が 無ければ 保存せず「先に名前を」・振り直しは 行の 在る 車だけで 1..M
     if (from < sorted.length && !gyouAru[sorted[from]]) {
-      showErr('この車は先に名前を付けてから並べ替えてください');
+      showErr('先に車の名前を付けてください');
       renderCars();
       return Promise.resolve(false);
     }
@@ -479,9 +472,7 @@
           } catch (e) {
             // eslint-disable-next-line no-console -- saveCar と 同じ 形
             if (window.console) console.warn('[narabiKaeru] 描き直し', e);
-            showErr(
-              '並びは保存しましたが、画面の計算で問題が出ました。画面を読み込み直してください。'
-            );
+            showErr('順番は保存しました。計算できなかったので、画面を読み込み直してください');
           }
           return true;
         });
@@ -504,8 +495,8 @@
         }
         showErr(
           yometa
-            ? '並びの保存を確かめられませんでした。今の並びを読み直しました。'
-            : '並びの保存を確かめられませんでした。画面を読み込み直してください。'
+            ? '順番を保存できたか確かめられませんでした。今の順番を出しています'
+            : '順番を保存できたか確かめられませんでした。画面を読み込み直してください'
         );
         return false;
       }
@@ -670,7 +661,7 @@
     if (
       kind === 'kesu' &&
       !window.confirm(
-        'この車を消します。この車のスマホは事務所へ送れなくなります（記録は消えません）'
+        'この車を消しますか？この車のスマホから記録が届かなくなります（今までの記録は残ります）'
       )
     )
       return;
@@ -758,9 +749,7 @@
           } catch (e) {
             // eslint-disable-next-line no-console -- 2026-11-07 html から 出した 前からの 行（中身は 変えない・件2 で 直す）
             if (window.console) console.warn('[saveCar] 描き直し', e);
-            showErr(
-              '車の名前は保存しましたが、画面の計算で問題が出ました。画面を読み込み直してください。'
-            );
+            showErr('車の名前は保存しました。計算できなかったので、画面を読み込み直してください');
           }
           return true;
         })

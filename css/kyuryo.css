@@ -98,6 +98,7 @@ body {
   background: none;
   border: none;
   color: var(--blue);
+  font-family: inherit;
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
@@ -495,8 +496,8 @@ td:first-child {
 
   /* 歩合・最低保証・並び は横に3つ並べる（1枚が縦に長くなりすぎない） */
   .emp-pane td[data-l='歩合'],
-  .emp-pane td[data-l='最低保証'],
-  .emp-pane td[data-l='並び'] {
+  .emp-pane td[data-l='最低でも払う額（1時間）'],
+  .emp-pane td[data-l='順番'] {
     display: inline-block;
     width: auto;
     margin-right: 14px;
@@ -585,7 +586,7 @@ td:first-child {
   }
 
   .role-pane td[data-l='歩合'],
-  .role-pane td[data-l='最低保証'] {
+  .role-pane td[data-l='最低でも払う額（1時間）'] {
     display: inline-block;
     width: auto;
     margin-right: 14px;
@@ -646,13 +647,13 @@ td:first-child {
     white-space: normal;
   }
 
-  .car-pane td[data-l='今の呼び方'] {
+  .car-pane td[data-l='車'] {
     font-weight: 800;
     font-size: 16px;
   }
 
   .car-pane td[data-l='名前'],
-  .car-pane td[data-l='並び'] {
+  .car-pane td[data-l='順番'] {
     display: inline-block;
     width: auto;
     margin-right: 14px;
@@ -911,6 +912,8 @@ select {
 .adj-form input,
 .adj-form select {
   font-size: 16px;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .adj-chui {
@@ -2296,6 +2299,18 @@ td.taishoku-ran {
     gap: 8px 10px;
   }
 
+  /* 「最低でも払う額（1時間）」は 狭い 幅で（の 前で 2行に 折れる＝横の 歩合と 欄の 高さを 下で 揃える */
+  body.jimusho
+    :is(.hito-gyou, .role-body)
+    td:is([data-l='歩合'], [data-l='最低でも払う額（1時間）']) {
+    align-self: end;
+    word-break: keep-all;
+  }
+
+  body.jimusho .yn-mi {
+    word-break: keep-all;
+  }
+
   body.jimusho .emp-pane .hito-gyou {
     padding: 4px 0;
   }
@@ -2521,7 +2536,7 @@ td.taishoku-ran {
     order: 3;
   }
 
-  body.jimusho :is(.yame-haifu, .yame-naosu, .yame-naosu-chui) {
+  body.jimusho :is(.yame-haifu, .yame-naosu) {
     flex: 1 1 100%;
     order: 4;
     min-width: 0;
@@ -2564,7 +2579,7 @@ td.taishoku-ran {
     content: none;
   }
 
-  body.jimusho .car-body td[data-l='今の呼び方'] {
+  body.jimusho .car-body td[data-l='車'] {
     display: contents;
   }
 
@@ -2575,7 +2590,8 @@ td.taishoku-ran {
     font-size: 20px;
   }
 
-  body.jimusho .car-body td[data-l]:not([data-l='今の呼び方']) {
+  body.jimusho .car-body td[data-l]:not([data-l='車']) {
+    position: relative;
     grid-row: 1;
   }
 
@@ -2679,6 +2695,11 @@ td.taishoku-ran {
     grid-template-columns: minmax(0, 1fr) 90px;
   }
 
+  /* 単位「円以上」の 分だけ 空ける */
+  body.jimusho .wrap .hoka-dan > .tani:first-child > input {
+    padding-right: 54px;
+  }
+
   body.jimusho .hoka-hi {
     grid-template-columns: minmax(0, 1fr) 90px;
   }
@@ -2775,26 +2796,61 @@ td.taishoku-ran {
   }
 }
 
+/* ★車の 一覧の 見出し（名前・順番）★ 1台目の 欄の 上に 1回だけ */
+@media screen and (min-width: 360px) {
+  body.jimusho .car-body:has(> [data-car-row]) {
+    padding-top: 24px;
+  }
+
+  body.jimusho .car-body tr:first-child > td:is([data-l='名前'], [data-l='順番'])::before {
+    content: attr(data-l);
+    position: absolute;
+    bottom: calc(100% + 17px);
+    left: 0;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+}
+
 /* ★280〜359px★ 車は 2行（名前と 消す ／ 並びと 明細）・夜の 割増も 2行 */
 @media screen and (max-width: 359px) {
   body.jimusho .car-body tr[data-car-row] {
-    grid-template-columns: 32px 60px minmax(0, 1fr) auto;
+    grid-template-columns: 32px 92px minmax(0, 1fr) auto;
+  }
+
+  /* 順番の 欄は 2段目＝見出しは 欄の 左 */
+  body.jimusho .car-body tr > td[data-l='順番'] {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  body.jimusho .car-body tr > td[data-l='順番']::before {
+    content: attr(data-l);
+    position: static;
+    flex: none;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
   }
 
   body.jimusho .car-body td[data-l='名前'] {
     grid-column: 2 / 4;
   }
 
-  body.jimusho .car-body td[data-l='']:not([data-l='今の呼び方']) {
+  body.jimusho .car-body td[data-l='']:not([data-l='車']) {
     grid-column: 4;
   }
 
-  body.jimusho .car-body td:is([data-l='並び'], [data-l='明細に出す']):not([data-l='今の呼び方']) {
+  body.jimusho .car-body td:is([data-l='順番'], [data-l='明細に出す']):not([data-l='車']) {
     grid-row: 2;
     grid-column: 2;
   }
 
-  body.jimusho .car-body td:is([data-l='明細に出す']):not([data-l='今の呼び方']) {
+  body.jimusho .car-body td:is([data-l='明細に出す']):not([data-l='車']) {
     grid-column: 3 / -1;
   }
 
@@ -2810,7 +2866,13 @@ td.taishoku-ran {
 /* ★280px★ 日付は 半分の 幅に 入らない＝1段 */
 @media screen and (max-width: 319px) {
   body.jimusho :is(.hito-gyou, .role-body) > td[data-l='何日から'],
-  body.jimusho .role-body td:is([data-l='役割'], [data-l='何日から']),
+  body.jimusho .role-body td:is([data-l='役割'], [data-l='何日から']) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* 退職者を 直す 欄＝「最低でも払う額（1時間）」が 2行に なる 幅では 日付を 下の 段へ */
+@media screen and (max-width: 359px) {
   body.jimusho .yame-naosu > .yn-ran:last-child {
     grid-column: 1 / -1;
   }
@@ -2829,59 +2891,51 @@ td.taishoku-ran {
 
 /* ★パソコンの 幅★ 左と 右に 分ける（案1の 絵） */
 @media screen and (min-width: 900px) {
-  body.jimusho #paneSet:not(.kuruma-dake),
-  body.jimusho .kuruma-dake > .car-pane,
-  body.jimusho #paneEmp > .card {
+  body.jimusho #paneSet:not(.kuruma-dake) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto 1fr auto auto;
     align-items: start;
     gap: 0 28px;
   }
 
-  /* 左＝車・役割／右＝分け方・期間（左の 車が 長くても 右の 2つの 間が 空かない） */
-  body.jimusho #paneSet:not(.kuruma-dake) {
-    grid-template-rows: auto 1fr auto auto;
-  }
-
-  body.jimusho .kuruma-dake > .car-pane {
-    grid-template-rows: auto auto auto 1fr;
-  }
+  /* 左＝車・分け方／右＝役割・締め日（一番 長い 役割の 下を 短い 締め日に する＝左右の 長さが 近い） */
 
   body.jimusho #paneSet > .car-pane {
     grid-column: 1;
-    grid-row: 1 / 3;
-  }
-
-  body.jimusho #paneSet > .car-pane + .card {
-    grid-column: 1;
-    grid-row: 3;
-  }
-
-  body.jimusho #paneSet > .kv-pane {
-    grid-column: 2;
     grid-row: 1;
   }
 
-  body.jimusho #paneSet > .kv-pane + .kv-pane {
+  body.jimusho #paneSet > .car-pane + .card {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+
+  body.jimusho #paneSet > .kv-pane {
+    grid-column: 1;
     grid-row: 2 / 4;
+  }
+
+  body.jimusho #paneSet > .kv-pane + .kv-pane {
+    grid-column: 2;
+    grid-row: 3;
   }
 
   body.jimusho #paneSet > .save-bar {
     grid-column: 1 / -1;
   }
 
-  /* 車だけの 画面＝左に 印と 案内／右に 車の 一覧・注・消した車（前は 右半分が 空いた） */
-  body.jimusho .kuruma-dake > .car-pane > * {
-    grid-column: 1;
+  /* 従業員 1人＝横に 4つ（1列の 一覧を 全幅に・右半分を 空けない） */
+  body.jimusho #paneEmp table:not(.yame-miru) .hito-gyou {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
-  body.jimusho .kuruma-dake > .car-pane > .scroller {
-    grid-column: 2;
-    grid-row: 1 / span 4;
+  body.jimusho #paneEmp .hito-gyou > td[data-l='明細に出す車'] {
+    grid-column: span 2;
   }
 
-  body.jimusho .kuruma-dake > .car-pane > .scroller ~ * {
-    grid-column: 2;
+  body.jimusho #paneEmp .hito-gyou > td[data-l='退職']:not(:has(.taishoku-hi)) {
+    grid-column: 4;
   }
 
   /* テンプレ＝全幅に 並べる（前は 左半分が 空いた） */
@@ -3008,6 +3062,13 @@ td.taishoku-ran {
     color: var(--danger);
   }
 
+  /* 赤＝「最低でも払う額」で 出した 日（司さん 2026-08-26）。色だけでは 通じない＝短い 印（画面だけ・紙は そのまま） */
+  body.jimusho .ms-hi.ms-floor > .ms-pay::before {
+    content: '最低 ';
+    font-size: 11px;
+    font-weight: 600;
+  }
+
   body.jimusho .ms-hi.ms-tot {
     border-top: 2px solid #b8c4d3;
     font-weight: 700;
@@ -3016,8 +3077,8 @@ td.taishoku-ran {
   body.jimusho .ms-hi > .ms-car {
     display: flex;
     grid-column: 1 / -1;
-    justify-content: space-between;
-    gap: 8px;
+    justify-content: flex-start;
+    gap: 12px;
     padding-left: 10px;
     white-space: normal;
   }
@@ -3037,12 +3098,27 @@ td.taishoku-ran {
     white-space: nowrap;
   }
 
+  /* 車の 名前つきで 下に 並ぶ 形＝名前の すぐ 右に 額（右端に 寄せると「全部の車の時間」の 列に 円が 入って 見えた・2027-01-02）
+     額に 名を 付ける（1日 1行の 形は 見出しが 車の 名前） */
+  body.jimusho .ms-car > b::before {
+    content: '売上 ';
+    color: var(--muted);
+    font-weight: 400;
+  }
+
   body.jimusho .ms-car > b::after {
     content: ' 円';
   }
 
   body.jimusho .ms-hi > .ms-kara {
     display: none;
+  }
+
+  /* 夜の割増が付かない日の知らせ（その日の行の下） */
+  body.jimusho .ms-yoru {
+    padding: 0 0 6px;
+    color: var(--muted);
+    font-size: 13px;
   }
 
   body.jimusho .ms-hi.ms-mida > .ms-pool {
@@ -3061,6 +3137,13 @@ td.taishoku-ran {
       grid-template-columns: 57px minmax(0, 1fr) 48px 56px;
       column-gap: 3px;
       font-size: 12px;
+    }
+  }
+
+  /* 見出し「全部の車の時間」が 1行で 入る 幅が 在る 時 */
+  @container (min-width: 286px) {
+    body.jimusho .ms-hyou > .ms-hi {
+      grid-template-columns: 62px minmax(0, 1fr) 52px 86px;
     }
   }
 
@@ -3091,6 +3174,7 @@ td.taishoku-ran {
       white-space: inherit;
     }
 
+    body.jimusho .k1 > .ms-hi > .ms-car > b::before,
     body.jimusho .k1 > .ms-hi > .ms-car > b::after {
       content: none;
     }
@@ -3120,6 +3204,7 @@ td.taishoku-ran {
       white-space: inherit;
     }
 
+    body.jimusho .k2 > .ms-hi > .ms-car > b::before,
     body.jimusho .k2 > .ms-hi > .ms-car > b::after {
       content: none;
     }
@@ -3149,6 +3234,7 @@ td.taishoku-ran {
       white-space: inherit;
     }
 
+    body.jimusho .k3 > .ms-hi > .ms-car > b::before,
     body.jimusho .k3 > .ms-hi > .ms-car > b::after {
       content: none;
     }
@@ -3178,6 +3264,7 @@ td.taishoku-ran {
       white-space: inherit;
     }
 
+    body.jimusho .k4 > .ms-hi > .ms-car > b::before,
     body.jimusho .k4 > .ms-hi > .ms-car > b::after {
       content: none;
     }
@@ -3207,6 +3294,7 @@ td.taishoku-ran {
       white-space: inherit;
     }
 
+    body.jimusho .k5 > .ms-hi > .ms-car > b::before,
     body.jimusho .k5 > .ms-hi > .ms-car > b::after {
       content: none;
     }
@@ -3236,6 +3324,7 @@ td.taishoku-ran {
       white-space: inherit;
     }
 
+    body.jimusho .k6 > .ms-hi > .ms-car > b::before,
     body.jimusho .k6 > .ms-hi > .ms-car > b::after {
       content: none;
     }
@@ -3265,12 +3354,62 @@ td.taishoku-ran {
       white-space: inherit;
     }
 
+    body.jimusho .k7 > .ms-hi > .ms-car > b::before,
     body.jimusho .k7 > .ms-hi > .ms-car > b::after {
       content: none;
     }
 
     body.jimusho .k7 > .ms-hi > .ms-pool {
       order: 1;
+    }
+  }
+
+  /* ↓ 1日 1行の 形でも 同じ（幅が 26px 余る 所から） */
+  @container (min-width: 292px) {
+    body.jimusho .k0 > .ms-hi {
+      grid-template-columns: 62px minmax(74px, 1fr) 52px 86px;
+    }
+  }
+
+  @container (min-width: 386px) {
+    body.jimusho .k1 > .ms-hi {
+      grid-template-columns: 62px minmax(74px, 1fr) 52px repeat(1, minmax(74px, 1fr)) 100px;
+    }
+  }
+
+  @container (min-width: 466px) {
+    body.jimusho .k2 > .ms-hi {
+      grid-template-columns: 62px minmax(74px, 1fr) 52px repeat(2, minmax(74px, 1fr)) 100px;
+    }
+  }
+
+  @container (min-width: 546px) {
+    body.jimusho .k3 > .ms-hi {
+      grid-template-columns: 62px minmax(74px, 1fr) 52px repeat(3, minmax(74px, 1fr)) 100px;
+    }
+  }
+
+  @container (min-width: 626px) {
+    body.jimusho .k4 > .ms-hi {
+      grid-template-columns: 62px minmax(74px, 1fr) 52px repeat(4, minmax(74px, 1fr)) 100px;
+    }
+  }
+
+  @container (min-width: 706px) {
+    body.jimusho .k5 > .ms-hi {
+      grid-template-columns: 62px minmax(74px, 1fr) 52px repeat(5, minmax(74px, 1fr)) 100px;
+    }
+  }
+
+  @container (min-width: 786px) {
+    body.jimusho .k6 > .ms-hi {
+      grid-template-columns: 62px minmax(74px, 1fr) 52px repeat(6, minmax(74px, 1fr)) 100px;
+    }
+  }
+
+  @container (min-width: 866px) {
+    body.jimusho .k7 > .ms-hi {
+      grid-template-columns: 62px minmax(74px, 1fr) 52px repeat(7, minmax(74px, 1fr)) 100px;
     }
   }
 }
@@ -3285,5 +3424,56 @@ td.taishoku-ran {
 
   body.jimusho .ms-hibako {
     margin-top: 0;
+  }
+}
+
+/* 狭い画面で言葉の途中で折れない・はみ出さない（KOTOBA 給料 2027-01-01） */
+.adj-gyou {
+  display: flex;
+  align-items: center;
+}
+
+.adj-gyou .adj-gaku {
+  white-space: nowrap;
+}
+
+.adj-gyou .xbtn {
+  flex: none;
+  margin-left: auto;
+}
+
+.tpl-name,
+#tplIma,
+#pSetsumei,
+.hoka-lab,
+#hokaBody .empcar,
+#paneSet td {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+@media screen and (max-width: 340px) {
+  body.jimusho .hoka-nikkyu {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* 手当・控除を 足す 行＝広い 画面では［足す］まで 1行 */
+@media screen and (min-width: 640px) {
+  .adj-form {
+    flex-wrap: nowrap;
+  }
+
+  .adj-form input {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .adj-form input[type='date'] {
+    flex: 0 0 150px;
+  }
+
+  .adj-form :is(select, .btn) {
+    flex: none;
   }
 }

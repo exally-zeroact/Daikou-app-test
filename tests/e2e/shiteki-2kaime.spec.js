@@ -210,7 +210,7 @@ test('★★② 料金表の 2つの 表は 別々の 窓★★', async ({ page 
   //   ⇒ ★折り返して 収める★。横に すべる 箱は 作らない。
   expect(r.ima.yokoMado, '★横に すべる 箱を 作っています★').toBe(false);
   expect(r.km.tateMado, '★下の 表が 縦に すべりません★').toBe(true);
-  expect(r.imaTh, '★上の 表の 列が 違います★').toEqual(['料金', 'いくら', 'どこまで', 'それ以降']);
+  expect(r.imaTh, '★上の 表の 列が 違います★').toEqual(['料金', 'いくら', '範囲', 'それ以降']);
   expect(r.ima.hamidashi, '★上の 窓が 画面から はみ出しています★').toBe(false);
   expect(r.km.hamidashi, '★下の 窓が 画面から はみ出しています★').toBe(false);
   expect(r.yoko, '★ページが 横に すべります★').toBeLessThanOrEqual(0);
@@ -337,7 +337,7 @@ test('★★④ 車種ごとの 料金が 使われている 時は 選べる★
 });
 
 // ★★使っていない 時は その事だけ 短く 出す★★（在るのに 気づけない を なくす・やり方の 説明は 2027-01-01 に 消した）
-test('★★⑤ 車種を 使っていない 時は 選びを 出さず その事を 書く★★', async ({ page }) => {
+test('★★⑤ 車種を 使っていない 時は 選びも 説明も 出さない★★', async ({ page }) => {
   await hiraku(page, 'ryokinhyou.html', false);
   const r = await page.evaluate(() => ({
     mieru: (document.getElementById('shashuHako') || {}).style.display,
@@ -346,7 +346,7 @@ test('★★⑤ 車種を 使っていない 時は 選びを 出さず その�
   // eslint-disable-next-line no-console
   console.log('★車種を 使っていない★ ' + JSON.stringify(r));
   expect(r.mieru, '★使っていないのに 選び が 出ています★').toBe('none');
-  expect(r.note, '★使っていない 事が 出ていません★').toBe('車種ごとの料金：使っていません');
+  expect(r.note, '★使っていない 説明が 出ています★').toBe('');
 });
 
 // ★★「最後に 変えた 人」は 出さない★★ 2026-09-08（司さん「いらん」）

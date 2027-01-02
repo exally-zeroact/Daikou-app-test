@@ -54,9 +54,11 @@ describe('★決まりの無い役割は 赤く知らせる★', () => {
     const i = HTML.indexOf('function _roleWarn(');
     expect(i, '★知らせる所が無い★').toBeGreaterThan(-1);
     const block = HTML.slice(i, i + 2600);
-    expect(block, '★両方 打っていない時の言葉が無い★').toContain('給料は <b>0円</b> になります');
-    expect(block, '★歩合だけ打ってある時の言葉が無い★').toContain('<b>最低保証が 0円</b>として');
-    expect(block, '★保証だけ打ってある時の言葉が無い★').toContain('<b>歩合が 0</b>として');
+    expect(block, '★両方 打っていない時の言葉が無い★').toContain('<b>給料が0円</b>になります');
+    expect(block, '★歩合だけ打ってある時の言葉が無い★').toContain(
+      '<b>最低でも払う額を0円</b>で計算'
+    );
+    expect(block, '★保証だけ打ってある時の言葉が無い★').toContain('<b>歩合を0</b>で計算');
     // ★「0円」だけを言う形に戻らない事★（一度 それで嘘をついた）
     expect(block, '★また 0円だけを言う形に戻っている★').toContain('var f = has(e.pay_floor)');
     // ★字が在るだけでは 通さない★＝その3通りに ★実際に入れる道★が在るか

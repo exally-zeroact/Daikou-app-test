@@ -249,7 +249,10 @@ async function kamiOsu(page, mite) {
 const URI_B = ['年売上', '2025年41,000合計41,000'];
 const KYORI_B = ['年回数実車距離総走行距離', '2025年712.0 km33.0 km合計712.0 km33.0 km'];
 const DK_ATAMA = '月電子決済メーター手入力';
-const DK_B = [DK_ATAMA, '1月2月3月4月5月6月7月8月9月10月11月12月3,3003,300'];
+const DK_B = [
+  DK_ATAMA,
+  '1月———2月———3月———4月———5月———6月———7月———8月———9月———10月———11月———12月3,300—3,300',
+];
 const CHUSHA_B = ['12月の日件数駐車場代', '12/7(日)1件77012月の合計1件770'];
 // 年ごとの 表に して 4つとも 描かせる
 async function kirikaeB(page) {
@@ -964,12 +967,12 @@ for (const fuda of ['uriM', 'soukouN', 'uriY'])
 
 // ---- 2026-12-31 J9e4a 読めない 時の 訳は 1回だけ・帯の 字は 本当の 事だけ ----
 for (const [na, bad, obi] of [
-  ['実費', ['dk_shift_edits'], /^読めない物が1件あります（「—」の所）$/],
-  ['締め日', ['dk_sales_settings'], /^読めない物が\d+件あります（「—」の所）$/],
+  ['実費', ['dk_shift_edits'], /^いま読めなかった物があります（1件）。$/],
+  ['締め日', ['dk_sales_settings'], /^いま読めなかった物があります（\d+件）。$/],
   [
     '会社の 後 ぜんぶ',
     ['dk_shift_edits', 'dk_sales_settings', 'dk_payroll_settings', 'dk_shifts', 'dk_employees'],
-    /^読めない物が[2-9]件あります（「—」の所）$/,
+    /^いま読めなかった物があります（[2-9]件）。$/,
   ],
 ])
   for (const width of [280, 390, 1280])

@@ -93,9 +93,7 @@ test('★止まった 人の 札に「止まっています」・作り直すと
     .locator('[data-meisai-okuru="' + JIRO + '"]')
     .first()
     .click();
-  await expect(page.locator('#haifuMiseTomatta')).toContainText(
-    '3回 続けて 間違えて 止まっています'
-  );
+  await expect(page.locator('#haifuMiseTomatta')).toContainText('3回間違えて止まっています');
   expect(
     await page.evaluate(() => navigator.clipboard.readText()),
     '★止まった 人の リンクを 写した★'
@@ -107,9 +105,7 @@ test('★止まった 人の 札に「止まっています」・作り直すと
     .locator('[data-meisai-qr="' + JIRO + '"]')
     .first()
     .click();
-  await expect(page.locator('#haifuMiseTomatta')).toContainText(
-    '3回 続けて 間違えて 止まっています'
-  );
+  await expect(page.locator('#haifuMiseTomatta')).toContainText('3回間違えて止まっています');
   // 作り直す（1人ぶんの 取り直しは 通信で 落ちる＝それでも 新しい token に なる）・押しても 窓は 閉じない
   await page.evaluate(() => (window.__hitoriOchiru = true));
   await page.click('#haifuMise [data-mado-sai="' + JIRO + '"]');
@@ -120,5 +116,5 @@ test('★止まった 人の 札に「止まっています」・作り直すと
   expect(url).toContain('aaaabbbbccccddddeeeeffff00001111');
   expect(url, '★作り直した 初回コードが 無い★').toContain('&c=NEW11111');
   expect(url, '★古い token の リンクが 残った★').not.toContain('3b7433a6dddd4444eeee5555ffff6666');
-  await expect(page.locator('#haifuMise')).not.toContainText('3回 続けて 間違えて 止まっています');
+  await expect(page.locator('#haifuMise')).not.toContainText('3回間違えて止まっています');
 });

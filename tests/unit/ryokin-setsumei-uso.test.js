@@ -92,6 +92,37 @@ describe('★料金表の 説明文は 入れた数字で 書く★', () => {
     expect(html, '★決め打ちの 説明文が 画面に 残っています★').not.toMatch(
       /例）最初 1,300円 で 1,000m まで/
     );
-    expect(html, '★説明文を 組み立てる所を 呼んでいません★').toMatch(/setsumeiBun/);
+    // 2027-01-02 司さん（説明の 字を 消す）＝画面は 文を 出さない。同じ 事は「いくらになるか」の 表で 見える
+    expect(html, '★説明の 文が 画面に 戻っています★').not.toMatch(/setsumeiBun\(|fareSetsumei/);
+    expect(html, '★超えた 所の 行が 無い★').toContain("'を超えた時'");
+  });
+
+  it('★⑥ 見る 表の 字（距離・日付）は 普通の 書き方★', () => {
+    const html = fs.readFileSync(path.join(__dirname, '..', '..', 'ryokinhyou.html'), 'utf8');
+    const i = html.indexOf('        function km(m) {');
+    const j = html.indexOf('        // ★お金の 計算は ここに 書かない★', i);
+    expect(i > 0 && j > i).toBe(true);
+    // eslint-disable-next-line no-new-func
+    const f = new Function(html.slice(i, j) + '\nreturn { km, gotoJi, hiJi, mihonJi };')();
+    expect([2000, 2500, 2420, 999].map(f.km)).toEqual(['2 km', '2.5 km', '2.42 km', '0.999 km']);
+    expect([500, 1000].map(f.gotoJi)).toEqual(['500mごと', '1,000mごと']);
+    expect(['12-15', '03-15', '2027-04-29', '<b>', null].map(f.hiJi)).toEqual([
+      '12/15',
+      '3/15',
+      '2027/4/29',
+      '<b>',
+      null,
+    ]);
+    const c = cfg(2000, 1300, 500, 100, 10);
+    expect([2000, 2001, 2500].map((m) => f.mihonJi(c, m))).toEqual([
+      '2 km',
+      '2 kmを超えた時',
+      '2.5 km',
+    ]);
+    // 段が 入の 時だけ 段の 区切りも
+    c.tiers = [{ from_m: 10000, to_m: null, add_distance_m: 400, add_fare: 200 }];
+    expect(f.mihonJi(c, 10001)).toBe('10.001 km');
+    c.tiersEnabled = true;
+    expect(f.mihonJi(c, 10001)).toBe('10 kmを超えた時');
   });
 });

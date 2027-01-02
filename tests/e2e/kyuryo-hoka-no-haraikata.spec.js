@@ -94,7 +94,7 @@ test('★倉庫に 1回 いくら が 入っていると 明細の 額が 増え
   expect(ato - mae, '★1台の 額が 手で 足した 2,100 円と 違う（2倍に なっていないか）★').toBe(2100);
   // ★明細の 紙に 内わけ（うち 1回・1km の 分）が 出る★ 2026-10-06
   const ji = await page2.evaluate(() => (document.getElementById('slips') || {}).textContent || '');
-  expect(ji, '★紙に「1回・1km の 分」の 内わけが 出ていない★').toContain('1回・1km の 分');
+  expect(ji, '★紙に「回数・距離の分」の 内わけが 出ていない★').toContain('回数・距離の分');
 });
 
 test('★ほかの払い方を 開かずに 保存しても 前の 設定は 消えない★', async ({ page }) => {
@@ -146,7 +146,7 @@ test('★夜の 割増：時間帯 22:00〜05:00・×1.25 を 保存すると �
   const m = page.locator('#hokaBody [data-hk="yMult"]');
   // 空の 欄の 字は「例」（濃く した 自動の 数と 見分けが 付く＝空なら 割増 無し）2026-10-19
   await expect(m).toHaveValue('');
-  await expect(m).toHaveAttribute('placeholder', '例 1.25');
+  await expect(m).toHaveAttribute('placeholder', 'なし');
   await m.fill('1.25');
   await m.dispatchEvent('change');
   await page.locator('#hokaBody [data-hk="yMode"]').selectOption('zentai');

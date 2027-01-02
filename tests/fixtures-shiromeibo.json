@@ -106,7 +106,7 @@
       "kind": "公"
     },
     "tests/fixtures/kyuryo-real.json": {
-      "sha256": "90f18844c655f2455e7bafb4da973212d4bf344414be9faf3f08c684e812c938",
+      "sha256": "a0d146d0644d70594cc26eefee8511260d527e0f55169a745c4f1eae20de0b49",
       "kind": "合成"
     },
     "tests/fixtures/meter-MAE-2026-08-31.js": {
@@ -240,7 +240,7 @@
       "kind": "合成"
     },
     "tests/okurisaki-meibo.json": {
-      "sha256": "98bd9938ee07f2cc3605234a252024d7b99f82b94aeacad1d67067ad5121af94",
+      "sha256": "bb00a9b6939c768e60b00f1b0670c5d985df0047c37f332e7d905f39889384b7",
       "kind": "合成"
     }
   }

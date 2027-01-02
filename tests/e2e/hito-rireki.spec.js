@@ -66,7 +66,7 @@ test('② 記録が 読めない ⇒ 明細を 出さずに 止める', async ({
   }));
   // eslint-disable-next-line no-console
   console.log('★②★ ' + JSON.stringify(r));
-  expect(r.err + r.riyuu, '★止めた 訳が 出ていない★').toContain('変えた 記録を 読めませんでした');
+  expect(r.err + r.riyuu, '★止めた 訳が 出ていない★').toContain('履歴を読めない');
   expect(r.yen, '★読めないのに 明細が 出た★').toBe(0);
   expect(err).toEqual([]);
 });
@@ -85,9 +85,9 @@ test('②b 記録が 読めない ⇒ 1人を 選んでも 明細を 出さな�
     },
     { matanai: true }
   );
-  await expect(page.locator('#slips')).toContainText('変えた 記録を 読めませんでした');
+  await expect(page.locator('#slips')).toContainText('履歴を読めない');
   await page.selectOption('#hitoSel', { index: 1 });
-  await expect(page.locator('#slips')).toContainText('変えた 記録を 読めませんでした');
+  await expect(page.locator('#slips')).toContainText('履歴を読めない');
   await expect(page.locator('#slips .ms'), '★読めないのに 1人の 明細が 出た★').toHaveCount(0);
 });
 

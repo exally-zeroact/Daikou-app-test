@@ -78,10 +78,10 @@
     });
     // ★項目は 2行★ 2026-10-23（司さん「時間（全台）を売上のように2行にしてコンパクトに」）＝列・行の 幅を 取らない
     rows.push({
-      lbl: '時間（全台）',
-      ji: '時間',
-      sub: '（全台）',
-      subNobasu: '（全台）',
+      lbl: '全部の車の時間',
+      ji: '全部の車',
+      sub: 'の時間',
+      subNobasu: 'の時間',
       get: F.pool,
     });
 
@@ -296,8 +296,8 @@
       (hidariW
         ? '<div style="flex:0 0 ' +
           hidariW +
-          'px;min-width:0;display:flex;flex-direction:column;gap:2px;">'
-        : '<div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:2px;">') +
+          'px;min-width:0;display:flex;flex-direction:column;gap:2px;line-height:1.2;">'
+        : '<div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:2px;line-height:1.2;">') +
       '<div><div style="font-size:20px;font-weight:800;color:#14243d;white-space:nowrap;">給料明細' +
       // ★2枚以上に分かれた時だけ 何枚めかを出す★（2026-10-23 期間の 字の 後ろから 給料明細の 横へ＝期間の 行を 短く）
       (maiN > 1
@@ -588,6 +588,8 @@
   //     ＝絵にしていた 頃より ★速い★。30秒は 十分 余裕が 在る。
   //     （集計の 9種を 出す js/kami-pdf.js と 同じ 30秒に 揃えた）
   var PDF_TIMEOUT_MS = 30000;
+  // 時間切れの字（投げる所も見分ける所もこれ1つを使う＝言い換えてもずれない）
+  var JIKANGIRE = 'PDFを作るのに時間がかかりすぎたため止めました';
   // ★明細の PDF を 出す★ 時間切れ（PDF_TIMEOUT_MS）は 作り終える（dekita）まで＝共有の 画面の 待ちは 数えない 2026-11-06
   //   （LINE で 相手を 選ぶ 間に 30秒 過ぎると「PDFは出していません」と 嘘に なる・設計前 対立役 止1）
   //   作る 所が 返らない 時は 今まで 通り 時間切れ（e2e kyuryo-paper「永久に待たない」）。字は _withTimeout と 同じ
@@ -597,7 +599,7 @@
     return new Promise(function (ok, ng) {
       tid = setTimeout(function () {
         kireta = true;
-        ng(new Error('PDF が ' + PDF_TIMEOUT_MS + 'ms で返りませんでした'));
+        ng(new Error(JIKANGIRE));
       }, PDF_TIMEOUT_MS);
       E.dasu(itas, title, KAMI_KATA, {
         kai: kai,
@@ -628,7 +630,11 @@
       }),
       new Promise(function (_, ng) {
         tid = setTimeout(function () {
-          ng(new Error(name + ' が ' + ms + 'ms で返りませんでした'));
+          ng(
+            new Error(
+              name === 'PDF' ? JIKANGIRE : name + 'を読むのに時間がかかりすぎたため止めました'
+            )
+          );
         }, ms);
       }),
     ]);

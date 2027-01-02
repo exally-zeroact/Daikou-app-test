@@ -135,7 +135,7 @@
         hnMiseHanasu(inner);
         if (e === HN_MISE_FURUI || furui()) return;
         hnMiseKara(
-          'プレビュー作成に失敗：' +
+          '見本を作れませんでした：' +
             (window.dkErrJi
               ? window.dkErrJi(e, 'もう一度押してください')
               : e && e.message

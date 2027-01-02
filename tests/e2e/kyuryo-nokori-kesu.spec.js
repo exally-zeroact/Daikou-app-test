@@ -12,14 +12,14 @@ test.use({ viewport: { width: 390, height: 900 } });
 
 const T = 'dk_payroll_settings';
 const Y = 'dk_yaku_rireki';
-const YOMENAI = '給料の 設定を 読めませんでした（開き直してください）。';
-const KAWATTA = '給料の 設定が 他の 画面で 変わりました（開き直してください）。';
-const GYOU = '設定に 無い 役割の 記録です。開き直しても 出る 時だけ 消してください。';
+const YOMENAI = '給料の設定を読めませんでした。開き直してください';
+const KAWATTA = '他の画面で変わりました。開き直してください';
+const GYOU = 'もう無い役割の履歴です。開き直してもまだ出る時だけ消してください';
 const OBI = (na) =>
-  '設定に 無い 役割 ' +
+  '設定に無い役割' +
   na +
-  ' の 変えた 記録が 在ります。給料の 明細・紙は 止めています。開き直しても 出る 時だけ、' +
-  '「給料の 設定」の 役割ごとの 決まりで その 記録を 消してください（名前を 直した 後なら「保存する」で 直ります）。';
+  'の履歴が残っているので、給料を止めています。' +
+  '開き直して「給料の設定」で「保存する」を押してください。まだ出る時だけ、その履歴を消してください';
 
 const KIROKU = (id, yaku) => ({
   rireki_id: id,
@@ -94,7 +94,7 @@ test('① 別の 画面が 役割と 記録を 足した 後の 読み直し：�
   expect(await err(page)).toBe('');
   await expect(page.locator('#haraiCard')).toBeVisible();
   await tab(page, 'set');
-  expect(await page.locator('[data-yrk="丙"]').innerText()).toBe('記録 1');
+  expect(await page.locator('[data-yrk="丙"]').innerText()).toBe('履歴 1');
   await expect(page.locator('[data-yk-nokori]')).toHaveCount(0);
 });
 
@@ -194,7 +194,7 @@ test('⑦ 見た 後に 記録の 役割の 名前が 替わった：0行＝消�
   await osu(page, DEL);
   expect(nokoru(S)).toEqual(['k-kou-1', 'k-hei']);
   expect(kesu(S)).toEqual(['DELETE dk_yaku_rireki?rireki_id=eq.k-hei&yaku=eq.丙']);
-  expect(await page.locator('#setSaved').textContent()).not.toContain('記録を 消しました');
+  expect(await page.locator('#setSaved').textContent()).not.toContain('履歴を消しました');
 });
 
 test('⑧ この 画面で 消した（未保存の）役割に 別の 画面が 記録を 足した：保存する までは 消せない', async ({
@@ -224,13 +224,13 @@ test('⑨ 字：残り物の 行・赤い 帯・名前を 直す 時の 断り�
 }) => {
   await nokoriDe(page);
   const waku = page.locator('.rireki-waku', { has: page.locator(DEL) });
-  expect(await waku.locator('b').textContent()).toBe('丙 の 変えた 記録');
+  expect(await waku.locator('b').textContent()).toBe('丙の変更の履歴');
   expect(await waku.locator('.rolewarn').textContent()).toBe(GYOU);
   expect(await err(page)).toBe(OBI('「丙」'));
   await page.fill('[data-role="乙"][data-f="name"]', '丙');
   await page.press('[data-role="乙"][data-f="name"]', 'Tab');
   expect(await err(page)).toBe(
-    '「丙」には 変えた 記録が 在ります。開き直しても 同じ 時だけ、先に その 記録を 消してください。'
+    '「丙」の履歴が残っています。開き直しても同じ時だけ、先にその履歴を消してください'
   );
   expect(await page.inputValue('[data-role="乙"][data-f="name"]')).toBe('乙');
 });

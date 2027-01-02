@@ -6,9 +6,9 @@
     // ★ほかの 払い方の 内わけ★ 2026-10-06（日給・1回/1km・指定日）＝使った 人だけ 1行
     var hoka = [];
     if (e && e.nikkyuHi) hoka.push('日給 ' + e.nikkyuHi + '日');
-    if (e && e.kasan) hoka.push('1回・1km の 分 ¥' + yen(e.kasan));
-    if (e && e.wariHi) hoka.push('指定日の 割増 ' + e.wariHi + '日');
-    if (e && e.yakanHi) hoka.push('夜の 割増 ' + e.yakanHi + '日');
+    if (e && e.kasan) hoka.push('回数・距離の分 ¥' + yen(e.kasan));
+    if (e && e.wariHi) hoka.push('決めた日の割増 ' + e.wariHi + '日');
+    if (e && e.yakanHi) hoka.push('夜の割増 ' + e.yakanHi + '日');
     var hokaGyou = hoka.length
       ? '<div style="font-size:15px;color:#14243d;margin:-4px 0 6px;">うち ' +
         hoka.join('・') +
@@ -27,11 +27,11 @@
     };
     return (
       '<div style="font-size:15px;color:#14243d;margin:-4px 0 10px;">' +
-      '働いた 分 ¥' +
+      '働いた分 ¥' +
       yen(e.kasegi) +
       (e.teate ? '　＋ 手当 ¥' + yen(e.teate) + '（' + uchi('teate') + '）' : '') +
       (e.koujo ? '　− 控除 ¥' + yen(e.koujo) + '（' + uchi('koujo') + '）' : '') +
-      '　＝ <b>差引 支給 ¥' +
+      '　＝ <b>差引支給額 ¥' +
       yen(e.totalPay) +
       '</b></div>' +
       hokaGyou

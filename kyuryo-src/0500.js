@@ -88,7 +88,7 @@
     var lo = document.getElementById('btnLogout');
     if (lo) lo.style.display = 'none';
     var sb = document.getElementById('sub');
-    if (sb) sb.textContent = '自分の 給料明細';
+    if (sb) sb.textContent = '自分の給料明細';
 
     // ★入口の 箱（パスワード）の 間は 上の 並び（月・期間・印刷 / 送る）を 隠す★ 2026-10-30（本番前の 対立役 止2：
     //   札が 切れた 後の パスワードの 画面で 月を 替えると p_pw 無しで 倉庫を 呼び「作り直されました」と 嘘が 出た）
@@ -144,25 +144,25 @@
     var hajimete = !!HONNIN.init;
     box.innerHTML =
       '<div class="card"><div class="title" style="font-weight:800;margin-bottom:6px">' +
-      (hajimete ? 'はじめての 方' : '自分の 給料明細を 見る') +
+      (hajimete ? 'はじめての方' : '自分の給料明細を見る') +
       '</div><div class="note" style="margin:0 0 10px">' +
       (hajimete
-        ? '自分の パスワード（数字 4桁）を 決めてください。銀行などの 暗証番号と 同じに しないでください。<br />次からは この パスワードだけで 見られます。'
-        : 'パスワードを 入れてください。<br />忘れた／漏れた ときは 会社に「作り直し」を 頼んでください。') +
+        ? '自分のパスワード（数字4桁）を決めてください（銀行と同じ番号は使わない）'
+        : 'パスワードを入れてください<br />忘れた時・人に知られた時は会社に言ってください') +
       '</div>' +
       '<input id="hnPw" type="password" autocomplete="' +
       (hajimete ? 'new-password' : 'current-password') +
       // ★はじめては 数字 4桁★ 2026-10-20（2回目は 絞らない＝古い 8文字の 人も 打てる・対立役 N2）
       (hajimete ? '" inputmode="numeric" maxlength="4' : '') +
       '" placeholder="' +
-      (hajimete ? 'パスワード（数字 4桁）' : 'パスワード') +
+      (hajimete ? 'パスワード（数字4桁）' : 'パスワード') +
       '" style="width:100%;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px" />' +
       (hajimete
         ? '<input id="hnPw2" type="password" autocomplete="new-password" inputmode="numeric" maxlength="4" placeholder="パスワード（確認）" style="width:100%;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;margin-top:8px" />'
         : '') +
       '<div class="err" id="hnErr" style="display:none"></div>' +
       '<button class="btn" id="hnGo" style="margin-top:10px">' +
-      (hajimete ? 'パスワードを 決める' : '見る') +
+      (hajimete ? 'パスワードを決める' : '見る') +
       '</button></div>';
 
     var err = function (t) {
@@ -184,8 +184,8 @@
       if (hajimete) {
         var pw2 = hankaku(document.getElementById('hnPw2').value);
         // ★数字 4桁★ 2026-10-20 司さん「パスワードは 4桁に しろ」
-        if (!/^[0-9]{4}$/.test(pw)) return err('パスワードは 数字 4桁に してください。');
-        if (pw !== pw2) return err('2つの パスワードが 違います。');
+        if (!/^[0-9]{4}$/.test(pw)) return err('パスワードは数字4桁にしてください');
+        if (pw !== pw2) return err('2つのパスワードが違います');
         err('');
         return honninRpc('dk_kyuryo_pw_set', {
           p_token: HONNIN.token,
@@ -197,15 +197,15 @@
             if (r && r.reason === 'already_set') {
               HONNIN.init = '';
               honninStart();
-              return honninErr('もう パスワードを 決めてあります。パスワードを 入れてください。');
+              return honninErr('もうパスワードを決めてあります。パスワードを入れてください');
             }
             if (r && r.reason === 'no_token') return honninTomeru(HONNIN_TSUKURINAOSHI_BUN);
             return err(
               r && r.reason === 'bad_init'
-                ? 'このリンクが 古いようです。会社に 作り直しを 頼んでください。'
+                ? 'このQRは古いようです。会社に新しいQRをもらってください'
                 : r && r.reason === 'pw_4keta'
-                  ? 'パスワードは 数字 4桁に してください。'
-                  : 'できませんでした。もう一度 お試しください。'
+                  ? 'パスワードは数字4桁にしてください'
+                  : 'できませんでした。もう一度お試しください'
             );
           }
           HONNIN.pw = pw;
@@ -215,7 +215,7 @@
           });
         });
       }
-      if (!pw) return err('パスワードを 入れてください。');
+      if (!pw) return err('パスワードを入れてください');
       err('');
       return hnIreru(pw).then(function (r) {
         // ★3回 続けて 間違えたら 止める★ 2026-10-20（止まった・作り直された 時は 打ち続けさせない）
@@ -224,8 +224,8 @@
         if (!r || r.ok !== true)
           return err(
             r && r.reason === 'bad_pw' && r.nokori > 0
-              ? 'パスワードが 違います（あと ' + r.nokori + '回 間違えると 止まります）。'
-              : 'パスワードが 違います。'
+              ? 'パスワードが違います（あと' + r.nokori + '回間違えると止まります）'
+              : 'パスワードが違います'
           );
         HONNIN.pw = pw;
         HONNIN.name = r.name || '';

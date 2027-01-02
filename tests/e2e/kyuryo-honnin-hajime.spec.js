@@ -113,8 +113,8 @@ test('★勤め始める 前の 期でも 手当だけ 在れば 紙を 出す�
   });
   await expect(page.locator('#hnKikanSel')).toHaveValue('0');
   await kamiDekita(page, '★手当の 紙が 消えた★');
-  // 額まで 縛る（差引 支給 で 見る＝手当の 字だけ 出て 差引が ¥0 でも 緑に しない・対立役 3回目 見立て1）
-  expect(await kamiNoJi(page)).toMatch(/差引\s*支給\s*¥5,000/);
+  // 額まで 縛る（差引支給額 で 見る＝手当の 字だけ 出て 差引が ¥0 でも 緑に しない・対立役 3回目 見立て1）
+  expect(await kamiNoJi(page)).toMatch(/差引支給額\s*¥5,000/);
 });
 
 // ★控除だけの 期も 紙を 出す★（対立役 3回目 直す：aru を「手当が 在る」に 壊すと 控除だけの 期が 消え、控除が どの 明細にも 出なかった）

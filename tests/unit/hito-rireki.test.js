@@ -95,7 +95,7 @@ describe('人の 何日から', () => {
     ]) {
       const c = P.buildCtx(raw({ rireki: bad }));
       expect(c.yakuDame.some((x) => x.wake === 'rireki')).toBe(true);
-      expect(c.yakuDameRiyuu).toContain('変えた 記録を 読めませんでした');
+      expect(c.yakuDameRiyuu).toContain('履歴を読めない');
     }
   });
   it('⑦ 本人の 画面（crew あり）でも 同じ 額', () => {

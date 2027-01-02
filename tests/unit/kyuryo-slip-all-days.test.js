@@ -109,7 +109,7 @@ describe('★期の日を全部 見せる★', () => {
     const i = HTML.indexOf('html += \'<div class="tate">\'');
     const block = HTML.slice(i, HTML.indexOf("html += '</div>';", i));
     expect(block, '★一覧に 売上が戻っている★').not.toContain('売上　');
-    expect(block, '★一覧に 時間（全台）が戻っている★').not.toContain('時間（全台）　');
+    expect(block, '★一覧に 全部の車の時間が戻っている★').not.toContain('全部の車の時間　');
     // ★書き方の空白では 赤にしない★（畳んでから見る）
     const f = flat(block);
     expect(f, '★金額が無い★').toContain("'>¥' + pay + '</span>");
@@ -120,11 +120,11 @@ describe('★期の日を全部 見せる★', () => {
     );
   });
 
-  it('★紙には 売上も 時間（全台）も 出る★（消したのは 画面の一覧だけ）', () => {
+  it('★紙には 売上も 全部の車の時間も 出る★（消したのは 画面の一覧だけ）', () => {
     const i = HTML.indexOf('<div class="yoko scroller">');
     const block = HTML.slice(i, HTML.indexOf('html += \'<div class="tate">\'', i));
     expect(block, '★紙から 売上まで消えた★').toContain("'売上' + (n + 1)");
-    expect(block, '★紙から 時間（全台）が消えた★').toContain("row('時間（全台）', F.pool)");
+    expect(block, '★紙から 全部の車の時間が消えた★').toContain("row('全部の車の時間', F.pool)");
   });
 
   it('★休んだ日も 日付は出す（中身は「—」）★', () => {

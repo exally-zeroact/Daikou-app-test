@@ -41,7 +41,7 @@
   function _matsu(p, ms, na) {
     return new Promise(function (ok, ng) {
       const t = setTimeout(function () {
-        ng(new Error(na + ' が ' + Math.round(ms / 1000) + '秒で 返りませんでした'));
+        ng(new Error(na + 'を作るのに時間がかかりすぎたため止めました'));
       }, ms);
       p.then(
         function (v) {
@@ -96,7 +96,7 @@
     let tid = null;
     return new Promise(function (ok, ng) {
       tid = setTimeout(function () {
-        ng(new Error('PDF が ' + Math.round(ms / 1000) + '秒で 返りませんでした'));
+        ng(new Error('PDFを作るのに時間がかかりすぎたため止めました'));
       }, ms);
       hajimeru(function () {
         clearTimeout(tid);
@@ -114,7 +114,7 @@
   }
   function dasu(itas, namae, opt) {
     itas = [].concat(itas || []);
-    if (!itas.length) return Promise.reject(new Error('出す 紙が ありません'));
+    if (!itas.length) return Promise.reject(new Error('出すPDFがありません'));
     //   道具の 読み込みは ここで・作る 所は dasu の machi で（給料の 画面の 明細と 同じ 道＝e2e kami-pdf-okuru ⑤ が 両方を 見る）
     return _matsu(yomu(), MACHI_MS, 'PDF').then(function (E) {
       return _matsuDekita(function (dekita) {
@@ -209,7 +209,7 @@
         'px;overflow:hidden;background:#fff;border:1px solid #dbe3ef;border-radius:10px;margin:0 0 12px;';
       if (typeof osu === 'function') {
         waku.style.cursor = 'pointer';
-        waku.title = '押すと PDF で 開きます';
+        waku.setAttribute('aria-label', 'PDF');
         waku.setAttribute('role', 'button');
         waku.onclick = osu;
       }

@@ -25,14 +25,13 @@ const MEIBO = [
   ['js/daikome-admin.js', /'パスワードは6文字以上にしてください'/g, 1],
   ['js/kyuryo.js', /showErr\(msg \+ \(r\.status/g, 1],
   ['js/kyuryo.js', /return '保存できませんでした。' \+ \(st/g, 1],
-  ['js/kyuryo.js', /PDF の 道具を 読めませんでした（通信）/g, 1],
+  ['js/kyuryo.js', /return '通信を確かめてください'/g, 1],
   ['js/kyuryo.js', /'PDF作成に失敗：' \+\s*\((?:e|window)/g, 2],
-  ['js/kyuryo.js', /'プレビュー作成に失敗：' \+\s*\((?:e|window)/g, 1],
-  ['js/kyuryo.js', /'明細の 紙を 作れませんでした（'/g, 1],
-  ['js/kyuryo.js', /'明細の 紙を 組めませんでした（'/g, 1],
-  ['js/kyuryo.js', /給料の 設定を 確かめられませんでした（通信）/g, 1],
+  ['js/kyuryo.js', /'見本を作れませんでした：' \+\s*\((?:e|window)/g, 1],
+  ['js/kyuryo.js', /'明細を作れませんでした（'/g, 2],
+  ['js/kyuryo.js', /: '保存していません。通信を確かめて、もう一度押してください'/g, 1],
   ['js/kyuryo.js', /showErr\(\s*e && e\.message/g, 1],
-  ['js/kyuryo.js', /'配れませんでした（'/g, 1],
+  ['js/kyuryo.js', /'QRを作れませんでした（'/g, 1],
   ['js/kyuryo.js', /'作り直せませんでした（'/g, 1],
   ['ryokinhyou.html', /'保存できませんでした。' \+\s*\((?:e|window)/g, 1],
   ['ryokinhyou.html', /'戻せませんでした。' \+\s*\((?:e|window)/g, 1],
@@ -246,17 +245,17 @@ const HONBUN = JSON.stringify({
 describe('ERRSTR ⑤ 道：倉庫の 22003 が 範囲の 字に なる', () => {
   it('saveErr（0200.js）400＋22003 → 前置き＋範囲の 字（少し待って を 出さない）', async () => {
     const sb = michiWo('kyuryo-src/0200.js', 'saveErr');
-    sb.__f('手当・控除を 保存できませんでした。', {
+    sb.__f('手当・控除を保存できませんでした。', {
       status: 400,
       text: () => Promise.resolve(HONBUN),
     });
     await new Promise((r) => setTimeout(r, 0));
-    expect(sb.deta).toEqual(['手当・控除を 保存できませんでした。 ' + HANI5]);
+    expect(sb.deta).toEqual(['手当・控除を保存できませんでした。 ' + HANI5]);
   });
   it('saveErr 401 は 今の 会社名の 字の まま', () => {
     const sb = michiWo('kyuryo-src/0200.js', 'saveErr');
     sb.__f('X。', { status: 401, text: () => Promise.resolve(HONBUN) });
-    expect(sb.deta).toEqual(['X。 試しの会社 には書き込めません。']);
+    expect(sb.deta).toEqual(['X。 試しの会社には保存できません']);
   });
   it('empErrJi（4600.js）400＋22003 → 保存できませんでした。＋範囲の 字', () => {
     const sb = michiWo('kyuryo-src/4600.js', 'empErrJi');

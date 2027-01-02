@@ -51,12 +51,12 @@
   // 形の 字（記録の 一覧）
   function shimeNoNa(v) {
     var t = PayrollPeriod.seiki(v);
-    if (!t.ok) return '読めない 形（' + t.riyuu + '）＝消してください';
+    if (!t.ok) return '読めない履歴（' + t.riyuu + '）。消してください';
     var k = t.kata;
-    var nz = k.nazuke === 'hajime' ? '・始まった 日の 月の 分' : '';
-    if (k.kind === 'thirds') return '月3回（10日・20日・末日 締め）';
+    var nz = k.nazuke === 'hajime' ? '・始まりの日の月' : '';
+    if (k.kind === 'thirds') return '月3回（10日・20日・末日締め）';
     if (k.kind === 'hi') return '毎日';
-    if (k.kind === 'shuu') return '週1回（' + YOUBI_NA[k.youbi] + '曜 締め' + nz + '）';
+    if (k.kind === 'shuu') return '週1回（' + YOUBI_NA[k.youbi] + '曜締め' + nz + '）';
     var hiJi = k.hi
       .map(function (h) {
         return h === 0 ? '末日' : h + '日';
@@ -64,8 +64,6 @@
       .join('・');
     var kosu = k.hi[k.hi.length - 1] !== 0;
     return (
-      '締め日 ' +
-      hiJi +
-      (kosu ? (k.nazuke === 'hajime' ? '・始まった 日の 月の 分' : '・締めた 日の 月の 分') : '')
+      '締め日 ' + hiJi + (kosu ? (k.nazuke === 'hajime' ? '・始まりの日の月' : '・締め日の月') : '')
     );
   }

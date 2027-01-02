@@ -98,6 +98,8 @@ export const WEBKIT_KUMI = [
   'nyuryoku-te-jun.spec.js',
   'fare-hozon-shippai-uwagaki.spec.js',
   'meter-ryokin-miru-dake.spec.js',
+  'ryokin-gyoumu.spec.js', // 業務の 間は 同じ 料金（A3a）
+  'ryokin-torinaosu.spec.js', // 開いた ままの 端末の 取り直し（A3b）
   // 距離（iPhone の 位置の 取り方で 請求の 距離が 変わる 道・対立役 10-17）
   'stationary-real-pipeline.spec.js',
   'gap-fill.spec.js',

@@ -137,7 +137,7 @@ async function kaishaDame(page) {
 }
 async function obiDeru(page) {
   await expect(OBI(page)).toBeVisible();
-  await expect(OBI_JI(page)).toContainText('読めない物が');
+  await expect(OBI_JI(page)).toContainText('いま読めなかった物があります');
 }
 
 // ---- a 会社が 読めない --------------------------------------------------

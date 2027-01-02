@@ -202,6 +202,9 @@ const hyou = (page) =>
     )
   );
 
+// 画面の 日の 行 → 紙の マス（画面は 記録 無し＝「—」・0円＝「0」／紙は どちらも 空）
+const kamiNoMasu = (r) => (r[0] === '合計' ? r : r.map((x) => (x === '—' || x === '0' ? '' : x)));
+
 test('★① 売上：画面の マス＝PDF の 紙の マス＝手で 書いた 円（31日＋合計・棒 31本）★', async ({
   page,
 }) => {
@@ -210,16 +213,28 @@ test('★① 売上：画面の マス＝PDF の 紙の マス＝手で 書い�
   expect(t.length).toBe(33); // 見出し＋31日＋合計
   expect(t[0]).toEqual(['日付', '現金', '請求書', '電子決済']);
   // 手で 書いた 円：現金＝メーターの 合計−請求書−電子決済（高速代は その場の 現金の 経費では ない＝引かない・紙の 下の 決まり）
-  expect(t[1]).toEqual(['12/21（月）', '7,000', '', '3,000']);
-  expect(t[2]).toEqual(['12/22（火）', '', '', '']); // 0＝空
+  expect(t[1]).toEqual(['12/21（月）', '7,000', '0', '3,000']);
+  expect(t[2]).toEqual(['12/22（火）', '—', '—', '—']); // 記録の 無い 日
   expect(t[5]).toEqual(['12/25（金）', '5,000', '2,000', '1,000']);
-  expect(t[14]).toEqual(['1/3（日）', '', '', '']); // 除いた 業務
-  expect(t[16]).toEqual(['1/5（火）', '7,000', '', '']);
-  expect(t[19]).toEqual(['1/8（金）', '6,000', '', '']);
-  expect(t[21]).toEqual(['1/10（日）', '5,000', '', '1,000']);
+  expect(t[14]).toEqual(['1/3（日）', '—', '—', '—']); // 除いた 業務
+  expect(t[16]).toEqual(['1/5（火）', '7,000', '0', '0']);
+  expect(t[19]).toEqual(['1/8（金）', '6,000', '0', '0']);
+  expect(t[21]).toEqual(['1/10（日）', '5,000', '0', '1,000']);
   expect(t[31][0]).toBe('1/20（水）');
   expect(t[32]).toEqual(['合計', '30,000', '2,000', '5,000']);
   await expect(page.locator('#kamiMado .g-ookii')).toHaveText('36,200 円');
+  // メーターの合計 − 経費 ＝ 売上（37,000 − 800）
+  expect(
+    await page.evaluate(() =>
+      Array.from(document.querySelectorAll('#kamiMado .g-gyou')).map((x) =>
+        Array.from(x.children).map((c) => c.textContent)
+      )
+    )
+  ).toEqual([
+    ['メーターの合計', '37,000 円'],
+    ['経費', '− 800 円'],
+    ['売上', '36,200 円'],
+  ]);
   // 棒＝日の 売上（一番 高い 10,000 が 100%・無い 日は 切れ端）
   const b = await page.evaluate(() =>
     Array.from(document.querySelectorAll('#kamiMado .g-bou i')).map((x) => [
@@ -256,7 +271,7 @@ test('★① 売上：画面の マス＝PDF の 紙の マス＝手で 書い�
       big: e.querySelector('.big .v').textContent,
     };
   });
-  expect(k.t, '★画面の マス ≠ 紙の マス★').toEqual(t);
+  expect(k.t, '★画面の マス ≠ 紙の マス★').toEqual(t.map(kamiNoMasu));
   expect(k.big).toBe('36,200');
   expect(k.na).toBe('見張り用_売上表_2027-01');
   expect(page.err).toEqual([]);
@@ -273,24 +288,24 @@ test('★① 回数・距離：年・月・日・車の 順・画面の マス�
       Array.from(x.children).map((c) => c.textContent)
     ),
   }));
-  expect(g.h2).toEqual(['年間の合計（2027年1月）', '1月', '日ごと', '車ごと']);
+  expect(g.h2).toEqual(['1月', '日ごと', '車ごと']);
   // 4業務（除いた 1本は 入らない）＝4回・実車 4.0・総走行 8.0
   const goukei = [
     ['回数', '4'],
-    ['実車 km', '4.0'],
-    ['総走行 km', '8.0'],
+    ['実車距離', '4.0 km'],
+    ['総走行距離', '8.0 km'],
   ];
-  expect(g.gyou).toEqual([...goukei, ...goukei]);
+  expect(g.gyou).toEqual(goukei); // 1月は 年の 合計と 同じ＝1回だけ
   const [hi, sha] = await hyou(page);
   expect(hi.length).toBe(33);
   expect(hi[1]).toEqual(['12/21（月）', '1', '1.0', '2.0']);
   expect(hi[2]).toEqual(['12/22（火）', '—', '—', '—']);
   expect(hi[32]).toEqual(['合計', '4', '4.0', '8.0']);
   expect(sha).toEqual([
-    ['車', '回数', '実車 km', '総走行 km'],
+    ['車', '回数', '実車距離', '総走行距離'],
     ['1号車', '2', '2.0', '4.0'],
     ['2号車', '2', '2.0', '4.0'],
-    ['3号車', '—', '0.0', '0.0'],
+    ['3号車', '—', '—', '—'],
     ['合計', '4', '4.0', '8.0'],
   ]);
   await nigiru(page);
@@ -307,13 +322,15 @@ test('★① 回数・距離：年・月・日・車の 順・画面の マス�
     };
   });
   expect(k.na).toBe('見張り用_回数距離_2027-01');
-  expect(k.v).toEqual(g.gyou.map((x) => x[1]));
+  // 紙は 1月も 年の 合計と 月の 合計の 2つ
+  expect(k.v).toEqual([...goukei, ...goukei].map((x) => x[1]));
   // 紙は 前半・後半の 2つ＝日を 横に 並べた 表（最後の 列は 半分の 計）
   for (let j = 0; j < 3; j++)
     expect([...k.T[0][j + 1].slice(1, -1), ...k.T[1][j + 1].slice(1, -1)]).toEqual(
       hi.slice(1, 32).map((r) => r[j + 1])
     );
-  expect(k.T[2]).toEqual(sha);
+  // 紙の 3号車は 前の まま（0.0）
+  expect(k.T[2]).toEqual(sha.map((r) => (r[0] === '3号車' ? ['3号車', '—', '0.0', '0.0'] : r)));
   expect(page.err).toEqual([]);
 });
 
@@ -329,7 +346,7 @@ test('★① 実費を 入れた 後も 画面＝紙・棒も 替わる★', asy
   await expect(page.locator('#kamiMado .g-ookii')).toHaveText('31,200 円');
   // 高速代は 売上から 引く・現金からは 引かない（紙の 下の 決まり）＝棒だけ 替わる（5,000 ÷ 一番 高い 7,500）
   const [t] = await hyou(page);
-  expect(t[1]).toEqual(['12/21（月）', '7,000', '', '3,000']);
+  expect(t[1]).toEqual(['12/21（月）', '7,000', '0', '3,000']);
   expect(t[32]).toEqual(['合計', '30,000', '2,000', '5,000']);
   const b = await page.evaluate(() =>
     Array.from(document.querySelectorAll('#kamiMado .g-bou i')).map((x) =>
@@ -345,10 +362,10 @@ test('★① 実費を 入れた 後も 画面＝紙・棒も 替わる★', asy
       Array.from(r.cells).map((c) => c.textContent)
     )
   );
-  expect(k).toEqual(t);
+  expect(k).toEqual(t.map(kamiNoMasu));
 });
 
-test('★① 記録が 0件の 月：空の 表・0・「まだ 記録が ありません」・PDF は 押せる★', async ({
+test('★① 記録が 0件の 月：日は「—」・合計は 0・「まだ 記録が ありません」・PDF は 押せる★', async ({
   page,
 }) => {
   await yoi(page, { T: dai({ dk_sales_settings: [{ company_id: CO, kaisha_shime_hi: null }] }) });
@@ -356,7 +373,7 @@ test('★① 記録が 0件の 月：空の 表・0・「まだ 記録が あり
   await expect(page.locator('#kamiMado .g-ookii')).toHaveText('0 円');
   const [t] = await hyou(page);
   expect(t.length).toBe(33);
-  expect(t[1]).toEqual(['1/1（金）', '', '', '']);
+  expect(t[1]).toEqual(['1/1（金）', '—', '—', '—']);
   expect(t[32]).toEqual(['合計', '0', '0', '0']);
   expect(await page.locator('#kamiMado .g-bou i:not(.z)').count()).toBe(0);
   expect(await page.locator('#kamiMado .g-jiku span').allTextContents()).toEqual([
@@ -388,8 +405,8 @@ test('★① 年の 読みだけ 失敗：年は「読めません」（数字�
       return { dai: h.textContent, naka: out };
     });
   expect(await nen()).toEqual({
-    dai: '年間の合計（2027年1〜6月）',
-    naka: ['回数1', '実車 km1.0', '総走行 km2.0'],
+    dai: '2027年1月〜6月の合計',
+    naka: ['回数1', '実車距離1.0 km', '総走行距離2.0 km'],
   });
   // 前の 月までの 業務（2026-12-01〜）だけ 読めない
   await yoi(page, {
@@ -401,7 +418,7 @@ test('★① 年の 読みだけ 失敗：年は「読めません」（数字�
   });
   await page.click('#kamiSoukou');
   const n = await nen();
-  expect(n.naka).toEqual(['読めません']);
+  expect(n.naka).toEqual(['記録を読めないので出せません']);
   const [hi] = await hyou(page);
   expect(hi[hi.length - 1]).toEqual(['合計', '1', '1.0', '2.0']);
   await expect(page.locator(PDF)).toBeEnabled();
@@ -861,10 +878,10 @@ for (const [w, h] of HABA) {
 // ---------- ⑤ 下の 一覧（J8b） ----------
 const kesu = (t) => t.replace(/\s+/g, ' ').trim();
 // 倉庫 kura() から 手で 書いた 数（名前・売上・回数と 距離・釦）
-const ONE = '1件 実車 1.0 km 総走行 2.0 km';
-const TWO = '2件 実車 2.0 km 総走行 4.0 km';
-const ZERO = '0件 実車 0.0 km 総走行 0.0 km';
-const KEI = ['合計', '36,200 円', '4件 実車 4.0 km 総走行 8.0 km経費 −800 円', ''];
+const ONE = '1回 実車距離 1.0 km 総走行距離 2.0 km';
+const TWO = '2回 実車距離 2.0 km 総走行距離 4.0 km';
+const ZERO = '0回 実車距離 0.0 km 総走行距離 0.0 km';
+const KEI = ['合計', '36,200 円', '4回 実車距離 4.0 km 総走行距離 8.0 km経費 −800 円', ''];
 const KURUMA = [
   ['1号車', '17,000 円', TWO, '日ごと・経費を入れる ▼'],
   ['2号車', '13,500 円', TWO + '経費 −500 円', '日ごと・経費を入れる ▼'],
@@ -900,6 +917,28 @@ test('★⑤ 一覧：初めは 畳む・車ごと／日ごとの 数＝手で �
   const h = (await ichiran(page)).map((r) => r.map(kesu));
   expect(h).toEqual(HIGOTO);
   await expect(page.locator('#motoHyou .note')).toHaveCount(0);
+  expect(page.err).toEqual([]);
+});
+test('★⑤ 開いた 1件ずつの 額＝経費を 引いた 額・足すと 車の 額に 合う★ 2027-01-02', async ({
+  page,
+}) => {
+  await yoi(page);
+  await page.click('#motoHyou > summary');
+  await page.click('.rmore[data-key="d2"]');
+  const g = await page.evaluate(() =>
+    Array.from(document.querySelectorAll('#list .dline')).map((x) => ({
+      gaku: Number(
+        x
+          .querySelector('.dgaku')
+          .textContent.split('（')[0]
+          .replace(/[^0-9-]/g, '')
+      ),
+      hiku: (x.querySelector('.rhiku') || { textContent: '' }).textContent.replace(/\s/g, ''),
+    }))
+  );
+  expect(g.length).toBe(2);
+  expect(g.reduce((t, x) => t + x.gaku, 0)).toBe(13500); // 2号車の 額（KURUMA）
+  expect(g.map((x) => x.hiku).filter(Boolean)).toEqual(['経費−500円']);
   expect(page.err).toEqual([]);
 });
 test('★⑤ 実費を 入れる＝送る 中身は 決めた 列だけ・1回・読めない 字は 送らない★', async ({

@@ -74,7 +74,7 @@
       }
 
       .wrap {
-        max-width: 720px;
+        max-width: 1100px;
         margin: 0 auto;
         padding: 14px 16px 24px;
 
@@ -272,6 +272,11 @@
         overflow-wrap: anywhere;
       }
 
+      .erabu-midashi {
+        color: #2b2f36;
+        font-weight: 700;
+      }
+
       .url-box {
         margin: 8px 0;
         padding: 9px 10px;
@@ -423,11 +428,6 @@
         padding: 60px 0;
       }
 
-      .erabu-midashi {
-        font-weight: 700;
-        color: var(--ink);
-      }
-
       .foot {
         padding-top: 16px;
         text-align: center;
@@ -438,7 +438,7 @@
 
       /* ★会社設定の チップの 形は js/jimusho-footer.js（.dk-chip）に 移した 2026-11-04（3画面 同じ 形）★ */
 
-      /* 実費の 一覧＝1つを 2段で 出す（名前・▲▼・消す ／ 払い方・使う）。見出しの 行は 読み上げ だけ */
+      /* 実費の 一覧＝1つを 2段で 出す（名前・▲▼・消す ／ 払い方）。見出しの 行は 読み上げ だけ */
       table.kami,
       table.kami > tbody {
         display: block;
@@ -472,6 +472,14 @@
 
       #jippiKeshiBody tr {
         display: block;
+      }
+
+      #jippiKeshiBody tr.keshita-gyou {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        overflow-wrap: anywhere;
       }
 
       /* ★払い方の 2つの 釦★ 2026-12-21 GENKIN-KEIHI（選んだ 方＝白い 札）
@@ -509,24 +517,13 @@
         box-shadow: none;
       }
 
-      .jippi-tsukau {
-        display: flex;
-        align-items: center;
-        gap: 7px;
-        min-height: 44px;
-        font-size: 14px;
-        font-weight: 600;
-        white-space: nowrap;
-        cursor: pointer;
+      /* 一番 下の 物の 線は 出さない（次の 区切りの 線と 二重に なる） */
+      table.kami tr.jippi-how-gyou:last-child {
+        padding-bottom: 0;
+        border-bottom: 0;
       }
 
-      .jippi-tsukau input {
-        width: 22px;
-        height: 22px;
-        accent-color: var(--blue);
-      }
-
-      /* 消した 種類（畳む） */
+      /* 消した 経費（畳む） */
       #jippiKeshi {
         margin-top: 12px;
         border-top: 1px solid var(--line);
@@ -739,10 +736,8 @@
         <!-- ★ホーム画面に追加のすすめ（ログインが消えないように）★ -->
         <div class="warn a2hs" id="a2hs" style="display: none">
           <div class="a2hs-ji">
-            ホーム画面に追加しないと、7日でログインが消えます
-            <div class="a2hs-d">
-              下の <b>［共有］</b> → <b>「ホーム画面に追加」</b> を押してください。
-            </div>
+            ホーム画面に追加してください（追加しないと7日でログインし直しになります）
+            <div class="a2hs-d">下の<b>［共有］</b>→<b>「ホーム画面に追加」</b></div>
           </div>
           <button class="btn ghost" id="a2hsClose" type="button">閉じる</button>
         </div>
@@ -750,7 +745,7 @@
         <!-- ★会社★（今まで 在った 中身） -->
         <div data-pane="kaisha">
           <div class="warn" id="statusOff" style="display: none">
-            ⚠ 現在ご利用が停止されています。事務所（ダイコメ）にご確認ください。
+            今は使えません。ダイコメにご連絡ください
           </div>
           <div class="sec">
             <h2 class="co-na" id="coName">—</h2>
@@ -774,7 +769,7 @@
 
           <!-- 配布用URL/QR -->
           <div class="sec">
-            <h2>配るURL</h2>
+            <h2>新しい車のURL</h2>
             <div class="url-box" id="coUrl">—</div>
             <!-- ★取り違えた時に出す知らせ（2026-08-21）★
                ここが出ている間は QR もコピーも出さない＝読ませてしまう事を物理的に止める -->
@@ -786,15 +781,11 @@
             <div class="qr" id="qr" style="display: none"></div>
           </div>
 
-          <!-- 地元の市（請求書の行き先の書き方） -->
+          <!-- 会社の ある 市（請求書の行き先の書き方） -->
           <div class="sec">
-            <h2>地元の市</h2>
-            <div class="desc">
-              請求書の行き先で、この市名は落として町名だけにします。
-              市外はそのまま市名を付けます（例: 松山市道後町）。空なら 今治市。
-            </div>
+            <h2>会社のある市</h2>
             <div class="row">
-              <input id="homeCity" type="text" placeholder="今治市" aria-label="地元の市" />
+              <input id="homeCity" type="text" placeholder="今治市" aria-label="会社のある市" />
               <button class="btn" id="saveHomeCity" type="button">保存</button>
             </div>
             <div id="homeCityMsg" class="desc"></div>
@@ -805,9 +796,6 @@
                置き場＝dk_sales_settings.kaisha_shime_hi（null＝末日・1〜28）・月 → 期間の 決まりは js/payroll-period.js の KaishaKikan -->
           <div class="sec" id="kaishaShimeCard">
             <h2>会社の締め日</h2>
-            <div class="desc">
-              月次集計・売上表の「◯月」を この日で 締めます（20日締め＝10月は 9/21〜10/20）。
-            </div>
             <div class="row">
               <select id="kaishaShime" aria-label="会社の締め日"></select>
               <button class="btn" id="saveKaishaShime" type="button">保存</button>
@@ -818,7 +806,7 @@
           <!-- 台数 -->
           <div class="sec">
             <div class="seat-head">
-              <h2>使用台数</h2>
+              <h2>車の台数</h2>
               <div class="seat-num"><b id="seatUsed">0</b> / <span id="seatMax">0</span> 台</div>
             </div>
             <div class="bar"><span id="seatBar" style="width: 0%"></span></div>
@@ -826,13 +814,7 @@
 
           <!-- 端末一覧 -->
           <div class="sec">
-            <h2>端末</h2>
-            <div class="desc">
-              <b>車ごとの URL／QR を 下に 出しています。</b>
-              その車の スマホで 開けば、データを 消しても 機種変しても
-              <b>同じ 席に 戻ります</b>（席は 増えません）。<br />
-              「外す」は その車を やめる 時だけ 使ってください（席が 1つ 空きます）。
-            </div>
+            <h2>車のスマホ</h2>
             <div id="devList"></div>
           </div>
         </div>
@@ -843,7 +825,7 @@
         <!-- ★★実費の 名前★★ 2026-09-06（司さん「自由に 足せる ように」） -->
         <div data-pane="jippi" style="display: none">
           <div class="sec">
-            <h2>実費</h2>
+            <h2>経費</h2>
             <table class="kami" id="jippiTbl">
               <thead>
                 <tr>
@@ -852,36 +834,21 @@
                        ★司さん★「並びの10.20.30って何？」
                        ⇒ 数字は 見せない。★▲▼で 上下に 動かす★（番号は 機械が 振る） -->
                   <th>順番</th>
-                  <th>使う</th>
                   <th></th>
                 </tr>
               </thead>
               <tbody id="jippiBody"></tbody>
             </table>
-            <!-- ★★払い方の 字★★ 2026-12-21 GENKIN-KEIHI（払い方は 全部の 月に 効く） -->
-            <div class="mada">
-              <b>払い方</b>＝運転手が <b>その場で 現金</b>で 払う か、<b>会社が 後払い</b>
-              か。<br />
-              払い方を 変えると、前の 月の 現金の 数も 変わります。
-            </div>
-            <div class="mada">
-              <b>高速代・橋代</b>など、売上から 引く 物の 名前を ここで 決めます。<br />
-              決めた 物は <b>下の 帯の「入力」</b>に そのまま 出ます。<br />
-              <b>▲▼</b>で 出す 順番を 変えられます。<br />
-              <b>「消す」を 押すと この 一覧から 消えます。</b>
-              <b>前に 入れた 金額は そのまま 残ります</b>（売上の 引き算も 今までどおり）。
-            </div>
           </div>
           <div class="sec">
             <div class="row">
-              <input id="jippiNew" placeholder="名前" aria-label="足す 名前" />
+              <input id="jippiNew" placeholder="名前" aria-label="新しい経費の名前" />
               <button class="btn" id="jippiAdd" type="button">足す</button>
             </div>
             <div class="mada" id="jippiMsg"></div>
-            <!-- ★★消した 種類（払い方だけ・戻す 道は 無い）★★ 2026-12-21 -->
+            <!-- ★消した 経費★ クレジット払いで ない 物が 在る 時だけ 出す（払い方を 直せる・［戻す］） 2027-01-01 K1 -->
             <details id="jippiKeshi" style="display: none">
-              <summary>消した種類<span class="ya" aria-hidden="true">▼</span></summary>
-              <div class="mada">払い方だけ・戻す 道は 無い</div>
+              <summary>消した経費<span class="ya" aria-hidden="true">▼</span></summary>
               <table class="kami">
                 <tbody id="jippiKeshiBody"></tbody>
               </table>
@@ -1027,14 +994,31 @@
           var n = $('jippiMsg');
           if (n) n.textContent = t || '';
         }
+        var JIPPI_YOMENAI = '経費の名前を読めませんでした。開き直してください';
+        // 倉庫が 断った 訳は 客に 見せず console へ
+        function jippiKotowari(r) {
+          return r.text().then(function (t) {
+            console.error('dk_expense_kinds', r.status, String(t).slice(0, 160));
+          });
+        }
+        // 同じ 名前かを 比べる 形（前後の 空白と 全角半角の 違いを 除く）
+        function jippiKi(v) {
+          return String(v == null ? '' : v)
+            .normalize('NFKC')
+            .trim();
+        }
+        // ★駐車場代は 経費に しない★（売上から 引かれて しまう・請求書で 入れる） 2027-01-01 K1
+        function jippiChusha(v) {
+          return /駐車|パーキング/.test(jippiKi(v));
+        }
         // ★★払い方（GENKIN-KEIHI A）★★ 2026-12-21（司さん「経費の 種類ごとに その場で 現金か 会社が 後払いか」）
         //   紙＝reports/daikome_genkin_keihi_v11A.md。倉庫の 列 pay_how（genkin／atobarai・初め atobarai）。
-        //   ★pay_how を 送るのは 払い方の 釦の 時だけ★（名前・▲▼・使う・消す では 送らない＝merge は 送った 列だけ）
+        //   ★pay_how を 送るのは 払い方の 釦の 時だけ★（名前・▲▼・消す では 送らない＝merge は 送った 列だけ）
         //   ★読めない 時は 止める★＝一覧も 既定の 3つも 出さない（今までは [] に して 既定を 出していた）
         var JIPPI_KESHI = []; // 消した 行（deleted_at）＝払い方だけ 直せる
         var JIPPI_YOMETA = false; // 倉庫から 読めたか（読めない 間は 何も 出さない）
         var JIPPI_ISOGI = {}; // kind_id → 送っている 間（その 行の 払い方の 釦を 止める）
-        var JIPPI_TSUKURU = false; // 行を 作っている 間（払い方の 釦を 全部 止める）
+        var JIPPI_TSUKURU = false; // 行を 作っている・足している 間（払い方の 釦と「足す」を 全部 止める）
         var JIPPI_YOMI_BAN = 0; // 読みの 番号（後から 始めた 読みだけ 描く＝遅れた 古い 読みで 上書きしない）
         // 行が 無い 時の 3つ（js/jippi-hozon.js mieruKinds の FURUI_NA と 同じ 並び）
         var JIPPI_NA3 = [
@@ -1042,8 +1026,6 @@
           ['bridge', '橋代'],
           ['other', 'その他'],
         ];
-        // 消した 形で 作る 行の 並びの 土台（足す の max(生きた 行)+10・▲▼の 振り直しは 生きた 行だけ＝届かない・int4 の 中）
-        var JIPPI_DODAI = 2000000000;
         function jippiHowOk(v) {
           return v === 'genkin' || v === 'atobarai';
         }
@@ -1099,7 +1081,7 @@
                 JIPPI_YOMETA = false;
               }
               jippiDraw();
-              jippiMsg((o.mae || '') + '実費の 名前を 読めませんでした。');
+              jippiMsg(o.mae ? o.mae + '開き直してください' : JIPPI_YOMENAI);
               return false;
             }
             jippiOku(j);
@@ -1112,8 +1094,7 @@
           return JIPPI_YOMETA && !JIPPI.length && !JIPPI_KESHI.length;
         }
         // 払い方の 2つの 釦（shu＝'ari' 在る 行／'kari' まだ 行が 無い 物）
-        // tsukau＝同じ 段の 右端に 出す「使う」（一覧の 在る 行だけ）
-        function jippiHowGyou(k, shu, cols, tsukau) {
+        function jippiHowGyou(k, shu, cols) {
           var how = k.pay_how;
           var ok = jippiHowOk(how);
           var tomeru = JIPPI_TSUKURU || !!JIPPI_ISOGI[k.kind_id] || !ok;
@@ -1141,11 +1122,10 @@
             '<tr class="jippi-how-gyou"><td colspan="' +
             cols +
             '"><span class="jippi-how-botan" role="group" aria-label="払い方">' +
-            botan('genkin', 'その場で現金') +
-            botan('atobarai', '会社が後払い') +
+            botan('genkin', 'その場で現金払い') +
+            botan('atobarai', 'クレジット払い') +
             '</span>' +
-            (ok ? '' : ' <span class="mada" data-how-yomenai="1">払い方を 読めません</span>') +
-            (tsukau || '') +
+            (ok ? '' : ' <span class="mada" data-how-yomenai="1">払い方を読めません</span>') +
             '</td></tr>'
           );
         }
@@ -1155,14 +1135,14 @@
           var h = '';
           var zero = jippiZero();
           if (zero) {
-            // ★行が 0 の 会社★＝仮の 3行（払い方の 釦だけ。名前・▲▼・使う・消す は 出さない
+            // ★行が 0 の 会社★＝仮の 3行（払い方の 釦だけ。名前・▲▼・消す は 出さない
             //   ＝jippiSave の「この 行が 見つかりません」を 通らない）
             JIPPI_NA3.forEach(function (n) {
               h +=
-                '<tr><td colspan="4"><b>' +
+                '<tr><td colspan="3"><b>' +
                 esc(n[1]) +
                 '</b></td></tr>' +
-                jippiHowGyou({ kind_id: n[0], pay_how: 'atobarai' }, 'kari', 4);
+                jippiHowGyou({ kind_id: n[0], pay_how: 'atobarai' }, 'kari', 3);
             });
           }
           JIPPI.forEach(function (k, i) {
@@ -1175,7 +1155,7 @@
               esc(k.label) +
               '" size="' +
               ranNoHaba(k.label) +
-              '" aria-label="名前"></td><td colspan="3"><span class="botan">' +
+              '" aria-label="名前"></td><td colspan="2"><span class="botan">' +
               '<button class="btn ghost jun" type="button" data-ue="' +
               esc(k.kind_id) +
               '"' +
@@ -1189,44 +1169,32 @@
               '<button class="btn rm" type="button" data-keshi="' +
               esc(k.kind_id) +
               '">消す</button></span></td></tr>' +
-              jippiHowGyou(
-                k,
-                'ari',
-                4,
-                '<label class="jippi-tsukau"><input type="checkbox" data-k="' +
-                  esc(k.kind_id) +
-                  '" data-f="active"' +
-                  (k.active === false ? '' : ' checked') +
-                  '>使う</label>'
-              );
+              jippiHowGyou(k, 'ari', 3);
           });
           tb.innerHTML = h;
-          // ★消した 種類（払い方だけ・戻す 道は 無い）★＝消した 行＋行が 在る 会社で まだ 行の 無い 高速代・橋代・その他
+          if ($('jippiAdd')) $('jippiAdd').disabled = JIPPI_TSUKURU;
+          // ★消した 経費★＝消した 行の うち クレジット払いで ない 物（現金払い・読めない）だけ。
+          //   行の 無い 高速代・橋代・その他は 後払い 扱い＝出さない
           var kb = $('jippiKeshiBody');
           var kw = $('jippiKeshi');
           var kh = '';
-          if (JIPPI_YOMETA && !zero) {
-            var aru = {};
-            JIPPI_KESHI.forEach(function (k) {
-              aru[k.kind_id] = 1;
-              kh +=
-                '<tr><td><b>' +
-                esc(k.label || k.kind_id) +
-                '</b></td></tr>' +
-                jippiHowGyou(k, 'ari', 1);
-            });
-            JIPPI.forEach(function (k) {
-              aru[k.kind_id] = 1;
-            });
-            JIPPI_NA3.forEach(function (n) {
-              if (aru[n[0]]) return;
-              kh +=
-                '<tr><td><b>' +
-                esc(n[1]) +
-                '</b></td></tr>' +
-                jippiHowGyou({ kind_id: n[0], pay_how: 'atobarai' }, 'kari', 1);
-            });
-          }
+          JIPPI_KESHI.forEach(function (k) {
+            if (k.pay_how === 'atobarai') return;
+            kh +=
+              '<tr class="keshita-gyou"><td><b>' +
+              esc(k.label || k.kind_id) +
+              '</b>' +
+              // 駐車場代は 経費に しない＝「足す」と 同じで 戻せない
+              (jippiChusha(k.label)
+                ? ''
+                : '<button class="btn ghost" type="button" data-modosu="' +
+                  esc(k.kind_id) +
+                  '"' +
+                  (JIPPI_TSUKURU ? ' disabled' : '') +
+                  '>戻す</button>') +
+              '</td></tr>' +
+              jippiHowGyou(k, 'ari', 1);
+          });
           if (kb) kb.innerHTML = kh;
           if (kw) kw.style.display = kh ? '' : 'none';
           [tb, kb].forEach(function (moto) {
@@ -1235,17 +1203,36 @@
               b.onclick = function () {
                 var id = b.getAttribute('data-how-k');
                 var v = b.getAttribute('data-how');
-                if (b.getAttribute('data-how-shu') === 'kari') jippiTsukuru(id, v);
+                var kari = b.getAttribute('data-how-shu') === 'kari';
+                var ima = kari ? 'atobarai' : null;
+                JIPPI.concat(JIPPI_KESHI).forEach(function (k) {
+                  if (!kari && k.kind_id === id) ima = k.pay_how;
+                });
+                if (ima === v) return;
+                // ★払い方は 全部の 月の 現金に 効く★＝違う 値の 時だけ 確かめる
+                if (!confirm('前の月の現金も変わります。変えますか？')) return;
+                if (kari) jippiTsukuru(id, v);
                 else jippiSave(id, 'pay_how', v);
               };
             });
           });
+          // ★［戻す］★ 2027-01-02＝同じ 名前を「足す」で 入れた 時と 同じ 道（元の 行を 戻す・送る 物も 同じ）
+          if (kb)
+            Array.prototype.forEach.call(kb.querySelectorAll('[data-modosu]'), function (b) {
+              b.onclick = function () {
+                jippiModosu(b.getAttribute('data-modosu'));
+              };
+            });
           Array.prototype.forEach.call(tb.querySelectorAll('[data-k]'), function (i) {
             i.onchange = function () {
               var f = i.getAttribute('data-f');
               // ★sort_order は もう 打ちません★（▲▼で 動かす）
-              var v = f === 'active' ? i.checked : i.value;
-              jippiSave(i.getAttribute('data-k'), f, v);
+              if (f === 'label' && jippiChusha(i.value)) {
+                jippiDraw(); // 元の 名前に 戻す
+                jippiMsg('駐車場代は請求書で入れてください');
+                return;
+              }
+              jippiSave(i.getAttribute('data-k'), f, i.value);
             };
           });
           // ★★▲▼で 順番を 変える★★ 2026-09-08
@@ -1280,68 +1267,41 @@
           });
           Array.prototype.forEach.call(tb.querySelectorAll('[data-keshi]'), function (b) {
             b.onclick = function () {
-              // ★★消す＝一覧から 消える★★ 2026-09-18（司さん「消す押したら一覧から消えるようにしろや」）
-              //   ★前は active=false を 書くだけ★だった＝「使う」の ✓ を 外すのと 同じで、
-              //     ★一覧には 残ったまま★。押しても 何も 起きないように 見えていた。
-              //   ★前に 入れた 金額は 今までどおり 消えません★（倉庫の 行は 残す）
-              //
-              //   ★★active は 触らない★★（2026-09-18 実測で 判った・危なかった）
-              //     売上（uriage.html 740行）は ★active !== false で 絞ってから★ 足している。
-              //     ⇒ ここで active=false を 書くと ★過去に 入れた 実費が 売上から
-              //       引かれなく なる＝昔の 売上の 数字が 上がる★。
-              //     ⇒ ★deleted_at だけ 書く★。入力から 消すのは nyuryoku 側の deleted_at の 絞り。
+              // ★消す＝一覧から 消える★ 2026-09-18（前に 入れた 金額は 倉庫に 残り 売上から 引かれた まま）
+              //   ★active は 触らない・deleted_at だけ 書く★（売上の 画面は active で 絞る）
+              //   押したら 1回 確かめる（2027-01-01 K1・車を「外す」と 同じ 作り）
+              var na = '';
+              JIPPI.forEach(function (k) {
+                if (k.kind_id === b.getAttribute('data-keshi')) na = k.label || k.kind_id;
+              });
+              if (!confirm(na + 'を消しますか？今までの金額は残り、売上から引かれたままです'))
+                return;
               jippiSave(b.getAttribute('data-keshi'), {
                 deleted_at: new Date().toISOString(),
               });
             };
           });
         }
-        // ★★まだ 行が 無い 種類の 払い方を 押した 時に 作る 行★★（読み直した j を 元に・作らない 時は null）
-        //   zeroDatta＝押した 時に 画面が 行0（仮の 3行）だった
-        //   ・行0 ⇒ 3行（高速代・橋代・その他・並び 10/20/30・active）。読み直しで 1行でも 在れば 作らない
-        //   ・行あり ⇒ toll・bridge・other の うち 行が 無い 物 全部を 消した 形（active=false・deleted_at=今・
-        //     並び＝土台＋10/20/30＝js/jippi-hozon.js mieruKinds が 行の 無い 物を 後ろに toll→bridge→other で 付ける 並びと 同じ）
-        //   ・どの 行も 同じ 列（pay_how も 全部＝押した 行は 選んだ 値・残りは atobarai＝行が 無い 時と 同じ）
-        function jippiTsukuruGyou(j, kindId, how, zeroDatta) {
-          var co = COMPANY.company_id;
-          var ima = new Date().toISOString();
-          var aru = {};
-          j.forEach(function (k) {
-            aru[k.kind_id] = 1;
-          });
-          if (zeroDatta) {
-            if (j.length) return null;
-            return JIPPI_NA3.map(function (n, i) {
-              return {
-                company_id: co,
-                kind_id: n[0],
-                label: n[1],
-                sort_order: (i + 1) * 10,
-                active: true,
-                deleted_at: null,
-                pay_how: n[0] === kindId ? how : 'atobarai',
-                updated_at: ima,
-              };
-            });
-          }
-          if (!j.length || aru[kindId]) return null;
-          var out = [];
-          JIPPI_NA3.forEach(function (n, i) {
-            if (aru[n[0]]) return;
-            out.push({
-              company_id: co,
-              kind_id: n[0],
-              label: n[1],
-              sort_order: JIPPI_DODAI + (i + 1) * 10,
-              active: false,
-              deleted_at: ima,
-              pay_how: n[0] === kindId ? how : 'atobarai',
-              updated_at: ima,
-            });
-          });
-          return out.length ? out : null;
+        // 新しく 作る 1行。★まとめて 送る 時は どの 行も 同じ 列★（違うと 倉庫が 断る＝PGRST102）
+        function jippiGyou(id, na, jun, how) {
+          return {
+            company_id: COMPANY.company_id,
+            kind_id: id,
+            label: na,
+            sort_order: jun,
+            active: true,
+            deleted_at: null,
+            pay_how: how,
+            updated_at: new Date().toISOString(),
+          };
         }
-        // ★★まだ 行が 無い 種類の 払い方を 押した★★
+        // 行0の 会社に 作る 3行（高速代・橋代・その他・並び 10/20/30）。kindId の 行だけ how・残りは 後払い
+        function jippiSan(kindId, how) {
+          return JIPPI_NA3.map(function (n, i) {
+            return jippiGyou(n[0], n[1], (i + 1) * 10, n[0] === kindId ? how : 'atobarai');
+          });
+        }
+        // ★★行0の 会社で 仮の 行の 払い方を 押した★★
         //   後払い（＝行が 無い 時と 同じ）は 作らず 何も 送らない。
         //   作る 間は 払い方の 釦を 全部 止める／読み直しが 転んだら 送らない／
         //   作るのは ignore-duplicates（在る 行は 触らない）⇒ 読み直して 押した 行の 値が 違えば jippiSave で 送り直す。
@@ -1351,43 +1311,37 @@
             return n[0] === kindId;
           });
           if (!tadashii || how !== 'genkin' || JIPPI_TSUKURU) return Promise.resolve();
-          var zeroDatta = jippiZero();
           JIPPI_TSUKURU = true;
           jippiDraw();
-          function korondaRead(m) {
+          function korondaRead() {
             JIPPI_TSUKURU = false;
-            jippiMsg(m);
-            return jippiRead({ nokosu: true, mae: m + ' ' });
+            jippiMsg('保存できませんでした。もう一度押してください');
+            return jippiRead({ nokosu: true, mae: '保存できませんでした。' });
           }
           return jippiYomu().then(function (j) {
             if (!j) {
               JIPPI_TSUKURU = false;
               jippiDraw();
-              jippiMsg('実費の 名前を 読めませんでした。');
+              jippiMsg(JIPPI_YOMENAI);
               return;
             }
-            var rows = jippiTsukuruGyou(j, kindId, how, zeroDatta);
-            if (!rows) {
+            if (j.length) {
               // ★倉庫が 画面と 違った★＝送らず 描き直す（もう一度 押して もらう）
               JIPPI_TSUKURU = false;
               JIPPI_YOMI_BAN++;
               jippiOku(j);
               jippiDraw();
-              jippiMsg('実費の 名前が 変わっていました。もう一度 押して ください。');
+              jippiMsg('他の画面で名前が変わりました。もう一度押してください');
               return;
             }
             return api('/dk_expense_kinds?on_conflict=company_id,kind_id', {
               method: 'POST',
               headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
-              body: JSON.stringify(rows),
+              body: JSON.stringify(jippiSan(kindId, how)),
             })
               .then(function (r) {
                 if (!r.ok) {
-                  return r.text().then(function (t) {
-                    return korondaRead(
-                      '保存できませんでした。[' + r.status + '] ' + String(t).slice(0, 160)
-                    );
-                  });
+                  return jippiKotowari(r).then(korondaRead);
                 }
                 return jippiYomu().then(function (j2) {
                   JIPPI_TSUKURU = false;
@@ -1395,7 +1349,7 @@
                   if (!j2) {
                     // 作った 後の 読み直しも 転んだ＝釦は 戻す（今の 一覧の まま）
                     jippiDraw();
-                    jippiMsg('実費の 名前を 読めませんでした。');
+                    jippiMsg(JIPPI_YOMENAI);
                     return;
                   }
                   jippiOku(j2);
@@ -1409,7 +1363,7 @@
                 });
               })
               .catch(function () {
-                return korondaRead('保存できませんでした。');
+                return korondaRead();
               });
           });
         }
@@ -1419,11 +1373,12 @@
         //   ★病気の 元★ 1つの 欄だけ 入れて upsert していた
         //     ⇒ 入れていない label が ★空★に なり 倉庫が 断る
         //     ⇒ 名前を 打ち直す 時は 通るので
-        //       ★消す／▲▼／使う だけ 落ちていた★
+        //       ★消す／▲▼ だけ 落ちていた★
         //   ★直し★ ★今の 行の 中身を 全部 そろえてから★ 1つだけ 変えて 送る
         //   2026-12-21 消した 行（JIPPI_KESHI）も 探す・pay_how は 払い方の 釦の 時だけ 送る・
         //     失敗したら 倉庫の 値を 読み直して 描き直す（保存されていない 値を 光らせたままに しない）
-        function jippiSave(kindId, field, value) {
+        //   dekita＝書けた 時に 呼ぶ（無ければ「保存しました」）
+        function jippiSave(kindId, field, value, dekita) {
           if (!COMPANY) return Promise.resolve();
           // ★今 画面に 出ている 行を 探す★
           var ima = null;
@@ -1436,7 +1391,7 @@
           // ★行が 見つからない 時は 送らない★
           //   （空の label で 上書きして 壊すのを 防ぐ）
           if (!ima) {
-            jippiMsg('この 行が 見つかりません。一度 開き直して ください。');
+            jippiMsg('他の画面で消されています。開き直してください');
             return Promise.resolve();
           }
           var howDake = field === 'pay_how';
@@ -1469,7 +1424,7 @@
           }
           // ★名前を 空に する ことは 出来ない★（倉庫の 決まり）
           if (!String(body.label || '').trim()) {
-            jippiMsg('名前を 空に は できません。');
+            jippiMsg('名前を空にはできません');
             jippiRead();
             return Promise.resolve();
           }
@@ -1477,10 +1432,10 @@
             JIPPI_ISOGI[kindId] = true;
             jippiDraw();
           }
-          function koronda(m) {
+          function koronda() {
             delete JIPPI_ISOGI[kindId];
-            jippiMsg(m);
-            return jippiRead({ nokosu: true, mae: m + ' ' });
+            jippiMsg('保存できませんでした。もう一度押してください');
+            return jippiRead({ nokosu: true, mae: '保存できませんでした。' });
           }
           return api('/dk_expense_kinds?on_conflict=company_id,kind_id', {
             method: 'POST',
@@ -1489,60 +1444,159 @@
           })
             .then(function (r) {
               if (!r.ok) {
-                return r.text().then(function (t) {
-                  return koronda(
-                    '保存できませんでした。[' + r.status + '] ' + String(t).slice(0, 160)
-                  );
-                });
+                return jippiKotowari(r).then(koronda);
               }
               delete JIPPI_ISOGI[kindId];
-              jippiMsg('保存しました');
+              if (dekita) dekita();
+              else jippiMsg('保存しました');
               return jippiRead({ nokosu: true });
             })
             .catch(function () {
-              return koronda('保存できませんでした。');
+              return koronda();
             });
         }
-        (function wireJippi() {
-          var b = $('jippiAdd');
-          if (!b) return;
-          b.onclick = function () {
-            var na = ($('jippiNew').value || '').trim();
-            if (!na) return jippiMsg('名前を 入れてください。');
-            // ★id は 機械が 作る★（人が 打つと ぶつかる）
-            var id = 'k' + Date.now().toString(36);
-            var tsugi = 10;
-            JIPPI.forEach(function (k) {
-              if ((k.sort_order || 0) + 10 > tsugi) tsugi = (k.sort_order || 0) + 10;
-            });
-            var body = {
-              company_id: COMPANY.company_id,
-              kind_id: id,
-              label: na,
-              sort_order: tsugi,
-              active: true,
-              updated_at: new Date().toISOString(),
+        // ★★足す★★ 2027-01-01 K1
+        //   判じは ★押した 時に 読み直した 一覧★で。同じ 名前が
+        //   ・生きた 行に 在る ⇒ 足さない（オフなら 入力に 出す）
+        //   ・消した 行に 在る ⇒ ★元の 行を 戻す★（新しい kind_id を 作ると 前の 額と 二重に 引かれる）
+        //   ・無い ⇒ 作る。高速代・橋代・その他は 決まった kind_id（前の 額と 繋がる）。
+        //     行0の 会社は 3つも 一緒に 作る（作らないと 入力から 黙って 消える）
+        function jippiTasu() {
+          if (!COMPANY || JIPPI_TSUKURU) return Promise.resolve();
+          var na = ($('jippiNew').value || '').trim();
+          var ki = jippiKi(na);
+          if (!ki) {
+            jippiMsg('名前を入れてください');
+            return Promise.resolve();
+          }
+          if (jippiChusha(na)) {
+            jippiMsg('駐車場代は請求書で入れてください');
+            return Promise.resolve();
+          }
+          JIPPI_TSUKURU = true;
+          jippiDraw();
+          function dekita(m) {
+            return function () {
+              $('jippiNew').value = '';
+              jippiMsg(m);
             };
-            api('/dk_expense_kinds', {
+          }
+          function tasenai() {
+            jippiMsg('足せませんでした。もう一度押してください');
+            return jippiRead({ nokosu: true, mae: '足せませんでした。' });
+          }
+          function onaji(k) {
+            return jippiKi(k.label) === ki;
+          }
+          function tsukuru(j, tsugi) {
+            var rows = j.length ? [] : jippiSan(null, null);
+            var san = JIPPI_NA3.filter(function (n) {
+              return n[1] === ki;
+            })[0];
+            if (j.length || !san) {
+              var aru =
+                san &&
+                j.some(function (k) {
+                  return k.kind_id === san[0];
+                });
+              // ★id は 機械が 作る★（人が 打つと ぶつかる）
+              var id = san && !aru ? san[0] : 'k' + Date.now().toString(36);
+              rows.push(jippiGyou(id, na, j.length ? tsugi : 40, 'atobarai'));
+            }
+            return api('/dk_expense_kinds?on_conflict=company_id,kind_id', {
               method: 'POST',
-              headers: { Prefer: 'return=minimal' },
-              body: JSON.stringify(body),
+              headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
+              body: JSON.stringify(rows),
             })
               .then(function (r) {
-                if (!r.ok) {
-                  return r.text().then(function (t) {
-                    jippiMsg('足せませんでした。[' + r.status + '] ' + String(t).slice(0, 160));
+                if (!r.ok) return jippiKotowari(r).then(tasenai);
+                return jippiRead({ nokosu: true }).then(function (yometa) {
+                  if (!yometa) return;
+                  // ignore-duplicates は 在る 行を 触らない＝本当に 出ているかを 読んだ 一覧で 見る
+                  var deta = JIPPI.some(function (k) {
+                    return onaji(k) && k.active !== false;
                   });
-                }
-                $('jippiNew').value = '';
-                jippiMsg('足しました');
-                jippiRead();
+                  if (deta) dekita('足しました')();
+                  else jippiMsg('足せませんでした。もう一度押してください');
+                });
               })
-              .catch(function () {
-                jippiMsg('足せませんでした。');
+              .catch(tasenai);
+          }
+          return jippiYomu()
+            .then(function (j) {
+              if (!j) return jippiMsg(JIPPI_YOMENAI);
+              JIPPI_YOMI_BAN++;
+              jippiOku(j);
+              var tsugi = 10;
+              JIPPI.forEach(function (k) {
+                tsugi = Math.max(tsugi, (k.sort_order || 0) + 10);
               });
-          };
-        })();
+              var iki = JIPPI.filter(onaji);
+              if (
+                iki.some(function (k) {
+                  return k.active !== false;
+                })
+              ) {
+                jippiMsg('もう在ります');
+                return jippiRead({ nokosu: true });
+              }
+              if (iki.length)
+                return jippiSave(iki[0].kind_id, 'active', true, dekita('入力に出しました'));
+              var keshi = JIPPI_KESHI.filter(onaji).sort(function (a, b) {
+                return Date.parse(b.deleted_at) - Date.parse(a.deleted_at);
+              })[0];
+              if (keshi)
+                return jippiSave(
+                  keshi.kind_id,
+                  { deleted_at: null, active: true, sort_order: tsugi },
+                  null,
+                  dekita('足しました')
+                );
+              return tsukuru(j, tsugi);
+            })
+            .then(function () {
+              JIPPI_TSUKURU = false;
+              jippiDraw();
+            });
+        }
+        // ★消した 経費を 戻す★ 押した 時に 読み直して、まだ 消えて いれば 一番 下に 戻す
+        function jippiModosu(kindId) {
+          if (!COMPANY || JIPPI_TSUKURU) return Promise.resolve();
+          JIPPI_TSUKURU = true;
+          jippiDraw();
+          return jippiYomu()
+            .then(function (j) {
+              if (!j) return jippiMsg(JIPPI_YOMENAI);
+              JIPPI_YOMI_BAN++;
+              jippiOku(j);
+              var k = JIPPI_KESHI.filter(function (x) {
+                return x.kind_id === kindId;
+              })[0];
+              if (!k) return jippiMsg('もう戻っています'); // 他の 画面で 戻した
+              if (jippiChusha(k.label)) return jippiMsg('駐車場代は請求書で入れてください');
+              var onaji = JIPPI.some(function (x) {
+                return jippiKi(x.label) === jippiKi(k.label);
+              });
+              if (onaji) return jippiMsg('同じ名前の経費が在ります');
+              var tsugi = 10;
+              JIPPI.forEach(function (x) {
+                tsugi = Math.max(tsugi, (x.sort_order || 0) + 10);
+              });
+              return jippiSave(
+                kindId,
+                { deleted_at: null, active: true, sort_order: tsugi },
+                null,
+                function () {
+                  jippiMsg('戻しました');
+                }
+              );
+            })
+            .then(function () {
+              JIPPI_TSUKURU = false;
+              jippiDraw();
+            });
+        }
+        if ($('jippiAdd')) $('jippiAdd').onclick = jippiTasu;
         // ★★会社設定の 中の 中身（会社・実費）★★ 2026-09-05（司さん）／2026-11-04 直し
         //   ★押した 物だけ 出す★／★押した 場所を 覚える★（開き直しても 同じ 所）
         //   チップの 列は js/jimusho-footer.js が 作る（車・料金・従業員の 画面と 同じ 列）。
@@ -1598,7 +1652,7 @@
                 ? { ok: true }
                 : {
                     ok: false,
-                    ji: '保存できなかった 物が あるので、画面を 移りませんでした。下の 知らせを 見て 直してから もう一度 押してください。',
+                    ji: '保存できていません。直してから、もう一度押してください',
                   };
             });
           };
@@ -1860,7 +1914,7 @@
           show('otabs', true); // ★会社が登録できてから 請求書のボタンを出す★
           maybeShowA2HS();
           $('coName').textContent = COMPANY.name || '(会社名なし)';
-          jippiRead(); // ★実費の 名前を 読む★ 2026-09-06
+          jippiRead(); // ★経費の 名前を 読む★ 2026-09-06
           show('statusOff', COMPANY.status === 'off');
           // ★地元の市★（空なら空欄。書かなければ 今治市あつかい）
           if ($('homeCity')) $('homeCity').value = COMPANY.home_city || '';
@@ -1921,7 +1975,7 @@
             list.innerHTML = '';
             devKesuJi(DEV_KESU_JI);
             if (!devs.length) {
-              list.innerHTML = '<div class="empty">まだ端末はありません</div>';
+              list.innerHTML = '<div class="empty">まだ車のスマホはありません</div>';
               return;
             }
             // ★2026-08-09: 司さんが決めた並び(sort_order)の順に並べ替えてから描く★
@@ -1959,7 +2013,7 @@
                 if (KESU_IDS[d.device_id]) {
                   var kn = document.createElement('div');
                   kn.className = 'sub';
-                  kn.textContent = '消した車（車タブの［消した車］から戻せます）';
+                  kn.textContent = '消した車（「車」の画面で戻せます）';
                   left.appendChild(kn);
                 }
                 // ★2026-08-09: 名前を ここで直せるようにする★
@@ -1985,7 +2039,7 @@
                   if (
                     !confirm(
                       carName +
-                        ' を外します。この車のスマホは事務所へ送れなくなります（記録は消えません）'
+                        'を外しますか？この車のスマホから記録が届かなくなります（今までの記録は残ります）'
                     )
                   )
                     return;
@@ -2112,7 +2166,7 @@
           var el = $('loading');
           el.textContent = '';
           var h = document.createElement('div');
-          h.textContent = 'どの会社を出しますか';
+          h.textContent = '会社を選ぶ';
           h.className = 'erabu-midashi';
           el.appendChild(h);
           list.forEach(function (c) {
@@ -2192,7 +2246,7 @@
           var v = ($('homeCity').value || '').trim();
           var msg = $('homeCityMsg');
           var dame = function () {
-            msg.textContent = '保存できませんでした（' + (COMPANY.name || '') + '）。';
+            msg.textContent = '保存できませんでした。もう一度押してください';
           };
           msg.textContent = '保存中…';
           return api('/rpc/dk_set_home_city', {
@@ -2218,9 +2272,7 @@
                     var hc = rows && rows.length === 1 ? rows[0].home_city || null : v || null;
                     COMPANY.home_city = hc;
                     $('homeCity').value = hc || '';
-                    msg.textContent = hc
-                      ? '保存しました（' + hc + '）'
-                      : '保存しました（空＝今治市）';
+                    msg.textContent = hc ? '保存しました（' + hc + '）' : '保存しました（今治市）';
                   });
               });
             })
@@ -2243,7 +2295,7 @@
         function kaishaShimeSel(v) {
           var sel = $('kaishaShime');
           if (!sel) return;
-          var h = '<option value="">末日（既定）</option>';
+          var h = '<option value="">末日</option>';
           for (var d = 1; d <= 28; d++) h += '<option value="' + d + '">' + d + '日</option>';
           sel.innerHTML = h;
           sel.value = v === null || v === undefined ? '' : String(v);
@@ -2278,10 +2330,7 @@
             })
             .catch(function () {
               if (!COMPANY || COMPANY.company_id !== co) return;
-              kaishaShimeKaku(
-                false,
-                '会社の 締め日を 読めませんでした（保存できません）。もう一度 開いてください。'
-              );
+              kaishaShimeKaku(false, '会社の締め日を読めませんでした。開き直してください');
             });
         }
         function saveKaishaShime() {
@@ -2315,8 +2364,8 @@
                 );
               }).length;
               if (kazu !== 1) {
-                msg.textContent =
-                  '保存できませんでした（書けた 行が ' + kazu + '行）。' + (COMPANY.name || '');
+                console.error('dk_sales_settings', kazu);
+                msg.textContent = '保存できませんでした。開き直してください';
                 return;
               }
               msg.textContent = '保存しました（' + kaishaShimeJi(v) + '締め）';

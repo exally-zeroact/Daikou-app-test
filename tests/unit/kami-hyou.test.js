@@ -115,7 +115,7 @@ describe('★①月次集計★', () => {
     expect(s).toContain('電子決済');
   });
   it('★積立の 率が 会社設定から 出る（5%）★', () => {
-    expect(s).toContain('積立金（5%）');
+    expect(s).toContain('積立（5%）');
     expect(s).toContain('32,200');
   });
   it('★給料は 月の 合計 1行だけ★（締めの 回を 並べない・2027-01-01 J9f）', () => {
@@ -148,7 +148,7 @@ describe('★①月次集計★', () => {
       '− 経費',
       '売上',
       '− 給料',
-      '− 積立金（5%）',
+      '− 積立（5%）',
       '会社に残る分',
     ]);
     expect(r.map((x) => kazu(x[1]))).toEqual([1015000, 18440, 996560, 451666, 49828, 495066]);
@@ -249,19 +249,19 @@ describe('★③売上表（年ごと）★', () => {
 describe('★④⑤回数・距離（別の 紙）★', () => {
   it('★月ごと＝回数・実車・総走行（迎え・戻りの 列は 無い・12-21 司さん）★', () => {
     const s = ji(H.soukouTsuki(KAISHA, D));
-    ['回数', '実車 km', '総走行 km'].forEach((w) => expect(s).toContain(w));
+    ['回数', '実車距離', '総走行距離'].forEach((w) => expect(s).toContain(w));
     expect(s, '★迎え・戻りが 残っています★').not.toContain('迎え・戻り');
     expect(s, '★お金が 混ざっています★').not.toContain('請求書');
   });
-  it('★総走行 km の 札は 回数・実車と 同じ 色（青の aka を 付けない・月も 年も・12-21 司さん）★', () => {
+  it('★総走行距離の 札は 回数・実車と 同じ 色（青の aka を 付けない・月も 年も・12-21 司さん）★', () => {
     const y = H.soukouNen(KAISHA, {
       tsuki: { 9: { kaisuu: 260, jissha: 1478.9, sou: 3348.3 } },
       total: { kaisuu: 260, jissha: 1478.9, sou: 3348.3 },
     });
     [H.soukouTsuki(KAISHA, D), y].forEach((mai) => {
       const h = mai.map((x) => x.el.innerHTML).join('\n');
-      expect(h).toContain('総走行 km');
-      expect(h, '★総走行の 札だけ 青です★').not.toMatch(/class="aka"><div class="k">総走行 km/);
+      expect(h).toContain('総走行距離');
+      expect(h, '★総走行の 札だけ 青です★').not.toMatch(/class="aka"><div class="k">総走行距離/);
       expect(h).not.toContain('class="aka"');
     });
   });
@@ -416,7 +416,7 @@ describe('★⑩どの 紙も 会社ごとに 変わる★', () => {
     const s = ji(H.getsuji(k2, Object.assign({}, D, { tsumitate: 409700 })));
     expect(s).toContain('株式会社 なんでも運転代行サービス 松山営業所');
     expect(s).toContain('高速代・橋代・駐車場代');
-    expect(s).toContain('積立金（8.5%）');
+    expect(s).toContain('積立（8.5%）');
     expect(s).toContain('電子決済0なし');
   });
   it('★車が 12台でも 落ちない（2列に 割る）★', () => {
@@ -539,9 +539,16 @@ describe('★売上表（日ごと・A4縦）＝uriageTate★', () => {
     expect(m2[0].el.textContent).not.toContain('99,999');
   });
   // 2026-12-27 J8a 売上表の 画面は この 字を そのまま 出す
-  it('★画面に 渡す 字（gamen）＝紙の マス・印は 入らない★', () => {
+  // 2027-01-02 画面だけ：記録の 無い 日＝「—」・記録の 在る 日の 0円＝「0」（紙は どちらも 空の まま）
+  it('★画面に 渡す 字（gamen）＝紙の マス・空は「—」か「0」・印は 入らない★', () => {
     const g = mai[0].gamen;
-    expect(g.hi.map((x) => [x.hi + x.yb].concat(x.v))).toEqual(tr.slice(1, 31).map(td));
+    expect(g.hi.map((x) => [x.hi + x.yb].concat(x.v))).toEqual(
+      tr.slice(1, 31).map((r, i) => td(r).map((x) => x || ([1, 6, 30].includes(i + 1) ? '0' : '—')))
+    );
+    expect(g.hi[1].v).toEqual(['—', '—', '—']); // 何も 無い 日
+    expect(g.hi[29].v).toEqual(['0', '0', '0']); // 0円の 日
+    expect(g.meter.su).toBe(20000 + g.keihi.su);
+    expect(g.meter.ji).toBe(g.meter.su.toLocaleString('ja-JP'));
     expect(['合計'].concat(g.kei)).toEqual(td(tr[31]));
     expect(g.big).toBe('20,000');
     expect(g.bou.length).toBe(30);
@@ -599,13 +606,14 @@ describe('★月次集計の 画面に 渡す 字（gamen）★ 2026-12-27 J9b',
     expect(kumu({ nokori: 0 }).gamen.bou).toEqual([0, 600.5, 50]);
   });
   // ★紙の HTML は 知らずに 変えない★＝2027-01-01 J9f（給料を 合計 1行に）で 測り直した 指紋・同日 KOTOBA（字だけ 替えた）で もう一度 測り直した
+  //   2027-01-02 積立金→積立。字を 戻すと 前の 指紋（c8952ce9…・8afadcf6…）に なる 事を 確かめて 測り直した
   it('紙の HTML の 指紋が J9f と 同じ（1台・9台）', () => {
     const sha = (x) =>
       require('crypto').createHash('sha256').update(x.el._html).digest('hex').slice(0, 16);
     const kyu = Array.from({ length: 9 }, (_, i) => ({ name: i + '号', uriage: i, jippi: 0 }));
     expect([sha(kumu()), sha(kumu({ cars: kyu }))]).toEqual([
-      'c8952ce97ab7e830',
-      '8afadcf63da4aed5',
+      '30031c5c43f55bdf',
+      '42fc17b510e53bc4',
     ]);
   });
 });
@@ -694,7 +702,9 @@ describe('★画面に 渡す 字（gamen）＝売上表・年の 2枚★ 2026-1
           expect(d.yb).toBe('（' + yobi + '）');
           expect(d.nichi).toBe(yobi === '日');
           expect('/' + d.hi).toMatch(new RegExp('/' + gyou[i][0].slice(0, -1) + '$'));
-          expect(d.v, d.hi).toEqual(gyou[i].slice(1));
+          // 記録の 無い 日は 画面だけ「—」（紙は 0）
+          expect(d.v, d.hi).toEqual(HI[i + 1] ? gyou[i].slice(1) : ['—', '—', '—', '—', '—']);
+          if (!HI[i + 1]) expect(gyou[i].slice(1)).toEqual(['0', '0', '0', '0', '0']);
         });
         expect(g.kei.map((z) => z.v)).toEqual(zen.map((h) => h.slice(1).map((r) => r.at(-1))));
         expect(JSON.stringify(g)).not.toMatch(/span|undefined|NaN/);
@@ -705,6 +715,9 @@ describe('★画面に 渡す 字（gamen）＝売上表・年の 2枚★ 2026-1
     expect(g.genkin).toEqual({ ji: '—', su: 0 });
     expect(g.denshi.ji).toBe('-995');
     expect(g.keihi.ji).toBe('22,222,522');
+    // メーターの合計＝売上＋経費（画面だけ・紙には 出ない）
+    expect(g.meter.su).toBe(g.uriage.su + g.keihi.su);
+    expect(g.meter.ji).toBe(g.meter.su.toLocaleString('ja-JP'));
     expect(g.hi).toHaveLength(30);
     expect(g.hi.slice(0, 5)).toEqual([
       { hi: '11/21', yb: '（土）', nichi: false, v: ['1', '0', '1', '0', '0'] },
@@ -716,7 +729,7 @@ describe('★画面に 渡す 字（gamen）＝売上表・年の 2枚★ 2026-1
         nichi: false,
         v: ['12,345,678', '12,345,670', '3', '5', '22,222,222'],
       },
-      { hi: '11/25', yb: '（水）', nichi: false, v: ['0', '0', '0', '0', '0'] },
+      { hi: '11/25', yb: '（水）', nichi: false, v: ['—', '—', '—', '—', '—'] },
     ]);
     expect(g.kei).toEqual([
       {
@@ -757,7 +770,7 @@ describe('★画面に 渡す 字（gamen）＝売上表・年の 2枚★ 2026-1
       const g = p.gamen;
       expect(g.dai).toBe('2026年');
       expect(g.dai).toBe(daiOf(p));
-      expect(g.kei.slice(0, retsu)).toEqual(fudaOf(p));
+      expect(g.kei.slice(0, retsu)).toEqual(fudaOf(p).map((v) => v.replace(/ km$/, ''))); // 札の 距離だけ 単位が 付く
       const t = hyou(p);
       expect(t).toHaveLength(1);
       expect([...g.tsuki.map((r) => [r.na, ...r.v]), ['合計', ...g.kei]]).toEqual(t[0].slice(1));
@@ -770,6 +783,9 @@ describe('★画面に 渡す 字（gamen）＝売上表・年の 2枚★ 2026-1
     expect(u.tsuki[1]).toEqual({ na: '2月', v: ['1', '-5,000', '0', '0', '12,345,678'] });
     expect(u.tsuki[11].v).toEqual(['194,000', '144,000', '20,000', '30,000', '6,000']);
     expect(u.kei).toEqual(['194,001', '139,000', '20,000', '—', '12,351,678']);
+    // メーターの合計＝194,001＋12,351,678（手で 足した）
+    expect(u.meter).toEqual({ ji: '12,545,679', su: 12545679 });
+    expect(u.keihi).toEqual({ ji: '12,351,678', su: 12351678 });
     const s = H.soukouNen(KAISHA, KYORI)[0].gamen;
     expect(s.tsuki[0].v).toEqual(['—', '—', '—']);
     expect(s.tsuki[1].v).toEqual(['—', '0.0', '1,234.6']);
@@ -786,6 +802,8 @@ describe('★画面に 渡す 字（gamen）＝売上表・年の 2枚★ 2026-1
     expect(kami).not.toContain('8900');
   });
   // ★紙の HTML は 1バイトも 変えない★＝J9c の 前（616cd3777）の kami-hyou.js で 測った 指紋（回数・距離の 月の 紙だけ 2027-01-01 KOTOBA＝「年間の 合計（… 年 」の 空白 2つを 詰めて 測り直した）
+  //   2027-01-02 回数・距離の 2枚だけ「実車 km→実車距離」＋上の 札に km。字を 戻すと 前の 指紋（6202d9ff…・e639d726…）に なる 事を 確かめた
+  //   2027-01-02 回数月だけ：見出し「年間の合計（2026年1月〜12月）」→「2026年1月〜12月の合計」（ほかの 6枚は 同じ 指紋の まま）
   it('紙の HTML の 指紋が J9c の 前と 同じ（売上表・日ごと・回数距離・年の 2枚）', () => {
     const sha = (x) =>
       require('crypto').createHash('sha256').update(x.el._html).digest('hex').slice(0, 16);
@@ -804,9 +822,9 @@ describe('★画面に 渡す 字（gamen）＝売上表・年の 2枚★ 2026-1
       月12台: '3ce3397dd930f0ad',
       月2月: '5aadac7de05c5cb9',
       日ごと: 'f0ac256336218d88',
-      回数月: '6202d9ff49134f4e',
+      回数月: '5f0a120f0115e4e6',
       年: '877d887d0fc7834e',
-      回数年: 'e639d726686bdbce',
+      回数年: 'd14813c78d735380',
     });
   });
 });
@@ -841,8 +859,22 @@ describe('★回数・距離の 画面に 渡す 字（gamen）★ 2026-12-27 J8
     expect(g.kei).toEqual(['12', '80.0', '1,500.0']);
     expect(g.kuruma).toEqual([
       { na: '<b>4987</b>', v: ['12', '80.0', '1,500.0'] },
-      { na: '1466', v: ['—', '0.0', '—'] },
+      { na: '1466', v: ['—', '—', '—'] }, // 走った 記録が 無い 車
     ]);
+  });
+  it('走った 記録が 0 の 月・年＝行は「—」・合計は 0（「— / 0.0」に しない）', () => {
+    const nen = { year: 2026, made: 9, kaisuu: 0, jissha: 0, sou: 0 };
+    const g = H.soukouTsuki(KAISHA, { nen, cars: [], hi: {}, kaisuu: 0, jissha: 0, sou: 0 })[0]
+      .gamen;
+    expect(g.kei).toEqual(['0', '0.0', '0.0']);
+    expect(g.tsuki).toEqual({ kaisuu: '0', jissha: '0.0', sou: '0.0' });
+    expect(g.nen).toEqual({ year: 2026, made: 9, kaisuu: '0', jissha: '0.0', sou: '0.0' });
+    const y = H.soukouNen(KAISHA, {
+      tsuki: { 2: { kaisuu: 0, jissha: 0, sou: 0 } },
+      total: { kaisuu: 0, jissha: 0, sou: 0 },
+    })[0].gamen;
+    expect(y.tsuki[1].v).toEqual(['—', '—', '—']);
+    expect(y.kei).toEqual(['0', '0.0', '0.0']);
   });
   it('年が 読めない＝dame の 印だけ（数を 渡さない）', () => {
     const g = H.soukouTsuki(KAISHA, d({ year: 2026, made: 9, dame: true }))[0].gamen;

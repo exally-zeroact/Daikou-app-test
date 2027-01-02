@@ -23,7 +23,7 @@
 // ============================================================
 const { test, expect, devices } = require('@playwright/test');
 // ★保存の 時の 案内＝見本 exportInvoicePDF の toast と 同じ 字★（見本との違い② 2026-11-01・前は 長い 案内）
-const HOZON_BUN = 'PDFを作成しました（開いた画面の共有から 送る・プリント）';
+const HOZON_BUN = 'PDFを作りました';
 const { hiraku, maeNoTsuki, KAMI, kamiDekita } = require('./honnin-harness');
 
 // ★時計を 止める（⑦）なら 時間帯も 止める★（tests/unit/tokei-tomeru-nara-jikantai-mo.test.js・客は 日本に 居る）
@@ -371,9 +371,7 @@ test('⑦ 道具の 読み込みが 返らない 時は 時間切れで 訳を �
   await expect(page.locator('#hnPdf')).toHaveText(MATSU);
   await page.clock.runFor(31000);
   // ★見本 exportInvoicePDF の catch と 同じ「PDF作成に失敗：」＋訳★（見本との違い③ 2026-11-01）
-  await expect(page.locator('#hnPdfErr')).toHaveText(
-    'PDF作成に失敗：PDF の 道具を 読めませんでした（通信）'
-  );
+  await expect(page.locator('#hnPdfErr')).toHaveText('PDF作成に失敗：通信を確かめてください');
   await expect(page.locator('#hnPdf')).toHaveText(BOTAN);
   await expect(page.locator('#hnPdf')).toBeEnabled();
 });
@@ -392,7 +390,7 @@ test('⑧ 道具が 古い（tsukuru が 無い）時は 開き直しを 頼む'
   await hiraku(page, null, null, true); // 作りを 止めて いる＝絵の 描き終わりを 待たない
   await page.click('#hnPdf');
   await expect(page.locator('#hnPdfErr')).toHaveText(
-    'PDF作成に失敗：PDF の 道具が 古い（この 画面を 一度 閉じて 開き直してください）'
+    'PDF作成に失敗：この画面を閉じて、開き直してください'
   );
 });
 
@@ -431,7 +429,7 @@ test('⑧b 手当・控除が 紙に 入らない 時は「PDF作成に失敗：
   await hiraku(page, null, null, true, undefined, { adjustments });
   await page.click('#hnPdf');
   await expect(page.locator('#hnPdfErr')).toHaveText(
-    'PDF作成に失敗：手当・控除が 多すぎて 明細の 紙に 入りません（会社に 知らせてください）',
+    'PDF作成に失敗：手当・控除が多すぎて明細に入りません。会社に知らせてください',
     { timeout: 30000 }
   );
   expect(await watashita(page)).toBe(0);
@@ -450,7 +448,7 @@ test('⑧c 紙を 作るのが 時間切れの 時は「PDF作成に失敗：30�
   await page.evaluate(() => window.__yomuOk());
   await page.clock.runFor(31000);
   await expect(page.locator('#hnPdfErr')).toHaveText(
-    'PDF作成に失敗：紙を 作るのに 30秒 かかっても 終わりませんでした'
+    'PDF作成に失敗：時間がかかりすぎたため止めました'
   );
   await expect(page.locator('#hnPdf')).toHaveText(BOTAN);
   await expect(page.locator('#hnPdf')).toBeEnabled();

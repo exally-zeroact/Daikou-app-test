@@ -89,6 +89,8 @@ async function openKyuryo(page, naosu, opts) {
     // 設定の 行が 無い 会社も 開ける（2026-10-24）
     'var co={company_id:(F.settings[0]||{company_id:"00000000-0000-4000-8000-000000000001"}).company_id,name:"見張り用"};' +
     'function rows(p){' +
+    // 「従業員を足す」の POST（問いの 字が 無い）＝足した 1人だけ 返る（前は 1人目が もう1人 出た）
+    ' if(p==="dk_employees")return [Object.assign({},(F.emps||[])[0],{employee_id:"ec8d275b-38c0-4d9f-b471-eeb10226a6ff",name:"新しい人",active:true,sort_order:(F.emps||[]).length+1,pay_rate:null,pay_floor:null,slip_cars:null})];' +
     ' if(p.indexOf("dk_employees")===0)return F.emps||[];' +
     ' if(p.indexOf("dk_device_labels")===0)return F.labels||[];' +
     ' if(p.indexOf("dk_payroll_settings")===0)return F.settings||[];' +

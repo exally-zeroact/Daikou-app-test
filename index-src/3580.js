@@ -214,7 +214,7 @@
           console.error('[料金表] 写しの読み込み失敗:', e);
         }
         try {
-          FareConfigStore.torikomu().then((r) => {
+          (_ryokinToru() || FareConfigStore.torikomu()).then((r) => {
             if (r && r.ok) Meter.setFareConfig(r.config);
           });
         } catch (e) {

@@ -260,7 +260,7 @@ test.describe('★給料明細の紙(PDF)★', () => {
     expect(r.byo, `★${r.byo}秒 かかった★`).toBeLessThan(r.ms / 1000 + 10);
     expect(r.nokori, '★組んだ板が 画面に残っている★').toBe(0);
     // ★中の言葉を客に見せない／嘘を出さない★
-    expect(r.msg, '★時間切れなのに「道具が読めない」と嘘を出す★').not.toContain('道具が読めません');
+    expect(r.msg, '★時間切れなのに「通信」のせいだと嘘を出す★').not.toContain('通信を確認して');
     expect(r.msg).not.toMatch(/html2canvas|jsPDF|pdf-lib|Error/);
   });
 

@@ -14,7 +14,7 @@ test.use({ timezoneId: 'Asia/Tokyo', serviceWorkers: 'block' });
 
 const IMA = '2026-12-10T12:00:00+09:00'; // 12/1〜12/10 の 期の 中
 const T = '読み込みに失敗しました。通信を確認してください。';
-const S = '給料の 設定を 読めませんでした（開き直してください）。';
+const S = '給料の設定を読めませんでした。開き直してください';
 const DAIKO = 'daiko-payroll';
 const URIAGE = 'uriage-agg';
 // 部品・場面・給料の 画面の 字（月次集計は いつも T）

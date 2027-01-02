@@ -37,12 +37,39 @@ async function hiraite(page, url) {
 // ★移る 方は 決まった 秒で なく 画面が 替わるまで 待つ（上限 10秒）★ 2026-12-25
 //   CI で 1.5秒の 内に 入力の 返事が 来ず 赤に なった（run 51692634121 の 1回目）。替わらなければ 今まで 通り 赤。
 //   移さない 方は 「替わらない 事」を 見るので hiraite の 決まった 秒の まま。
-async function nyuryokuHe(page, url, mae = '') {
+// ★WebKit 自身の 内部エラーだけ 新しい 窓で 1回 やり直す★ 2027-01-02（CI で 2回 出た）
+//   やり直すのは「nyuryoku.html を 頼んだ（＝アプリは 移した）のに、ブラウザが internal error で 落とした」時だけ。
+//   頼んで いない・別の 訳で 落ちた・2回目も 落ちた ＝ 今まで 通り 赤。
+function naibuEra(r, page) {
+  const f = r.failure();
+  return (
+    r.isNavigationRequest() &&
+    r.frame() === page.mainFrame() &&
+    new URL(r.url()).pathname === '/nyuryoku.html' &&
+    /internal error/i.test((f && f.errorText) || '')
+  );
+}
+
+async function nyuryokuHe(page, url, mae = '', junbi = sotoTomeru, nokori = 1) {
   const urls = michi(page);
+  let naibu = false;
+  page.on('requestfailed', (r) => {
+    if (naibuEra(r, page)) naibu = true;
+  });
   await page.goto(url, { waitUntil: 'commit' }).catch(() => {});
-  await expect
-    .poll(() => urls.join(' → '), { message: mae + '通った 画面', timeout: 10000 })
-    .toMatch(/(^| → )\/nyuryoku\.html( → |$)/);
+  try {
+    await expect
+      .poll(() => urls.join(' → '), { message: mae + '通った 画面', timeout: 10000 })
+      .toMatch(/(^| → )\/nyuryoku\.html( → |$)/);
+  } catch (e) {
+    if (!naibu || nokori < 1) throw e;
+    // eslint-disable-next-line no-console
+    console.log('★ブラウザの 内部エラー★ 新しい 窓で やり直す ' + mae);
+    const atarashii = await page.context().newPage(); // 印（sessionStorage）は 窓ごと＝空から
+    await junbi(atarashii);
+    await nyuryokuHe(atarashii, url, mae + 'やり直し ', junbi, nokori - 1);
+    await atarashii.close();
+  }
 }
 
 const STANDALONE = () => {
@@ -55,9 +82,12 @@ test('Safari の タブ・ブックマーク（standalone で ない）で 入�
 });
 
 test('ホーム画面の アプリ（standalone）で 入ったら 入力へ', async ({ page }) => {
-  await page.addInitScript(STANDALONE);
-  await sotoTomeru(page);
-  await nyuryokuHe(page, '/dashboard.html');
+  const junbi = async (p) => {
+    await p.addInitScript(STANDALONE);
+    await sotoTomeru(p);
+  };
+  await junbi(page);
+  await nyuryokuHe(page, '/dashboard.html', '', junbi);
 });
 
 test('タスクキルの 後（新しい 窓）も また 入力へ', async ({ browser, baseURL }) => {

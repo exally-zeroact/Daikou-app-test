@@ -52,9 +52,7 @@ test('★PC は 新しい 窓で PDF を 開く（ダウンロードだけに �
   expect(p.head).toBe('%PDF-');
   await page.waitForTimeout(500);
   expect((await kazu(page)).dl, '★PC で 窓を 開いたのに 保存も した★').toBe(0);
-  await expect(page.locator('#hnPdfAnnai')).toHaveText(
-    'PDFを開きました（印刷・保存は その画面から）'
-  );
+  await expect(page.locator('#hnPdfAnnai')).toHaveText('PDFを開きました');
 });
 
 // ★作り 途中に 押した 道（hnPdfTsukuru の .then から 出す）も PC は 窓★（設計前 対立役 注1 2026-11-01：
@@ -77,9 +75,7 @@ test('★PC で 作り 途中に 押しても 出来たら 窓で 開く（保�
   await expect.poll(() => page.evaluate(() => window.__mado.length), { timeout: 40000 }).toBe(1);
   await page.waitForTimeout(500);
   expect((await kazu(page)).dl, '★作り 途中の 道で 保存も した★').toBe(0);
-  await expect(page.locator('#hnPdfAnnai')).toHaveText(
-    'PDFを開きました（印刷・保存は その画面から）'
-  );
+  await expect(page.locator('#hnPdfAnnai')).toHaveText('PDFを開きました');
 });
 
 test('★PC で 窓を 止められたら 保存に 落ちる★', async ({ page }) => {
@@ -92,9 +88,7 @@ test('★PC で 窓を 止められたら 保存に 落ちる★', async ({ page
   expect(k.mado, '窓を 試していない').toBe(1);
   expect(await page.evaluate(() => window.__dl[0].name)).toMatch(/^給料明細_.*\.pdf$/);
   // ★見本 exportInvoicePDF の 保存の 時の toast と 同じ 字★（見本との違い② 2026-11-01）
-  await expect(page.locator('#hnPdfAnnai')).toHaveText(
-    'PDFを作成しました（開いた画面の共有から 送る・プリント）'
-  );
+  await expect(page.locator('#hnPdfAnnai')).toHaveText('PDFを作りました');
 });
 
 test.describe('iPhone', () => {

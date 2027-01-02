@@ -156,8 +156,11 @@ test('★★② お金の 計算を 写さず、メーターと 同じ ファイ
   //     （行数を 書くと ★細かくする たびに 赤★＝見張りが 邪魔に なる）
   const r = await page.evaluate(() => {
     const rows = Array.prototype.slice.call(document.querySelectorAll('#mihon tr'));
-    // 1列目の「◯.◯◯◯ km」から ★m★ を 取り出す（画面が 出している 距離 そのもの）
-    const m = rows.map((tr) => Math.round(parseFloat(tr.children[0].textContent) * 1000));
+    // 1列目の「◯.◯ km」から ★m★ を 取り出す（画面が 出している 距離 そのもの）。「◯ kmを超えた時」＝1m 先
+    const m = rows.map((tr) => {
+      const ji = tr.children[0].textContent;
+      return Math.round(parseFloat(ji) * 1000) + (ji.includes('を超えた時') ? 1 : 0);
+    });
     const gamen = rows.map((tr) => tr.children[1].textContent.replace(/[^0-9]/g, ''));
     return { m: m, gamen: gamen, n: rows.length };
   });
@@ -173,6 +176,8 @@ test('★★② お金の 計算を 写さず、メーターと 同じ ファイ
     { cfg: SOUKO, m: r.m }
   );
   expect(r.gamen, '★画面の 金額が 部品と 違います★').toEqual(buhin);
+  // 基本（1,000m）までと その 先で 額が 違う＝区切りの 行が「超えた時」で 読める（1,001m の 行は 出さない）
+  expect(r.m, '★区切りの 1m 先の 行が 無い★').toContain(SOUKO.base_distance_m + 1);
 });
 
 test('★★③ 保存しても 触っていない 設定が 1つも 消えない★★', async ({ page }) => {
@@ -389,13 +394,22 @@ test('★★⑪ 期間の 割増（GW）を 足して 保存すると 送られ�
   await hiraku(page);
   await page.click('#btnKikanAdd');
   const ins = page.locator('#kikanList input');
+  // 足した 直後は 言わない・日付が 空の まま 保存を 押したら「入れてください」で 送らない（2027-01-02）
+  await expect(page.locator('#err')).toBeHidden();
+  await page.click('#btnSave');
+  await expect(page.locator('#err')).toHaveText('期間「期間1」の日付を入れてください');
+  expect(okutta.filter((o) => o.body && o.body.indexOf('"config"') >= 0).length).toBe(0);
+  // 片方だけ 入れたら 形の 字・保存は 押せない
   await ins.nth(0).fill('GW');
-  await ins.nth(1).fill('4-29');
+  await ins.nth(1).fill('4/29');
+  await expect(page.locator('#err')).toContainText('始めと終わりを同じ形で入れてください');
+  await expect(page.locator('#btnSave')).toBeDisabled();
+  await ins.nth(1).fill('4/32');
   await ins.nth(2).fill('05-05');
   await ins.nth(3).fill('1.2');
   await page.waitForTimeout(200);
   await expect(page.locator('#btnSave'), '★変な 日付で 保存が 押せます★').toBeDisabled();
-  await ins.nth(1).fill('04-29');
+  await ins.nth(1).fill('4/29');
   await page.waitForTimeout(200);
   await page.click('#btnSave');
   await page.waitForTimeout(600);
@@ -420,13 +434,13 @@ const fuyuNoSouko = (enabled, from) => {
   c.autoSurcharges.winter = { enabled, from, to: '03-15', rate: 1.1 };
   return c;
 };
-const FUYU_JI = '冬の日付は、半角で 12-15 のように';
+const FUYU_JI = '冬の日付は、12/15 のように';
 test('★★⑮ 冬の 日付が 変なら 保存を 押せない・直せば その通り 送られる★★', async ({ page }) => {
   await login(page);
   const okutta = await souko(page, { config: fuyuNoSouko(false, '12-15') });
   await hiraku(page);
   await page.locator('#fWinOn').check();
-  for (const dame of ['12/15', '']) {
+  for (const dame of ['13/15', '12', '']) {
     await page.fill('#fWinFrom', dame);
     await page.waitForTimeout(200);
     await expect(page.locator('#btnSave'), '★変な 冬の 日付で 押せます★').toBeDisabled();
@@ -438,7 +452,7 @@ test('★★⑮ 冬の 日付が 変なら 保存を 押せない・直せば �
   await page.waitForTimeout(200);
   await expect(page.locator('#btnSave'), '★冬を 切っても 押せません★').toBeEnabled();
   await page.locator('#fWinOn').check();
-  await page.fill('#fWinFrom', '12-15');
+  await page.fill('#fWinFrom', '１２／１５');
   await page.waitForTimeout(200);
   await page.click('#btnSave');
   await page.waitForTimeout(600);
@@ -459,6 +473,7 @@ for (const mae of ['12/15', ' 12-15']) {
     await souko(page, { config: fuyuNoSouko(true, mae) });
     await hiraku(page);
     await expect(page.locator('#err')).toContainText(FUYU_JI);
+    await expect(page.locator('#fWinFrom'), '★効かない 日付が 正しく 見えます★').toHaveValue('');
     await page.fill('#fWinFrom', '12-15');
     await page.waitForTimeout(200);
     await expect(page.locator('#btnSave'), '★直しても 押せません★').toBeEnabled();

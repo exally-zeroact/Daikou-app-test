@@ -9,7 +9,7 @@
 //       ここでも説明書を給料設定を読み込んで今の給料設定は何日締めです。変えたい時は給料設定から変更して下さい。みたいに載せろ」
 //   ★物差し★
 //     ① 払い方の 下に「区切り … 9月分 … 」の 一覧の 字が 無い
-//     ② 保存の 下の 字（#pSetsumei）が 選んだ 払い方に その場で 変わる（月2回 ⇔ 月3回・月1回 20日締め）
+//     ② 選んだ 払い方の 言い直し（「月3回（…）：1日〜10日…」）は 出さない（2027-01-02）・決められない 訳は #pSetsumei に 出す
 //     ③ 給料の 設定に「従業員へ 配る」の 箱が 無い・明細の「QRを 見せる」から 配れる
 //     ④ テンプレの 見本は 払い方の 種類ごとに 1つ（同じ 払い方の 重なり 0）
 //     ⑤ テンプレの 上に 今の 設定の 締め日の 字・設定が 違えば 字も 違う・読めない 時は 読めないと 出す
@@ -40,33 +40,28 @@ test('① 払い方の 下に 区切りの 一覧の 字が 無い', async ({ pa
   }
 });
 
-test('② 保存の 下の 説明は 選んだ 払い方に その場で 変わる', async ({ page }) => {
+test('② 選んだ 払い方の 言い直しは 出さない・決められない 訳は 出す', async ({ page }) => {
   await openKyuryo(page, null, { ura: '?henshu=1#set' });
   await page.waitForSelector('#pMode', { state: 'visible' });
   const s = page.locator('#pSetsumei');
-  await expect(s, '★保存の 下の 説明（#pSetsumei）が 無い★').toHaveCount(1);
-  await expect(s).toContainText('月3回');
-  await expect(s).toContainText('1日〜10日／11日〜20日／21日〜末日');
-  await expect(s, '★中の 言葉（月別シート）が 出た★').not.toContainText('月別');
-  await page.selectOption('#pMode', 'tsuki2');
-  await expect(s).toContainText(
-    '月2回（15日・末日締め）：1日〜15日／16日〜末日の2回で明細を出します'
-  );
-  await expect(s, '★月2回なのに 月3回の 字が 残った★').not.toContainText('月別');
-  await page.selectOption('#pMode', 'thirds');
-  await expect(s).toContainText('1日〜10日／11日〜20日／21日〜末日');
-  await expect(s, '★中の 言葉（月別シート）が 出た★').not.toContainText('月別');
+  await expect(s).toHaveCount(1);
+  // 「切り替わりで◯月分は…になります」は 今日の 日付で 付く 日が 在る＝言い直し（月◯回・◯曜締め・1日ごと）が 無い 事を 見る
+  const nai = () => expect(s).not.toContainText(/月\d回|締め|1日ごと/);
+  await nai();
+  for (const m of ['tsuki2', 'matsu', 'thirds', 'hi']) {
+    await page.selectOption('#pMode', m);
+    await nai();
+  }
   await page.selectOption('#pMode', 'tsuki1');
   await page.fill('#pShimeHi', '20');
   await page.dispatchEvent('#pShimeHi', 'input');
+  await expect(s).toHaveText('何月分にするかが決まっていません');
   await page.selectOption('#pNazuke', 'shime');
-  await expect(s).toContainText('月1回（20日締め）：前の月の21日〜20日の1回で明細を出します');
-  await expect(s).toContainText('締めた日の月の分');
+  await expect(s).not.toContainText('何月分');
+  await nai();
   await page.selectOption('#pMode', 'shuu');
   await page.selectOption('#pNazuke', 'shime');
-  await expect(s).toContainText('週1回（日曜締め）：月曜〜日曜の1週ごとに明細を出します');
-  await page.selectOption('#pMode', 'hi');
-  await expect(s).toContainText('毎日：1日ごとに明細を出します');
+  await nai();
 });
 
 test('③ 給料の 設定に 配るの 箱が 無く、明細の「QRを 見せる」から 配れる', async ({ page }) => {
@@ -128,24 +123,26 @@ test('④ テンプレの 見本は 払い方の 種類ごとに 1つ', async ({
   expect(r.sort()).toEqual(['hi', 'shuu', 'tsuki1', 'tsuki2', 'tsuki3']);
 });
 
-test('⑤ テンプレの 上に 今の 設定の 締め日・設定が 違えば 字も 違う', async ({ page }) => {
+test('⑤ テンプレの 上に 今の 設定の 締め日と 変える所・今の設定の札に印', async ({ page }) => {
   await openKyuryo(page);
   await page.click('.tab[data-tab="tpl"]');
   const ue = page.locator('#tplIma');
-  await expect(ue).toContainText('今の 給料の 設定は 月3回（10日・20日・末日締め） です');
-  await expect(ue).toContainText('下の テンプレを 押すと'); // 10-24 夜：選べる 形に 戻した
-  await expect(ue.locator('[data-tpl-settei]')).toHaveCount(1);
+  await expect(ue).toBeVisible();
+  await expect(ue).toHaveText('月3回（10日・20日・末日締め） 変える');
+  const on = page.locator('#tplGrid .tpl-card.on');
+  await expect(on).toHaveCount(1);
+  await expect(on.locator('.tpl-name')).toHaveText('月3回（10日・20日・末日締め）');
+  await expect(on.locator('.tpl-desc')).toHaveText('（今の設定）');
   // 給料の 設定へ 移る
+  await expect(ue.locator('[data-tpl-settei]')).toHaveCount(1);
   await ue.locator('[data-tpl-settei]').click();
   await expect(page.locator('#paneSet')).toBeVisible();
 });
 
-test('⑤b 設定が 20日締めなら テンプレの 上も 20日締め・月1回の 見本も 20日締め', async ({
-  page,
-}) => {
+test('⑤b 設定が 20日締めなら テンプレの上も 月1回の見本も 20日締め', async ({ page }) => {
   await openKyuryo(page, settei({ kind: 'tsuki', hi: [20], nazuke: 'shime' }));
   await page.click('.tab[data-tab="tpl"]');
-  await expect(page.locator('#tplIma')).toContainText('今の 給料の 設定は 月1回（20日締め） です');
+  await expect(page.locator('#tplIma')).toHaveText('月1回（20日締め） 変える');
   const na = await page.locator('#tplGrid .tpl-card[data-shurui="tsuki1"] .tpl-name').textContent();
   expect(na).toContain('20日締め');
   // 今の 払い方に ✓
@@ -163,7 +160,7 @@ test('⑤c 給料の 設定を 読めない 時は 既定を 黙って 出さず
   );
   await page.waitForTimeout(2000);
   await page.click('.tab[data-tab="tpl"]');
-  await expect(page.locator('#tplIma')).toContainText('給料の 設定を 読めませんでした');
+  await expect(page.locator('#tplIma')).toContainText('給料の設定を読めませんでした');
   await expect(page.locator('#tplIma')).not.toContainText('月3回');
 });
 
@@ -189,6 +186,9 @@ test('⑤e 月4回（5・15・25・末日）の 会社は 月4回の 札が 1枚
   await openKyuryo(page, settei({ kind: 'tsuki', hi: [5, 15, 25, 0] }));
   await page.click('.tab[data-tab="tpl"]');
   await expect(page.locator('#tplIma')).toContainText('月4回（5日・15日・25日・末日締め）');
+  await expect(page.locator('#tplGrid .tpl-card.on .tpl-name')).toHaveText(
+    '月4回（5日・15日・25日・末日締め）'
+  );
   const r = await page.evaluate(() =>
     [...document.querySelectorAll('#tplGrid .tpl-card')].map((c) => c.getAttribute('data-shurui'))
   );
