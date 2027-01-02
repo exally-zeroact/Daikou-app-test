@@ -1495,6 +1495,24 @@
           });
         }
 
+        // ★窓の 一番 下の 行を 途中で 切らない★＝css の 高さの 中に 丸ごと 入る 行までの 高さに する
+        function madoAwase() {
+          document.querySelectorAll('.mado-tate, .mihon-box').forEach(function (w) {
+            w.style.maxHeight = '';
+            var waku = w.getBoundingClientRect();
+            if (!waku.height || w.scrollHeight <= w.clientHeight) return;
+            var ue = w.scrollTop;
+            var taka = 0;
+            w.querySelectorAll('tbody tr').forEach(function (r) {
+              var sita = r.getBoundingClientRect().bottom - waku.top + ue;
+              if (sita <= w.clientHeight) taka = sita;
+            });
+            if (taka) w.style.maxHeight = taka + (w.offsetHeight - w.clientHeight) + 'px';
+          });
+        }
+        window.addEventListener('resize', madoAwase);
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(madoAwase);
+
         function kmKami() {
           var tb = $('kmBody');
           var note = $('kmNote');

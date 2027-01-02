@@ -253,6 +253,22 @@ describe('★画面に 車種の 料金の 欄が 残って いない★', () =>
     expect(s).toContain('id="btnSurAdd"'); // 読めて いる
     expect(s.match(/車種|shashu|vehicle|fVehOn|vehList|btnVehAdd|kakuVeh/gi)).toBe(null);
   });
+  it('料金表：消した 後に 呼び先の 無い 名前が 0（2027-01-02 madoAwase まで 消して 頁が 止まった）', () => {
+    const { Linter } = require('eslint');
+    const html = fs.readFileSync(path.join(__dirname, '../../ryokinhyou.html'), 'utf8');
+    const js = [...html.matchAll(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/g)].map(
+      (m) => m[1]
+    );
+    expect(js.join('').length).toBeGreaterThan(10000); // 読めて いる
+    const nai = js.flatMap((c) =>
+      new Linter().verify(c, {
+        env: { browser: true, es2022: true },
+        parserOptions: { ecmaVersion: 2022 },
+        rules: { 'no-undef': 2 },
+      })
+    );
+    expect(nai.map((x) => x.message)).toEqual([]);
+  });
   it('メーターの 料金設定：車種の 欄・関数・呼び口が 0', () => {
     const s = yomu('index.html');
     expect(s).toContain('_fare_addSurcharge()');
