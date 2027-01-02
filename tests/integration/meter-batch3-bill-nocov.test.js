@@ -102,13 +102,13 @@ describe('Phase 8 Batch 3: L1110 fareConfig v2 tiers 料金体系', () => {
     });
     // 1000m: base=1300
     expect(Meter.calcFare(1000)).toBe(1300);
-    // 1200m: tier1 200m → steps=floor(200/200)+1=2 → 1300+2*50=1400
-    expect(Meter.calcFare(1200)).toBe(1400);
-    // 4000m: tier1 全部 (= 2000m・steps=11) + tier2 1000m (steps=3)
-    //   tier1: floor(2000/200)+1 = 11 steps × 50 = 550
-    //   tier2: floor(1000/500)+1 = 3 steps × 100 = 300
-    //   total: 1300 + 550 + 300 = 2150
-    expect(Meter.calcFare(4000)).toBe(2150);
+    // 1200m: tier1 200m → steps=ceil(200/200)=1 → 1300+50=1350
+    expect(Meter.calcFare(1200)).toBe(1350);
+    // 4000m: tier1 全部 (= 2000m・steps=10) + tier2 1000m (steps=2)
+    //   tier1: ceil(2000/200) = 10 steps × 50 = 500
+    //   tier2: ceil(1000/500) = 2 steps × 100 = 200
+    //   total: 1300 + 500 + 200 = 2000
+    expect(Meter.calcFare(4000)).toBe(2000);
   });
 
   it('tier.to_m=null (= 無制限) は tierEnd=distanceM で計算', () => {

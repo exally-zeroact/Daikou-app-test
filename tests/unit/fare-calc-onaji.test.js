@@ -30,6 +30,7 @@ const path = require('path');
 //     Error: Cannot find module '/home/runner/work/Daikou-app-test/moto/meter-MOTO-2026-08-31.js'
 //   ＝★ローカル緑 ≠ CI緑★。比べる相手が 手元にしか 無いと ★誰も 確かめられません★。
 //   ⇒ ★変える前の meter.js を そのまま fixture に 入れました★（1バイトも 変えていない）
+const { yomuDan } = require('../helpers/mae-dan.js'); // 段の数え方だけ今の決めに置き換えて読む
 const MAE_PATH = path.join(__dirname, '..', 'fixtures', 'meter-MAE-2026-08-31.js');
 const IMA_PATH = path.join(__dirname, '..', '..', 'js', 'meter.js');
 
@@ -117,12 +118,12 @@ function hashiru(M, config, opts) {
 
 describe('★料金を 別ファイルに 出しても 1円も 変わらない★', () => {
   it('★① 比べる相手（変える前の meter.js）が 在る★', () => {
-    const M = yomu(MAE_PATH);
+    const M = yomuDan(MAE_PATH);
     expect(typeof M.calcFare, '★前の物が 読めません★').toBe('function');
   });
 
   it('★★② 自動割増なし … 1円まで 完全一致★★', () => {
-    const mae = yomu(MAE_PATH);
+    const mae = yomuDan(MAE_PATH);
     const ima = yomu(IMA_PATH);
     let kazu = 0;
     hyou().forEach((c, i) => {
@@ -165,7 +166,7 @@ describe('★料金を 別ファイルに 出しても 1円も 変わらない�
     }
   });
   function sanBan() {
-    const mae = yomu(MAE_PATH);
+    const mae = yomuDan(MAE_PATH);
     const ima = yomu(IMA_PATH);
     let ok = false;
     let saigo = '';
@@ -187,7 +188,7 @@ describe('★料金を 別ファイルに 出しても 1円も 変わらない�
   }
 
   it('★④ 別ファイル側だけを 呼んでも 同じ★（画面が 直に 呼ぶ 道）', () => {
-    const mae = yomu(MAE_PATH);
+    const mae = yomuDan(MAE_PATH);
     const FC = yomu(path.join(__dirname, '..', '..', 'js', 'fare-calc.js'));
     const c = utsushi(SOZAI);
     const a = hashiru(mae, c);

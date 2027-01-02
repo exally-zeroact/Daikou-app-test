@@ -14,7 +14,9 @@ const { sekai, ryoukin, imaYomu, BS, HIKAE } = require('../helpers/ryokin-sekai.
 const ima = require('../../js/fare-calc.js');
 const S0 = require('../../js/fare-config-store.js');
 // 直す 前（166e5cbd5）の js/fare-calc.js を 1バイトも 変えずに 置いた 見本
-const mae = require('../fixtures/fare-calc-MAE-2027-01-02.js');
+//   （段の数え方だけ今の決めに置き換えて読む・2027-01-02）
+const { yomuDan } = require('../helpers/mae-dan.js');
+const mae = yomuDan(path.join(__dirname, '../fixtures/fare-calc-MAE-2027-01-02.js'));
 
 const SHASHU = {
   vehiclesEnabled: true,

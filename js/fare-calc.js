@@ -230,7 +230,7 @@ const FareCalc = (() => {
           if (tierDist <= 0) continue;
           const ad = tier.add_distance_m > 0 ? tier.add_distance_m : 1;
           const af = tier.add_fare || 0;
-          const steps = Math.floor(tierDist / ad) + 1;
+          const steps = Math.ceil(tierDist / ad);
           fare += steps * af;
           if (tier.to_m === null || tier.to_m === undefined) break;
           if (distanceM <= tier.to_m) break;

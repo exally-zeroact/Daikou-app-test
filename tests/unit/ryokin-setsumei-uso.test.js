@@ -59,7 +59,7 @@ describe('★料金表の 説明文は 入れた数字で 書く★', () => {
     );
     const now = new Date('2026-09-03T12:00:00+09:00');
     const en = (m) => FareCalc.keisan(m, c, null, [], 0, now);
-    expect([1000, 2000, 2001, 2499, 2500].map(en)).toEqual([1300, 1300, 1400, 1400, 1500]);
+    expect([1000, 2000, 2001, 2499, 2500].map(en)).toEqual([1300, 1300, 1400, 1400, 1400]);
     c.tiersEnabled = false;
     expect(FareCalc.setsumeiBun(c)).toBe(
       '1,000mまで1,300円。1,000mを超えると＋100円、その後420mごとに＋100円'

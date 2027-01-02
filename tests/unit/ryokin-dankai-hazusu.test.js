@@ -22,7 +22,7 @@ const KIHON = {
   rounding: 1,
   tiers: [{ from_m: 1000, to_m: null, add_fare: 500, add_distance_m: 100 }],
 };
-const DANKAI = 1300 + 6 * 500; // 500m を 100m ごと（最初の 1歩 込み）
+const DANKAI = 1300 + 5 * 500; // 500m を 100m ごと（ちょうどは上がらない・2027-01-02）
 const SEN = 1300 + 2 * 100; // 500m を 420m ごと
 
 describe('★「段階を 使う」を 外したら 外す（10-11 司さん）★', () => {

@@ -677,7 +677,7 @@
                 if (tierDist <= 0) continue;
                 const ad = t.add_distance_m > 0 ? t.add_distance_m : 1;
                 const af = t.add_fare || 0;
-                const steps = Math.floor(tierDist / ad) + 1;
+                const steps = Math.ceil(tierDist / ad);
                 fare += steps * af;
                 if (t.to_m == null) break;
                 if (distanceM <= t.to_m) break;
@@ -688,7 +688,7 @@
             if (distanceM <= fc.base_distance_m) fare = fc.base_fare;
             else {
               const extra = distanceM - fc.base_distance_m;
-              const steps = Math.floor(extra / fc.add_distance_m) + 1;
+              const steps = Math.ceil(extra / fc.add_distance_m);
               fare = fc.base_fare + steps * fc.add_fare;
             }
           }
