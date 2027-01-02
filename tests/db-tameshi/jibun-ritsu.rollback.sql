@@ -12,7 +12,9 @@
 begin;
 create temp table co as
   select c.company_id, c.owner_id from daikome.dk_companies c
-   where c.owner_id is not null and c.status = 'on' order by c.company_id limit 1;
+   where c.owner_id is not null and c.status = 'on'
+     and c.owner_id not in (select account_id from daikome.dk_admins where account_id is not null) -- 運営は止めた会社でも書ける＝7 が確かめられない
+   order by c.company_id limit 1;
 create temp table yoso as
   select c.company_id from daikome.dk_companies c
    where c.owner_id is distinct from (select owner_id from co) order by c.company_id limit 1;
