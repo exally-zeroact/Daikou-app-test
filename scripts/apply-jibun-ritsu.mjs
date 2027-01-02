@@ -106,7 +106,7 @@ export function atoChigai(mae, ato, k, modosu) {
 function readProjectRef() {
   const m = fs
     .readFileSync(path.join(ROOT, 'js', 'dk-config.js'), 'utf8')
-    .match(/https:\/\/([a-z0-9]+)\.supabase\.co/);
+    .match(/https:\/\/([a-z0-9]{20})\.supabase\.co/);
   if (!m) throw new Error('js/dk-config.js から 向き先が 読めない');
   return m[1];
 }

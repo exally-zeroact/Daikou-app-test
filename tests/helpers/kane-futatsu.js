@@ -94,7 +94,7 @@ function getsuji(x) {
       kiruVar(sk, '        var TOMARI_JI = ') +
       ['num', 'kHi', 'kikanOf', 'tsukiNoHi', 'tsukiKagi', 'toshiDake', 'denshiShaNa']
         .concat(['denshiShiraseTsukuru', 'kindsYomenai', 'yomenaiNa', 'denshiYomenai'])
-        .concat(['jippiWake', 'jippiDameBun', 'recalc'])
+        .concat(['jippiWake', 'jippiDameBun', 'jibunFuruiTome', 'recalc'])
         .map((na) => kansuu(sk, na))
         .join(''),
     c
