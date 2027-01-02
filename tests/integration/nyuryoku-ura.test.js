@@ -528,7 +528,10 @@ describe('保存の 口は 全部 数える（HOZON_KAZU）', () => {
   const KUCHI = [
     ['手入力の 欄', (g) => g.tab(g.uri(), '4100')],
     ['メーターの 実費', (g) => g.tab(sid('toll')(g), '300')],
-    ['メーターの 請求書', (g) => g.tab(sid('seikyu_yen')(g), '300')],
+    [
+      '請求書（車×日）',
+      (g) => g.tab(g.hitotsu('input[data-hi-dev="' + A + '"][data-f="seikyu_hi_yen"]'), '300'),
+    ],
     ['メーターの 電子決済（2本）', (g) => g.tab(sid('denshi_uchi_yen')(g), '300'), 2],
     ['メーターの 売上', (g) => g.tab(g.hitotsu('input[data-uri-sid]'), '9000')],
     ['メーターの 時間', (g) => g.tab(g.hitotsu('input[data-hours-sid]'), '3')],

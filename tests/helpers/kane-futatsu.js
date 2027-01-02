@@ -1,7 +1,7 @@
 'use strict';
 // ============================================================
 // ★月次（shukei.html の recalc）と 売上表（uriage.html の kaneKeisan）の 本物の 字を 切り出して 走らせる★
-//   2027-01-02 M2b1 の 試験（tests/unit/seikyu-mita.test.js）から 出した（M2b2c の 入力の 画面の 試験も 使う）
+//   使う 所＝tests/unit/seikyu-hi-kane.test.js と 入力の 画面の 試験（integration・e2e の nyuryoku-seikyu-hi）
 // ============================================================
 const fs = require('fs');
 const path = require('path');
@@ -29,11 +29,8 @@ function hako() {
   return c;
 }
 
-// ── 倉庫の 形（窓の saigo は 字・控えは ミリ秒）──
+// ── 倉庫の 形 ──
 const H = '2026-10-03';
-const T1 = '2026-10-03T12:00:00.5+00:00';
-const M1 = Date.UTC(2026, 9, 3, 12, 0, 0, 500);
-const T2 = '2026-10-03T15:00:00+00:00';
 const gyo = (id, hi, f) =>
   Object.assign(
     {
@@ -51,25 +48,29 @@ const gyo = (id, hi, f) =>
     },
     f
   );
-const ed = (id, seikyu, mita, f) =>
+// 回の 行（seikyu＝引っ越しの 前の 古い 額・今は null）
+const ed = (id, seikyu, f) =>
   Object.assign(
     {
       shift_id: id,
       seikyu_yen: seikyu,
-      seikyu_mita: mita,
       denshi_uchi_yen: null,
       denshi_uchi_kieta: null,
     },
     f
   );
-const mado = (id, goukei, saigo, hi) => ({ shift_id: id, date: hi || H, goukei, saigo });
-const hikae = (goukei, utta, ms) =>
-  [goukei, ms === undefined ? M1 : ms, utta, 1790000000000].join('@');
+const mado = (id, goukei, hi) => ({ shift_id: id, date: hi || H, goukei });
+// 手の 行（窓 dk_manual_days の 形）。f＝{ seikyu_hi_yen, seikyu_jun, seikyu_ato, seikyu_ban, … }
+const te = (f) =>
+  Object.assign(
+    { work_date: H, device_id: 'd1', sales_yen: 0, denshi_yen: 0 },
+    { seikyu_hi_yen: null, seikyu_jun: null, seikyu_ato: 0, seikyu_ban: null },
+    f
+  );
 const KARE = '10月3日 4987 メーターが変わったので、打った請求書（';
 
 // 見る 日（x.hi・2026年 2〜11月。無ければ H）
 const hiBan = (x) => ({ tsuki: +(x.hi || H).slice(5, 7), hi: +(x.hi || H).slice(8) });
-const tsukiHajime = (t) => '2026-' + ('0' + t).slice(-2) + '-01';
 
 // 月次：recalc を そのまま 走らせ、PAYS を 売上表と 同じ uriageHi に 通す
 function getsuji(x) {
@@ -79,7 +80,7 @@ function getsuji(x) {
     `var YEAR = ${nen}, KAISHA = { ok: true, hi: null }, KAISHA_KAZU = ${x.kaisha || 1};
      var YOMI0 = { tried: 0, failed: 0 }, JIPPI_YOMI = YOMI0, TEIRE_YOMI = YOMI0, KYOTSU_YOMI = YOMI0, KINDS_YOMI = YOMI0;
      var LOAD = { failed: 0 }, LOAD_HABA = { kara: '${nen - 1}-11-01', made: '${nen + 1}-01-31' };
-     var METER, DENSHI, MITA, TE, DENSHI_SEN = 'aru', DENSHI_OCHI = [], DENSHI_SHIRASE = [], PAYS, CTX, CTX_KYU, YR;
+     var METER, DENSHI, TE, DENSHI_SEN = 'aru', DENSHI_OCHI = [], DENSHI_SHIRASE = [], PAYS, CTX, CTX_KYU, YR;
      var SEIKYU_KUICHIGAI = [], SEIKYU_URI_NASHI = [], PAYMENTS = [], DENSHI_HI = {}, PP = {}, KANE_HI_E = 'x';
      var KINDS_GENKIN_DAME, SHIME_JIPPI, SHIME_DAME = '', SHIME_URIAGE, SHIME_YAKU, SHIME_TSUSHIN, SHIME_KIROKU, SHIME_AKI, SHIME_KAISHA, SHIME_HABA;
      var DAME = '';
@@ -98,7 +99,6 @@ function getsuji(x) {
         .join(''),
     c
   );
-  c.MITA_SEN = x.sen || 'aru';
   c.RAW = {
     shifts: x.shifts,
     edits: x.edits,
@@ -155,11 +155,10 @@ function uriage(x) {
   c.__editsById = Object.fromEntries(x.edits.map((e) => [e.shift_id, e]));
   const meisai = Object.keys(x.meisai || {}).map((d) => ({ date: d, goukei: x.meisai[d] }));
   c.KANE_IN = c.kaneInTsukuru(
-    [meisai, x.mado, [], [], 'aru', [], x.sen || 'aru'],
+    [meisai, x.mado, [], [], 'aru', []],
     { tried: 1, failed: 0 },
     x.te || [],
-    false,
-    { kara: tsukiHajime(n.tsuki - 1), made: tsukiHajime(n.tsuki + 1) }
+    false
   );
   c.kaneKeisan();
   if (c.KANE.dame) return { dame: c.KANE.dame };
@@ -175,13 +174,10 @@ module.exports = {
   kansuu,
   hako,
   H,
-  T1,
-  M1,
-  T2,
   gyo,
   ed,
   mado,
-  hikae,
+  te,
   KARE,
   getsuji,
   uriage,

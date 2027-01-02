@@ -45,7 +45,7 @@ const HI = {
   bridge_yen: 25,
   other_yen: 26,
   denshi_yen: 27,
-  seikyu_yen: 28,
+  seikyu_hi_yen: 28,
   actual_total_m: 29,
   total_distance_m: 30,
   expenses: { kabc: 31 },
@@ -58,8 +58,6 @@ describe('送った 鍵の 一覧（一字ずつ）', () => {
     ['bridge', '500', 'bridge_yen', 500],
     ['other', '300', 'other_yen', 300],
     ['denshi_yen', '700', 'denshi_yen', 700],
-    ['seikyu_yen', '8000', 'seikyu_yen', 8000],
-    ['seikyu_yen', '', 'seikyu_yen', null],
     ['denshi_uchi_yen', '2500', 'denshi_uchi_yen', 2500],
     ['denshi_uchi_yen', '', 'denshi_uchi_yen', null],
   ])
@@ -82,8 +80,6 @@ describe('送った 鍵の 一覧（一字ずつ）', () => {
     ['bridge', '500', 'bridge_yen', 500],
     ['other', '300', 'other_yen', 300],
     ['denshi_yen', '700', 'denshi_yen', 700],
-    ['seikyu_yen', '8000', 'seikyu_yen', 8000],
-    ['seikyu_yen', '', 'seikyu_yen', 0],
     ['actual_total_km', '12.3', 'actual_total_m', 12300],
     ['total_distance_km', '45.6', 'total_distance_m', 45600],
     ['total_distance_km', '', 'total_distance_m', null],
@@ -183,7 +179,6 @@ describe('返り（行の 形）と 重ねる 関数', () => {
       hours: null,
       expenses: null,
       denshi_yen: null,
-      seikyu_yen: null,
       uriage_yen: null,
       uriage_at: null,
       trip_count_naoshi: null,
@@ -191,7 +186,6 @@ describe('返り（行の 形）と 重ねる 関数', () => {
       total_distance_m_naoshi: null,
       denshi_uchi_yen: null,
       denshi_uchi_kieta: null,
-      seikyu_mita: null,
     });
     const h = await J.saveTebiki({}, 'c1', '2026-08-03', 'd1', undefined, 'kxyz', '500');
     delete h.updated_at;
@@ -210,7 +204,11 @@ describe('返り（行の 形）と 重ねる 関数', () => {
       denshi_yen: null,
       actual_total_m: null,
       total_distance_m: null,
-      seikyu_yen: null,
+      // 窓の 請求書の 列＝額も 事も 無い（書くのは 口 dk_seikyu_hi だけ・2027-01-02 B9）
+      seikyu_hi_yen: null,
+      seikyu_jun: null,
+      seikyu_ato: 0,
+      seikyu_ban: null,
     });
   });
   it('返事が 来た 時の 今の 行へ 送った 物だけ 写す（逆順でも 両方 残る）', async () => {

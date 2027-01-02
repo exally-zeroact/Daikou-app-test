@@ -58,10 +58,14 @@ function bamen(x) {
   const DENSHI = { uchi: x.uchi || {} };
   const PAYMENTS = x.payments || [];
   const KAZU = x.kaishaKazu === undefined ? 1 : x.kaishaKazu;
+  // 元の 本体は 手の行の 請求書を 古い 名で 読む（2027-01-02 B5 で 窓の 名が seikyu_hi_yen に なった・額は 同じ）
+  const RAW_MAE = Object.assign({}, RAW, {
+    manualDays: RAW.manualDays.map((m) => Object.assign({ seikyu_yen: m.seikyu_hi_yen }, m)),
+  });
   const mae = () =>
     M.maePays(
       PAYMENTS,
-      RAW,
+      RAW_MAE,
       PD,
       num,
       J,
@@ -97,8 +101,18 @@ function bamen(x) {
     num,
     dateOf: PD.dateOf,
     kinmuHi: PD.kinmuHi,
-    seikyuUtta: J.seikyuUtta,
-    te: { denshi: {}, seikyu: {}, dame: '' }, // 手の 額を 使う 車日（無い）M1c-b
+    te: K.teJunHantei({
+      shifts: RAW.shifts,
+      edits: RAW.edits,
+      manualDays: RAW.manualDays,
+      denshiUtta: () => false,
+      num,
+      dateOf: PD.dateOf,
+      ireru: tsukiNoHi,
+      kinmuHi: PD.kinmuHi,
+      seikyuUtta: J.seikyuUtta,
+      na: (d) => d,
+    }),
   };
   return { mae, o, kikanOf, CTX, tsukiNoHi };
 }
@@ -169,8 +183,8 @@ describe('①元の 本体（6994d6bad）と 同じ 数（mae==kane-hi）', () =
       shifts: [gyo('m', '2026-03-05', 'A')],
       gyoumuSeikyu: [{ shift_id: 'm', date: '2026-03-05', goukei: 2500 }],
       manualDays: [
-        { work_date: '2026-03-04', seikyu_yen: 1200, denshi_yen: 300 },
-        { work_date: '2026-03-05', seikyu_yen: 800, denshi_yen: 0 },
+        { work_date: '2026-03-04', seikyu_hi_yen: 1200, denshi_yen: 300 },
+        { work_date: '2026-03-05', seikyu_hi_yen: 800, denshi_yen: 0 },
       ],
       byDate: Object.assign({}, uri('2026-03-04', 'X', 5000), uri('2026-03-05', 'A', 9000)),
       meisai: { '2026-03-05': 2500 },
@@ -354,7 +368,7 @@ describe('④shukei.html の 繋ぎ（正しい 物を 渡す・包みを 残さ
   it('paysTsukuru に 渡す 物（KAISHA_KAZU・CTX.byDate・DENSHI_HI・PP 等）', () => {
     [
       'shifts: RAW.shifts,',
-      'edits: MITA.edits,', // 2027-01-02 M2b1＝判じた 後の 写し
+      'edits: RAW.edits,', // 2027-01-02 M2b1＝判じた 後の 写し
       'manualDays: RAW.manualDays,',
       'gyoumuSeikyu: RAW.gyoumuSeikyu,',
       'ctxByDate: CTX.byDate,',
@@ -372,7 +386,6 @@ describe('④shukei.html の 繋ぎ（正しい 物を 渡す・包みを 残さ
       'num: num,',
       'dateOf: PayrollDaily.dateOf,',
       'kinmuHi: PayrollDaily.kinmuHi,',
-      'seikyuUtta: JippiHozon.seikyuUtta,',
       'te: TE,', // 手の 額を 使う 車日 M1c-b
     ].forEach((w) => expect(call, w).toContain(w));
     expect(call, '給料用の CTX_KYU を 渡さない').not.toContain('CTX_KYU');
@@ -569,10 +582,13 @@ function zenbu(x) {
   });
   return { r, hi, tsuki: (k) => r.pays.reduce((a, p) => a + (p[k] || 0), 0) };
 }
+// 窓の 請求書の 列（手の 額も 事も 無い 行）2027-01-02 B5
+const SEIKYU_KARA = { seikyu_hi_yen: null, seikyu_jun: null, seikyu_ato: 0, seikyu_ban: null };
 describe('⑦手入力の 日と メーターの 勤務が 両方 在る 日（足さない）', () => {
   const H = '2026-03-05'; // 3月の 5日目
   const mt = (id, dev, f) => Object.assign(gyo(id, H, dev), { trip_count: 1 }, f);
-  const te = (dev, f) => Object.assign({ work_date: H, device_id: dev, sales_yen: 0 }, f);
+  const te = (dev, f) =>
+    Object.assign({ work_date: H, device_id: dev, sales_yen: 0 }, SEIKYU_KARA, f);
   const kazu = (x) => ({ denshi: x.denshi, seikyu: x.seikyu, genkin: x.genkin });
   // M1c-b（2027-01-02）：手が 負けた（make）車日＝ここの 期待は M1 の まま
   const MAKE = { denshi_jun: 'make', seikyu_jun: 'make', denshi_ato: null, seikyu_ato: null };
@@ -580,7 +596,7 @@ describe('⑦手入力の 日と メーターの 勤務が 両方 在る 日（�
     shifts: [mt('a', 'A', { denshi_meter_yen: 5000 })],
     gyoumuSeikyu: [{ shift_id: 'a', date: H, goukei: 3000 }],
     meisai: { [H]: 3000 },
-    manualDays: [te('A', Object.assign({ denshi_yen: 5000, seikyu_yen: 3000 }, MAKE))],
+    manualDays: [te('A', Object.assign({ denshi_yen: 5000, seikyu_hi_yen: 3000 }, MAKE))],
   };
   it('手 5,000/3,000＋メーター 5,000/3,000（売上 20,000）＝電子 5,000・請求 3,000・現金 12,000', () => {
     const x = zenbu(RYOUHOU);
@@ -616,7 +632,7 @@ describe('⑦手入力の 日と メーターの 勤務が 両方 在る 日（�
   it('手＋外した 回だけ＝手の 額（今の まま）', () => {
     const x = zenbu({
       shifts: [mt('a', 'A', { denshi_meter_yen: 5000, excluded: true })],
-      manualDays: [te('A', { sales_yen: 10000, denshi_yen: 4000, seikyu_yen: 1000 })],
+      manualDays: [te('A', { sales_yen: 10000, denshi_yen: 4000, seikyu_hi_yen: 1000 })],
     });
     expect(kazu(x.hi[5])).toEqual({ denshi: 4000, seikyu: 1000, genkin: 5000 });
   });
@@ -624,9 +640,9 @@ describe('⑦手入力の 日と メーターの 勤務が 両方 在る 日（�
     const x = zenbu(
       Object.assign({}, RYOUHOU, {
         manualDays: [
-          te('A', Object.assign({ denshi_yen: 5000, seikyu_yen: 3000 }, MAKE)),
-          te('B', { sales_yen: 9000, denshi_yen: 700, seikyu_yen: 600 }),
-          { work_date: H, denshi_yen: 40, seikyu_yen: 30 },
+          te('A', Object.assign({ denshi_yen: 5000, seikyu_hi_yen: 3000 }, MAKE)),
+          te('B', { sales_yen: 9000, denshi_yen: 700, seikyu_hi_yen: 600 }),
+          { work_date: H, denshi_yen: 40, seikyu_hi_yen: 30 },
         ],
       })
     );
@@ -638,7 +654,7 @@ describe('⑦手入力の 日と メーターの 勤務が 両方 在る 日（�
       shifts: [mt('a', 'A')],
       gyoumuSeikyu: [{ shift_id: 'a', date: H, goukei: 3500 }], // 3b の 後＝手の行が 結ばれる
       meisai: { [H]: 3500 },
-      manualDays: [te('A', Object.assign({ seikyu_yen: 3500 }, MAKE))],
+      manualDays: [te('A', Object.assign({ seikyu_hi_yen: 3500 }, MAKE))],
     };
     expect(zenbu(o).hi[5].seikyu).toBe(3500);
     expect(zenbu(Object.assign({ kaishaKazu: 2 }, o)).hi[5].seikyu).toBe(3500);
@@ -655,7 +671,7 @@ describe('⑦手入力の 日と メーターの 勤務が 両方 在る 日（�
       shifts: [mt('a', 'A')],
       gyoumuSeikyu: [{ shift_id: 'a', date: H, goukei: 3500 }],
       meisai: { [H]: 5500 },
-      manualDays: [te('A', Object.assign({ seikyu_yen: 3500 }, MAKE))],
+      manualDays: [te('A', Object.assign({ seikyu_hi_yen: 3500 }, MAKE))],
     });
     expect(x.hi[5].seikyu).toBe(5500);
     expect(x.r.kuichigai).toEqual([]);
@@ -664,7 +680,7 @@ describe('⑦手入力の 日と メーターの 勤務が 両方 在る 日（�
     const x = zenbu({
       shifts: [mt('a', 'A')],
       meisai: { [H]: 3500 },
-      manualDays: [te('A', Object.assign({ seikyu_yen: 3500 }, MAKE))],
+      manualDays: [te('A', Object.assign({ seikyu_hi_yen: 3500 }, MAKE))],
     });
     expect(x.hi[5].seikyu).toBe(3500);
   });
@@ -694,12 +710,13 @@ describe('⑧手入力の 額と メーター＝後で 直した 方（順1〜8�
     Object.assign(gyo(id || 'a', H, dev || 'A'), { trip_count: 1, denshi_meter_yen: 0 }, f);
   const te = (f, dev) =>
     Object.assign(
-      { work_date: H, device_id: dev || 'A', sales_yen: 0, denshi_yen: 0, seikyu_yen: 0 },
-      { denshi_jun: null, seikyu_jun: null, denshi_ato: null, seikyu_ato: null },
+      { work_date: H, device_id: dev || 'A', sales_yen: 0, denshi_yen: 0 },
+      { denshi_jun: null, denshi_ato: null },
+      SEIKYU_KARA,
       f
     );
   const teD = (yen, jun, ato) => te({ denshi_yen: yen, denshi_jun: jun, denshi_ato: ato });
-  const teS = (yen, jun, ato) => te({ seikyu_yen: yen, seikyu_jun: jun, seikyu_ato: ato });
+  const teS = (yen, jun, ato) => te({ seikyu_hi_yen: yen, seikyu_jun: jun, seikyu_ato: ato });
   // メーターの 請求書（結べた 明細 m・車に 結べない 明細 x）
   const sei = (m, x) => ({
     gyoumuSeikyu: m ? [{ shift_id: 'a', date: H, goukei: m }] : [],
@@ -721,7 +738,7 @@ describe('⑧手入力の 額と メーター＝後で 直した 方（順1〜8�
       {
         shifts: [mt({ excluded: true })],
         manualDays: [
-          { work_date: H, device_id: 'A', sales_yen: 9000, denshi_yen: 4000, seikyu_yen: 1000 },
+          { work_date: H, device_id: 'A', sales_yen: 9000, denshi_yen: 4000, seikyu_hi_yen: 1000 },
         ],
       },
       [4000, 1000, 4000],
@@ -745,7 +762,7 @@ describe('⑧手入力の 額と メーター＝後で 直した 方（順1〜8�
       ba({
         edits: [ed('a', { denshi_uchi_yen: 1000, seikyu_yen: 0 })],
         manualDays: [
-          te({ denshi_yen: 3000, denshi_jun: 'ochi', seikyu_yen: 2000, seikyu_jun: 'gaku' }),
+          te({ denshi_yen: 3000, denshi_jun: 'ochi', seikyu_hi_yen: 2000, seikyu_jun: 'gaku' }),
         ],
       }),
       [1000, 0, 19000],
@@ -790,7 +807,7 @@ describe('⑧手入力の 額と メーター＝後で 直した 方（順1〜8�
     ['順6 事が 無い（請求）', ba({ manualDays: [teS(3000, null, 0)] }), S_E],
     [
       '順6 列を 読めない（請求）',
-      ba({ manualDays: [{ work_date: H, device_id: 'A', sales_yen: 0, seikyu_yen: 3000 }] }),
+      ba({ manualDays: [{ work_date: H, device_id: 'A', sales_yen: 0, seikyu_hi_yen: 3000 }] }),
       S_E,
     ],
     ['順7 gaku で 後が null（電子）', ba({ manualDays: [teD(3000, 'gaku', null)] }), D_E],
@@ -805,7 +822,7 @@ describe('⑧手入力の 額と メーター＝後で 直した 方（順1〜8�
               denshi_yen: 3000,
               denshi_jun: 'gaku',
               denshi_ato: 0,
-              seikyu_yen: 2000,
+              seikyu_hi_yen: 2000,
               seikyu_jun: 'gaku',
               seikyu_ato: 600,
             }),
@@ -827,7 +844,7 @@ describe('⑧手入力の 額と メーター＝後で 直した 方（順1〜8�
             denshi_yen: 3000,
             denshi_jun: 'gaku',
             denshi_ato: 200,
-            seikyu_yen: 1000,
+            seikyu_hi_yen: 1000,
             seikyu_jun: 'gaku',
             seikyu_ato: 0,
           }),
@@ -915,7 +932,7 @@ describe('⑧手入力の 額と メーター＝後で 直した 方（順1〜8�
       ba(sei(1200), {
         shifts: [mt({ denshi_meter_yen: 800, trip_count: 0 })],
         manualDays: [
-          te({ denshi_yen: 3000, denshi_jun: 'make', seikyu_yen: 2000, seikyu_jun: 'make' }),
+          te({ denshi_yen: 3000, denshi_jun: 'make', seikyu_hi_yen: 2000, seikyu_jun: 'make' }),
         ],
       }),
       [800, 1200, 18000],
@@ -936,7 +953,118 @@ describe('⑧手入力の 額と メーター＝後で 直した 方（順1〜8�
       [3000, 0, 17000],
     ],
   ];
+  // ── ★請求書＝車×日に 1額★ 2027-01-02 B5（紙 sadame_b5_v7.md「出来上がり」の 全行・r1=5,000 r2=3,000＝メーター 8,000・売上 20,000）
+  const teS2 = (f) => te(Object.assign({ seikyu_ban: 7 }, f));
+  const gaku = (yen, ato) => teS2({ seikyu_hi_yen: yen, seikyu_jun: 'gaku', seikyu_ato: ato });
+  HYOU.push(
+    ['B5-1 7,500', ba(sei(8000), { manualDays: [gaku(7500, 0)] }), [0, 7500, 12500]],
+    [
+      'B5-2 →新しい 仕事 1,000',
+      ba(sei(9000), { manualDays: [gaku(7500, 1000)] }),
+      [0, 8500, 11500],
+    ],
+    [
+      'B5-3 走行中 2,000 に 7,500→後で 精算',
+      ba(sei(10000), { manualDays: [gaku(7500, 2000)] }),
+      [0, 9500, 10500],
+    ],
+    [
+      'B5-4 0→r1 を 6,000',
+      ba(sei(9000), { manualDays: [teS2({ seikyu_hi_yen: 0, seikyu_jun: 'make' })] }),
+      [0, 9000, 11000],
+    ],
+    ['B5-5 0', ba(sei(8000), { manualDays: [gaku(0, 0)] }), [0, 0, 20000]],
+    ['B5-5 0→新しい 仕事 1,000', ba(sei(9000), { manualDays: [gaku(0, 1000)] }), [0, 1000, 19000]],
+    ['B5-6 送り直しの 途中（乗車 0行）', ba({ manualDays: [gaku(7500, null)] }), S_E],
+    ['B5-6 0 でも 止める', ba({ manualDays: [gaku(0, null)] }), S_E],
+    [
+      'B5-7 手の 額が null・最後が ochi',
+      ba(sei(8000), { manualDays: [teS2({ seikyu_jun: 'ochi' })] }),
+      [0, 8000, 12000],
+    ],
+    [
+      'B5-8 手の 額 7,500・最後が ochi',
+      ba(sei(8000), { manualDays: [teS2({ seikyu_hi_yen: 7500, seikyu_jun: 'ochi' })] }),
+      S_E,
+    ],
+    [
+      'B5-9 手の 額 7,500・事が 1つも 無い',
+      ba(sei(8000), { manualDays: [te({ seikyu_hi_yen: 7500 })] }),
+      S_E,
+    ],
+    [
+      'B5-10 手の 額 0・事が 1つも 無い（前からの 0）',
+      ba(sei(8000), { manualDays: [te({ seikyu_hi_yen: 0 })] }),
+      [0, 8000, 12000],
+    ],
+    [
+      'B5-11 乗車の 無い 古い 明細 2,000 が 残る 日に 7,500',
+      ba(sei(8000, 2000), { manualDays: [gaku(7500, 0)] }),
+      [0, 7500, 12500],
+    ],
+    [
+      'B5-12 勤務なしの 日に 7,500',
+      { shifts: [], manualDays: [Object.assign(gaku(7500, 0), { sales_yen: 20000 })] },
+      [0, 7500, 12500],
+    ],
+    // 判じ（決め2）の 残り
+    [
+      'B5 keshi＝メーター',
+      ba(sei(8000), { manualDays: [teS2({ seikyu_hi_yen: 7500, seikyu_jun: 'keshi' })] }),
+      [0, 8000, 12000],
+    ],
+    [
+      'B5 回の 古い 額 2,000 が 在る＝その 額（引っ越しの 前）',
+      ba(sei(8000), { edits: [ed('a', { seikyu_yen: 2000 })], manualDays: [gaku(7500, 0)] }),
+      [0, 2000, 18000],
+    ],
+    ...[
+      ['番号が 形違い', { seikyu_ban: 'x' }],
+      ['番号が 0', { seikyu_ban: 0 }],
+      ['ato が 形違い', { seikyu_ato: 1.5 }],
+      ['ato が 字', { seikyu_ato: '0' }],
+      ['額が 負', { seikyu_hi_yen: -1 }],
+      ['額が 字', { seikyu_hi_yen: '7500' }],
+      ['額が 上限（99,999,999）越え', { seikyu_hi_yen: 100000000 }],
+      ['番号の 列が 無い（古い 倉庫）', { seikyu_ban: undefined }],
+      ['額の 列が 無い（古い 倉庫）', { seikyu_hi_yen: undefined }],
+    ].map(([na, f]) => [
+      'B5網b ' + na + '＝止める',
+      ba(sei(8000), { manualDays: [Object.assign(gaku(7500, 0), f)] }),
+      S_E,
+    ])
+  );
   HYOU.forEach(([na, x, yoso]) => it(na, () => expect(deru(x)).toEqual(yoso)));
+  it('★B12★ 古い 名 seikyu_yen は 読まない（新しい 額と 違っても 新しい 額だけ）', () => {
+    const x = (f) => ba(sei(8000), { manualDays: [Object.assign(gaku(7500, 0), f)] });
+    expect(deru(x({ seikyu_yen: 999 }))).toEqual([0, 7500, 12500]);
+    expect(deru(x({ seikyu_yen: null }))).toEqual([0, 7500, 12500]);
+    const nashi = { shifts: [], manualDays: [Object.assign(gaku(3500, 0), { sales_yen: 20000 })] };
+    nashi.manualDays[0].seikyu_yen = 3500; // 窓の 古い 名＝勤務の 無い 日は 額が 出る（足さない）
+    expect(deru(nashi)).toEqual([0, 3500, 16500]);
+  });
+  it('使って いない 額の 知らせ＝最後が make で 額が 在る 車日だけ（0円も）', () => {
+    const shirase = (m, sh) =>
+      K.teJunHantei({
+        shifts: sh || [mt()],
+        edits: [],
+        manualDays: [m],
+        denshiUtta: () => false,
+        num,
+        dateOf: PD.dateOf,
+        ireru: () => true,
+        kinmuHi: PD.kinmuHi,
+        seikyuUtta: J.seikyuUtta,
+        na: (d) => d,
+      }).tsukawanai;
+    const mk = (yen) => teS2({ seikyu_hi_yen: yen, seikyu_jun: 'make' });
+    expect(shirase(mk(7500))).toEqual([{ hi: H, dev: 'A', n: 7500 }]);
+    expect(shirase(mk(0))).toEqual([{ hi: H, dev: 'A', n: 0 }]);
+    expect(shirase(mk(null))).toEqual([]);
+    expect(shirase(gaku(7500, 0))).toEqual([]);
+    expect(shirase(teS2({ seikyu_hi_yen: null, seikyu_jun: 'keshi' }))).toEqual([]);
+    expect(shirase(mk(7500), []), '勤務が 無い＝手の 額を 使う').toEqual([]);
+  });
   // 請求は 会社 2つ（明細の 日の 合計を 使わない）でも 手の 額の 車日は 同じ
   it('会社 2つでも 請求 3,000＋後 500', () => {
     const x = ba(sei(2500), { kaishaKazu: 2, manualDays: [teS(3000, 'gaku', 500)] });
@@ -952,7 +1080,7 @@ describe('⑧手入力の 額と メーター＝後で 直した 方（順1〜8�
       meisai: { [H]: 2900 },
       manualDays: [
         teS(3000, 'gaku', 0),
-        te({ sales_yen: 4000, seikyu_yen: 600, seikyu_jun: 'gaku' }, 'C'),
+        te({ sales_yen: 4000, seikyu_hi_yen: 600, seikyu_jun: 'gaku' }, 'C'),
       ],
     };
     expect(deru(x)).toEqual([0, 4500, 24500]);
@@ -988,8 +1116,14 @@ describe('⑧手入力の 額と メーター＝後で 直した 方（順1〜8�
 // 2027-01-02 M1c-c＝入力の 画面の 1車日（紙 sadame_m1c_c_v8.md）。数は 手で 書き、★月次の 同じ 日の 数とも 比べる★
 describe('⑨入力の 画面の 1車日（teShaHi）＝順・使う 額・空にした 時の 額', () => {
   const H = '2026-03-05';
-  const G = { denshi_jun: 'gaku', seikyu_jun: 'gaku', denshi_ato: 0, seikyu_ato: 0 };
-  const MK = { denshi_jun: 'make', seikyu_jun: 'make', denshi_ato: null, seikyu_ato: null };
+  const G = { denshi_jun: 'gaku', seikyu_jun: 'gaku', denshi_ato: 0, seikyu_ato: 0, seikyu_ban: 7 };
+  const MK = {
+    denshi_jun: 'make',
+    seikyu_jun: 'make',
+    denshi_ato: null,
+    seikyu_ato: 0,
+    seikyu_ban: 8,
+  };
   const sha = (x, yomenai) =>
     K.teShaHi({
       shifts: x.shifts,
@@ -1003,15 +1137,10 @@ describe('⑨入力の 画面の 1車日（teShaHi）＝順・使う 額・空�
       yomenai,
     });
   const mt = (id, f) => Object.assign(gyo(id, H, 'A'), { trip_count: 1 }, f);
-  const te = (f) => [Object.assign({ work_date: H, device_id: 'A', sales_yen: 0 }, f)];
-  // [名, 材料, 電子 [順, 額, a を 空にした 時], 請求 [順, 額, a を 空にした 時]]
+  const te = (f) => [Object.assign({ work_date: H, device_id: 'A', sales_yen: 0 }, SEIKYU_KARA, f)];
+  // [名, 材料, 電子 [順, 額, a を 空にした 時], 請求 [順, 額]]（請求書＝車日に 1つ＝回ごとに 空に する 事は 無い・B9）
   const GYOU = [
-    [
-      '手 3,000 が 届く',
-      { manualDays: te({ denshi_yen: 3000, ...G }) },
-      [8, 3000, 3000],
-      [3, 0, 0],
-    ],
+    ['手 3,000 が 届く', { manualDays: te({ denshi_yen: 3000, ...G }) }, [8, 3000, 3000], [3, 0]],
     [
       '後の 乗車 5,000',
       {
@@ -1019,7 +1148,7 @@ describe('⑨入力の 画面の 1車日（teShaHi）＝順・使う 額・空�
         manualDays: te({ denshi_yen: 3000, ...G, denshi_ato: 5000 }),
       },
       [8, 8000, 8000],
-      [3, 0, 0],
+      [3, 0],
     ],
     [
       '欄に 1,000（make）・メーター 400',
@@ -1029,7 +1158,7 @@ describe('⑨入力の 画面の 1車日（teShaHi）＝順・使う 額・空�
         manualDays: te({ denshi_yen: 3000, ...MK }),
       },
       [2, 1000, 400],
-      [3, 0, 0],
+      [3, 0],
     ],
     [
       '欄が 回 a 1,000・回 b 500',
@@ -1039,7 +1168,7 @@ describe('⑨入力の 画面の 1車日（teShaHi）＝順・使う 額・空�
         manualDays: te({ denshi_yen: 3000, ...MK }),
       },
       [2, 1500, 0],
-      [3, 0, 0],
+      [3, 0],
     ],
     [
       '古い denshi_yen 2,000（外した 回の 分も）・メーター 1,000',
@@ -1049,7 +1178,7 @@ describe('⑨入力の 画面の 1車日（teShaHi）＝順・使う 額・空�
         manualDays: te({ denshi_yen: 3000, ...G }),
       },
       [4, 3000, 3000],
-      [3, 0, 0],
+      [3, 0],
     ],
     [
       '請求 0 と 打った 回・手の 請求 3,000（gaku）・メーター 2,000',
@@ -1057,39 +1186,69 @@ describe('⑨入力の 画面の 1車日（teShaHi）＝順・使う 額・空�
         gyoumuSeikyu: [{ shift_id: 'a', date: H, goukei: 2000 }],
         meisai: { [H]: 2000 },
         edits: [ed('a', { seikyu_yen: 0 })],
-        manualDays: te({ seikyu_yen: 3000, ...G, seikyu_ato: 2000 }),
+        manualDays: te({ seikyu_hi_yen: 3000, ...G, seikyu_ato: 2000 }),
       },
       [3, 0, 0],
-      [2, 0, 5000],
+      [2, 0],
     ],
     [
       '手の 請求 3,000 が 負けた・メーター 2,000',
       {
         gyoumuSeikyu: [{ shift_id: 'a', date: H, goukei: 2000 }],
         meisai: { [H]: 2000 },
-        manualDays: te({ seikyu_yen: 3000, ...MK }),
+        manualDays: te({ seikyu_hi_yen: 3000, ...MK }),
       },
       [3, 0, 0],
-      [5, 2000, 2000],
+      [5, 2000],
+    ],
+    [
+      '請求 7,500（gaku・後 1,000）・メーター 9,000',
+      {
+        gyoumuSeikyu: [{ shift_id: 'a', date: H, goukei: 9000 }],
+        meisai: { [H]: 9000 },
+        manualDays: te({ seikyu_hi_yen: 7500, ...G, seikyu_ato: 1000 }),
+      },
+      [3, 0, 0],
+      [8, 8500],
+    ],
+    [
+      '請求 0（gaku）・メーター 8,000＝0円',
+      {
+        gyoumuSeikyu: [{ shift_id: 'a', date: H, goukei: 8000 }],
+        meisai: { [H]: 8000 },
+        manualDays: te({ seikyu_hi_yen: 0, ...G }),
+      },
+      [3, 0, 0],
+      [8, 0],
     ],
   ];
   for (const [na, x0, d, s] of GYOU)
     it(na, () => {
       const x = Object.assign({ shifts: [mt('a')], edits: [] }, x0);
       const r = sha(x);
-      expect([r.denshi.jun, r.denshi.yen, r.kara('denshi', ['a'])]).toEqual(d);
-      expect([r.seikyu.jun, r.seikyu.yen, r.kara('seikyu', ['a'])]).toEqual(s);
+      expect([r.denshi.jun, r.denshi.yen, r.kara(['a'])]).toEqual(d);
+      expect([r.seikyu.jun, r.seikyu.yen]).toEqual(s);
       // 月次の 同じ 日と 1円も 違わない
       const t = zenbu(x).hi[5];
       expect([t.denshi, t.seikyu]).toEqual([d[1], s[1]]);
     });
+  it('勤務の 無い 日に 請求 3,500＝手の 額・月次も 3,500', () => {
+    const x = {
+      shifts: [mt('a', { excluded: true })],
+      edits: [],
+      manualDays: te({ seikyu_hi_yen: 3500, ...G }),
+    };
+    expect(sha(x).seikyu).toMatchObject({ jun: 1, yen: 3500 });
+    expect(zenbu(x).hi[5].seikyu).toBe(3500);
+  });
   it('順6・7・メーターを 読めない・読み直せない＝額は null（0円に しない）・月次も 止まる', () => {
     const a = (f, k) => Object.assign({ shifts: [mt('a', k)], edits: [] }, { manualDays: te(f) });
     const ochi = a({ denshi_yen: 3000, ...G, denshi_jun: 'ochi' });
     expect(sha(ochi).denshi).toMatchObject({ jun: 6, yen: null });
-    expect(sha(ochi).kara('denshi', ['a'])).toBe(null);
+    expect(sha(ochi).kara(['a'])).toBe(null);
     expect(zenbu(ochi).dame).toContain('電子決済の額を読めません');
-    const retsuNashi = a({ denshi_yen: 3000, seikyu_yen: 1000 });
+    const retsuNashi = a({ denshi_yen: 3000 });
+    Object.keys(SEIKYU_KARA).forEach((k) => delete retsuNashi.manualDays[0][k]);
     expect([sha(retsuNashi).denshi.jun, sha(retsuNashi).seikyu.jun]).toEqual([6, 6]);
     const nana = a({ denshi_yen: 3000, ...G, denshi_ato: null });
     expect(sha(nana).denshi).toMatchObject({ jun: 7, yen: null });
@@ -1098,7 +1257,7 @@ describe('⑨入力の 画面の 1車日（teShaHi）＝順・使う 額・空�
     const dame = a({ denshi_yen: 3000, ...MK }, { fare_total_yen: 100, denshi_meter_yen: 900 });
     dame.edits = [ed('a', { denshi_uchi_yen: 1000 })];
     expect(sha(dame).denshi).toMatchObject({ jun: 2, yen: 1000 });
-    expect(sha(dame).kara('denshi', ['a'])).toBe(null);
+    expect(sha(dame).kara(['a'])).toBe(null);
     // 手の 行を 読み直せなかった＝手の 額が 在る 項目だけ 6
     const ok = a({ denshi_yen: 3000, ...G });
     expect([sha(ok, true).denshi.jun, sha(ok, true).seikyu.jun]).toEqual([6, 3]);
@@ -1117,8 +1276,7 @@ describe('⑥空の グローバルで 読める（window も module も 無い�
         'denshiPaysTsukuru',
         'meterHiTsukuru',
         'paysTsukuru',
-        'seikyuMitaHantei',
-        'seikyuMitaTsukuru',
+        'SEIKYU_JOUGEN',
         'teJunHantei',
         'teShaHi',
         'uriageHi',

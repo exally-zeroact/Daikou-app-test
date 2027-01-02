@@ -125,10 +125,10 @@ test('★★② 会社が 足した 名前が 欄に 出る★★', async ({ pag
           !/^(売上|時間|この車の時間|乗った人|回数|実車距離|総走行距離)/.test(x) &&
           // 12-18 PAYPAY-DISP メーターの 車は 電子決済が 2行（見せる 行＋打つ 欄）
           !/^電子決済(（メーター）|（メーター以外）)?$/.test(x) &&
-          x !== '請求書'
+          x !== '請求書' // 車×日に 1つ（2027-01-02 B9）
       ),
     ran: [...document.querySelectorAll('#shaList [data-sid]')].filter(
-      (x) => ['sales_yen', 'denshi_yen', 'seikyu_yen'].indexOf(x.getAttribute('data-f')) < 0
+      (x) => ['sales_yen', 'denshi_yen', 'seikyu_hi_yen'].indexOf(x.getAttribute('data-f')) < 0
     ).length,
     sha: [...document.querySelectorAll('#shaList .sha-na')].map((x) => x.textContent.trim()),
   }));

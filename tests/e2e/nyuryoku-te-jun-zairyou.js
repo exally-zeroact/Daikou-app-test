@@ -9,9 +9,28 @@ const HI = '2026-08-01';
 const A = K.CAR2;
 const R1 = '00000000-0000-4000-a000-0000000000a1'; // 早い 回
 const R2 = '00000000-0000-4000-a000-0000000000a2'; // 遅い 回
-const GAKU = { denshi_jun: 'gaku', seikyu_jun: 'gaku', denshi_ato: 0, seikyu_ato: 0 };
-const MAKE = { denshi_jun: 'make', seikyu_jun: 'make', denshi_ato: 0, seikyu_ato: 0 };
-const OCHI = { denshi_jun: 'ochi', seikyu_jun: 'ochi', denshi_ato: 0, seikyu_ato: 0 };
+// 請求書は 車×日に 1つ（2027-01-02 B9）＝欄の 字・薄い 字・下の 字は nyuryoku-seikyu-hi の 試験が 見る。ここは 電子決済と 組に なる 所だけ
+const GAKU = {
+  denshi_jun: 'gaku',
+  seikyu_jun: 'gaku',
+  denshi_ato: 0,
+  seikyu_ato: 0,
+  seikyu_ban: 7,
+};
+const MAKE = {
+  denshi_jun: 'make',
+  seikyu_jun: 'make',
+  denshi_ato: 0,
+  seikyu_ato: 0,
+  seikyu_ban: 7,
+};
+const OCHI = {
+  denshi_jun: 'ochi',
+  seikyu_jun: 'ochi',
+  denshi_ato: 0,
+  seikyu_ato: 0,
+  seikyu_ban: 7,
+};
 
 const kai = (id, ji, o) =>
   Object.assign(
@@ -41,7 +60,6 @@ const te = (o) =>
       bridge_yen: 0,
       other_yen: 0,
       denshi_yen: 0,
-      seikyu_yen: 0,
       expenses: {},
     },
     o
@@ -77,8 +95,7 @@ const DAME = ['', '読めません'];
 const META0 = ['0', ''];
 const D3 = '手入力の電子決済 3,000円';
 const D3X = '手入力の電子決済 3,000円は使っていません';
-const S3 = '手入力の請求書 3,000円';
-const S3X = '手入力の請求書 3,000円は使っていません';
+const UTTA = ['', 'メーター 0円']; // 請求書の 欄に 額が 出て いる（2027-01-02 B9）
 const KOE = '売上（20,000円）より多くなっています';
 
 // 開いた 時の 姿（出来事の 表の 行）。utsu が 在る 行は 打って 保存した 後も 見る
@@ -140,9 +157,8 @@ const SUGATA = [
           '',
           'メーター 1,000円。前に入れた電子決済2,000円は別に足します（ここには入れない）',
         ],
-        seikyu: META0,
       },
-      { denshi: ['0', '別の回に入れた額だけで計算します（空の回は0円）'], seikyu: META0 },
+      { denshi: ['0', '別の回に入れた額だけで計算します（空の回は0円）'] },
     ],
     nokori: [D3X],
   },
@@ -154,17 +170,14 @@ const SUGATA = [
       te: [te({ denshi_yen: 3000, ...MAKE })],
     },
     ue: { denshi: ['', '空にすると 0円'], seikyu: META0 },
-    kai: [
-      { denshi: ['', '空にすると 0円'], seikyu: META0 },
-      { denshi: ['', '空にすると 0円'], seikyu: META0 },
-    ],
+    kai: [{ denshi: ['', '空にすると 0円'] }, { denshi: ['', '空にすると 0円'] }],
     nokori: [D3X],
   },
   {
     na: '請求0を 打った 回を 外す→手 請求3,000→乗車が 来て 戻る',
-    x: { ed: { [R1]: { seikyu_yen: 0 } }, te: [te({ seikyu_yen: 3000, ...GAKU })] },
-    ue: { denshi: META0, seikyu: ['', '空にすると 3,000円'] },
-    nokori: [S3X],
+    x: { ed: { [R1]: { seikyu_yen: 0 } }, te: [te({ seikyu_hi_yen: 3000, ...GAKU })] },
+    ue: { denshi: META0, seikyu: UTTA },
+    nokori: [],
   },
   {
     na: '回が 2つ・片方に 高速代・届いただけ',
@@ -174,10 +187,7 @@ const SUGATA = [
       te: [te({ denshi_yen: 3000, ...GAKU })],
     },
     ue: { denshi: TE8, seikyu: META0 },
-    kai: [
-      { denshi: TE8, seikyu: META0 },
-      { denshi: ['0', ''], seikyu: META0 },
-    ],
+    kai: [{ denshi: TE8 }, { denshi: ['0', ''] }],
     nokori: [D3],
   },
   {
@@ -188,23 +198,20 @@ const SUGATA = [
       te: [te({ denshi_yen: 3000, ...OCHI })],
     },
     ue: { denshi: DAME, seikyu: META0 },
-    kai: [
-      { denshi: DAME, seikyu: META0 },
-      { denshi: DAME, seikyu: META0 },
-    ],
+    kai: [{ denshi: DAME }, { denshi: DAME }],
     nokori: ['手入力の電子決済は読めません'],
   },
   {
     na: '請求の 欄に 18,000（電子は 手 3,000）',
-    x: { ed: { [R1]: { seikyu_yen: 18000 } }, te: [te({ denshi_yen: 3000, ...GAKU })] },
+    x: { te: [te({ denshi_yen: 3000, seikyu_hi_yen: 18000, ...GAKU })] },
     ue: { denshi: ['3000', '空＝手入力 3,000円。' + KOE], seikyu: ['', 'メーター 0円'] },
     nokori: [D3],
   },
   {
     na: '手 請求3,000・電子の 欄に 18,000',
-    x: { ed: { [R1]: { denshi_uchi_yen: 18000 } }, te: [te({ seikyu_yen: 3000, ...GAKU })] },
-    ue: { denshi: ['', 'メーター 0円。' + KOE], seikyu: TE8 },
-    nokori: [S3],
+    x: { ed: { [R1]: { denshi_uchi_yen: 18000 } }, te: [te({ seikyu_hi_yen: 3000, ...GAKU })] },
+    ue: { denshi: ['', 'メーター 0円。' + KOE], seikyu: UTTA },
+    nokori: [],
   },
   {
     na: '欄 1,000 の 車日に trip_count>0・乗車0件の 勤務（後が 無い・make）',
@@ -219,10 +226,10 @@ const SUGATA = [
     na: '請求0を 打って 外した 回が 戻り・明細の 乗車が 見つからない',
     x: {
       ed: { [R1]: { seikyu_yen: 0 } },
-      te: [te({ seikyu_yen: 3000, ...GAKU, seikyu_ato: null })],
+      te: [te({ seikyu_hi_yen: 3000, ...GAKU, seikyu_ato: null })],
     },
-    ue: { denshi: META0, seikyu: ['', '空にすると 読めません'] },
-    nokori: [S3X],
+    ue: { denshi: META0, seikyu: UTTA },
+    nokori: [],
   },
   {
     na: 'ochi',
@@ -233,17 +240,16 @@ const SUGATA = [
   {
     na: '電子 ochi・請求の 欄に 25,000（越えは 比べない）',
     x: {
-      ed: { [R1]: { seikyu_yen: 25000 } },
-      te: [te({ denshi_yen: 3000, ...OCHI })],
+      te: [te({ denshi_yen: 3000, seikyu_hi_yen: 25000, ...OCHI, seikyu_jun: 'gaku' })],
     },
     ue: { denshi: DAME, seikyu: ['', 'メーター 0円'] },
     nokori: ['手入力の電子決済は読めません'],
   },
   {
     na: '列が 無い 窓（古い 倉庫）＝順6',
-    x: { te: [te({ denshi_yen: 3000, seikyu_yen: 1000 })] },
+    x: { te: [te({ denshi_yen: 3000, seikyu_hi_yen: 1000 })] },
     ue: { denshi: DAME, seikyu: DAME },
-    nokori: ['手入力の電子決済・請求書は読めません'],
+    nokori: ['手入力の電子決済は読めません'],
   },
   {
     na: '後の 額が 無い（順7）',
@@ -252,19 +258,18 @@ const SUGATA = [
     nokori: ['手入力の電子決済は読めません'],
   },
   {
-    na: '電子と 請求で 順が 違う＝手入力の 行は 2つ',
+    na: '電子と 請求で 順が 違う＝手入力の 行は 電子だけ（請求書は 知らせ）',
     x: {
-      ed: { [R1]: { seikyu_yen: 500 } },
-      te: [te({ denshi_yen: 3000, seikyu_yen: 3000, ...GAKU, seikyu_jun: 'make' })],
+      te: [te({ denshi_yen: 3000, seikyu_hi_yen: 3000, ...GAKU, seikyu_jun: 'make' })],
     },
-    ue: { denshi: TE8, seikyu: ['', '空にすると 0円'] },
-    nokori: [D3, S3X],
+    ue: { denshi: TE8, seikyu: META0 },
+    nokori: [D3],
   },
   {
     na: '両方 手の 額を 使う＝1行・使う 額の 越えも 出す（手 18,000＋3,000）',
-    x: { te: [te({ denshi_yen: 18000, seikyu_yen: 3000, ...GAKU })] },
-    ue: { denshi: ['18000', '空＝手入力 18,000円。' + KOE], seikyu: TE8 },
-    nokori: ['手入力の電子決済 18,000円・請求書 3,000円'],
+    x: { te: [te({ denshi_yen: 18000, seikyu_hi_yen: 3000, ...GAKU })] },
+    ue: { denshi: ['18000', '空＝手入力 18,000円。' + KOE], seikyu: UTTA },
+    nokori: ['手入力の電子決済 18,000円'],
   },
   {
     na: '回が 2つの 越え＝合計の 欄だけ',
@@ -274,10 +279,7 @@ const SUGATA = [
       te: [te({ denshi_yen: 3000, ...MAKE })],
     },
     ue: { denshi: ['', '空にすると 0円。' + KOE], seikyu: META0 },
-    kai: [
-      { denshi: ['', '空にすると 0円'], seikyu: META0 },
-      { denshi: ['', '空にすると 0円'], seikyu: META0 },
-    ],
+    kai: [{ denshi: ['', '空にすると 0円'] }, { denshi: ['', '空にすると 0円'] }],
     nokori: [D3X],
   },
   {
@@ -302,7 +304,7 @@ function yomu(dev, doc) {
     const r = {};
     [
       ['denshi', 'denshi_uchi_yen', 'data-denshi-hint'],
-      ['seikyu', 'seikyu_yen', 'data-seikyu-hint'],
+      ['seikyu', 'seikyu_hi_yen', 'data-seikyu-hint'],
     ].forEach(function (k) {
       const i = box.querySelector('input[data-f="' + k[1] + '"]');
       if (!i) return;
@@ -341,7 +343,6 @@ module.exports = {
   META0,
   D3,
   D3X,
-  S3,
-  S3X,
+  UTTA,
   yomu,
 };

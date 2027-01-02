@@ -141,9 +141,7 @@ describe('入力の 画面の 字（決め 4・5）', () => {
   // teHantei＝どちらを 使うか（M1c-c・字ごとの 試験は tests/integration/nyuryoku-te-jun.test.js）。ここは 全部 メーターを 使う 車（jun 5）
   const teHantei = (TEBIKI) => (dev) => {
     const t = TEBIKI[dev];
-    return t
-      ? { denshi: { te: t.denshi_yen || 0, jun: 5 }, seikyu: { te: t.seikyu_yen || 0, jun: 5 } }
-      : null;
+    return t ? { denshi: { te: t.denshi_yen || 0, jun: 5 }, seikyu: { te: null, jun: 3 } } : null;
   };
   const tsukuru = (na, TEBIKI) =>
     // eslint-disable-next-line no-new-func
@@ -167,11 +165,12 @@ describe('入力の 画面の 字（決め 4・5）', () => {
 
   it('5：使っていない 額だけ 出す・両方 0 なら 出さない・釦は 無い', () => {
     const f = tsukuru('tebikiNokoriHtml', {
-      A: { denshi_yen: 5000, seikyu_yen: 3000 },
-      B: { denshi_yen: 0, seikyu_yen: 3000 },
-      C: { denshi_yen: 5000, seikyu_yen: null },
-      D: { denshi_yen: 0, seikyu_yen: 0, hours: 5 },
-      E: { denshi_yen: 0, seikyu_yen: 0, sales_yen: 0, hours: 0, toll_yen: 0, expenses: { k1: 0 } },
+      // 請求書は 車×日の 1つの 欄が 出す＝この 行には 出さない（2027-01-02 B9）
+      A: { denshi_yen: 5000, seikyu_hi_yen: 3000 },
+      B: { denshi_yen: 0, seikyu_hi_yen: 3000 },
+      C: { denshi_yen: 5000, seikyu_hi_yen: null },
+      D: { denshi_yen: 0, seikyu_hi_yen: 0, hours: 5 },
+      E: { denshi_yen: 0, sales_yen: 0, hours: 0, toll_yen: 0, expenses: { k1: 0 } },
       F: {
         denshi_yen: 5000,
         sales_yen: 12000,
@@ -183,8 +182,8 @@ describe('入力の 画面の 字（決め 4・5）', () => {
         expenses: { k1: 1000, k9: 200 },
       },
     });
-    expect(ji(f('A'))).toBe('手入力の電子決済 5,000円・請求書 3,000円は使っていません');
-    expect(ji(f('B'))).toBe('手入力の請求書 3,000円は使っていません');
+    expect(ji(f('A'))).toBe('手入力の電子決済 5,000円は使っていません');
+    expect(ji(f('B'))).toBe('');
     expect(ji(f('C'))).toBe('手入力の電子決済 5,000円は使っていません');
     // 2027-01-02 Y2 決め8：倉庫に 在る 物を 全部（0 と 空は 出さない）
     expect(ji(f('D'))).toBe('手入力の時間 5は使っていません');
@@ -208,9 +207,6 @@ describe('入力の 画面の 字（決め 4・5）', () => {
     const f = tsukuru('tebikiMonJi');
     expect(f('denshi_yen', '5,000')).toBe(
       '電子決済 5,000円は保存していません。メーターの欄に打ち直してください'
-    );
-    expect(f('seikyu_yen', '3000')).toBe(
-      '請求書 3,000円は保存していません。メーターの欄に打ち直してください'
     );
     expect(f('hours', '5')).toBe('');
     expect(f('sales_yen', '5000')).toBe('');
@@ -265,15 +261,15 @@ describe('入力の 画面の 字（決め 4・5）', () => {
       ERR: { ji: '保存できませんでした。通信を確認してください。', mon: false },
       yonda: 0,
     };
-    expect(await hozon(henji(400, { code: 'P0001' }), 'seikyu_yen', '3000')).toEqual(IMA);
+    expect(await hozon(henji(400, { code: 'P0001' }), 'denshi_yen', '3000')).toEqual(IMA);
     expect(
       await hozon(
         { ok: false, status: 500, json: () => Promise.reject(new Error('x')) },
-        'seikyu_yen',
+        'denshi_yen',
         '3000'
       )
     ).toEqual(IMA);
-    expect(await hozon(new Error('net'), 'seikyu_yen', '3000')).toEqual(IMA);
+    expect(await hozon(new Error('net'), 'denshi_yen', '3000')).toEqual(IMA);
   });
   it('4：時間だけの 保存が 門に 当たった（古い 写し）＝今の 字で 読み直す', async () => {
     expect(await hozon(henji(400, { code: 'DK001' }), 'hours', '6')).toEqual({

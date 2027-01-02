@@ -81,6 +81,7 @@ async function hiraku(page, tweak, hi) {
           return Promise.resolve(henji(true, 200, window.__F.meisai || []));
         return moto(s, p, o);
       }
+      if (p === 'rpc/dk_ima') return moto(s, p, o); // 倉庫の 時計＝書く 物で ない
       const x = { p: p, m: m, body: o.body ? JSON.parse(o.body) : null };
       window.__q.push(x);
       return new Promise((ok) => {
@@ -90,7 +91,7 @@ async function hiraku(page, tweak, hi) {
           else
             ok(
               p.indexOf('rpc/') === 0 &&
-                p !== 'rpc/dk_seikyu_uchi' &&
+                p !== 'rpc/dk_seikyu_hi' &&
                 p.indexOf('rpc/dk_keihi_') !== 0
                 ? rpc(p, x.body)
                 : moto(s, p, o)
@@ -447,13 +448,13 @@ test('10 8/2 に 3500 ›→転ぶ→読みも 転ぶ→ ›→‹‹＝別の �
   expect((await okutta(page)).length).toBe(1);
 });
 
-test('11 手入力の 請求書が 門で 断られる→翌日の 同じ 車の メーターで 通る＝残る→その日の メーターで 通る＝消える', async ({
+test('11 手入力の 電子決済が 門で 断られる→翌日の 同じ 車の メーターで 通る＝残る→その日の メーターで 通る＝消える', async ({
   page,
 }) => {
   await hiraku(page, (G) => G.shifts.push(shift(S4, K.CAR2, '2026-08-03')));
-  const MON = '8月2日 2号車 請求書 5,000円は保存していません。メーターの欄に打ち直してください';
+  const MON = '8月2日 2号車 電子決済 5,000円は保存していません。メーターの欄に打ち直してください';
   await tomeru(page);
-  await utsu(te(page, 'seikyu_yen'), '5000', 'Tab');
+  await utsu(te(page, 'denshi_yen'), '5000', 'Tab');
   await page.evaluate(
     (s) => {
       window.__F.shifts.push(s);
@@ -464,7 +465,7 @@ test('11 手入力の 請求書が 門で 断られる→翌日の 同じ 車の
   await kaesu(page, 0, 'DK001');
   await yomiowari(page);
   const meter = (sid) =>
-    page.locator('#shaList input[data-sid="' + sid + '"][data-f="seikyu_yen"]');
+    page.locator('#shaList input[data-sid="' + sid + '"][data-f="denshi_yen"]');
   await expect(meter(S5)).toHaveCount(1);
   expect((await errJi(page)).split(MON).length - 1).toBe(1);
   expect((await errJi(page)).split(JI).length - 1, '★知らせが 2つ★').toBe(1);

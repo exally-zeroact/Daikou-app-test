@@ -69,18 +69,17 @@
     return g;
   }
 
-  // ★★メーターの 車の 請求書の 欄の 字を 読む★★ 2026-10-30
+  // ★★請求書の 欄の 字を 読む★★ 2026-10-30（★2027-01-02 B9★ 車×日に 1つ＝手で 入れた 日の 車も 同じ・書くのは 倉庫の 口 dk_seikyu_hi だけ）
   //   司さん 10-29「メーターの方で請求書押してるんやから請求書も自動で反映されるようにしろ」
   //   空＝null（メーターで 請求書を 押した 額＝請求書アプリの 明細を 使う）／0以上の 整数＝打った 額（0＝この 車は 請求書 なし）
   //   読めない 字も null（前の 様に 0 に すると 黙って「請求書 なし」に なる）
-  //   ★手で 入れた 日（dk_manual_days）は メーターが 無い＝今まで 通り 空は 0★（saveTebiki）
   function yomuSeikyu(value) {
     const t = seiri(value);
     if (!/^\d+$/.test(t)) return null;
     const n = Number(t);
     return Number.isSafeInteger(n) ? n : null;
   }
-  // 倉庫の 1行に 請求書の 額が 打って あるか（null・undefined＝メーターの 額）
+  // 回の 行に 請求書の 古い 額が 在るか（★引っ越し（supabase/apply-seikyu-hi-hikkoshi.sql）の 前だけ 在る★・新しくは 書かない）
   function seikyuUtta(e) {
     return (
       !!e && typeof e.seikyu_yen === 'number' && Number.isInteger(e.seikyu_yen) && e.seikyu_yen >= 0
@@ -120,9 +119,8 @@
   }
   // メーターの 回（dk_shift_edits）の 1欄
   function uchiKai(field, value) {
-    // ★DENSHI1：電子決済も 請求書も 空＝null（メーターの 額）・0＝なし★
+    // ★DENSHI1：電子決済は 空＝null（メーターの 額）・0＝なし★（請求書は 回に 書かない）
     if (field === 'denshi_uchi_yen') return { retsu: { denshi_uchi_yen: yomuDenshi(value) } };
-    if (field === 'seikyu_yen') return { retsu: { seikyu_yen: yomuSeikyu(value) } };
     return retsuKeihi(field, seisuu(value));
   }
 
@@ -136,7 +134,6 @@
     hours: null,
     expenses: null,
     denshi_yen: null,
-    seikyu_yen: null,
     uriage_yen: null,
     uriage_at: null,
     trip_count_naoshi: null,
@@ -144,7 +141,6 @@
     total_distance_m_naoshi: null,
     denshi_uchi_yen: null,
     denshi_uchi_kieta: null,
-    seikyu_mita: null,
   };
   const KARA_HI = {
     sales_yen: 0,
@@ -158,7 +154,11 @@
     denshi_yen: null,
     actual_total_m: null,
     total_distance_m: null,
-    seikyu_yen: null,
+    // 窓の 列（行が 出来ただけ＝請求書の 額も 事も 無い）
+    seikyu_hi_yen: null,
+    seikyu_jun: null,
+    seikyu_ato: 0,
+    seikyu_ban: null,
   };
 
   // 行に 打った 物だけを 重ねた 写し（元の 行は 触らない）
@@ -431,18 +431,17 @@
     return String(Math.round(m / 100) / 10);
   };
   const nuru = {
-    // メーターの 車の 実費・電子決済・請求書（打った 0 は「0」）
+    // メーターの 車の 実費・電子決済（打った 0 は「0」）
     s: function (e, f) {
       const J = global.JippiHozon;
       if (f === 'denshi_uchi_yen') return J.denshiUtta(e) ? String(e.denshi_uchi_yen) : '';
-      if (f === 'seikyu_yen') return J.seikyuUtta(e) ? String(e.seikyu_yen) : '';
       if (f === 'denshi_yen') return en(e && e.denshi_yen);
       return String(J.ima(e, f) || '');
     },
     // 手で 入れた 日（dk_manual_days の 1行）
     d: function (t, f) {
       t = t || {};
-      if (f === 'sales_yen' || f === 'denshi_yen' || f === 'seikyu_yen') return en(t[f]);
+      if (f === 'sales_yen' || f === 'denshi_yen') return en(t[f]);
       if (f === 'trip_count') return t.trip_count ? String(t.trip_count) : '';
       if (f === 'hours') return Number(t.hours) > 0 ? String(t.hours) : '';
       if (f === 'actual_total_km' || f === 'total_distance_km') {
@@ -530,6 +529,7 @@
       return no;
     }
     // ★欄を 離れた・Enter★ 上から 順に 決める。返り＝{ te: nashi|dame|machi|dasu|okuru, no }
+    //   o.itsumo＝触って いれば 同じ 字でも 送る（請求書・B9 の 3）＝元から 空で 空の まま だけ 送らない
     //   o.yomenai＝読めない 字の 訳／o.nuru＝塗る字／o.gyou＝行／o.shousuu＝小数の 欄／o.mon()＝送る 前の 門の 訳
     function hanareru(kagi, o) {
       const e = hyou[kagi];
@@ -541,12 +541,12 @@
       if (!korobi[kagi] && !gyouMachi[o.gyou] && !gyouKorobi[o.gyou]) {
         const q = okuri[kagi] || [];
         const saigo = q[q.length - 1];
-        if (saigo && onaji(saigo.ji, e.ji, o.shousuu)) {
+        if (!o.itsumo && saigo && onaji(saigo.ji, e.ji, o.shousuu)) {
           e.sugata = 'machi';
           e.no = saigo.no;
           return { te: 'machi' };
         }
-        if (!saigo && onaji(o.nuru, e.ji, o.shousuu)) {
+        if (!saigo && onaji(o.nuru, e.ji, o.shousuu) && !(o.itsumo && !onaji('', e.ji))) {
           delete hyou[kagi];
           return { te: 'dasu' };
         }

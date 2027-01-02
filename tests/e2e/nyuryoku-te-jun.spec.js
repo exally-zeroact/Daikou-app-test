@@ -176,7 +176,7 @@ test('車A の 読み直し中に 車B の 売上を 保存＝次の 保存に �
 });
 
 test('続けて 2回 保存し 1本目の 返事が 後に 来る＝2本目の 姿', async ({ page }) => {
-  await hiraku(page, todoita({ seikyu_yen: 2000 }), { teTome: true });
+  await hiraku(page, todoita({ seikyu_hi_yen: 2000 }), { teTome: true });
   const jun = (v) => page.evaluate((x) => (window.__F.manualDays[0].seikyu_jun = x), v);
   await jun('ochi'); // 1本目が 読む 姿＝請求は 読めない
   await K.utsu(ran(page, 'denshi_uchi_yen'), '1000');
@@ -185,9 +185,9 @@ test('続けて 2回 保存し 1本目の 返事が 後に 来る＝2本目の �
   await K.utsu(ran(page, 'denshi_uchi_yen'), '1500');
   await teKazu(page, 2);
   const NIHON = {
-    ue: { denshi: ['', '空にすると 0円'], seikyu: ['2000', '空＝手入力 2,000円'] },
+    ue: { denshi: ['', '空にすると 0円'], seikyu: Z.UTTA },
     kai: [],
-    nokori: [Z.D3X, '手入力の請求書 2,000円'],
+    nokori: [Z.D3X],
   };
   await kaesu(page, 1);
   await expect.poll(() => sugata(page)).toEqual(NIHON);

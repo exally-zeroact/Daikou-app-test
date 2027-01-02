@@ -44,6 +44,11 @@ const T = {
       hours: 0,
       trip_count: 2,
       total_distance_m: 9000,
+      // 窓の 請求書の 列（額も 事も 無い・2027-01-02 B5）
+      seikyu_hi_yen: null,
+      seikyu_jun: null,
+      seikyu_ato: 0,
+      seikyu_ban: null,
     },
   ],
   dk_device_labels: [{ device_id: 'd1', label: '1号車', sort_order: 1 }],

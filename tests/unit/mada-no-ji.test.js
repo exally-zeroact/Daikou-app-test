@@ -30,11 +30,6 @@ describe('塗る字・同じ 字か＝欄の 種類 × 倉庫 × 打った 字',
       0,
     ],
     [
-      '手入力 請求書',
-      (v) => nuru.d(v === undefined ? undefined : { seikyu_yen: v }, 'seikyu_yen'),
-      0,
-    ],
-    [
       '手入力 回数',
       (v) => nuru.d(v === undefined ? undefined : { trip_count: v }, 'trip_count'),
       0,
@@ -59,7 +54,6 @@ describe('塗る字・同じ 字か＝欄の 種類 × 倉庫 × 打った 字',
       (v) => nuru.s(v === undefined ? {} : { denshi_uchi_yen: v }, 'denshi_uchi_yen'),
       1,
     ],
-    ['メーター 請求書', (v) => nuru.s(v === undefined ? {} : { seikyu_yen: v }, 'seikyu_yen'), 1],
     [
       'メーター 売上の 直し',
       (v) => nuru.uri(S, v === undefined ? undefined : { uriage_yen: v }),
@@ -108,6 +102,30 @@ describe('塗る字・同じ 字か＝欄の 種類 × 倉庫 × 打った 字',
 });
 
 describe('離れた 時の 決め（上から 順）', () => {
+  // ★請求書（o.itsumo）★＝触って いれば 同じ 額でも 送る・元から 空で 空の まま だけ 送らない（2027-01-02 B9 の 3）
+  it('itsumo＝同じ 字でも 送る／空→空 は 送らない／額→空・0 は 送る', () => {
+    const M = globalThis.MadaNoJi;
+    for (const [nuru0, ji, te] of [
+      ['7500', '7500', 'okuru'],
+      ['7500', '7,500', 'okuru'],
+      ['', '', 'dasu'],
+      ['', '0', 'okuru'],
+      ['0', '0', 'okuru'],
+      ['0', '', 'okuru'],
+      ['7500', '', 'okuru'],
+    ]) {
+      const m = M.tsukuru();
+      m.uchi('k', ji, {});
+      const o = { nuru: nuru0, gyou: 'g', itsumo: true };
+      expect(m.hanareru('k', o).te, nuru0 + '→' + ji).toBe(te);
+    }
+    const m = M.tsukuru();
+    m.uchi('k', '7500', {});
+    const o = { nuru: '', gyou: 'g', itsumo: true };
+    expect(m.hanareru('k', o).te).toBe('okuru');
+    m.uchi('k', '7500', {}); // 返事の 前に 同じ 字を 打ち直した
+    expect(m.hanareru('k', o).te).toBe('okuru');
+  });
   it('打って いない・だめ・返事待ち＝何も しない', () => {
     const t = tsukuru();
     expect(hanare(t, '').te).toBe('nashi');

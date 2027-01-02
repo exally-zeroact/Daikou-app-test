@@ -128,6 +128,7 @@ function tsunagu(w) {
       if (!w.__yomiTome) return ima;
       return new Promise((ok) => w.__yomiQ.push(() => ok(ima)));
     }
+    if (p === 'rpc/dk_ima') return moto(s, p, o); // 倉庫の 時計＝書く 物で ない
     const x = { p: p, m: m, body: o.body ? JSON.parse(o.body) : null };
     w.__q.push(x);
     return new Promise((ok) => {
@@ -136,7 +137,7 @@ function tsunagu(w) {
         const jikkou = () =>
           p.indexOf('rpc/') === 0 &&
           p !== 'rpc/dk_denshi_uchi_mita' &&
-          p !== 'rpc/dk_seikyu_uchi' &&
+          p !== 'rpc/dk_seikyu_hi' &&
           p.indexOf('rpc/dk_keihi_') !== 0
             ? rpc(p, x.body)
             : moto(s, p, o);

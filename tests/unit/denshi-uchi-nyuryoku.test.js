@@ -7,6 +7,7 @@ import path from 'node:path';
 globalThis.window = globalThis;
 require('../../js/jippi-hozon.js');
 const J = globalThis.JippiHozon;
+globalThis.KaneHi = require('../../js/kane-hi.js');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const src = fs.readFileSync(path.join(ROOT, 'nyuryoku.html'), 'utf8').replace(/\r\n/g, '\n');
@@ -18,8 +19,8 @@ function kiru(na) {
 }
 // teHantei・teRan・teKoe＝手入力の 額が 在る 車（2027-01-02 M1c-c）。ここは 手の 行が 無い 車＝今の 字の まま
 const SRC = [
-  'edMi',
-  'shaSeikyuUtta',
+  'seikyuBuhin',
+  'shaHantei',
   'denshiZenIds',
   'shaDenshiUtta',
   'denshiKoe',
@@ -43,7 +44,8 @@ function tsukuru(g) {
     'JippiHozon',
     'GYO_SEIKYU',
     'TEBIKI',
-    'SEIKYU_KARA',
+    'GYO_SEIKYU_NG',
+    'TE_NG',
     'SEIKYU_YOMENAI',
     SRC + '\nreturn denshiMi;'
   );
@@ -60,13 +62,16 @@ function tsukuru(g) {
     g.edits || {},
     J,
     g.gyoSeikyu || {},
+    g.te ? { A: g.te } : {},
+    false,
     {},
-    g.seikyuKara || {},
     !!g.seikyuYomenai
   );
 }
 // 車 A の その日（2回・売上 20000）
 const SH = { device_id: 'A', ids: ['a1', 'a2'], fare_total_yen: 20000, dame: false };
+// 手の 行＝請求書を n円 と 打った 車日（窓の 形・2027-01-02 B9）
+const teS = (n) => ({ seikyu_hi_yen: n, seikyu_jun: 'gaku', seikyu_ato: 0, seikyu_ban: 7 });
 const ed = (o) => Object.assign({ denshi_yen: 0, denshi_uchi_yen: null, seikyu_yen: null }, o);
 
 describe('読む・打ったか', () => {
@@ -120,7 +125,7 @@ describe('送る 中身（saveJippi）', () => {
     expect(kaeri.seikyu_yen).toBe(9000);
   });
   it('他の 欄の 保存では denshi_uchi_yen を 送らない（列が 無い 線・古い 写しで 戻さない）', async () => {
-    for (const f of ['toll', 'bridge', 'other', 'denshi_yen', 'seikyu_yen', 'kind_x']) {
+    for (const f of ['toll', 'bridge', 'other', 'denshi_yen', 'kind_x']) {
       const { b } = await okuru({ shift_id: 's1', denshi_uchi_yen: 4000 }, f, '100');
       expect(has(b, 'denshi_uchi_yen'), f).toBe(false);
     }
@@ -171,13 +176,15 @@ describe('欄の 字（denshiMi）', () => {
     expect(tsukuru({ edits: E })(SH, ['a1'], E.a1, null).hint).toBe('メーターの額を読めません');
   });
   it('③ 越え＝打った 額＋請求書（打った 物）＞売上 で 知らせ（止めない）', () => {
-    const E = { a1: ed({ denshi_uchi_yen: 15000, seikyu_yen: 6000 }), a2: ed({}) };
-    const r = tsukuru({ edits: E })(SH, ['a1'], E.a1, 3000);
+    const E = { a1: ed({ denshi_uchi_yen: 15000 }), a2: ed({}) };
+    const r = tsukuru({ edits: E, te: teS(6000) })(SH, ['a1'], E.a1, 3000);
     expect(r.hint).toBe('メーター 3,000円。売上（20,000円）より多くなっています');
     expect(r.aka).toBeUndefined();
     // ちょうど 売上＝越えない
-    const E2 = { a1: ed({ denshi_uchi_yen: 14000, seikyu_yen: 6000 }), a2: ed({}) };
-    expect(tsukuru({ edits: E2 })(SH, ['a1'], E2.a1, 3000).hint).not.toContain('より多く');
+    const E2 = { a1: ed({ denshi_uchi_yen: 14000 }), a2: ed({}) };
+    expect(tsukuru({ edits: E2, te: teS(6000) })(SH, ['a1'], E2.a1, 3000).hint).not.toContain(
+      'より多く'
+    );
   });
   it('③ 越え＝請求書が 打たれて いなければ メーターの 請求書（GYO_SEIKYU）で 比べる', () => {
     const E = { a1: ed({ denshi_uchi_yen: 15000 }), a2: ed({}) };

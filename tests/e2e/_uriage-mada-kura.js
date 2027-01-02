@@ -35,7 +35,6 @@ const gyou = (id, o) =>
       hours: null,
       denshi_yen: null,
       seikyu_yen: null,
-      seikyu_mita: null,
       denshi_uchi_yen: null,
       denshi_uchi_kieta: null,
       uriage_yen: null,

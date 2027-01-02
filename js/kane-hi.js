@@ -4,6 +4,7 @@
 //   shukei.html の 関数を 本体 そのままで 切り出した（★数は 1円も 変えていない★）。
 //   ★2027-01-02 M1 だけ 数を 変えた★＝同じ 車・同じ 日に メーターの 勤務が 在る 手入力の 電子決済・請求書は 足さない（paysTsukuru）
 //   ★2027-01-02 M1c-b★＝手の 額と メーターは 後で 直した 方を 使う（判じは teJunHantei の 1か所）
+//   ★2027-01-02 B5★＝請求書の 額は 車×日に 1つ（窓の seikyu_hi_yen）。事務所の 入力・売上表・月次が 同じ teJunBan を 通る
 //   元の グローバルは o.* で 受ける。物差し＝tests/unit/_kane-hi-mae.js（6994d6bad の 元の 本体）と 同じ 数を 出す。
 //   ・meterHiTsukuru / denshiKurumaHi / denshiPaysTsukuru … 元の まま
 //   ・uriageHi(o) … 元の kamiUriageHi（売上表の 日の 箱）
@@ -243,161 +244,47 @@
     return hi;
   }
 
-  // ★★打った 請求書より 後に メーターが 変わって いたら メーターを 使う★★ 2027-01-02 M2b1（司さん「最後に直した物が正」）
-  //   紙 reports/daikome_kotoba_2027-01-01/sadame_m2b1_v2.md。倉庫は 書き換えず 読む 時に 比べる。判じは ここ 1か所
-  //   控え（dk_shift_edits.seikyu_mita）＝打った 時に 見ていた メーター「合計@saigo@打った額@送った時刻」（時刻は ミリ秒・saigo は 無ければ 空・4つ目は 見ない）
-  //   メーター＝車×日：数える 回の 窓 goukei の 和と 一番 新しい saigo（行が 無ければ 0 と 空）
-  //   車日に 古い 控えが 1つでも 在れば 合う 控えの 行だけ 残し、他（古い・控えなし）は 写しで 空に する（全部 空＝メーターの 額）
-  //   o＝{ shifts, edits, gyoumuSeikyu, sen, kara, made（合計を 読んだ 範囲・made 未満）, dateOf, ireru（知らせる 日）, seikyuUtta }
-  //   返り＝{ edits（写し・生の 行は 触らない）, tsukawanai: [{ hi, dev, n }], dame }
-  function seikyuHikaeYomu(v) {
-    const m = /^(-?\d{1,15})@(\d{0,15})@(\d{1,15})@[^@]*$/.exec(typeof v === 'string' ? v : '');
-    return m && { goukei: Number(m[1]), saigo: m[2] && Number(m[2]), utta: Number(m[3]) };
-  }
-  // 窓の saigo（字）→ ミリ秒。null＝空・無い 鍵／時刻で ない＝NaN（小数は 3桁に 揃える＝読む 機械で 変わらない）
-  function saigoMs(v) {
-    if (v === null) return '';
-    if (typeof v !== 'string') return NaN;
-    return Date.parse(v.replace(/\.(\d+)/, (m, x) => '.' + (x + '00').slice(0, 3)));
-  }
-  function seikyuMitaHantei(o) {
-    const out = { edits: o.edits || [], tsukawanai: [], dame: '' };
-    // 日|車 → メーター（seikyuMitaTsukuru が 使う・数えない 鍵＝返りの 形は 変えない）
-    Object.defineProperty(out, 'meter', { value: {} });
-    if (o.sen === 'nai') return out; // ★列が 無い 倉庫＝今の 数★
-    const YOMENAI = '請求書の額を読めません';
-    if (o.sen !== 'aru') {
-      out.dame = YOMENAI;
-      return out;
-    }
-    const edBy = {};
-    out.edits.forEach(function (e) {
-      if (e && e.shift_id) edBy[e.shift_id] = e;
-    });
-    const sha = {}; // 日|車 → メーターと 打った 行
-    const kai = {}; // 回 → その 車日
-    (o.shifts || []).forEach(function (x) {
-      if (!x || !x.shift_id || x.excluded === true) return;
-      const d = o.dateOf(x.started_at);
-      if (!d || d < o.kara || d >= o.made) return; // 合計を 読んで いない 日は 判じない
-      const k = d + '|' + x.device_id;
-      const c = (sha[k] = sha[k] || { hi: d, dev: x.device_id, goukei: 0, saigo: '', gyou: [] });
-      kai[x.shift_id] = c;
-      const e = edBy[x.shift_id];
-      if (!o.seikyuUtta(e)) return;
-      const h = seikyuHikaeYomu(e.seikyu_mita);
-      c.gyou.push({ e: e, hikae: h && h.utta === e.seikyu_yen ? h : null });
-    });
-    (o.gyoumuSeikyu || []).forEach(function (g) {
-      const c = g && kai[g.shift_id];
-      if (!c || c.hi !== String(g.date).slice(0, 10)) return;
-      c.goukei += Number(g.goukei) || 0;
-      const t = saigoMs(g.saigo);
-      if (Number.isNaN(t)) c.yomenai = true;
-      else if (t !== '' && (c.saigo === '' || t > c.saigo)) c.saigo = t;
-    });
-    Object.keys(sha).forEach(function (k) {
-      out.meter[k] = sha[k];
-    });
-    const kara = {}; // 使わない 回
-    Object.keys(sha).forEach(function (k) {
-      const c = sha[k];
-      const au = function (r) {
-        return !!r.hikae && r.hikae.goukei === c.goukei && r.hikae.saigo === c.saigo;
-      };
-      const hikaeAri = c.gyou.filter(function (r) {
-        return r.hikae;
-      });
-      if (!hikaeAri.length) return;
-      if (c.yomenai) {
-        out.dame = YOMENAI; // 時刻が 読めない＝古いか 決められない
-        return;
-      }
-      if (hikaeAri.every(au)) return;
-      let n = 0;
-      c.gyou.forEach(function (r) {
-        if (au(r)) return;
-        kara[r.e.shift_id] = true;
-        n += r.e.seikyu_yen;
-      });
-      if (o.ireru(c.hi)) out.tsukawanai.push({ hi: c.hi, dev: c.dev, n: n });
-    });
-    out.edits = out.edits.map(function (e) {
-      return e && kara[e.shift_id] ? Object.assign({}, e, { seikyu_yen: null }) : e;
-    });
-    return out;
-  }
-
-  // ★★倉庫の 関数 dk_seikyu_uchi に 渡す「見た 物」を 作る★★ 2027-01-02 M2b2c（紙 sadame_m2b2c_gamen_v2.md 決め2）
-  //   o＝{ zen（その 車日の 全部の 回・外した 回も）, edits（shift_id → 生の 行）, gyoumuSeikyu（窓の 生の 行）, hi, dateOf, seikyuUtta }
-  //   返り＝{ gyou, goukei, saigo（ミリ秒・無ければ null）, akeru（判じで 使われて いない 回） }／読めない＝null（送らない）
-  //   行の 無い 回・打って いない 回＝yen・mita とも null
-  function seikyuMitaTsukuru(o) {
-    const zen = o.zen || [];
-    if (!zen.length) return null;
-    const edits = zen
-      .map(function (s) {
-        return o.edits[s.shift_id];
-      })
-      .filter(Boolean);
-    const h = seikyuMitaHantei({
-      shifts: zen,
-      edits: edits,
-      gyoumuSeikyu: o.gyoumuSeikyu,
-      sen: 'aru',
-      kara: o.hi,
-      made: o.hi + '~', // その 日だけ（字の 比べで 日の 直ぐ 後ろ）
-      dateOf: o.dateOf,
-      ireru: function () {
-        return true;
-      },
-      seikyuUtta: o.seikyuUtta,
-    });
-    const m = h.meter[o.hi + '|' + zen[0].device_id] || { goukei: 0, saigo: '' };
-    if (h.dame || m.yomenai) return null;
-    const nai = function (v) {
-      return v === undefined ? null : v;
-    };
-    return {
-      gyou: zen.map(function (s) {
-        const e = o.edits[s.shift_id] || {};
-        return {
-          id: s.shift_id,
-          hazu: s.excluded === true,
-          yen: nai(e.seikyu_yen),
-          mita: nai(e.seikyu_mita),
-        };
-      }),
-      goukei: m.goukei,
-      saigo: m.saigo === '' ? null : m.saigo,
-      akeru: edits
-        .filter(function (e, i) {
-          return h.edits[i] !== e;
-        })
-        .map(function (e) {
-          return e.shift_id;
-        }),
-    };
-  }
-
   // ★★手入力の 額と メーター＝後で 直した 方を 使う★★ 2027-01-02 M1c-b（司さん「最後に修正した物が正・足さない」）
-  //   紙 reports/daikome_kotoba_2027-01-01/sadame_m1c_b_v51.md。車×日×項目ごとに 上から 最初に 当たった 1行・判じは ここ 1か所
-  //   1 数える 勤務が 無い／2 回の 欄に 打って ある／3 手の 額が 0／4 古い denshi_yen が 在る（電子だけ）／5 make ⇒ 今の 計算の まま
-  //   6 事が ochi・無い・列を 読めない／7 gaku で 後の 額が 無い ⇒ 分からない（dame）
-  //   8 gaku ⇒ 手の 額＋手の 後の 乗車の 額（その 車日の メーター分を 置き換える）
-  //   列＝倉庫の 窓 dk_manual_days の *_jun・*_ato（supabase/apply-te-jun.sql）
-  //   o＝{ shifts, edits（seikyuMitaHantei の 後の 写し）, manualDays, denshiUtta（denshiKurumaHi の utta）, num, dateOf,
+  //   紙 reports/daikome_kotoba_2027-01-01/sadame_m1c_b_v51.md（電子決済）・sadame_b5_v7.md の 2（請求書）
+  //   車×日×項目ごとに 上から 最初に 当たった 1行・判じは ここ 1か所
+  //   ★電子決済★ 1 数える 勤務が 無い／2 回の 欄に 打って ある／3 手の 額が 0／4 古い denshi_yen が 在る／5 make ⇒ 今の 計算の まま
+  //     6 事が ochi・無い・列を 読めない／7 gaku で 後の 額が 無い ⇒ 分からない（dame）
+  //   ★請求書（x.hi）★ 1 数える 勤務が 無い ⇒ 手の 額／2 回の 古い 額が 在る ⇒ その 額（引っ越しの 後は 無い）
+  //     3 手の 額が 空（null）・額0で 事が 無い／5 keshi・make ⇒ メーター／6 額が 在るのに 事が 無い・ochi・形違い／7 gaku で ato が 無い ⇒ 分からない
+  //   8 gaku ⇒ 手の 額＋手の 後の 乗車の 額（その 車日の メーター分を 置き換える・請求書は 打った 0 も）
+  //   列＝倉庫の 窓 dk_manual_days の denshi_yen・seikyu_hi_yen・*_jun・*_ato・seikyu_ban（supabase/apply-te-jun.sql・apply-seikyu-hi-mado.sql）
+  //   o＝{ shifts, edits, manualDays, denshiUtta（denshiKurumaHi の utta）, num, dateOf,
   //        ireru, kinmuHi, seikyuUtta, na(dev) }
-  //   返り＝{ denshi:{日:{車:円}}, seikyu:{日:{車:円}}（8 の 車日だけ）, okikae(s, d)＝電子の メーター分を 数えない 車日, dame }
+  //   返り＝{ denshi:{日:{車:円}}（8 の 車日だけ）, seikyu:{日:{車:円}}（勤務が 在って メーターを 使わない 車日＝2・8）,
+  //           seikyuTe:{日:{車:円}}（勤務が 無い 車日の 手の 額・0 は 入れない）, tsukawanai:[{hi,dev,n}]（make で 使わない 請求書）,
+  //           okikae(s, d)＝電子の メーター分を 数えない 車日, dame }
   //   順は teJunBan・8 の 額は teTsukau の 1か所（入力の 画面の teShaHi も 同じ 物を 使う）
   function teJunBan(x) {
+    if (x.hi && x.yen === undefined) return 6; // 額の 列が 無い・形違い（0円に 倒さない）
     if (!x.kinmu) return 1;
     if (x.utta) return 2;
-    if (!x.yen) return 3;
+    if (x.hi && !x.katachi) return 6;
+    if (x.hi ? x.yen === null || (x.yen === 0 && x.jun === null) : !x.yen) return 3;
     if (x.furui) return 4;
-    if (x.jun === 'make') return 5;
+    if (x.jun === 'make' || (x.hi && x.jun === 'keshi')) return 5;
     if (x.jun !== 'gaku') return 6;
     return Number.isInteger(x.ato) ? 8 : 7;
+  }
+  // ★手の 行 → 請求書の 判じの 入り★（行が 無い＝額も 事も 無い）。古い 名 seikyu_yen は 読まない
+  const SEIKYU_JOUGEN = 99999999; // 倉庫の 口 dk_seikyu_hi と 同じ 上限
+  function teSeikyu(m) {
+    if (!m) return { hi: true, yen: null, jun: null, ato: null, katachi: true };
+    const v = m.seikyu_hi_yen;
+    const ban = m.seikyu_ban;
+    const yoi = v === null || (Number.isInteger(v) && v >= 0 && v <= SEIKYU_JOUGEN);
+    return {
+      hi: true,
+      yen: yoi ? v : undefined,
+      jun: m.seikyu_jun,
+      ato: m.seikyu_ato,
+      katachi:
+        m.seikyu_jun !== undefined && (ban === null || (Number.isSafeInteger(ban) && ban > 0)),
+    };
   }
   // ★「＋ ato」は 司さんの 答え待ち★「手の 額の まま」なら yen だけを 返し、上の 7（ato が 無い）も 外す
   //   （入力の 画面の 字「＋ その後」は nyuryoku.html の teRan の 1か所）
@@ -405,7 +292,11 @@
     return yen + ato;
   }
   function teJunHantei(o) {
-    const out = { denshi: {}, seikyu: {}, okikae: null, dame: '' };
+    const out = { denshi: {}, seikyu: {}, seikyuTe: {}, tsukawanai: [], okikae: null, dame: '' };
+    const ireru = function (hako, d, dev, yen) {
+      hako[d] = hako[d] || {};
+      hako[d][dev] = (hako[d][dev] || 0) + yen;
+    };
     const denshiUtta = function (d, dev) {
       return !!(o.denshiUtta[d] && o.denshiUtta[d][dev]);
     };
@@ -427,34 +318,40 @@
       const d = o.kinmuHi(s);
       if (!d) return;
       kinmu[d + '|' + s.device_id] = true;
-      if (o.seikyuUtta(e)) seikyuUtta[d + '|' + s.device_id] = true;
+      if (!o.seikyuUtta(e)) return;
+      seikyuUtta[d + '|' + s.device_id] = true;
+      ireru(out.seikyu, d, s.device_id, e.seikyu_yen); // 2 回の 古い 額の 和
     });
     (o.manualDays || []).forEach(function (m) {
-      if (!m || !m.device_id || !m.work_date) return;
+      if (!m || !m.work_date) return;
       const d = String(m.work_date).slice(0, 10);
-      const k = d + '|' + m.device_id;
+      const dev = m.device_id || ''; // 車の 無い 手の 行＝勤務が 無い のと 同じ（電子決済は paysTsukuru が 足す）
+      const k = d + '|' + dev;
       if (!o.ireru(d)) return;
-      const kimeru = function (hako, na, x) {
+      const hantei = function (na, x) {
         x.kinmu = kinmu[k];
         const ban = teJunBan(x);
-        if (ban === 6 || ban === 7) {
-          // 0円に 倒さない
-          if (!out.dame) out.dame = na + 'の額を読めません（' + hiSha(d, m.device_id, o.na) + '）';
-        } else if (ban === 8) (hako[d] = hako[d] || {})[m.device_id] = teTsukau(x.yen, x.ato);
+        // 0円に 倒さない
+        if ((ban === 6 || ban === 7) && !out.dame)
+          out.dame = na + 'の額を読めません（' + hiSha(d, dev, o.na) + '）';
+        return ban;
       };
-      kimeru(out.denshi, '電子決済', {
-        utta: denshiUtta(d, m.device_id),
-        yen: o.num(m.denshi_yen),
-        furui: furui[k],
-        jun: m.denshi_jun,
-        ato: m.denshi_ato,
-      });
-      kimeru(out.seikyu, '請求書', {
-        utta: seikyuUtta[k],
-        yen: o.num(m.seikyu_yen),
-        jun: m.seikyu_jun,
-        ato: m.seikyu_ato,
-      });
+      if (dev) {
+        const x = {
+          utta: denshiUtta(d, dev),
+          yen: o.num(m.denshi_yen),
+          furui: furui[k],
+          jun: m.denshi_jun,
+          ato: m.denshi_ato,
+        };
+        if (hantei('電子決済', x) === 8) ireru(out.denshi, d, dev, teTsukau(x.yen, x.ato));
+      }
+      const s = Object.assign(teSeikyu(m), { utta: seikyuUtta[k] });
+      const ban = hantei('請求書', s);
+      if (ban === 8) ireru(out.seikyu, d, dev, teTsukau(s.yen, s.ato));
+      else if (ban === 1 && s.yen) ireru(out.seikyuTe, d, dev, s.yen);
+      else if (s.jun === 'make' && s.yen !== null && ban === 5)
+        out.tsukawanai.push({ hi: d, dev: dev, n: s.yen });
     });
     return out;
   }
@@ -464,7 +361,8 @@
   //        denshiUtta(e), seikyuUtta(e), seikyuMeter(shift_id)＝メーターの 請求書（読めない＝null）,
   //        yomenai＝手の 行を 読み直せなかった（手の 額が 在る 項目は 順6） }
   //   返り＝{ denshi, seikyu, kara }。項目＝{ jun, te（手の 額）, ato, furui, uchi（打った 額の 和）, yen（使う 額・出ない＝null） }
-  //   kara(項目, ids)＝ids の 欄を 空に した 時の 車日の 額 − 他の 回の 欄の 額（出ない＝null）
+  //     ★請求書の te は 空＝null・0＝0円（勤務が 無い 車日の yen＝手の 額）★
+  //   kara(ids)＝電子決済：ids の 欄を 空に した 時の 車日の 額 − 他の 回の 欄の 額（出ない＝null）
   function teShaHi(o) {
     const edit = function (s) {
       return (o.edits && o.edits[s.shift_id]) || null;
@@ -506,25 +404,25 @@
         return KOU[k].utta(edit(s)) && !(karaIds && karaIds.indexOf(s.shift_id) >= 0);
       });
       const t = o.te || {};
+      const s = k === 'seikyu' ? teSeikyu(o.te) : null;
       const x = {
-        te: o.num(t[k + '_yen']),
-        ato: t[k + '_ato'],
+        te: s ? s.yen : o.num(t.denshi_yen),
+        ato: s ? s.ato : t.denshi_ato,
         furui: k === 'denshi' ? furui : 0,
         uchi: uttaKai.reduce(function (a, s) {
           return a + edit(s)[KOU[k].retsu];
         }, 0),
         yen: null,
       };
-      x.jun = teJunBan({
-        kinmu: kinmu.length > 0,
-        utta: uttaKai.length > 0,
-        yen: x.te,
-        furui: x.furui,
-        jun: t[k + '_jun'],
-        ato: x.ato,
-      });
-      if (o.yomenai && x.te) x.jun = 6;
+      x.jun = teJunBan(
+        Object.assign(s || { yen: x.te, furui: x.furui, jun: t.denshi_jun, ato: x.ato }, {
+          kinmu: kinmu.length > 0,
+          utta: uttaKai.length > 0,
+        })
+      );
+      if (o.yomenai && (s ? x.te !== null : x.te)) x.jun = 6;
       if (x.jun === 8) x.yen = teTsukau(x.te, x.ato);
+      else if (x.jun === 1 && s) x.yen = x.te;
       else if (x.jun === 2) x.yen = x.uchi + x.furui;
       else if (x.jun >= 3 && x.jun <= 5 && meter[k] !== null) x.yen = meter[k] + x.furui;
       return x;
@@ -532,8 +430,8 @@
     return {
       denshi: koumoku('denshi'),
       seikyu: koumoku('seikyu'),
-      kara: function (k, ids) {
-        const x = koumoku(k, ids);
+      kara: function (ids) {
+        const x = koumoku('denshi', ids);
         return x.yen === null ? null : x.yen - x.uchi;
       },
     };
@@ -542,7 +440,7 @@
   // ★★日ごとの 請求書／電子決済（PAYS）★★（元 shukei.html recalc の 塊・2026-09-06〜12-19 の 決まりは そのまま・M1 だけ 変えた）
   //   o＝{ shifts, edits, manualDays, gyoumuSeikyu（RAW.*）, ctxByDate（CTX.byDate・その年の 日だけ＝CTX_KYU で ない）,
   //        meisaiHi, kaishaKazu, tsukiNoHi, tsukiKagi, kikanStart, year, denshiHi, pp, meterHi, uchi,
-  //        basePays（PAYMENTS）, num, dateOf, kinmuHi（PayrollDaily.kinmuHi）, seikyuUtta,
+  //        basePays（PAYMENTS）, num, dateOf, kinmuHi（PayrollDaily.kinmuHi）,
   //        te（teJunHantei の 返り・meterHi は この okikae で 作った 物） }
   //   返り＝{ pays, kuichigai, uriNashi, shaHi, kurumaNoHi }
   //   ★鍵が 1つでも 無い・kaishaKazu が 数で ない・関数で ない ⇒ throw★
@@ -566,18 +464,9 @@
     'num',
     'dateOf',
     'kinmuHi',
-    'seikyuUtta',
     'te',
   ];
-  const PAYS_FN = [
-    'tsukiNoHi',
-    'tsukiKagi',
-    'kikanStart',
-    'num',
-    'dateOf',
-    'kinmuHi',
-    'seikyuUtta',
-  ];
+  const PAYS_FN = ['tsukiNoHi', 'tsukiKagi', 'kikanStart', 'num', 'dateOf', 'kinmuHi'];
   function paysTsukuru(o) {
     if (!o || typeof o !== 'object') throw new Error('KaneHi.paysTsukuru: o が ありません');
     PAYS_KEYS.forEach(function (k) {
@@ -592,7 +481,7 @@
       throw new Error('KaneHi.paysTsukuru: kaishaKazu が 数で ありません');
     if (!Array.isArray(o.basePays))
       throw new Error('KaneHi.paysTsukuru: basePays が 配列で ありません');
-    if (!o.te || !o.te.denshi || !o.te.seikyu || o.te.dame)
+    if (!o.te || !o.te.denshi || !o.te.seikyu || !o.te.seikyuTe || o.te.dame)
       throw new Error('KaneHi.paysTsukuru: te（手の 額の 判じ）が 読めません');
     const pays = o.basePays.slice();
     // ★★日ごとが 在る 月は 日ごとを 使う（二重に 数えない）★★ 2026-09-06
@@ -649,16 +538,13 @@
     //   どれにも 打って いなければ メーターの 額（窓 dk_meisai_gyoumu_goukei・明細の 日＝業務の 日の 分だけ）。
     //   ★1台も 打っていない 日は 今まで 通り 明細の 日の 合計★（車に 結べない 手入れの 明細も 入る）
     //   ★打った 日は Σ車＋手で 入れた 日★＝車に 結べない 明細は 入らない（事務所が 車に 打つ 形・本番 10-30 実測 8日中 6日）
-    //   空＝null（メーター）・0＝この 車は 請求書 なし（js/jippi-hozon.js yomuSeikyu）
+    //   空＝null（メーター）・0＝この 車は 請求書 なし
+    //   ★2027-01-02 B5★ どちらの 額を 使うかは teJunHantei が 決めた 物（o.te）だけ＝ここでは 決めない
     const gyoMeter = {};
     (o.gyoumuSeikyu || []).forEach(function (g) {
       const sh = g && SHIFT_BY_ID[g.shift_id];
       if (!sh || o.dateOf(sh.started_at) !== String(g.date).slice(0, 10)) return;
       gyoMeter[g.shift_id] = (gyoMeter[g.shift_id] || 0) + o.num(g.goukei);
-    });
-    const edBy = {};
-    (o.edits || []).forEach(function (e) {
-      if (e && e.shift_id) edBy[e.shift_id] = e;
     });
     const shaHi = {}; // 日 → 車 → { utta, ji（打った 額）, meter }
     (o.shifts || []).forEach(function (x) {
@@ -667,14 +553,9 @@
       if (!d) return;
       const hi = (shaHi[d] = shaHi[d] || {});
       const c = (hi[x.device_id] = hi[x.device_id] || { utta: false, ji: 0, meter: 0 });
-      const e = edBy[x.shift_id];
-      if (o.seikyuUtta(e)) {
-        c.utta = true;
-        c.ji += e.seikyu_yen;
-      }
       c.meter += gyoMeter[x.shift_id] || 0;
     });
-    // ★手の 額を 使う 車日＝「打った」車日と 同じ 道★（明細の 日の 合計で なく 車ごとに 数える）M1c-b
+    // ★打った 額を 使う 車日★（明細の 日の 合計で なく 車ごとに 数える）M1c-b
     Object.keys(o.te.seikyu).forEach(function (d) {
       Object.keys(o.te.seikyu[d]).forEach(function (dev) {
         Object.assign(shaHi[d][dev], { utta: true, ji: o.te.seikyu[d][dev] });
@@ -698,10 +579,8 @@
       utta[d] = g;
       meterHi[d] = mg;
     });
-    (o.manualDays || []).forEach(function (m) {
-      if (!m || !o.num(m.seikyu_yen) || !m.work_date) return;
-      if (meterAru(m)) return; // ★行ごと 飛ばす＝その 日を「打った 日」に しない★ M1
-      const d = String(m.work_date).slice(0, 10);
+    // ★勤務の 無い 車日の 手の 額★（額0 は その 日を「打った 日」に しない＝今まで 通り）
+    Object.keys(o.te.seikyuTe).forEach(function (d) {
       if (utta[d] === undefined) {
         // 手で 入れた 日だけ 打った 日＝メーターの 車は 空＝メーターの 額（本番 10-30 は 0行）
         const cs = shaHi[d] || {};
@@ -712,7 +591,9 @@
           meterHi[d] += cs[k].meter;
         });
       }
-      utta[d] += o.num(m.seikyu_yen);
+      Object.keys(o.te.seikyuTe[d]).forEach(function (dev) {
+        utta[d] += o.te.seikyuTe[d][dev];
+      });
     });
     const kuichigai = [];
     const seikyuHi = {};
@@ -791,7 +672,7 @@
   // ★★売上表（uriage.html）が 月次集計と 同じ お金の 元を 読む★★ 2026-12-20 U2b1（紙 reports/daikome_uriage_a4_u2b1_v4.1 R4）
   //   読みの 組み立てだけ（試験で 本物の DKSession.softList を 動かす 為に ここに 置く）。数は 変えない
   //   o = { DK, sess, kara, made（'YYYY-MM-DD'・made 未満）, from, to（業務の 始まりの 幅）, kaishaDake, kaishaKazu, st }
-  //   返り＝[meisai, gyoumu, monthEx, dayEx, sen, ochi, mitaSen]。読めない 物は st.failed に 数える（0円に 倒さない）
+  //   返り＝[meisai, gyoumu, monthEx, dayEx, sen, ochi]。読めない 物は st.failed に 数える（0円に 倒さない）
   function uriageYomu(o) {
     const DK = o.DK;
     const S = o.sess;
@@ -817,7 +698,7 @@
     // メーターで 請求書を 押した 額（業務ごと・会社で 絞らない＝shukei gyoumuZenbu）★順番は 鍵★
     const gyoumu = DK.softList(
       S,
-      'dk_meisai_gyoumu_goukei?select=shift_id,date,goukei,saigo' +
+      'dk_meisai_gyoumu_goukei?select=shift_id,date,goukei' +
         hab +
         '&order=shift_id.asc,date.asc&limit=200000',
       st
@@ -854,7 +735,6 @@
         });
     };
     const sen = senHakaru('denshi_uchi_yen');
-    const mitaSen = senHakaru('seikyu_mita'); // 打った 時に 見ていた メーターの 控え M2b1
     // 空に 戻せなかった 印＝shukei res[20] と 同じ
     const ochi = DK.rest(
       S,
@@ -876,7 +756,7 @@
       .catch(function () {
         return 'yomenai';
       });
-    return Promise.all([meisai, gyoumu, monthEx, dayEx, sen, ochi, mitaSen]);
+    return Promise.all([meisai, gyoumu, monthEx, dayEx, sen, ochi]);
   }
 
   const api = {
@@ -884,10 +764,9 @@
     denshiKurumaHi: denshiKurumaHi,
     denshiPaysTsukuru: denshiPaysTsukuru,
     uriageHi: uriageHi,
-    seikyuMitaHantei: seikyuMitaHantei,
-    seikyuMitaTsukuru: seikyuMitaTsukuru,
     teJunHantei: teJunHantei,
     teShaHi: teShaHi,
+    SEIKYU_JOUGEN: SEIKYU_JOUGEN,
     paysTsukuru: paysTsukuru,
     uriageYomu: uriageYomu,
   };

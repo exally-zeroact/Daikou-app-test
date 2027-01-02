@@ -26,7 +26,7 @@ const KINDS = [
 }));
 // 手の 日（メーターの 勤務が 無い）／メーターの 回
 const teNoHi = (o) => {
-  const F = Z.zai({ te: [Z.te({ seikyu_yen: 5000, ...o })] });
+  const F = Z.zai({ te: [Z.te({ seikyu_hi_yen: 5000, seikyu_jun: 'gaku', seikyu_ban: 7, ...o })] });
   F.shifts = [];
   F.edits = [];
   F.kinds = KINDS;
@@ -52,13 +52,13 @@ const utsu = async (g, f, v) => {
 describe('2台（入力の 画面）', () => {
   it('手の 日：B 請求 8,000 → A 高速 800 ⇒ 8,000 と 800', async () => {
     const { a, b, souko } = await nidai(teNoHi());
-    await utsu(b, 'seikyu_yen', '8000');
+    await utsu(b, 'seikyu_hi_yen', '8000');
     await utsu(a, 'toll', '800');
     const r = souko.manualDays[0];
-    expect([r.seikyu_yen, r.toll_yen]).toEqual([8000, 800]);
+    expect([r.seikyu_hi_yen, r.toll_yen]).toEqual([8000, 800]);
     // 決め6：他の 端末の 直しは 手元に 入れない（次の 読みで 替わる）
     const te = a.w.__T.kiroku().te[Z.A];
-    expect([te.seikyu_yen, te.toll_yen]).toEqual([5000, 800]);
+    expect([te.seikyu_hi_yen, te.toll_yen]).toEqual([5000, 800]);
   });
   for (const [f, v, retsu, atai] of [
     ['denshi_yen', '700', 'denshi_yen', 700],
@@ -147,7 +147,7 @@ describe('入力の 画面：失敗と 版の 食い違い', () => {
       await utsu(g, 'bridge', '500');
       await utsu(g, 'kwash', '300');
       const te = g.w.__T.kiroku().te[Z.A];
-      const mite = (r) => [r.sales_yen, r.seikyu_yen, r.toll_yen, r.bridge_yen, r.expenses];
+      const mite = (r) => [r.sales_yen, r.seikyu_hi_yen, r.toll_yen, r.bridge_yen, r.expenses];
       expect(mite(te)).toEqual([9000, 5000, 800, 500, { kwash: 300 }]);
       expect(mite(g.F.manualDays[0])).toEqual([9000, 5000, 800, 500, { kwash: 300 }]);
     });

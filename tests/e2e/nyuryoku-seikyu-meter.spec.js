@@ -10,11 +10,11 @@
 //     ② 0 を 打った 欄は「0」と 描く（0＝請求書 なし）／打った 額は その まま
 //     ③ 空に すると null を 送る（0 を 送ると 黙って「請求書 なし」に なる）・0 は 0
 //     ④ 窓が 読めない 時は 赤い 字（黙って 0円と 出さない）
-//     ⑤ 別の 回に 打った 車＝空の 回の 見本は 0（打った 額だけ 使う）
+//     ⑤ 2回 走った 車も 欄は 1つ（車×日・2027-01-02 B9）
 //
 //   ★★わざと壊して 赤に なるのを 見た（2026-10-30 実測）★★
 //     js/jippi-hozon.js yomuSeikyu で 空を null で なく 0 に する ⇒ ★赤 2本★（③ 空で 0 を 送った・⑤ 戻した 後の 見本が 0 の まま）
-//     nyuryoku.html saveJippi の 読めない 字の 門（yomuSeikyu(value) === null）を 外す ⇒ ★赤 1本★（③-2 -5 を 送った）
+//     nyuryoku.html yomenaiRan の 読めない 字の 門（yomuSeikyu(value) === null）を 外す ⇒ ★赤 1本★（③-2 -5 を 送った）
 //     （badInput・onblur の 門は 10-30 午後に 外した＝欄を 字の 欄に して 崩れた 字も change で 届く・③-2 ③-3 は その まま 緑）
 //   ★★2026-10-30 午後（⑥〜⑨）わざと壊した★★
 //     nyuryoku.html katachiDame を いつも false ⇒ ★赤 2本★（⑦ 実費・⑧ 手で 入れる 日）
@@ -28,6 +28,7 @@
 const { test, expect } = require('@playwright/test');
 const { zenbuAkeru } = require('./nyuryoku-akeru.js');
 const fs = require('fs');
+const { kuchiJs } = require('./nyuryoku-seikyu-hi-souko.js');
 const path = require('path');
 
 const CO = { company_id: 'c1', name: 'ZERO代行' };
@@ -46,21 +47,38 @@ const SH = [
 ];
 // 窓の 返り（業務×明細の 日）。s2 の 9/3 の 行は 請求書アプリで 日を 動かした 明細＝この 日には 入れない
 const G = [
-  { shift_id: 's1', date: HI, goukei: 3000, saigo: null },
-  { shift_id: 's1b', date: HI, goukei: 2000, saigo: null },
-  { shift_id: 's2', date: HI, goukei: 4500, saigo: null },
-  { shift_id: 's2', date: '2026-09-03', goukei: 999, saigo: null },
+  { shift_id: 's1', date: HI, goukei: 3000 },
+  { shift_id: 's1b', date: HI, goukei: 2000 },
+  { shift_id: 's2', date: HI, goukei: 4500 },
+  { shift_id: 's2', date: '2026-09-03', goukei: 999 },
 ];
 
-async function hiraku(page, edits, gDame) {
+// 事務所が 打った 額（手の 行＝窓の 形）
+const teGyou = (dev, yen) => ({
+  ...{ company_id: 'c1', work_date: HI, device_id: dev, sales_yen: 0, denshi_yen: 0 },
+  ...{ seikyu_hi_yen: yen, seikyu_jun: 'gaku', seikyu_ato: 0, seikyu_ban: 7 },
+});
+async function hiraku(page, te, gDame, edits) {
   const moto = fs.readFileSync(path.join(__dirname, '..', '..', 'js', 'dk-session.js'), 'utf8');
   const stub =
     moto +
     ';(function(){var D=' +
-    JSON.stringify({ co: CO, L: LABELS, SH: SH, HI: HI, E: edits || [], G: G, GD: !!gDame }) +
+    JSON.stringify({
+      co: CO,
+      L: LABELS,
+      SH: SH,
+      HI: HI,
+      E: edits || [],
+      TE: te || [],
+      G: G,
+      GD: !!gDame,
+    }) +
     ';var S=window.DKSession;' +
     'if(!S){window.__dameSession=1;return;}window.__okutta=[];window.__gYonda=0;' +
+    // ★請求書は 車×日の 口で 書く（2027-01-02 B9）★＝倉庫と 同じ 判じ（食い違いは nyuryoku-seikyu-hi.spec.js）
+    kuchiJs('D.co.company_id', 'D.L', 'D.SH', 'D.E', 'D.TE') +
     'function rows(p){p=String(p);' +
+    ' if(p.indexOf("dk_manual_days")===0)return teRows(p);' +
     ' if(p.indexOf("dk_shift_edits")===0)return D.E;' +
     ' if(p.indexOf("dk_meisai_gyoumu_goukei")===0){window.__gYonda++;' +
     '  var m=/date=eq\\.([^&]*)/.exec(p);var hi=m?decodeURIComponent(m[1]):null;' +
@@ -75,13 +93,9 @@ async function hiraku(page, edits, gDame) {
     'S.pickCompany=function(){return {mode:"one",company:D.co};};' +
     'S.myCompanies=function(){return Promise.resolve({ok:true,json:function(){' +
     ' return Promise.resolve([D.co]);}});};' +
-    'S.rest=function(s,p,o){if(String(p).indexOf("select=denshi_uchi_yen&limit=1")>=0)return Promise.resolve({ok:false,status:400,text:function(){return Promise.resolve("");},json:function(){return Promise.resolve({code:"42703"});}}); if(o&&o.method)window.__okutta.push({saki:p,body:o.body});' +
+    'S.rest=function(s,p,o){if(String(p).indexOf("select=denshi_uchi_yen&limit=1")>=0)return Promise.resolve({ok:false,status:400,text:function(){return Promise.resolve("");},json:function(){return Promise.resolve({code:"42703"});}}); var ku=kuchi(p,o);if(o&&o.method&&p!=="rpc/dk_ima")window.__okutta.push({saki:p,body:o.body});if(ku)return ku;' +
     // 足した 経費を 鍵1つだけ 直す 関数（2027-01-02 T2）＝書けた 返り
     ' if(String(p).indexOf("rpc/dk_keihi_")===0)return Promise.resolve({ok:true,status:200,json:function(){return Promise.resolve({ok:true});}});' +
-    // ★請求書は 関数で 書く（2027-01-02 M2b2c）★＝見た 物どおりに 書けた 返り（判じの 食い違いは nyuryoku-seikyu-uchi.spec.js）
-    ' if(String(p).indexOf("rpc/dk_seikyu_uchi")===0){var ub=JSON.parse(o.body),um=ub.p_mita;return Promise.resolve({ok:true,status:200,' +
-    ' json:function(){return Promise.resolve({ok:true,gyou:um.gyou.map(function(g){if(g.id!==ub.p_shift)return g;' +
-    ' return {id:g.id,hazu:g.hazu,yen:ub.p_yen,mita:ub.p_yen===null?null:um.goukei+"@"+(um.saigo||"")+"@"+ub.p_yen+"@1700000000000"};})});}});}' +
     ' return Promise.resolve({ok:true,status:200,text:function(){return Promise.resolve("");},' +
     ' json:function(){return Promise.resolve(rows(p));}});};' +
     'S.softList=function(s,p,st){if(st)st.tried++;' +
@@ -106,7 +120,7 @@ async function hiraku(page, edits, gDame) {
 
 // 車の 上の 欄（.ran-ue）の 請求書の 欄と 下の 字
 async function ueNoRan(page, na) {
-  const i = page.locator('.sha', { hasText: na }).locator('.ran-ue input[data-f="seikyu_yen"]');
+  const i = page.locator('.sha', { hasText: na }).locator('.ran-ue input[data-f="seikyu_hi_yen"]');
   await expect(i, '★' + na + ' の 請求書の 欄が 無い★').toHaveCount(1);
   return {
     i,
@@ -140,10 +154,7 @@ test('★★① 空の 欄の 見本＝メーターで 請求書を 押した �
 });
 
 test('★★② 0 は「0」・打った 額は その まま（見本の 字では ない）★★', async ({ page }) => {
-  await hiraku(page, [
-    { shift_id: 's1b', seikyu_yen: 7000 },
-    { shift_id: 's2', seikyu_yen: 0 },
-  ]);
+  await hiraku(page, [teGyou('d1', 7000), teGyou('d2', 0)]);
   const d1 = await ueNoRan(page, '4987');
   const d2 = await ueNoRan(page, '1466');
   // eslint-disable-next-line no-console
@@ -155,7 +166,7 @@ test('★★② 0 は「0」・打った 額は その まま（見本の 字で
 });
 
 test('★★③ 空に すると null・0 は 0 を 送る★★', async ({ page }) => {
-  await hiraku(page, [{ shift_id: 's2', seikyu_yen: 6000 }]);
+  await hiraku(page, [teGyou('d2', 6000)]);
   const d2 = await ueNoRan(page, '1466');
   for (const [ji, kitai] of [
     ['', null],
@@ -171,7 +182,7 @@ test('★★③ 空に すると null・0 は 0 を 送る★★', async ({ page
     const r = await page.evaluate(() => window.__okutta || []);
     expect(r.length, '★「' + ji + '」を 打っても 送っていません★').toBeGreaterThan(0);
     const b = JSON.parse(r[r.length - 1].body);
-    expect(r[r.length - 1].saki).toBe('rpc/dk_seikyu_uchi');
+    expect(r[r.length - 1].saki).toBe('rpc/dk_seikyu_hi');
     expect(b.p_yen, '★「' + ji + '」で 送った 額が 違う★').toBe(kitai);
   }
   // 空に した 後は 見本が メーターの 額に 戻る
@@ -186,7 +197,7 @@ test('★★③ 空に すると null・0 は 0 を 送る★★', async ({ page
 test('★★③-2 読めない 字（-5・1.5・1e3）は 送らず 赤い 字（黙って メーターの 額に しない）★★', async ({
   page,
 }) => {
-  await hiraku(page, [{ shift_id: 's2', seikyu_yen: 6000 }]);
+  await hiraku(page, [teGyou('d2', 6000)]);
   const d2 = await ueNoRan(page, '1466');
   const errJi = () => page.evaluate(() => (document.getElementById('err') || {}).textContent || '');
   for (const ji of ['-5', '1.5', '1e3']) {
@@ -286,31 +297,26 @@ test('★★④ 窓が 読めない 時は 赤い 字（黙って 0円に しな
   await expect(d2.i, '★読めないのに 打てる★').toBeDisabled();
 });
 
-test('★★⑤ 別の 回に 打った 車＝空の 回の 見本は 0（打った 額だけ 使う）★★', async ({ page }) => {
-  // 1回目（s1）に 打った＝別の 回にも 額が 在る＝回ごとの 欄が 出る
-  await hiraku(page, [{ shift_id: 's1', seikyu_yen: 1000 }]);
-  const kai = page
-    .locator('.sha', { hasText: '4987' })
-    .locator('.kai[data-kai-sid="s1b"] input[data-f="seikyu_yen"]');
-  await expect(kai, '★2回目の 請求書の 欄が 無い★').toHaveCount(1);
-  const ph = await kai.getAttribute('placeholder');
-  const hint = await kai.evaluate(
-    (el) => el.closest('.frow').querySelector('[data-seikyu-hint]').textContent
-  );
-  // eslint-disable-next-line no-console
-  console.log('★⑤★ ' + JSON.stringify([ph, hint]));
-  expect(ph, '★空の 回に メーターの 額を 見せた（月次では 0円）★').toBe('0');
-  expect(hint).toContain('別の回に入れた額だけ');
-  // 1回目を 空に 戻すと 2回目の 見本は メーターの 額（2,000）に 戻る
-  const ichi = page
-    .locator('.sha', { hasText: '4987' })
-    .locator('.kai[data-kai-sid="s1"] input[data-f="seikyu_yen"]');
-  await ichi.fill('');
-  await ichi.dispatchEvent('change');
-  await page.waitForTimeout(600);
-  expect(await kai.getAttribute('placeholder'), '★戻した 後の 見本が メーターの 額で ない★').toBe(
-    '2000'
-  );
+test('★★⑤ 2回 走った 車＝欄は 1つ・回の 行は メーターの 額を 字で 出すだけ★★', async ({ page }) => {
+  // 1回目に 高速代＝回ごとの 欄が 出て 上の 実費は 合計（打てない）。請求書だけは 上で 打てる
+  await hiraku(page, [teGyou('d1', 1000)], false, [{ shift_id: 's1', toll_yen: 700 }]);
+  const car = page.locator('.sha', { hasText: '4987' });
+  await expect(car.locator('input[data-f="seikyu_hi_yen"]'), '★欄が 1つで ない★').toHaveCount(1);
+  await expect(car.locator('[data-seikyu-kai]')).toHaveText([
+    'メーター 3,000円',
+    'メーター 2,000円',
+  ]);
+  const d1 = await ueNoRan(page, '4987');
+  expect([d1.value, d1.hint]).toEqual(['1000', 'メーター 5,000円']);
+  await expect(d1.i, '★合計の 日に 打てない★').toBeEnabled();
+  const r = await utsu(page, d1.i, '');
+  expect(JSON.parse(r[0].body)).toMatchObject({ p_device: 'd1', p_yen: null, p_mita: 7 });
+  const ato = await ueNoRan(page, '4987');
+  expect([ato.value, ato.ph, ato.hint], '★空に した 後が メーターの 額で ない★').toEqual([
+    '',
+    '5000',
+    '',
+  ]);
 });
 
 // ★★⑥〜⑨ 打った 字の 読み方（2026-10-30・欄は 字の 欄＝type=number を やめた）★★
@@ -377,8 +383,15 @@ test('★★⑧ 手で 入れる 日の 車：売上・回数・請求書・実�
 }) => {
   await hiraku(page, []);
   const car = page.locator('.sha', { hasText: '7777' });
-  const ran = (f) => car.locator('input[data-dev="d3"][data-f="' + f + '"]').first();
-  for (const f of ['sales_yen', 'trip_count', 'seikyu_yen', 'toll']) {
+  const ran = (f) =>
+    car
+      .locator(
+        f === 'seikyu_hi_yen'
+          ? 'input[data-hi-dev="d3"]'
+          : 'input[data-dev="d3"][data-f="' + f + '"]'
+      )
+      .first();
+  for (const f of ['sales_yen', 'trip_count', 'seikyu_hi_yen', 'toll']) {
     await expect(ran(f), '★手で 入れる 車に ' + f + ' の 欄が 無い★').toHaveCount(1);
     const r = await utsu(page, ran(f), '1-2');
     // eslint-disable-next-line no-console
@@ -392,13 +405,13 @@ test('★★⑧ 手で 入れる 日の 車：売上・回数・請求書・実�
   // 崩れた 字を 打った 4つの 欄を 全部 直す（直さない 欄の 赤い 字は 残る＝正しい）
   for (const [f, ji, kitai, kagi] of [
     ['sales_yen', '2,000', 2000],
-    ['seikyu_yen', '１０００', 1000],
+    ['seikyu_hi_yen', '１０００', 1000, 'p_yen'],
     ['trip_count', '3', 3],
     ['toll', '1,200', 1200, 'toll_yen'],
   ]) {
     const r = await utsu(page, ran(f), ji);
     expect(r.length, '★' + f + ' の「' + ji + '」を 送っていない★').toBe(1);
-    expect(r[0].saki).toContain('dk_manual_days');
+    expect(r[0].saki).toContain(f === 'seikyu_hi_yen' ? 'rpc/dk_seikyu_hi' : 'dk_manual_days');
     expect(JSON.parse(r[0].body)[kagi || f], '★' + f + ' の「' + ji + '」の 読み方が 違う★').toBe(
       kitai
     );
@@ -452,7 +465,7 @@ test('★★⑩ 手で 入れる 日の 時数・距離：「1-2」「1,5」は 
 // ★★⑫ 打つ 欄に 数の 欄（type=number）を 戻さない★★（対立役 10-30 任3）
 //   戻すと Safari で「1-2」が 12・Chrome で「1,000」が 空＝0円に なる（読む 側の 門では 捕まらない）
 test('★★⑫ 打てる 欄に type=number が 1つも 無い★★', async ({ page }) => {
-  await hiraku(page, [{ shift_id: 's1', seikyu_yen: 1000 }]);
+  await hiraku(page, [teGyou('d1', 1000)]);
   const n = await page.evaluate(() => ({
     kazu: document.querySelectorAll('#shaList input[type=number]:not([disabled])').length,
     ran: document.querySelectorAll('#shaList input.fnum:not([disabled])').length,

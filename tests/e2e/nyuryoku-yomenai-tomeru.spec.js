@@ -36,6 +36,11 @@ const MD = [
   { company_id: 'c1', work_date: '2026-09-04', device_id: 'd1', sales_yen: 9000, toll_yen: 7000 },
 ];
 
+// 窓の 請求書の 列（額も 事も 無い・2027-01-02 B9）
+MD.forEach((m) =>
+  Object.assign(m, { seikyu_hi_yen: null, seikyu_jun: null, seikyu_ato: 0, seikyu_ban: null })
+);
+
 // 倉庫の 行（回＝s1／手の 日）
 const kaiGyou = (page) =>
   page.evaluate(() => window.__souko.ED.filter((x) => x.shift_id === 's1')[0]);
@@ -117,6 +122,7 @@ function stub(yomenai) {
       if (String(p).indexOf('select=denshi_uchi_yen&limit=1') >= 0)
         return Promise.resolve(kotae(false, 400, { code: '42703' }));
       const m = (o && o.method) || 'GET';
+      if (p === 'rpc/dk_ima') return Promise.resolve(kotae(true, 200, new Date().toISOString()));
       if (m !== 'GET') {
         const b = o && o.body ? JSON.parse(o.body) : null;
         window.__calls.push({ p: p, m: m, b: b });

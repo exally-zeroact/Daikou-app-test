@@ -103,6 +103,6 @@ describe('売上表の お金の 元の 読み（本物の softList）', () => {
     const { res } = await yomu({ dk_shifts: 2 }, 1);
     expect(res[4]).toBe('aru');
     expect(Array.isArray(res[5]) && res[5].length).toBe(2);
-    expect(res[6]).toBe('aru'); // 打った 請求書の 控えの 列 2027-01-02 M2b1
+    expect(res.length, '打った 請求書の 控えの 列は もう 測らない（2027-01-02 B5）').toBe(6);
   });
 });

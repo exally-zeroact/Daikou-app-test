@@ -74,16 +74,20 @@ describe('倉庫に 入った 物で 決める（決め1）', () => {
     expect(g.sugata()).toEqual(TSUKATTA);
   });
   it('請求書の 欄の 保存でも 読み直して 替える（電子と 請求が 両方 手）', async () => {
-    const g = await hiraku(todoita({ seikyu_yen: 2000 }), { teTome: true });
-    g.utsu(g.ran('seikyu_yen'), '500');
+    const g = await hiraku(todoita({ seikyu_hi_yen: 2000 }), { teTome: true });
+    expect(g.sugata().ue.seikyu).toEqual(Z.UTTA);
+    g.utsu(g.ran('seikyu_hi_yen'), '500');
     await matsu();
-    expect(g.sugata().ue.seikyu).toEqual(['2000', '空＝手入力 2,000円']);
+    await matsu();
+    expect(g.w.__te.length).toBe(1);
     g.w.__te[0]();
     await matsu();
+    expect(g.F.manualDays[0].seikyu_hi_yen).toBe(500);
+    expect(g.ran('seikyu_hi_yen').value).toBe('500');
     expect(g.sugata()).toEqual({
-      ue: { denshi: Z.TE8, seikyu: ['', '空にすると 0円'] },
+      ue: { denshi: Z.TE8, seikyu: Z.UTTA },
       kai: [],
-      nokori: [Z.D3, '手入力の請求書 2,000円は使っていません'],
+      nokori: [Z.D3],
     });
   });
   it('手の 額が 無い 車は 読み直さず すぐ 今の 字', async () => {
@@ -111,7 +115,7 @@ describe('倉庫に 入った 物で 決める（決め1）', () => {
       seikyu: ['', 'メーターの請求書を読めません。開き直してください'],
     });
     expect(g.ran('denshi_uchi_yen').disabled).toBe(false);
-    expect(g.ran('seikyu_yen').disabled, '請求書だけ 打てない').toBe(true);
+    expect(g.ran('seikyu_hi_yen').disabled, '請求書だけ 打てない').toBe(true);
   });
 });
 
@@ -125,7 +129,7 @@ describe('読み直しの 返事の 競り合い（決め5）＝次の 保存で
 
   it('返る 前に 日を 変える＝返事は 捨てる・次の 保存に 前の 日の 額なし', async () => {
     const F = todoita();
-    F.manualDays.push(Z.te({ work_date: '2026-08-02', denshi_yen: 700, seikyu_yen: 40 }));
+    F.manualDays.push(Z.te({ work_date: '2026-08-02', denshi_yen: 700, seikyu_hi_yen: 40 }));
     const g = await hiraku(F, { teTome: true });
     g.utsu(g.ran('denshi_uchi_yen'), '1000');
     await matsu();
@@ -137,10 +141,10 @@ describe('読み直しの 返事の 競り合い（決め5）＝次の 保存で
     await matsu();
     const b = g.okuri('dk_manual_days');
     expect(b.map(hitomatome)).toEqual([['2026-08-02', Z.A, NAI, NAI, 5]]);
-    expect(b[0].seikyu_yen).toBe(NAI);
+    expect([b[0].seikyu_yen, b[0].seikyu_hi_yen]).toEqual([NAI, NAI]);
     // 倉庫：8/2 の 額は 残り、8/1 の 3,000 は 8/2 へ 来ない・8/1 は 動かない
     expect(souko(g, '2026-08-02', Z.A)).toEqual([['2026-08-02', Z.A, 700, 0, 5]]);
-    expect(g.F.manualDays.find((x) => x.work_date === '2026-08-02').seikyu_yen).toBe(40);
+    expect(g.F.manualDays.find((x) => x.work_date === '2026-08-02').seikyu_hi_yen).toBe(40);
     expect(souko(g, '2026-08-01', Z.A)).toEqual([['2026-08-01', Z.A, 3000, 0, 0]]);
     // 画面の 手元の 行も 8/2 の 額
     expect(hitomatome(g.w.__T.kiroku().te[Z.A])).toEqual(['2026-08-02', Z.A, 700, 0, 5]);
@@ -224,7 +228,7 @@ describe('読み直しの 返事の 競り合い（決め5）＝次の 保存で
     expect(err()).toContain('「4」は保存していません');
   });
   it('続けて 2回 保存し 1本目の 返事が 後に 来る＝2本目の 姿', async () => {
-    const g = await hiraku(todoita({ seikyu_yen: 2000 }), { teTome: true });
+    const g = await hiraku(todoita({ seikyu_hi_yen: 2000 }), { teTome: true });
     g.F.manualDays[0].seikyu_jun = 'ochi'; // 1本目が 読む 姿＝請求は 読めない
     g.utsu(g.ran('denshi_uchi_yen'), '1000');
     await matsu();
@@ -233,9 +237,9 @@ describe('読み直しの 返事の 競り合い（決め5）＝次の 保存で
     await matsu();
     expect(g.w.__te.length).toBe(2);
     const NIHON = {
-      ue: { denshi: ['', '空にすると 0円'], seikyu: ['2000', '空＝手入力 2,000円'] },
+      ue: { denshi: ['', '空にすると 0円'], seikyu: Z.UTTA },
       kai: [],
-      nokori: [Z.D3X, '手入力の請求書 2,000円'],
+      nokori: [Z.D3X],
     };
     g.w.__te[1]();
     await matsu();

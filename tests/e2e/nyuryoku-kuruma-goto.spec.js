@@ -24,6 +24,7 @@
 const { test, expect } = require('@playwright/test');
 const { zenbuAkeru } = require('./nyuryoku-akeru.js');
 const fs = require('fs');
+const { kuchiJs } = require('./nyuryoku-seikyu-hi-souko.js');
 const path = require('path');
 
 const CO = { company_id: 'c1', name: 'ZERO代行' };
@@ -76,7 +77,10 @@ async function hiraku(page, edits, kyoriNai) {
     //   ★前★ if(!S)return; ＝作り物が 効いていなくても ★そのまま 緑★
     //   ★今★ 印を 立てて ★試験の 側で 赤に する★
     'if(!S){window.__dameSession=1;return;}window.__okutta=[];' +
+    // ★請求書は 車×日の 口で 書く（2027-01-02 B9）★＝倉庫と 同じ 判じ（食い違いは nyuryoku-seikyu-hi.spec.js）
+    kuchiJs('D.co.company_id', 'D.L', 'D.SH', 'D.E', '[]') +
     'function rows(p){p=String(p);' +
+    ' if(p.indexOf("dk_manual_days")===0)return teRows(p);' +
     ' if(p.indexOf("dk_expense_kinds")===0)return D.K;' +
     ' if(p.indexOf("dk_shift_edits")===0)return D.E;' +
     // ★★10-05★★ 作り物は ★頼まれた 列だけ★ 返す（本物の 倉庫と 同じ）
@@ -92,17 +96,13 @@ async function hiraku(page, edits, kyoriNai) {
     'S.pickCompany=function(){return {mode:"one",company:D.co};};' +
     'S.myCompanies=function(){return Promise.resolve({ok:true,json:function(){' +
     ' return Promise.resolve([D.co]);}});};' +
-    'S.rest=function(s,p,o){if(String(p).indexOf("select=denshi_uchi_yen&limit=1")>=0)return Promise.resolve({ok:false,status:400,text:function(){return Promise.resolve("");},json:function(){return Promise.resolve({code:"42703"});}}); if(o&&o.method)window.__okutta.push({saki:p,body:o.body});' +
+    'S.rest=function(s,p,o){if(String(p).indexOf("select=denshi_uchi_yen&limit=1")>=0)return Promise.resolve({ok:false,status:400,text:function(){return Promise.resolve("");},json:function(){return Promise.resolve({code:"42703"});}}); var ku=kuchi(p,o);if(o&&o.method&&p!=="rpc/dk_ima")window.__okutta.push({saki:p,body:o.body});if(ku)return ku;' +
     // 倉庫の 手の 行＝送った 列だけを 重ねる（送らない 列は 残る＝本物の merge-duplicates と 同じ・T1 2027-01-02）
     ' if(o&&o.method==="POST"&&String(p).indexOf("dk_manual_days")===0){var mb=JSON.parse(o.body);window.__souko=window.__souko||{};window.__souko[mb.device_id]=Object.assign({},window.__souko[mb.device_id],mb);}' +
     // 足した 経費を 鍵1つだけ 直す 関数（2027-01-02 T2）＝書けた 返り
     ' if(String(p).indexOf("rpc/dk_keihi_")===0)return Promise.resolve({ok:true,status:200,json:function(){return Promise.resolve({ok:true});}});' +
-    // ★請求書は 関数で 書く（2027-01-02 M2b2c）★＝見た 物どおりに 書けた 返り（判じの 食い違いは nyuryoku-seikyu-uchi.spec.js）
-    ' if(String(p).indexOf("rpc/dk_seikyu_uchi")===0){var ub=JSON.parse(o.body),um=ub.p_mita;return Promise.resolve({ok:true,status:200,' +
-    ' json:function(){return Promise.resolve({ok:true,gyou:um.gyou.map(function(g){if(g.id!==ub.p_shift)return g;' +
-    ' return {id:g.id,hazu:g.hazu,yen:ub.p_yen,mita:ub.p_yen===null?null:um.goukei+"@"+(um.saigo||"")+"@"+ub.p_yen+"@1700000000000"};})});}});}' +
     // ★距離の 列が まだ 無い 倉庫★＝本物は 400 を 返す
-    ' if(D.KN&&(String(p).indexOf("select=actual_total_m")>=0||String(p).indexOf("select=seikyu_yen")>=0))return Promise.resolve({ok:false,status:400,' +
+    ' if(D.KN&&(String(p).indexOf("select=actual_total_m")>=0||String(p).indexOf("select=seikyu_hi_yen")>=0))return Promise.resolve({ok:false,status:400,' +
     ' text:function(){return Promise.resolve("");},json:function(){return Promise.resolve({});}});' +
     ' return Promise.resolve({ok:true,status:200,text:function(){return Promise.resolve("");},' +
     ' json:function(){return Promise.resolve(rows(p));}});};' +
@@ -385,27 +385,25 @@ test('★★⑧ 距離の 列が 無い 倉庫では 距離の 欄を 出さな�
   );
 });
 
-// ★★⑨ 10-06 請求書は 車の 鍵で seikyu_yen に 送る（実費＝expenses には 入れない）★★
-test('★★⑨ 請求書は 車ごとに 打てて 送られる（メーターの 車＝関数・手で 入れる 車＝seikyu_yen）★★', async ({
+// ★★⑨ 請求書は 車×日に 1つ＝どの 車も 口 dk_seikyu_hi へ（実費＝expenses には 入れない）★★ 2027-01-02 B9
+test('★★⑨ 請求書は 車ごとに 打てて 送られる（メーターの 車も 手で 入れる 車も 同じ 口）★★', async ({
   page,
 }) => {
   await hiraku(page);
-  for (const [na, saki] of [
-    ['4987', 'rpc/dk_seikyu_uchi'],
-    ['1466', 'dk_manual_days'],
-  ]) {
+  for (const na of ['4987', '1466']) {
     await page.evaluate(() => {
       window.__okutta = [];
     });
-    const i = page.locator('.sha', { hasText: na }).locator('input[data-f="seikyu_yen"]');
+    const i = page.locator('.sha', { hasText: na }).locator('input[data-f="seikyu_hi_yen"]');
+    await expect(i, '★' + na + ' の 請求書の 欄が 1つで ない★').toHaveCount(1);
     await i.fill('8600');
     await i.dispatchEvent('change');
     await page.waitForTimeout(600);
     const r = await page.evaluate(() => window.__okutta || []);
     expect(r.length, '★' + na + ' の 請求書を 打っても 送っていません★').toBeGreaterThan(0);
     const b = JSON.parse(r[r.length - 1].body);
-    expect(r[r.length - 1].saki, '★送り先が 違います★').toContain(saki);
-    expect(b.p_shift ? b.p_yen : b.seikyu_yen, '★請求書が 入っていません★').toBe(8600);
-    expect(b.expenses || {}, '★請求書を 実費に 入れています（売上から 引かれる）★').toEqual({});
+    expect(r[r.length - 1].saki, '★送り先が 違います★').toBe('rpc/dk_seikyu_hi');
+    expect(b.p_yen, '★請求書が 入っていません★').toBe(8600);
+    expect(b.expenses, '★請求書を 実費に 入れています（売上から 引かれる）★').toBe(undefined);
   }
 });

@@ -88,7 +88,17 @@ function kura(mashi) {
       naoshi('s3', { uriage_yen: 7000, uriage_at: '2027-01-06T10:00:00+09:00' }),
     ],
     dk_manual_days: [
-      { company_id: CO, device_id: 'd3', work_date: '2027-01-08', sales_yen: 6000, toll_yen: 300 },
+      {
+        company_id: CO,
+        device_id: 'd3',
+        work_date: '2027-01-08',
+        sales_yen: 6000,
+        toll_yen: 300,
+        seikyu_hi_yen: null,
+        seikyu_jun: null,
+        seikyu_ato: 0,
+        seikyu_ban: null,
+      },
     ],
     dk_device_labels: [
       kuruma('d1', '1号車', 1),

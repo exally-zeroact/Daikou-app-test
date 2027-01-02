@@ -9,7 +9,7 @@
 // ============================================================
 const fs = require('fs');
 const path = require('path');
-const { seikyuUchi } = require('./nyuryoku-seikyu-uchi-souko.js');
+const { seikyuHi, seikyuKoto } = require('./nyuryoku-seikyu-hi-souko.js');
 
 const F0 = JSON.parse(
   fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'kyuryo-real.json'), 'utf8')
@@ -58,7 +58,7 @@ const TABLE = {
   // 乗車の 履歴（2026-12-21 JOUHA・12-22 畳む）＝無い 材料は 空（今までと 同じ）
   dk_trips: 'trips',
   dk_jouha_naoshi: 'jouhaNaoshi',
-  // メーターの 請求書の 窓（2027-01-02 M2b2c）＝{ shift_id, date, goukei, saigo }
+  // メーターの 請求書の 窓＝{ shift_id, date, goukei }
   dk_meisai_gyoumu_goukei: 'goukei',
   // 会社が 足した 経費の 名前（無い 材料は 空＝初めの 3つ）
   dk_expense_kinds: 'kinds',
@@ -125,8 +125,10 @@ function soukoJs(F, o) {
     'function hit(r,ps){return ps.every(function(kv){var k=kv[0],v=kv[1];if(["select","order","limit","offset","on_conflict"].indexOf(k)>=0)return true;var i=v.indexOf(".");var op=v.slice(0,i),val=v.slice(i+1);' +
     'if(op==="eq")return String(r[k]==null?"":r[k]).slice(0,val.length===10&&/date/.test(k)?10:undefined)===val;if(op==="gte")return cmpv(r[k],val,k)>=0;if(op==="lt")return cmpv(r[k],val,k)<0;if(op==="lte")return cmpv(r[k],val,k)<=0;' +
     'if(op==="not"&&val==="is.true")return r[k]!==true;if(op==="not"&&val==="is.null")return r[k]!=null;return true;});}' +
+    // 手の 行の 窓の 請求書の 列（2027-01-02 B9）＝材料に 無ければ「額も 事も 無い」。OPT.hiNai＝列が 無い 古い 倉庫
+    'function mado(t,r){return t==="dk_manual_days"&&!OPT.hiNai?Object.assign({seikyu_hi_yen:null,seikyu_jun:null,seikyu_ato:0,seikyu_ban:null,seikyu_at:null},r):r;}' +
     // 会社の 壁（本物の 倉庫の RLS と 同じ＝別の 会社の 行は 見えない）
-    'function rows(p){var t=tb(p);if(!t)return [];var ps=prm(p);var a=(F[T[t]]||[]).filter(function(r){return (!r.company_id||r.company_id===co.company_id)&&hit(r,ps);});' +
+    'function rows(p){var t=tb(p);if(!t)return [];var ps=prm(p);var a=(F[T[t]]||[]).filter(function(r){return (!r.company_id||r.company_id===co.company_id)&&hit(r,ps);}).map(function(r){return mado(t,r);});' +
     'var sel=ps.filter(function(x){return x[0]==="select";})[0];if(sel&&sel[1]!=="*"){var c=sel[1].split(",");a=a.map(function(r){var o={};c.forEach(function(k){if(k in r)o[k]=r[k];});return o;});}' +
     'return JSON.parse(JSON.stringify(a));}' +
     'function kaku(p,o){var t=tb(p);var m=o.method;var ps=prm(p);if(!t)return;var arr=F[T[t]]=F[T[t]]||[];' +
@@ -137,8 +139,8 @@ function soukoJs(F, o) {
     // M1c 2027-01-02：回の 欄の 額が 変わったら（空は 除く）同じ 車日の 手の 行を make に する（倉庫の 引き金 dk_te_jun_edits と 同じ・列が 在る 行だけ）
     'function hiOf(x){return new Date(tm(x)+9*3600000).toISOString().slice(0,10);}' +
     'function teMake(mae,b){(F.shifts||[]).filter(function(x){return x.shift_id===b.shift_id&&x.excluded!==true;}).forEach(function(sh){' +
-    '[["denshi","denshi_uchi_yen"],["seikyu","seikyu_yen"]].forEach(function(k){var v=b[k[1]];if(v!=null&&!(mae&&mae[k[1]]===v))' +
-    '(F.manualDays||[]).forEach(function(m){if(m.device_id===sh.device_id&&String(m.work_date).slice(0,10)===hiOf(sh.started_at)&&m[k[0]+"_yen"]&&(k[0]+"_jun") in m)m[k[0]+"_jun"]="make";});});});}' +
+    'var v=b.denshi_uchi_yen;if(v!=null&&!(mae&&mae.denshi_uchi_yen===v))' +
+    '(F.manualDays||[]).forEach(function(m){if(m.device_id===sh.device_id&&String(m.work_date).slice(0,10)===hiOf(sh.started_at)&&m.denshi_yen&&"denshi_jun" in m)m.denshi_jun="make";});});}' +
     'var S=window.DKSession;if(!S){window.__dameSession=1;return;}' +
     'S.ensure=function(){return Promise.resolve({access_token:"t"});};S.goLogin=function(){};S.logout=function(){};' +
     'S.rememberedCompanyId=function(){return co.company_id;};S.pickCompany=function(){return {mode:"one",company:co};};' +
@@ -154,19 +156,26 @@ function soukoJs(F, o) {
     'var ids=sh.filter(function(x){return x.device_id===me.device_id&&new Date(tm(x.started_at)+9*3600000).toISOString().slice(0,10)===hi;}).map(function(x){return x.shift_id;});' +
     'var ochi=sh.some(function(x){return ids.indexOf(x.shift_id)>=0&&x.denshi_uchi_ochi_at!=null;});sh.forEach(function(x){if(ids.indexOf(x.shift_id)>=0)x.denshi_uchi_ochi_at=null;});' +
     '(F.edits||[]).forEach(function(e){if(ids.indexOf(e.shift_id)<0)return;e.denshi_uchi_kieta=null;if(ochi&&e.shift_id!==sid)e.denshi_uchi_yen=null;});return {ok:true};}' +
-    // 別の 画面が 打つ（試験が 直に 呼ぶ）
-    'var uchi=' +
-    seikyuUchi.toString() +
+    // 車×日の 請求書の 口（2027-01-02 B9）。別の 画面が 打つ・外の 直しは 試験が 直に 呼ぶ（__hi・__koto）
+    'var hi=' +
+    seikyuHi.toString() +
+    ';var koto=' +
+    seikyuKoto.toString() +
     // T2 2027-01-02：足した 経費を 鍵1つだけ 直す 関数（supabase/apply-keihi-1kagi.sql と 同じ 断り）
     ';var keihi=' +
     keihiKagi.toString() +
-    ';window.__uchi=function(b){return uchi(F,b,co.company_id,teMake);};' +
+    // __zure＝倉庫の 時計 − 端末の 時計（ミリ秒）
+    ';function ima(){return Date.now()+(window.__zure||0);}' +
+    'window.__hi=function(b){return hi(F,b,co.company_id,ima());};window.__koto=function(h,d,k,t){return koto(F,h,d,k,t);};' +
     'S.rest=function(s,p,o){var m=(o&&o.method)||"GET";if(String(p).indexOf("select=denshi_uchi_yen&limit=1")>=0){if(OPT.denshiSen==="aru")return Promise.resolve(henji(true,200,rows(p)));if(OPT.denshiSen==="yomenai")return Promise.resolve(henji(false,500,{}));return Promise.resolve(henji(false,400,{code:"42703"}));}' +
     'if(String(p).indexOf("rpc/dk_denshi_uchi_mita")===0){var bb=JSON.parse(o.body);window.__calls.push({p:p,m:"POST",b:bb});if(OPT.mitaDame)return Promise.resolve(henji(false,500,{}));return Promise.resolve(henji(true,200,mita(bb.p_shift_id)));}' +
-    // M2b2c：打った 請求書を 書く 関数（倉庫の SQL と 同じ 判じ）。OPT.dame に rpc/dk_seikyu_uchi＝転ぶ（500）・OPT.uchiNai＝関数が 無い（404）
-    'if(String(p).indexOf("rpc/dk_seikyu_uchi")===0){var ub=JSON.parse(o.body);window.__calls.push({p:p,m:"POST",b:ub});' +
-    'if(OPT.uchiNai)return Promise.resolve(henji(false,404,{code:"PGRST202"}));if((OPT.dame||[]).indexOf(p)>=0)return Promise.resolve(henji(false,500,{}));' +
-    'return Promise.resolve(henji(true,200,uchi(F,ub,co.company_id,teMake)));}' +
+    // 倉庫の 時計（__imaDame＝転ぶ・__imaKazu＝訊いた 数）。__calls には 入れない
+    'if(String(p)==="rpc/dk_ima"){window.__imaKazu=(window.__imaKazu||0)+1;if(window.__imaDame||OPT.imaDame)return Promise.resolve(henji(false,500,{}));return Promise.resolve(henji(true,200,new Date(ima()).toISOString()));}' +
+    // OPT.dame に rpc/dk_seikyu_hi＝転ぶ（500）・OPT.kuchi＝"nai"（関数が 無い・404）・"toji"（口が 閉じて いる・42501）
+    'if(String(p).indexOf("rpc/dk_seikyu_hi")===0){var ub=JSON.parse(o.body);window.__calls.push({p:p,m:"POST",b:ub});' +
+    'if(OPT.kuchi==="nai")return Promise.resolve(henji(false,404,{code:"PGRST202"}));if(OPT.kuchi==="toji")return Promise.resolve(henji(false,403,{code:"42501"}));if((OPT.dame||[]).indexOf(p)>=0)return Promise.resolve(henji(false,500,{}));' +
+    'return Promise.resolve(henji(true,200,hi(F,ub,co.company_id,ima())));}' +
+    'if(String(p).indexOf("dk_manual_days?select=seikyu_hi_yen&limit=1")===0&&OPT.hiNai)return Promise.resolve(henji(false,400,{code:"42703"}));' +
     // OPT.keihiNai＝関数が 無い（404）・OPT.dame に 関数の 道＝転ぶ（500）
     'if(String(p).indexOf("rpc/dk_keihi_")===0){var kb=JSON.parse(o.body);window.__calls.push({p:p,m:"POST",b:kb});' +
     'if(OPT.keihiNai)return Promise.resolve(henji(false,404,{code:"PGRST202"}));if((OPT.dame||[]).indexOf(p)>=0)return Promise.resolve(henji(false,500,{}));' +
@@ -176,6 +185,8 @@ function soukoJs(F, o) {
     'if(!OPT.teTome)return Promise.resolve(th);return new Promise(function(ok){(window.__te=window.__te||[]).push(function(){ok(th);});});}' +
     'if(m==="GET"&&(OPT.yomiDame||[]).some(function(x){return String(p).indexOf(x)===0;})){if(OPT.yomiSt==="throw")return Promise.reject(new Error("Failed to fetch"));return Promise.resolve(henji(false,OPT.yomiSt||500,{}));}if(m==="GET")return Promise.resolve(henji(true,200,rows(p)));' +
     'window.__calls.push({p:p,m:m,b:o&&o.body?JSON.parse(o.body):null});var t=tb(p)||"";' +
+    // 窓の 古い 名 seikyu_yen へ 書く＝倉庫が 断る（0A000・B12）
+    'if(t==="dk_manual_days"&&o&&o.body&&"seikyu_yen" in JSON.parse(o.body))return Promise.resolve(henji(false,400,{code:"0A000"}));' +
     'var dame=(OPT.dame||[]).indexOf(t)>=0;var ms=(OPT.osoi||{})[t]||0;' +
     'return new Promise(function(ok){setTimeout(function(){if(dame){ok(henji(false,500,{}));return;}kaku(p,o);ok(henji(true,201,[]));},ms);});};' +
     'S.softList=function(s,p,st){if(st)st.tried++;if((OPT.yomenai||[]).indexOf(tb(p))>=0){if(st)st.failed++;return Promise.resolve([]);}return Promise.resolve(rows(p));};' +

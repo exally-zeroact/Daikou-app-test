@@ -282,7 +282,7 @@ test('★★⑦ 返事を 待つ 間は その 車の 欄を 止める・返事�
   const car = page.locator('.sha', { hasText: '4987' });
   expect(await gyou(page, 'm2').isDisabled(), '★待つ 間に 同じ 車の 明細を 打てる★').toBe(true);
   expect(
-    await car.locator('.ran-ue input[data-f="seikyu_yen"]').isDisabled(),
+    await car.locator('.ran-ue input[data-f="seikyu_hi_yen"]').isDisabled(),
     '★待つ 間に 同じ 車の 請求書の 欄を 打てる（関数が 黙って 外す）★'
   ).toBe(true);
   expect(
