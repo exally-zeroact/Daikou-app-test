@@ -2626,6 +2626,15 @@
             if (ima && hiku) ima.textContent = hiku.textContent;
             else if (ima) ima.parentNode.removeChild(ima);
             else if (hiku) row.querySelector('.rsub').appendChild(hiku);
+            // 開いて いる 日ごとの 札＝経費を 引いた 額と「経費 −」も 写す（欄・釦は この 2つの 外）
+            var fuda = row.querySelectorAll('.dline');
+            var afuda = a.querySelectorAll('.dline');
+            Array.prototype.forEach.call(fuda, function (d, i) {
+              if (fuda.length !== afuda.length) return;
+              ['.dgaku', '.dsub'].forEach(function (c) {
+                d.querySelector(c).innerHTML = afuda[i].querySelector(c).innerHTML;
+              });
+            });
           });
         }
         // ---------- 知らせの 箱（#madaErr）＝中身は 表から 毎回 作る ----------

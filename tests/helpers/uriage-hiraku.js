@@ -148,8 +148,13 @@ async function hiraku(o) {
       document.querySelectorAll('#list .row').map((r) => {
         const t = (s) => (r.querySelector(s) ? r.querySelector(s).textContent : '');
         const b = r.querySelector('.rbou');
-        return [t('.ramt'), t('.rhiku'), b ? b.getAttribute('style') : ''];
+        return [t('.ramt'), t('.rsub .rhiku'), b ? b.getAttribute('style') : ''];
       }),
+    // 開いて いる 日ごとの 札（額・回数と 経費の 行）
+    fuda: () =>
+      document
+        .querySelectorAll('#list .dline')
+        .map((d) => [d.querySelector('.dgaku').textContent, d.querySelector('.dsub').textContent]),
     kamiMsg: () => $('#kamiMsg').textContent,
     susumu: async (ms) => {
       toki += ms;

@@ -620,7 +620,8 @@ describe('K1-2 足す（同じ 名前は 増やさない・元の 行を 戻す�
     ]);
     // もう一度 1,000 と 打っても 引くのは 1,000
     const k = db.rows.find((r) => r.label === 'ガソリン代').kind_id;
-    expect(U.deductOf(J.karada('s1', 'c1', e, k, '1,000'), HIKU)).toBe(1000);
+    // （1つの 欄の 保存は その 欄だけを 送る＝倉庫の 1行は 前の 行に 重ねた 形 2027-01-02 T1）
+    expect(U.deductOf({ expenses: { ...e.expenses, [k]: J.seisuu('1,000') } }, HIKU)).toBe(1000);
     const b = db.posts().pop().body;
     expect([b.kind_id, b.deleted_at, b.active, b.sort_order]).toEqual(['k1', null, true, 20]);
     expect('pay_how' in b).toBe(false);

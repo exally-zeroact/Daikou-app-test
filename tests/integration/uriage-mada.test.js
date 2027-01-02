@@ -88,10 +88,15 @@ describe('一覧を 描き直さない・数字だけ 差し替える', () => {
       await g.ireru(sid, f, v);
       const a = g.suuji();
       expect(a.map((x) => x[1])).toEqual(k);
+      // 開いた 日ごとの 札も 同じ 時に 替わる（経費 1,200 の 札は 1枚だけ・消したら 0枚）
+      const fuda = g.fuda();
+      expect(fuda.length).toBeGreaterThan(0);
+      expect(fuda.filter((x) => x[1].includes('経費 −1,200 円')).length).toBe(v ? 1 : 0);
       expect(g.ran(sid, f).value).toBe(v ? '1200' : '0');
       g.akeru('d1');
       g.akeru('d1');
       expect(g.suuji()).toEqual(a);
+      expect(g.fuda()).toEqual(fuda);
     }
     expect(g.suuji()).toEqual(MOTO);
   });
