@@ -12,12 +12,16 @@
 -- ============================================================
 
 set local lock_timeout = '3s';
--- ④（窓の 古い 名が 式）の 後に 流すと 窓が 前の 形に 戻る＝止める
+-- ④（窓の 古い 名が 式）の 後に 流すと 窓が 前の 形に 戻る＝止める。④ の 見分け＝門 dk_tebiki_mon が 在る（modosu-te-jun.sql と 同じ）
 do $do$
 begin
-  if exists (select 1 from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
-    where n.nspname = 'daikome' and p.proname = 'dk_tebiki_mon' and p.prosrc like '%dk.seikyu_hi%') then
+  if to_regprocedure('daikome.dk_tebiki_mon()') is not null then
     raise exception 'B10 の ④ の 後に この 紙は 流さない（窓が 前の 形に 戻る）';
+  end if;
+  -- ★手の行を 結ぶ 直し（apply-te-gyou-musubu.sql）だけが 先に 当たって いる★＝前の 画面が 手の 額と 手の 行を 二重に 足す（3,500 が 7,000）。見分け＝modosu-seikyu-hi-mado.sql と 同じ
+  if exists (select 1 from pg_catalog.pg_proc p where p.oid = to_regprocedure('daikome.dk_te_gyou_shift(uuid,text,date)')
+      and p.prosrc not like '%md.seikyu_yen%') then
+    raise exception '先に 手の行を 結ぶ 直しを 戻す（modosu-te-gyou-musubu.sql）';
   end if;
 end;
 $do$;

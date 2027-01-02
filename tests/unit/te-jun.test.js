@@ -15,6 +15,7 @@ import {
   YOBERU,
   chigai,
   chigaiModosu,
+  kansuuNaka,
   kumitate,
   kumitateModosu,
   musubuNaka,
@@ -28,6 +29,7 @@ const U = yomu(FILE_KUCHI);
 const M = yomu(FILE_MODOSU);
 const SQL = S.replace(/--.*$/gm, '').replace(/\s+/g, ' ');
 const K = kumitate(S, U).kansuu;
+const MODOSU4 = kansuuNaka(M);
 const MUSUBU = musubuNaka(yomu(FILE_MUSUBU));
 const yoi = () => ({
   hyou: 2,
@@ -42,6 +44,7 @@ const yoi = () => ({
   retsu: RETSU_ATO,
   invoker: 'security_invoker=true',
   musubu: '前の 字',
+  mon: false,
 });
 
 describe('倉庫の 紙（' + FILE + '）', () => {
@@ -118,12 +121,32 @@ describe('当てる 道具（scripts/apply-te-jun.mjs）', () => {
   it('結ぶ 直しが 先に 当たって いたら 当てない（B10 の ④）・戻した 後の 当て直しは 印が 要る', () => {
     expect(tarinai(yoi(), MUSUBU, 0, false)).toEqual([]);
     expect(tarinai({ ...yoi(), musubu: MUSUBU }, MUSUBU, 0, false)[0]).toContain('--musubu-modosu');
+    expect(tarinai({ ...yoi(), mon: true }, MUSUBU, 0, false)[0]).toContain('④ を 戻す');
     const modoshita = { ...yoi(), hikigane: [] };
     expect(tarinai(modoshita, MUSUBU, 3, false)[0]).toContain('3行');
     expect(tarinai(modoshita, MUSUBU, 3, true)).toEqual([]);
   });
-  it('戻した 後＝引き金 0・窓は 前の 16列', () => {
-    expect(chigaiModosu({ ...yoi(), hikigane: [], retsu: RETSU_MAE })).toEqual([]);
-    expect(chigaiModosu(yoi())).toEqual(['引き金が 6本 残って いる', '窓の 列']);
+  it('戻した 後＝引き金 0・窓は 前の 16列・★口 4つは 前の 字★', () => {
+    expect(Object.keys(MODOSU4).sort()).toEqual(
+      Object.keys(YOBERU)
+        .filter((na) => YOBERU[na] === null)
+        .sort()
+    );
+    const modotta = (y) => ({
+      ...y,
+      kansuu: y.kansuu.map((k) => (MODOSU4[k.na] ? { ...k, src: MODOSU4[k.na] } : k)),
+      hikigane: [],
+      retsu: RETSU_MAE,
+    });
+    expect(chigaiModosu(modotta(yoi()), MODOSU4)).toEqual([]);
+    expect(chigaiModosu({ ...modotta(yoi()), kansuu: yoi().kansuu }, MODOSU4)).toEqual(
+      Object.keys(MODOSU4).map((na) => '関数 ' + na + ' の 中身')
+    );
+    expect(chigaiModosu(modotta(yoi()), { ...MODOSU4, 'public.nai': '' })).toEqual([
+      '関数 public.nai が 0本',
+    ]);
+    expect(
+      chigaiModosu({ ...modotta(yoi()), hikigane: yoi().hikigane, retsu: RETSU_ATO }, MODOSU4)
+    ).toEqual(['引き金が 6本 残って いる', '窓の 列']);
   });
 });

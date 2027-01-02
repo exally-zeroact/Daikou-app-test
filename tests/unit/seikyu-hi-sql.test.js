@@ -35,6 +35,29 @@ describe('同じ 字', () => {
       kansuu(yomu('apply-te-gyou-musubu.sql'), 'daikome.dk_te_gyou_shift')
     );
   });
+  it('★① の 戻し＝置き換えた 口 4つを 前の 紙と 同じ 字で 戻す（残すと 空の 回を 外した 時に 手の 額が 消える）★', () => {
+    const MAE = {
+      'public.dk_shift_hazusu': 'apply-k2-shift-hazusu.sql',
+      'public.dk_meisai_naosu': 'apply-meisai-naosu.sql',
+      'public.dk_te_gyou_hazusu': 'apply-te-gyou.sql',
+      'daikome.dk_torikeshi_ireru': 'apply-torikeshi-ireru.sql',
+    };
+    const m = yomu('modosu-te-jun.sql');
+    const na = (s) =>
+      [...s.matchAll(/^create or replace function (\w+\.\w+)\(/gm)].map((x) => x[1]);
+    expect(na(m).sort()).toEqual(Object.keys(MAE).sort());
+    for (const [k, f] of Object.entries(MAE)) {
+      expect(kansuu(m, k), k).toBe(kansuu(yomu(f), k));
+      // 呼べる 人の 行も 同じ
+      const kengen = (s) =>
+        nashi(s)
+          .replace(/\s+/g, ' ')
+          .match(new RegExp('(revoke|grant) [^;]*' + k.replace('.', '\\.') + '\\([^;]*;', 'g'));
+      expect(kengen(m), k).toEqual(kengen(yomu(f)));
+      expect(kengen(m), k).toHaveLength(2);
+      expect(m.indexOf('function ' + k + '('), k).toBeLessThan(m.indexOf('drop trigger'));
+    }
+  });
   it('窓＝①と 戻しは 同じ・④は 古い 名 seikyu_yen だけが 式', () => {
     expect(mado(MODOSU)).toBe(mado(JUN));
     const hosoku = (s) => s.replace(/\s+/g, ' ');
