@@ -112,8 +112,26 @@ test('★今の料金表＝全部の 行・どの 幅でも 切れない★', as
     'SUPERLONGNAMEWITHOUTSPACE|10%引き|最初から付く（さらにかける）',
   ]);
   const warui = [];
-  for (const haba of [280, 320, 344, 360, 375, 390, 412, 430, 440, 820, 1280]) {
-    await page.setViewportSize({ width: haba, height: 900 });
+  // '広' は 字の 幅が 広い 機械（1字 +0.8px）の 代わり。280 の「123,456円」が CI の 機械だけで 2行に なった（2027-01-03）
+  for (const haba of [
+    280,
+    320,
+    344,
+    360,
+    375,
+    390,
+    412,
+    430,
+    440,
+    820,
+    1280,
+    '280広',
+    '320広',
+    '390広',
+  ]) {
+    if (String(haba).endsWith('広'))
+      await page.addStyleTag({ content: '#imaTbl * { letter-spacing: 0.8px }' });
+    await page.setViewportSize({ width: parseInt(haba, 10), height: 900 });
     await page.waitForTimeout(300);
     const r = await page.evaluate(() => {
       const li = [];
