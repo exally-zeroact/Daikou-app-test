@@ -247,7 +247,10 @@ test('決め7 ［消す］が 転ぶ＝字が 出て 釦は 残る・280〜440�
     const r = await sha(page).evaluate((s) => {
       const sh = s.getBoundingClientRect();
       const mono = '[data-seikyu-shirase] *, [data-seikyu-hint], [data-seikyu-kai]';
-      const e = Array.from(s.querySelectorAll(mono + ', input[data-f="seikyu_hi_yen"]'));
+      // 字の 無い 下の 字は display:none＝位置が 全部 0 に なる ので 数えない
+      const e = Array.from(s.querySelectorAll(mono + ', input[data-f="seikyu_hi_yen"]')).filter(
+        (x) => x.getClientRects().length
+      );
       return {
         yoko: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         kazu: e.length,

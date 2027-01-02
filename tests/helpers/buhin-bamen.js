@@ -102,6 +102,11 @@ function hyou(o) {
         trip_count: 6,
         total_distance_m: 30000,
         actual_total_m: 15000,
+        // 窓の 請求書の 列（額も 事も 無い・2027-01-02 B5）
+        seikyu_hi_yen: null,
+        seikyu_jun: null,
+        seikyu_ato: 0,
+        seikyu_ban: null,
       },
     ],
     dk_expense_kinds: [

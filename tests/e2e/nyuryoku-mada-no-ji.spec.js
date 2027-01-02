@@ -366,6 +366,8 @@ for (const [na, sel] of [
             },
           ];
       });
+      // 乗車の 履歴は 畳んで 出る（12-22 の 決め）＝開いてから 打つ
+      if (na === '乗車') await page.locator('details.jouha-rireki summary').click();
       await tomeru(page);
       await utsu(uriage(page), '4500', 'Enter');
       await utsu(page.locator(sel), '4100');
@@ -431,7 +433,7 @@ test('10 8/2 に 3500 ›→転ぶ→読みも 転ぶ→ ›→‹‹＝別の �
   });
   await page.click('#nextD');
   await kaesu(page, 0, 'korobi');
-  await expect(page.locator('#tomeJi')).toContainText('読めません');
+  await expect(page.locator('#tomeJi')).toContainText('この日の記録を読めないので、入力できません');
   const NASHI = '8月2日 2号車 売上「3500」は保存していません';
   expect(await errJi(page)).toContain(NASHI);
   await page.evaluate(() => {

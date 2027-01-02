@@ -445,13 +445,19 @@ test('★保存の 返事待ちの 間に 読み直しても、打った 額が 
     window.__osoi = 0;
     window.__osoiHozon = 0;
   });
+  // 読みは 2段（業務→乗車）＝終わって 欄が 打てる ように なるまで 待つ（押せない 欄へ 入れると 保存は 出ない）
+  await expect(page.locator('#shaList [data-sid][data-f="toll"]'), '★読み終わらない★').toBeEnabled({
+    timeout: 10000,
+  });
   await expect(
     page.locator('#shaList [data-sid][data-f="toll"]'),
     '★画面の 高速代が 前の 1000 に 戻った★'
   ).toHaveValue('2000');
   await utsuMuri(page, '#shaList [data-sid][data-f="denshi_yen"]', '500');
   const c = await page.evaluate(() => window.__calls);
-  expect(c[c.length - 1].b.toll_yen, '★打って いない 高速代を 送った★').toBeUndefined();
+  expect(c.length, '★電子決済の 保存が 出ていない★').toBe(2);
+  expect(c[1].b.denshi_yen).toBe(500);
+  expect(c[1].b.toll_yen, '★打って いない 高速代を 送った★').toBeUndefined();
   expect((await kaiGyou(page)).toll_yen, '★打った 高速代 2000 が 前の 1000 に 戻った★').toBe(2000);
 });
 
@@ -708,10 +714,16 @@ test('★時間切れの 後も 返事の 前に 読み直さない（保存 前
     window.__osoi = 0;
     window.__osoiHozon = 0;
   });
+  // 読みは 2段（業務→乗車）＝終わって 欄が 打てる ように なるまで 待つ（押せない 欄へ 入れると 保存は 出ない）
+  await expect(page.locator('#shaList [data-sid][data-f="toll"]'), '★読み終わらない★').toBeEnabled({
+    timeout: 10000,
+  });
   expect(await tollVal(page), '★画面の 高速代が 前の 1000 に 戻った★').toBe('2000');
   await utsuMuri(page, '#shaList [data-sid][data-f="denshi_yen"]', '500');
   const c = await page.evaluate(() => window.__calls.map((x) => [x.b.toll_yen, x.b.denshi_yen]));
-  expect(c[c.length - 1][0], '★打って いない 高速代を 送った★').toBeUndefined();
+  expect(c.length, '★電子決済の 保存が 出ていない★').toBe(2);
+  expect(c[1][1]).toBe(500);
+  expect(c[1][0], '★打って いない 高速代を 送った★').toBeUndefined();
   expect((await kaiGyou(page)).toll_yen, '★次の 1打で 高速代 2000 を 1000 に 戻した★').toBe(2000);
 });
 

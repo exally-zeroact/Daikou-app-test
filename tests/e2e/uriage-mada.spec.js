@@ -221,8 +221,7 @@ test('打ちかけで「もう一度読む」（焦点を 動かさずに 押す
   });
   await page.click('#prevM');
   await expect(page.locator('#dkUnknownBarBtn')).toBeVisible();
-  const aki = page.locator('#list .rmore').first();
-  await aki.click();
+  await expect(ran(page, 'n1', 'kwash')).toBeVisible(); // 開いた 札は 月を 替えても 開いた まま
   await utsu(page, 'n1', 'kwash', '500');
   await page.evaluate(() => document.getElementById('dkUnknownBarBtn').click());
   await expect.poll(() => souko(page, 'n1')).toEqual([0, { kwash: 500 }]);

@@ -167,12 +167,14 @@ test('★★② 車ごとに 売上・電子決済・設定した 実費が 並�
       x.na === '4987'
         ? [
             '売上（1回目）',
+            '請求書', // 2027-01-02 B9 この 回の メーターの 額（字だけ・打つのは 上の 1つ）
             '時間（1回目）',
             // ★★10-25★★ メーターの 車にも 回ごとに 回数・距離（司さん「全部の車に…修正できるように」）
             '回数（1回目）',
             '実車距離（1回目）',
             '総走行距離（1回目）',
             '売上（2回目）',
+            '請求書',
             '時間（2回目）',
             '回数（2回目）',
             '実車距離（2回目）',
@@ -360,7 +362,21 @@ test('★★⑦-2 別の 回にも 額が 在る 時は 合計を 出して 打�
         document.querySelectorAll('.kai[data-kai-sid="' + id + '"] [data-sid="' + id + '"]').length
     )
   );
-  expect(kai, '★回ごとの 電子決済・請求書・実費の 欄が 出ていません★').toEqual([6, 6]);
+  // 請求書は 2027-01-02 B9 から 車×日に 1つ＝回ごとには 打つ 欄が 無く、メーターの 額を 字で 出す
+  expect(kai, '★回ごとの 電子決済・実費の 欄が 出ていません★').toEqual([5, 5]);
+  const seikyu = await page.evaluate(() =>
+    ['s1', 's1b'].map((id) => {
+      const k = document.querySelector('.kai[data-kai-sid="' + id + '"]');
+      return [
+        k.querySelectorAll('[data-seikyu-kai]').length,
+        k.querySelectorAll('input[data-f^="seikyu"]').length,
+      ];
+    })
+  );
+  expect(seikyu, '★回ごとの 請求書は 字が 1つ・打つ 欄は 無い★').toEqual([
+    [1, 0],
+    [1, 0],
+  ]);
 });
 
 // ★★⑧ 10-05 倉庫に 距離の 列が まだ 無い 線（本番に SQL を 当てる 前）★★

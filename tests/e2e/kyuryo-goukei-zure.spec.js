@@ -33,6 +33,8 @@ const emps = [1, 2, 3].map((i) => ({
   sort_order: i,
   active: true,
 }));
+// 窓 dk_manual_days の 請求書の 列（額も 事も 無い・2027-01-02 B5）
+const SEIKYU_NASHI = { seikyu_hi_yen: null, seikyu_jun: null, seikyu_ato: 0, seikyu_ban: null };
 const md = [];
 const wh = [];
 for (let d = 1; d <= 30; d++) {
@@ -43,6 +45,7 @@ for (let d = 1; d <= 30; d++) {
     device_id: 'carA',
     sales_yen: 12347 + d * 7,
     hours: 3.3,
+    ...SEIKYU_NASHI,
   });
   md.push({
     company_id: CO,
@@ -50,6 +53,7 @@ for (let d = 1; d <= 30; d++) {
     device_id: 'carB',
     sales_yen: 9871 + d * 3,
     hours: 2.7,
+    ...SEIKYU_NASHI,
   });
   wh.push({ company_id: CO, work_date: dt, employee_id: 'e1', device_id: 'carA', hours: 0 });
   wh.push({ company_id: CO, work_date: dt, employee_id: 'e2', device_id: 'carB', hours: 0 });

@@ -759,6 +759,22 @@
         left: -5px;
       }
 
+      /* 横向きの 低い 画面＝箱を 低くして 打って いる 欄の 場所を 残す 2027-01-02 */
+      @media (min-width: 480px) and (max-height: 400px) {
+        #madaErr {
+          padding-top: 6px;
+          padding-bottom: 6px;
+        }
+
+        #madaErr > div + div {
+          margin-top: 4px;
+        }
+
+        #madaErr .mada-kire {
+          flex-wrap: nowrap;
+        }
+      }
+
       #motoHyou .totalrow .ramt {
         font-size: 18px;
       }
