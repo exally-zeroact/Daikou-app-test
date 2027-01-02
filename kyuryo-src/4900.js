@@ -28,17 +28,10 @@
     //   司さん「締め日の下の区切りの説明書きいらん。月2回に変えても保存するボタンの下の説明書が変わらない。
     //   この説明書は選択したものに関してリアルタイムで確認のための説明書として変わるようにしろ」
     //   ⇒ #pMsg（払い方の 下）は 区切りの 一覧を やめ、保存 できない 訳（空く 月・記録が 読めない）だけ
-    //   ⇒ #pSetsumei は 選んで いる 払い方の 名前と 期間（やり方の 説明では なく 確かめの 字＝消さない）＋切り替わりの 短い 期
+    //   ⇒ #pSetsumei は 決められない 訳・読めない・切り替わりの 短い 期だけ（選んだ 払い方の 言い直しは 2027-01-02 に 消した＝すぐ 上の 欄と 同じ 事）
     var se = $('pSetsumei');
-    var setsu = function (ji, tsuika) {
-      if (!se) return;
-      se.textContent = ji;
-      if (tsuika) {
-        var b = document.createElement('div');
-        b.style.marginTop = '4px';
-        b.textContent = tsuika;
-        se.appendChild(b);
-      }
+    var setsu = function (ji) {
+      if (se) se.textContent = ji;
     };
     if (ms) ms.textContent = '';
     // ★設定を 読めない 時は 欄の 形（月3回 等）を 言い切らない★（テンプレの 上の 字と 揃える・対立役）
@@ -55,11 +48,10 @@
       setsu(r.riyuu);
       return;
     }
-    var bun = haraiKikan(r.kata);
     // ★記録と 合わせた 区切り★（何日から 2026-10-19＝選んだ 日から この 形に した 時の 本当の 区切り・切り替わりの 短い 期も 出る）
     var zen = shimeMitoshi(y.kata);
     if (zen && zen.dame) {
-      setsu(bun);
+      setsu('');
       if (ms) ms.textContent = zen.riyuu || '給料の締め日の履歴を読めません';
       return;
     }
@@ -90,7 +82,7 @@
         if (a !== kiri(r.kata) && (!imamade || a !== kiri(imamade)))
           kawari.push(t2.month + '月分は' + (a || '給料なし'));
       });
-    setsu(bun, kawari.length ? '切り替わりで' + kawari.join('、') + 'になります' : '');
+    setsu(kawari.length ? '切り替わりで' + kawari.join('、') + 'になります' : '');
     // ★この 変え方で 空く 月＝保存 できない★（保存の 時は 倉庫から 読み直して もう一度 確かめる）
     var akiMae = shimeAkiNo(shimeRetsuKata(), RAW.shimeRireki) || [];
     var akiF = (zen ? PayrollPeriod.akiTsuki(zen) : []).filter(function (x) {

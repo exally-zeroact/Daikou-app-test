@@ -19,25 +19,6 @@
       '締め）'
     );
   }
-  // 選んだ 払い方の 名前と 期間（#pSetsumei の 確かめの 字）
-  function haraiKikan(kata) {
-    var na = haraiNa(kata);
-    if (!na) return '';
-    if (kata.kind === 'thirds') return na + '：1日〜10日／11日〜20日／21日〜末日';
-    if (kata.kind === 'hi') return na + '：1日ごと';
-    var nz = kata.nazuke === 'hajime' ? '（始まった日の月の分）' : '（締めた日の月の分）';
-    if (kata.kind === 'shuu')
-      return na + '：' + YOUBI_NA[(kata.youbi + 1) % 7] + '曜〜' + YOUBI_NA[kata.youbi] + '曜' + nz;
-    var hi = kata.hi;
-    var n = hi.length;
-    var matsu = hi[n - 1] === 0; // 最後が 末日＝月を またがない
-    var ku = hi.map(function (h, i) {
-      var hajime =
-        i > 0 ? hi[i - 1] + 1 + '日' : matsu ? '1日' : '前の月の' + (hi[n - 1] + 1) + '日';
-      return hajime + '〜' + (h === 0 ? '末日' : h + '日');
-    });
-    return na + '：' + ku.join('／') + (matsu ? '' : nz);
-  }
   function renderShimeRireki() {
     var l = Array.isArray(RAW.shimeRireki)
       ? RAW.shimeRireki.slice().sort(function (a, b) {
@@ -59,7 +40,7 @@
     if (!box) return;
     box.style.display = SHIME_RIREKI_HIRAKU ? '' : 'none';
     if (!SHIME_RIREKI_HIRAKU) return;
-    var h = '<div class="rireki-waku"><b>給料の締め日の変えた履歴</b>';
+    var h = '<div class="rireki-waku"><b>給料の締め日の変更の履歴</b>';
     if (!l) h += '<div class="rolewarn">履歴を読めませんでした。開き直してください</div>';
     else if (!l.length) h += '<div class="th-sub">まだ履歴はありません</div>';
     (l || []).forEach(function (x) {

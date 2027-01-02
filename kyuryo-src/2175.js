@@ -105,8 +105,9 @@
           (a.kind === 'koujo' ? '控除' : '手当') +
           '　' +
           esc(a.label || '') +
-          '　¥' +
+          '　<span class="adj-gaku">' +
           yen(a.yen) +
+          ' 円</span>' +
           (a.adj_id
             ? ' <button class="xbtn" data-adj-del="' +
               esc(a.adj_id) +

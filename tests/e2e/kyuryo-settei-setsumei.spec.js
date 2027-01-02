@@ -9,7 +9,7 @@
 //       ここでも説明書を給料設定を読み込んで今の給料設定は何日締めです。変えたい時は給料設定から変更して下さい。みたいに載せろ」
 //   ★物差し★
 //     ① 払い方の 下に「区切り … 9月分 … 」の 一覧の 字が 無い
-//     ② 保存の 下の 字（#pSetsumei）が 選んだ 払い方に その場で 変わる（月2回 ⇔ 月3回・月1回 20日締め）
+//     ② 選んだ 払い方の 言い直し（「月3回（…）：1日〜10日…」）は 出さない（2027-01-02）・決められない 訳は #pSetsumei に 出す
 //     ③ 給料の 設定に「従業員へ 配る」の 箱が 無い・明細の「QRを 見せる」から 配れる
 //     ④ テンプレの 見本は 払い方の 種類ごとに 1つ（同じ 払い方の 重なり 0）
 //     ⑤ テンプレの 上に 今の 設定の 締め日の 字・設定が 違えば 字も 違う・読めない 時は 読めないと 出す
@@ -40,34 +40,28 @@ test('① 払い方の 下に 区切りの 一覧の 字が 無い', async ({ pa
   }
 });
 
-test('② 保存の 下の 確かめの字は 選んだ 払い方に その場で 変わる', async ({ page }) => {
+test('② 選んだ 払い方の 言い直しは 出さない・決められない 訳は 出す', async ({ page }) => {
   await openKyuryo(page, null, { ura: '?henshu=1#set' });
   await page.waitForSelector('#pMode', { state: 'visible' });
   const s = page.locator('#pSetsumei');
-  await expect(s, '★保存の 下の 確かめの字（#pSetsumei）が 無い★').toHaveCount(1);
-  // 後ろに「切り替わりで◯月分は…になります」が 付く 日が 在る（今日の 日付で 変わる）＝払い方と 期間の 字を 含むかで 見る
-  const deru = async (ji) => {
-    await expect(s).toContainText(ji);
-    await expect(s, '★説明の 字が 戻った★').not.toContainText('明細を出します');
-  };
-  const gekkan3 = '月3回（10日・20日・末日締め）：1日〜10日／11日〜20日／21日〜末日';
-  await deru(gekkan3);
-  await page.selectOption('#pMode', 'tsuki2');
-  await deru('月2回（15日・末日締め）：1日〜15日／16日〜末日');
-  await page.selectOption('#pMode', 'thirds');
-  await deru(gekkan3);
-  // 何月分にするかが決まっていない時は、止まる訳だけが出る
+  await expect(s).toHaveCount(1);
+  // 「切り替わりで◯月分は…になります」は 今日の 日付で 付く 日が 在る＝言い直し（月◯回・◯曜締め・1日ごと）が 無い 事を 見る
+  const nai = () => expect(s).not.toContainText(/月\d回|締め|1日ごと/);
+  await nai();
+  for (const m of ['tsuki2', 'matsu', 'thirds', 'hi']) {
+    await page.selectOption('#pMode', m);
+    await nai();
+  }
   await page.selectOption('#pMode', 'tsuki1');
   await page.fill('#pShimeHi', '20');
   await page.dispatchEvent('#pShimeHi', 'input');
   await expect(s).toHaveText('何月分にするかが決まっていません');
   await page.selectOption('#pNazuke', 'shime');
-  await deru('月1回（20日締め）：前の月の21日〜20日（締めた日の月の分）');
+  await expect(s).not.toContainText('何月分');
+  await nai();
   await page.selectOption('#pMode', 'shuu');
   await page.selectOption('#pNazuke', 'shime');
-  await deru('週1回（日曜締め）：月曜〜日曜（締めた日の月の分）');
-  await page.selectOption('#pMode', 'hi');
-  await deru('毎日：1日ごと');
+  await nai();
 });
 
 test('③ 給料の 設定に 配るの 箱が 無く、明細の「QRを 見せる」から 配れる', async ({ page }) => {

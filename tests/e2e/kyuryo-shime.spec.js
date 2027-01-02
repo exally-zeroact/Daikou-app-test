@@ -155,11 +155,10 @@ test('★④ 設定：何月分を 選ばないと 保存しない・選ぶと p
 
   await page.selectOption('#pNazuke', 'shime');
   await page.waitForTimeout(200);
-  // 2026-10-24 区切りの 一覧は やめた（司さん「締め日の下の区切りの説明書きいらん」）＝保存の 下の 確かめの 字で 見る
+  // 2027-01-02 選んだ 物の 言い直しは 消した＝止まる 訳が 消えた 事だけ 見る
   const msg = await page.evaluate(() => document.getElementById('pSetsumei').textContent);
-  expect(msg, '★確かめの 字が 選んだ 形で ない★').toContain(
-    '月1回（20日締め）：前の月の21日〜20日（締めた日の月の分）'
-  );
+  expect(msg, '★選んだ 物の 言い直しが 戻った★').not.toContain('月1回');
+  expect(msg, '★何月分を 選んだのに 止まる 訳が 残った★').not.toContain('何月分');
   // ★「何日から」が 空で 払い方が 変わる＝1回目は 止めて 知らせる・もう 一度で 保存★（2026-10-24 司さん「おけ」）
   await page.click('#btnSaveSet');
   await page.waitForTimeout(400);

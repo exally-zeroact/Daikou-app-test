@@ -140,7 +140,7 @@
         '" data-f="rate" value="' +
         v.rate +
         '"></td>' +
-        '<td data-l="最低でも払う額"><span class="tani"><input class="yen" data-role="' +
+        '<td data-l="最低でも払う額（1時間）"><span class="tani"><input class="yen" data-role="' +
         esc(r) +
         '" data-f="floor" value="' +
         v.floor +

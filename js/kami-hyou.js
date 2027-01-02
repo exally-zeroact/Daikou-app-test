@@ -504,11 +504,11 @@
   function nenGoukei(nen) {
     if (!nen) return '';
     const dai =
-      '<h2>年間の合計（' +
+      '<h2>' +
       nen.year +
       '年' +
       (nen.made === 1 ? '1月' : '1月〜' + nen.made + '月') +
-      '）</h2>';
+      'の合計</h2>';
     if (nen.dame) return dai + '<p class="nen-dame">記録を読めないので出せません</p>';
     // ★上の 札と 同じ 形★ 2026-12-20（司さん「余白が多くて分かりにくい」）
     const v = nenJi(nen);

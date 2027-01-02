@@ -205,9 +205,9 @@ describe('④ 入力の 画面', () => {
     );
     const h = f({ shift_id: 's1' });
     expect(h).toContain(
-      '<div class="torikeshi" style="opacity:.7"><div class="kai-ttl">取消 2回 ¥3,200</div>'
+      '<div class="torikeshi" style="opacity:.7"><div class="kai-ttl">取消 2回 3,200円</div>'
     );
-    expect(h).toContain('<span class="flabel">23:05・4.3km・¥3,200</span>');
+    expect(h).toContain('<span class="flabel">23:05・4.3km・3,200円</span>');
     expect(h).toContain('<span class="flabel">—・—・—</span>');
     expect(h.split('事務所で直した額を、元に戻しました').length).toBe(2);
     expect(f({ shift_id: 'nai' })).toBe('');
@@ -219,7 +219,7 @@ describe('④ 入力の 画面', () => {
       mae({ s1: [{ shift_id: 's1', trip_start_ms: 0, distance_m: 0, fare_yen: 1500 }] })
     );
     const h = f({ shift_id: 's1' });
-    expect(h).toContain('取消 1回 ¥1,500');
+    expect(h).toContain('取消 1回 1,500円');
     expect((h.match(/class="frow"/g) || []).length).toBe(1);
     // 合計・給料・保存の 所は TORIKESHI を 読まない（読むのは 描き方・外せるか・読みの 3か所だけ）
     const yobi = ny.match(/TORIKESHI\[/g) || [];

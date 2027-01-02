@@ -77,7 +77,7 @@ test('読めた 時＝前と 同じ 数が 出る', async ({ page }) => {
     expect(g.kaisha).toBe(
       '会社に残る分売上合計28,400 円積立− 1,420 円みんなの給料− 11,900 円会社に残る分15,080 円時間の合計25.50 時間'
     );
-    expect(g.ji).toContain('マイナスの人：テスト太郎 ¥-6,500');
+    expect(g.ji).toContain('マイナスの人：テスト太郎 -6,500 円');
   }
 });
 
@@ -147,7 +147,7 @@ test('手当・控除が 読めない ⇒ 板は「ありません」と 言わ�
 test('読めた 時の 板＝前と 同じ（行・✕・足す 欄）', async ({ page }) => {
   await openKyuryo(page, koujo());
   await expect(page.locator('#haraiCard')).toBeVisible();
-  expect(await itaHiraku(page)).toContain('控除　前借り　¥25,000');
+  expect(await itaHiraku(page)).toContain('控除　前借り　25,000 円');
   await expect(page.locator('#slips [data-adj-del]')).toHaveCount(1);
   await kakiKazoeru(page);
   await page.evaluate(() => document.querySelector('#slips [data-adj-del]').click());

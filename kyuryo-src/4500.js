@@ -328,7 +328,7 @@
           '">'
       ) +
       waku(
-        '最低でも払う額',
+        '最低でも払う額（1時間）',
         '<span class="tani"><input class="yen" data-emp="' +
           esc(e.employee_id) +
           '" data-f="pay_floor" inputmode="numeric" placeholder="' +

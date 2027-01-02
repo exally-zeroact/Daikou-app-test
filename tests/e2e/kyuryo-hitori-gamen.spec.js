@@ -214,6 +214,9 @@ const enTani = (page) =>
       tani: Array.from(
         new Set(masu.map((m) => getComputedStyle(m.querySelector('b'), '::after').content))
       ),
+      na: Array.from(
+        new Set(masu.map((m) => getComputedStyle(m.querySelector('b'), '::before').content))
+      ),
       dame,
     };
   });
@@ -439,6 +442,9 @@ for (const [n, hi1, kei] of [
           const en = await enTani(page);
           expect(en.kazu, '★車の 額が 無い＝何も 見ていない★').toBeGreaterThan(n);
           expect(en.tani, w + 'px 額の 単位').toEqual([ichi ? 'none' : '" 円"']);
+          expect(en.na, w + 'px 額の 名（時間の 列に 入る 時だけ）').toEqual([
+            ichi ? 'none' : '"売上 "',
+          ]);
           expect(en.dame, w + 'px 「円」の はみ出し・折れ').toEqual([]);
         }
         // 両方の 形を 見た（1台は 390 で 1行・6台は 280 で 下に 並ぶ）

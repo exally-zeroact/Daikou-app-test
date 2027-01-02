@@ -435,7 +435,6 @@
         font-weight: 700;
       }
 
-      #kamiMado .g-kikan,
       #kamiMado .g-hi td:first-child,
       #kamiMado .g-kuruma td:not(:first-child) {
         white-space: nowrap;
@@ -838,7 +837,7 @@
     <!-- ★紙（A4のPDF）★ 2026-09-25 … vendor は 押した時だけ 読む（js/kami-pdf.js の中）
          ★本体より 前に 読む★ 2026-10-05：開いた 時に 紙を 描くので、後ろに 置くと 読み終わる 前に 描いて 落ちた -->
     <script src="js/kami-kumu.js"></script>
-    <script src="js/kami-hyou.js?v=469fe0172a"></script>
+    <script src="js/kami-hyou.js?v=ad6f67fad7"></script>
     <script src="js/pdf-okuru.js"></script>
     <script src="js/kami-pdf.js?v=61a902a0e7"></script>
     <script>
@@ -1311,10 +1310,9 @@
           var f = document.createDocumentFragment();
           var KM = ['回数', '実車距離', '総走行距離'];
           if (g.nen) {
-            var h = tsukuruEl('h2', '', '年間の合計');
-            var made = g.nen.made === 1 ? '1月' : '1〜' + g.nen.made + '月';
-            h.appendChild(tsukuruEl('span', 'g-kikan', '（' + g.nen.year + '年' + made + '）'));
-            f.appendChild(h);
+            // 足す 範囲＝その 年の 1月の 期間の 頭〜 見ている 月の 期間の 終わり（nenKazoeru）
+            var made = g.nen.made === 1 ? '1月' : '1月〜' + g.nen.made + '月';
+            f.appendChild(tsukuruEl('h2', '', g.nen.year + '年' + made + 'の合計'));
             if (g.nen.dame)
               f.appendChild(tsukuruEl('div', 'g-gyou', '記録を読めないので出せません'));
             else gyouEl(f, g.nen);

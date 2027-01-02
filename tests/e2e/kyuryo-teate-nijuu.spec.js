@@ -415,8 +415,8 @@ test('⑨ 前借り 10,000 が 切れて 一覧に 出た 後 ガソリン代 3,
   await kaesu(page, 1, 'ok');
   await ochitsuku(page);
   await akeru(page);
-  await expect(ita(page)).toContainText('前借り　¥10,000');
-  await expect(ita(page)).toContainText('ガソリン代　¥3,000');
+  await expect(ita(page)).toContainText('前借り　10,000 円');
+  await expect(ita(page)).toContainText('ガソリン代　3,000 円');
   await owari(page, err, 2, '11,500 円');
 });
 

@@ -3,7 +3,7 @@
   //   ★日付が 在る 直し＝その場で 記録を 書く（列は 変えない）／日付が 空＝列を 直して「保存する」★
   var YAKU_HI = {}; // 役割 → 選んだ 日（既定は 今日の 日本時間・空＝最初から）
   var YAKU_RIREKI_HIRAKU = {};
-  var YAKU_RIREKI_NA = { rate: '歩合', floor: '最低でも払う額' };
+  var YAKU_RIREKI_NA = { rate: '歩合', floor: '最低でも払う額（1時間）' };
   function yakuHi(r) {
     hiHiGawari();
     if (Object.prototype.hasOwnProperty.call(YAKU_HI, r)) return YAKU_HI[r];
@@ -119,8 +119,8 @@
       '<tr class="rireki-tr"><td colspan="5"><div class="rireki-waku"><b>' +
       esc(r) +
       (retsu
-        ? 'の変えた履歴</b>'
-        : 'の変えた履歴</b><div class="rolewarn">もう無い役割の履歴です。開き直してもまだ出る時だけ消してください</div>');
+        ? 'の変更の履歴</b>'
+        : 'の変更の履歴</b><div class="rolewarn">もう無い役割の履歴です。開き直してもまだ出る時だけ消してください</div>');
     if (!Array.isArray(RAW.yakuRireki))
       return (
         h + '<div class="rolewarn">履歴を読めませんでした。開き直してください</div></div></td></tr>'

@@ -394,7 +394,13 @@ test('★★⑪ 期間の 割増（GW）を 足して 保存すると 送られ�
   await hiraku(page);
   await page.click('#btnKikanAdd');
   const ins = page.locator('#kikanList input');
+  // 両方 空＝「入れてください」・片方だけ 入れたら 形の 字・どちらも 保存は 押せない
+  await expect(page.locator('#err')).toHaveText('期間「期間1」の日付を入れてください');
+  await expect(page.locator('#btnSave')).toBeDisabled();
   await ins.nth(0).fill('GW');
+  await ins.nth(1).fill('4/29');
+  await expect(page.locator('#err')).toContainText('始めと終わりを同じ形で入れてください');
+  await expect(page.locator('#btnSave')).toBeDisabled();
   await ins.nth(1).fill('4/32');
   await ins.nth(2).fill('05-05');
   await ins.nth(3).fill('1.2');

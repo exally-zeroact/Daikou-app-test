@@ -176,6 +176,16 @@ test('週払いの 会社＝給料は 月と 合計の 2列・重ならない', 
 test('経費の 名前が 長い 会社＝内訳の 名前は 折れて 額に 重ならない', async ({ page }) => {
   await hiraite(page, null, ['高速代', '橋の 通行料', '駐車場の 立替', 'ガソリン代']);
   await expect(page.locator('#kpis')).toContainText('ガソリン代');
+  // 額の 単位＝画面は「円」・［印刷する］の 紙は「¥」
+  const tani = () =>
+    page.evaluate(() => {
+      const e = document.querySelector('#kpis td.en');
+      return [getComputedStyle(e, '::before').content, getComputedStyle(e, '::after').content];
+    });
+  expect(await tani()).toEqual(['none', '" 円"']);
+  await page.emulateMedia({ media: 'print' });
+  expect(await tani()).toEqual(['"¥"', 'none']);
+  await page.emulateMedia({ media: null });
   await zenHaba(page, '長い 経費の 名前');
 });
 

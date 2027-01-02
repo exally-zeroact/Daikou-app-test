@@ -4,7 +4,7 @@
   //   ★記録が 無い 日（一番 古い 記録より 前）は 列の 値★＝記録0の 人は 今と 同じ
   var EMP_HI = {}; // 人 → 選んだ 日（既定は 今日の 日本時間・空＝最初から）
   var RIREKI_HIRAKU = {}; // 記録の 一覧を 開いた 人
-  var RIREKI_NA = { pay_rate: '歩合', pay_floor: '最低でも払う額', role: '役割' };
+  var RIREKI_NA = { pay_rate: '歩合', pay_floor: '最低でも払う額（1時間）', role: '役割' };
   function empHi(id) {
     hiHiGawari();
     if (Object.prototype.hasOwnProperty.call(EMP_HI, id)) return EMP_HI[id];
@@ -50,7 +50,7 @@
     var h =
       '<tr class="rireki-tr"><td colspan="9"><div class="rireki-waku"><b>' +
       esc(e.name || '') +
-      'の変えた履歴</b>';
+      'の変更の履歴</b>';
     if (!Array.isArray(RAW.rireki))
       return (
         h + '<div class="rolewarn">履歴を読めませんでした。開き直してください</div></div></td></tr>'

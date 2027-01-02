@@ -26,16 +26,16 @@
       t +=
         '<div>明細に出ない人に手当・控除が' +
         nokoriKen +
-        '件（¥' +
+        '件（' +
         yen(nokori) +
-        '）あります（合計に入れていません）</div>';
+        ' 円）あります（合計に入れていません）</div>';
     }
     if (minus.length) {
       t +=
         '<div>給料がマイナスの人：' +
         minus
           .map(function (e) {
-            return esc(e.name) + ' ¥' + yen(e.totalPay);
+            return esc(e.name) + ' ' + yen(e.totalPay) + ' 円';
           })
           .join('、') +
         '</div>';

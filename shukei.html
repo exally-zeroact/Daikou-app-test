@@ -1303,6 +1303,23 @@
         font-size: 17px;
       }
 
+      /* 額の 単位＝画面は「円」・［印刷する］の 紙は 今まで通り「¥」（2027-01-02） */
+      #motoHyou #kpis td.en {
+        white-space: nowrap;
+      }
+
+      @media screen {
+        #motoHyou #kpis td.en::after {
+          content: ' 円';
+        }
+      }
+
+      @media print {
+        #motoHyou #kpis td.en::before {
+          content: '¥';
+        }
+      }
+
       @media (max-width: 375px) {
         #motoHyou #kpis td.kk {
           font-size: 14px;
@@ -1632,7 +1649,7 @@
     <script src="js/kane-hi.js"></script>
     <!-- ★紙（A4のPDF）★ 2026-09-25 … 押した時だけ vendor を読む（js/kami-pdf.js の中） -->
     <script src="js/kami-kumu.js"></script>
-    <script src="js/kami-hyou.js?v=469fe0172a"></script>
+    <script src="js/kami-hyou.js?v=ad6f67fad7"></script>
     <script src="js/kami-shukei.js"></script>
     <script src="js/pdf-okuru.js"></script>
     <script src="js/kami-pdf.js"></script>
@@ -4306,7 +4323,7 @@
                   (i.hi ? ' class="hi"' : '') +
                   '><td class="kk">' +
                   esc(i.k) +
-                  '</td><td>¥' +
+                  '</td><td class="en">' +
                   yen(i.v) +
                   '</td></tr>'
                 );

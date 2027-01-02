@@ -178,7 +178,7 @@ test('③ パソコンの 幅でも 欄に 名前・役割の 候補が 在る',
   }));
   // eslint-disable-next-line no-console
   console.log('★③★ ' + JSON.stringify(r));
-  expect(r.mi).toEqual(['役割', '歩合', '最低でも払う額', '何日から']);
+  expect(r.mi).toEqual(['役割', '歩合', '最低でも払う額（1時間）', '何日から']);
   expect(r.list).toBe('roleList');
   expect(r.kouho, '★役割の 候補が 無い★').toBeGreaterThan(0);
 });

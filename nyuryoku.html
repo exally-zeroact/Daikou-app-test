@@ -1373,7 +1373,7 @@
           });
           return out;
         }
-        // 回の 下の 灰色の 行「取消 N回 ¥X」＋1件ずつ（時刻・距離・料金・無い 値＝—）
+        // 回の 下の 灰色の 行「取消 N回 X円」＋1件ずつ（時刻・距離・料金・無い 値＝—）
         function torikeshiHtml(s) {
           var xs = (s && s.shift_id && TORIKESHI[s.shift_id]) || [];
           if (!xs.length) return '';
@@ -1385,9 +1385,9 @@
           var h =
             '<div class="torikeshi" style="opacity:.7"><div class="kai-ttl">取消 ' +
             xs.length +
-            '回 ¥' +
+            '回 ' +
             esc(gaku.toLocaleString('ja-JP')) +
-            '</div>';
+            '円</div>';
           xs.forEach(function (x) {
             var ms = Number(x.trip_start_ms);
             var ji =
@@ -1403,7 +1403,7 @@
             var en =
               x.fare_yen === null || x.fare_yen === undefined || !isFinite(y)
                 ? '—'
-                : '¥' + y.toLocaleString('ja-JP');
+                : y.toLocaleString('ja-JP') + '円';
             h +=
               '<div class="frow"><span class="flabel">' +
               esc(ji || '—') +

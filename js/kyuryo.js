@@ -1986,16 +1986,16 @@
       t +=
         '<div>明細に出ない人に手当・控除が' +
         nokoriKen +
-        '件（¥' +
+        '件（' +
         yen(nokori) +
-        '）あります（合計に入れていません）</div>';
+        ' 円）あります（合計に入れていません）</div>';
     }
     if (minus.length) {
       t +=
         '<div>給料がマイナスの人：' +
         minus
           .map(function (e) {
-            return esc(e.name) + ' ¥' + yen(e.totalPay);
+            return esc(e.name) + ' ' + yen(e.totalPay) + ' 円';
           })
           .join('、') +
         '</div>';
@@ -2121,8 +2121,9 @@
           (a.kind === 'koujo' ? '控除' : '手当') +
           '　' +
           esc(a.label || '') +
-          '　¥' +
+          '　<span class="adj-gaku">' +
           yen(a.yen) +
+          ' 円</span>' +
           (a.adj_id
             ? ' <button class="xbtn" data-adj-del="' +
               esc(a.adj_id) +
@@ -6009,7 +6010,7 @@
           '">'
       ) +
       waku(
-        '最低でも払う額',
+        '最低でも払う額（1時間）',
         '<span class="tani"><input class="yen" data-emp="' +
           esc(e.employee_id) +
           '" data-f="pay_floor" inputmode="numeric" placeholder="' +
@@ -6223,7 +6224,7 @@
   //   ★記録が 無い 日（一番 古い 記録より 前）は 列の 値★＝記録0の 人は 今と 同じ
   var EMP_HI = {}; // 人 → 選んだ 日（既定は 今日の 日本時間・空＝最初から）
   var RIREKI_HIRAKU = {}; // 記録の 一覧を 開いた 人
-  var RIREKI_NA = { pay_rate: '歩合', pay_floor: '最低でも払う額', role: '役割' };
+  var RIREKI_NA = { pay_rate: '歩合', pay_floor: '最低でも払う額（1時間）', role: '役割' };
   function empHi(id) {
     hiHiGawari();
     if (Object.prototype.hasOwnProperty.call(EMP_HI, id)) return EMP_HI[id];
@@ -6269,7 +6270,7 @@
     var h =
       '<tr class="rireki-tr"><td colspan="9"><div class="rireki-waku"><b>' +
       esc(e.name || '') +
-      'の変えた履歴</b>';
+      'の変更の履歴</b>';
     if (!Array.isArray(RAW.rireki))
       return (
         h + '<div class="rolewarn">履歴を読めませんでした。開き直してください</div></div></td></tr>'
@@ -7017,17 +7018,10 @@
     //   司さん「締め日の下の区切りの説明書きいらん。月2回に変えても保存するボタンの下の説明書が変わらない。
     //   この説明書は選択したものに関してリアルタイムで確認のための説明書として変わるようにしろ」
     //   ⇒ #pMsg（払い方の 下）は 区切りの 一覧を やめ、保存 できない 訳（空く 月・記録が 読めない）だけ
-    //   ⇒ #pSetsumei は 選んで いる 払い方の 名前と 期間（やり方の 説明では なく 確かめの 字＝消さない）＋切り替わりの 短い 期
+    //   ⇒ #pSetsumei は 決められない 訳・読めない・切り替わりの 短い 期だけ（選んだ 払い方の 言い直しは 2027-01-02 に 消した＝すぐ 上の 欄と 同じ 事）
     var se = $('pSetsumei');
-    var setsu = function (ji, tsuika) {
-      if (!se) return;
-      se.textContent = ji;
-      if (tsuika) {
-        var b = document.createElement('div');
-        b.style.marginTop = '4px';
-        b.textContent = tsuika;
-        se.appendChild(b);
-      }
+    var setsu = function (ji) {
+      if (se) se.textContent = ji;
     };
     if (ms) ms.textContent = '';
     // ★設定を 読めない 時は 欄の 形（月3回 等）を 言い切らない★（テンプレの 上の 字と 揃える・対立役）
@@ -7044,11 +7038,10 @@
       setsu(r.riyuu);
       return;
     }
-    var bun = haraiKikan(r.kata);
     // ★記録と 合わせた 区切り★（何日から 2026-10-19＝選んだ 日から この 形に した 時の 本当の 区切り・切り替わりの 短い 期も 出る）
     var zen = shimeMitoshi(y.kata);
     if (zen && zen.dame) {
-      setsu(bun);
+      setsu('');
       if (ms) ms.textContent = zen.riyuu || '給料の締め日の履歴を読めません';
       return;
     }
@@ -7079,7 +7072,7 @@
         if (a !== kiri(r.kata) && (!imamade || a !== kiri(imamade)))
           kawari.push(t2.month + '月分は' + (a || '給料なし'));
       });
-    setsu(bun, kawari.length ? '切り替わりで' + kawari.join('、') + 'になります' : '');
+    setsu(kawari.length ? '切り替わりで' + kawari.join('、') + 'になります' : '');
     // ★この 変え方で 空く 月＝保存 できない★（保存の 時は 倉庫から 読み直して もう一度 確かめる）
     var akiMae = shimeAkiNo(shimeRetsuKata(), RAW.shimeRireki) || [];
     var akiF = (zen ? PayrollPeriod.akiTsuki(zen) : []).filter(function (x) {
@@ -7205,25 +7198,6 @@
       '締め）'
     );
   }
-  // 選んだ 払い方の 名前と 期間（#pSetsumei の 確かめの 字）
-  function haraiKikan(kata) {
-    var na = haraiNa(kata);
-    if (!na) return '';
-    if (kata.kind === 'thirds') return na + '：1日〜10日／11日〜20日／21日〜末日';
-    if (kata.kind === 'hi') return na + '：1日ごと';
-    var nz = kata.nazuke === 'hajime' ? '（始まった日の月の分）' : '（締めた日の月の分）';
-    if (kata.kind === 'shuu')
-      return na + '：' + YOUBI_NA[(kata.youbi + 1) % 7] + '曜〜' + YOUBI_NA[kata.youbi] + '曜' + nz;
-    var hi = kata.hi;
-    var n = hi.length;
-    var matsu = hi[n - 1] === 0; // 最後が 末日＝月を またがない
-    var ku = hi.map(function (h, i) {
-      var hajime =
-        i > 0 ? hi[i - 1] + 1 + '日' : matsu ? '1日' : '前の月の' + (hi[n - 1] + 1) + '日';
-      return hajime + '〜' + (h === 0 ? '末日' : h + '日');
-    });
-    return na + '：' + ku.join('／') + (matsu ? '' : nz);
-  }
   function renderShimeRireki() {
     var l = Array.isArray(RAW.shimeRireki)
       ? RAW.shimeRireki.slice().sort(function (a, b) {
@@ -7245,7 +7219,7 @@
     if (!box) return;
     box.style.display = SHIME_RIREKI_HIRAKU ? '' : 'none';
     if (!SHIME_RIREKI_HIRAKU) return;
-    var h = '<div class="rireki-waku"><b>給料の締め日の変えた履歴</b>';
+    var h = '<div class="rireki-waku"><b>給料の締め日の変更の履歴</b>';
     if (!l) h += '<div class="rolewarn">履歴を読めませんでした。開き直してください</div>';
     else if (!l.length) h += '<div class="th-sub">まだ履歴はありません</div>';
     (l || []).forEach(function (x) {
@@ -7659,7 +7633,7 @@
         '" data-f="rate" value="' +
         v.rate +
         '"></td>' +
-        '<td data-l="最低でも払う額"><span class="tani"><input class="yen" data-role="' +
+        '<td data-l="最低でも払う額（1時間）"><span class="tani"><input class="yen" data-role="' +
         esc(r) +
         '" data-f="floor" value="' +
         v.floor +
@@ -8567,7 +8541,7 @@
   //   ★日付が 在る 直し＝その場で 記録を 書く（列は 変えない）／日付が 空＝列を 直して「保存する」★
   var YAKU_HI = {}; // 役割 → 選んだ 日（既定は 今日の 日本時間・空＝最初から）
   var YAKU_RIREKI_HIRAKU = {};
-  var YAKU_RIREKI_NA = { rate: '歩合', floor: '最低でも払う額' };
+  var YAKU_RIREKI_NA = { rate: '歩合', floor: '最低でも払う額（1時間）' };
   function yakuHi(r) {
     hiHiGawari();
     if (Object.prototype.hasOwnProperty.call(YAKU_HI, r)) return YAKU_HI[r];
@@ -8683,8 +8657,8 @@
       '<tr class="rireki-tr"><td colspan="5"><div class="rireki-waku"><b>' +
       esc(r) +
       (retsu
-        ? 'の変えた履歴</b>'
-        : 'の変えた履歴</b><div class="rolewarn">もう無い役割の履歴です。開き直してもまだ出る時だけ消してください</div>');
+        ? 'の変更の履歴</b>'
+        : 'の変更の履歴</b><div class="rolewarn">もう無い役割の履歴です。開き直してもまだ出る時だけ消してください</div>');
     if (!Array.isArray(RAW.yakuRireki))
       return (
         h + '<div class="rolewarn">履歴を読めませんでした。開き直してください</div></div></td></tr>'

@@ -224,7 +224,7 @@ test('⑨ 字：残り物の 行・赤い 帯・名前を 直す 時の 断り�
 }) => {
   await nokoriDe(page);
   const waku = page.locator('.rireki-waku', { has: page.locator(DEL) });
-  expect(await waku.locator('b').textContent()).toBe('丙の変えた履歴');
+  expect(await waku.locator('b').textContent()).toBe('丙の変更の履歴');
   expect(await waku.locator('.rolewarn').textContent()).toBe(GYOU);
   expect(await err(page)).toBe(OBI('「丙」'));
   await page.fill('[data-role="乙"][data-f="name"]', '丙');

@@ -1358,11 +1358,11 @@
             ire(d, 'text', x.name || '', '名前（GWなど）', function (v) {
               li[i].name = v;
             });
-            ire(d, 'text', hiRan(x.from), '4/29', function (v) {
+            ire(d, 'text', hiRan(x.from), '例）4/29', function (v) {
               li[i].from = hiYomu(v);
             });
             tani(d, '〜');
-            ire(d, 'text', hiRan(x.to), '5/5', function (v) {
+            ire(d, 'text', hiRan(x.to), '例）5/5', function (v) {
               li[i].to = hiYomu(v);
             });
             ire(d, 'number', x.rate, '1.2', function (v) {
@@ -1438,6 +1438,9 @@
           // ★期間の 形は js/fare-calc.js の kikanNoKatachi 1か所で 確かめる（写しを 作らない）★
           var kk = (h.autoSurcharges && h.autoSurcharges.kikan) || [];
           for (var q = 0; q < kk.length; q++) {
+            // 足した ばかり（両方 空）＝形の 話を せず「入れてください」（止まる 事は 同じ）
+            if (kk[q] && !kk[q].from && !kk[q].to)
+              return '期間「' + (kk[q].name || '') + '」の日付を入れてください';
             var dame = FareCalc.kikanNoKatachi(kk[q]);
             if (dame) return dame;
           }

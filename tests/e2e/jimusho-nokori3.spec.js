@@ -109,9 +109,8 @@ test('★★① 払い方で 要る 欄だけ 出る★★（10-07 締めの 形
     false,
     false,
   ]);
-  expect(a.msg, '★月3回の 確かめの 字が 無い★').toContain(
-    '月3回（10日・20日・末日締め）：1日〜10日／11日〜20日／21日〜末日'
-  );
+  expect(a.mode).toBe('thirds');
+  expect(a.msg, '★選んだ 物の 言い直しが 戻った★').not.toContain('月3回');
 
   // ★月1回（何日かで 締める）★＝「何日に 締める」＋（月を またぐので）「何月分」
   await page.selectOption('#pMode', 'tsuki1');
@@ -132,16 +131,16 @@ test('★★① 払い方で 要る 欄だけ 出る★★（10-07 締めの 形
   // eslint-disable-next-line no-console
   console.log('★週★ ' + JSON.stringify(c));
   expect([c.hi, c.youbi, c.nazuke]).toEqual([false, true, true]);
-  expect(c.msg, '★週1回の 確かめの 字が 無い★').toContain(
-    '週1回（日曜締め）：月曜〜日曜（締めた日の月の分）'
-  );
+  expect(c.mode).toBe('shuu');
+  expect(c.msg, '★選んだ 物の 言い直しが 戻った★').not.toContain('週1回');
 
   // ★毎日★＝欄は 何も 要らない
   await page.selectOption('#pMode', 'hi');
   await page.waitForTimeout(200);
   const d = await yomu();
   expect([d.hi, d.narabe, d.youbi, d.nazuke]).toEqual([false, false, false, false]);
-  expect(d.msg, '★毎日の 確かめの 字が 無い★').toContain('毎日：1日ごと');
+  expect(d.mode).toBe('hi');
+  expect(d.msg, '★選んだ 物の 言い直しが 戻った★').not.toContain('1日ごと');
 });
 
 test('★★② 明細に出す の 2か所が 名前で 分かる★★', async () => {

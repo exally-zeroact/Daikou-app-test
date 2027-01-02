@@ -496,7 +496,7 @@ td:first-child {
 
   /* 歩合・最低保証・並び は横に3つ並べる（1枚が縦に長くなりすぎない） */
   .emp-pane td[data-l='歩合'],
-  .emp-pane td[data-l='最低でも払う額'],
+  .emp-pane td[data-l='最低でも払う額（1時間）'],
   .emp-pane td[data-l='順番'] {
     display: inline-block;
     width: auto;
@@ -586,7 +586,7 @@ td:first-child {
   }
 
   .role-pane td[data-l='歩合'],
-  .role-pane td[data-l='最低でも払う額'] {
+  .role-pane td[data-l='最低でも払う額（1時間）'] {
     display: inline-block;
     width: auto;
     margin-right: 14px;
@@ -2299,6 +2299,18 @@ td.taishoku-ran {
     gap: 8px 10px;
   }
 
+  /* 「最低でも払う額（1時間）」は 狭い 幅で（の 前で 2行に 折れる＝横の 歩合と 欄の 高さを 下で 揃える */
+  body.jimusho
+    :is(.hito-gyou, .role-body)
+    td:is([data-l='歩合'], [data-l='最低でも払う額（1時間）']) {
+    align-self: end;
+    word-break: keep-all;
+  }
+
+  body.jimusho .yn-mi {
+    word-break: keep-all;
+  }
+
   body.jimusho .emp-pane .hito-gyou {
     padding: 4px 0;
   }
@@ -2818,7 +2830,13 @@ td.taishoku-ran {
 /* ★280px★ 日付は 半分の 幅に 入らない＝1段 */
 @media screen and (max-width: 319px) {
   body.jimusho :is(.hito-gyou, .role-body) > td[data-l='何日から'],
-  body.jimusho .role-body td:is([data-l='役割'], [data-l='何日から']),
+  body.jimusho .role-body td:is([data-l='役割'], [data-l='何日から']) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* 退職者を 直す 欄＝「最低でも払う額（1時間）」が 2行に なる 幅では 日付を 下の 段へ */
+@media screen and (max-width: 359px) {
   body.jimusho .yame-naosu > .yn-ran:last-child {
     grid-column: 1 / -1;
   }
@@ -3045,6 +3063,13 @@ td.taishoku-ran {
     white-space: nowrap;
   }
 
+  /* 車の 名前つきで 下に 並ぶ 形＝すぐ 上の「全部の車の時間」の 列に 入る ⇒ 額に 名を 付ける（1日 1行の 形は 見出しが 車の 名前） */
+  body.jimusho .ms-car > b::before {
+    content: '売上 ';
+    color: var(--muted);
+    font-weight: 400;
+  }
+
   body.jimusho .ms-car > b::after {
     content: ' 円';
   }
@@ -3113,6 +3138,7 @@ td.taishoku-ran {
       white-space: inherit;
     }
 
+    body.jimusho .k1 > .ms-hi > .ms-car > b::before,
     body.jimusho .k1 > .ms-hi > .ms-car > b::after {
       content: none;
     }
@@ -3142,6 +3168,7 @@ td.taishoku-ran {
       white-space: inherit;
     }
 
+    body.jimusho .k2 > .ms-hi > .ms-car > b::before,
     body.jimusho .k2 > .ms-hi > .ms-car > b::after {
       content: none;
     }
@@ -3171,6 +3198,7 @@ td.taishoku-ran {
       white-space: inherit;
     }
 
+    body.jimusho .k3 > .ms-hi > .ms-car > b::before,
     body.jimusho .k3 > .ms-hi > .ms-car > b::after {
       content: none;
     }
@@ -3200,6 +3228,7 @@ td.taishoku-ran {
       white-space: inherit;
     }
 
+    body.jimusho .k4 > .ms-hi > .ms-car > b::before,
     body.jimusho .k4 > .ms-hi > .ms-car > b::after {
       content: none;
     }
@@ -3229,6 +3258,7 @@ td.taishoku-ran {
       white-space: inherit;
     }
 
+    body.jimusho .k5 > .ms-hi > .ms-car > b::before,
     body.jimusho .k5 > .ms-hi > .ms-car > b::after {
       content: none;
     }
@@ -3258,6 +3288,7 @@ td.taishoku-ran {
       white-space: inherit;
     }
 
+    body.jimusho .k6 > .ms-hi > .ms-car > b::before,
     body.jimusho .k6 > .ms-hi > .ms-car > b::after {
       content: none;
     }
@@ -3287,6 +3318,7 @@ td.taishoku-ran {
       white-space: inherit;
     }
 
+    body.jimusho .k7 > .ms-hi > .ms-car > b::before,
     body.jimusho .k7 > .ms-hi > .ms-car > b::after {
       content: none;
     }
@@ -3363,6 +3395,10 @@ td.taishoku-ran {
 .adj-gyou {
   display: flex;
   align-items: center;
+}
+
+.adj-gyou .adj-gaku {
+  white-space: nowrap;
 }
 
 .adj-gyou .xbtn {

@@ -995,7 +995,7 @@ describe('K1-10 説明の 字を 消した・言葉を 直した', () => {
     expect(MIRU).not.toContain(ji);
   });
   it.each([
-    '会社のある市（行き先に市の名前を付けない）',
+    '<h2>会社のある市</h2>',
     '車の台数',
     '<h2>車のスマホ</h2>',
     '<h2>経費</h2>',
@@ -1012,8 +1012,8 @@ describe('K1-10 説明の 字を 消した・言葉を 直した', () => {
   ])('「%s」が 在る', (ji) => {
     expect(MIRU).toContain(ji);
   });
-  it('配るURL の 欄と 行き先違いの 赤い 知らせは 残る（次の 件）', () => {
-    expect(MIRU).toContain('<h2>配るURL</h2>');
+  it('新しい車のURL の 欄と 行き先違いの 赤い 知らせは 残る（次の 件）', () => {
+    expect(MIRU).toContain('<h2>新しい車のURL</h2>');
     expect(MIRU).toContain('QRを出せません');
   });
 });
