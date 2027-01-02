@@ -80,6 +80,33 @@ async function hiraku(page) {
   await page.locator('#imaTbl tbody tr').first().waitFor({ state: 'visible', timeout: 25000 });
 }
 
+// 表の 字を 決めた 広さ（Windows の 字 ＋0.07em＝280幅で ＋0.8px）まで 広げる。返り＝足した px の 大きい 方
+//   実際の 字の 大きさで 測る（Linux は 小さい 字の 幅を 整数に 丸める＝大きい 字で 測ると 差が 見えない）
+const hiroku = (page) =>
+  page.evaluate(() => {
+    const st = document.getElementById('hiroiJi') || document.createElement('style');
+    st.id = 'hiroiJi';
+    st.textContent = '';
+    document.head.appendChild(st);
+    const tasu = (ji, em) => {
+      const c = document.querySelector('#imaTbl tbody td');
+      const e = document.createElement('span');
+      e.style.cssText = 'position:absolute;white-space:nowrap';
+      e.textContent = ji;
+      c.appendChild(e);
+      const w = e.getBoundingClientRect().width;
+      const px = parseFloat(getComputedStyle(e).fontSize);
+      e.remove();
+      return Math.max(0, (em * px - w) / ji.length + 0.07 * px);
+    };
+    const kana = tasu('（さらにかける）', 8);
+    const suu = tasu('123,456円', 4.865);
+    st.textContent =
+      `#imaTbl * { letter-spacing: ${kana}px }` +
+      `#imaTbl tbody td:nth-child(2), #imaTbl tbody td:nth-child(2) * { letter-spacing: ${suu}px }`;
+    return Math.max(kana, suu);
+  });
+
 test('★今の料金表＝全部の 行・どの 幅でも 切れない★', async ({ page }) => {
   const err = [];
   page.on('pageerror', (e) => err.push(e.message));
@@ -112,7 +139,8 @@ test('★今の料金表＝全部の 行・どの 幅でも 切れない★', as
     'SUPERLONGNAMEWITHOUTSPACE|10%引き|最初から付く（さらにかける）',
   ]);
   const warui = [];
-  // '広' は 字の 幅が 広い 機械（1字 +0.8px）の 代わり。280 の「123,456円」が CI の 機械だけで 2行に なった（2027-01-03）
+  // '広' は 字の 幅が 広い 機械の 代わり。280 の「123,456円」が CI の 機械だけで 2行に なった（2027-01-03）
+  //   ★今の 字に 足さず 決めた 広さに 揃える★＝足すと 元から 広い CI では 二重に 広がり 実際に 無い 幅で 赤に なる
   for (const haba of [
     280,
     320,
@@ -129,9 +157,8 @@ test('★今の料金表＝全部の 行・どの 幅でも 切れない★', as
     '320広',
     '390広',
   ]) {
-    if (String(haba).endsWith('広'))
-      await page.addStyleTag({ content: '#imaTbl * { letter-spacing: 0.8px }' });
     await page.setViewportSize({ width: parseInt(haba, 10), height: 900 });
+    if (String(haba).endsWith('広')) expect(await hiroku(page)).toBeGreaterThan(0);
     await page.waitForTimeout(300);
     const r = await page.evaluate(() => {
       const li = [];
