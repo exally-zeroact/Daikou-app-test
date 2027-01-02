@@ -860,7 +860,7 @@ for (const [w, h] of HABA) {
       '12/24（木）',
       '-1,234,567',
       '1,234,567',
-      '',
+      '0',
     ]);
     expect(await page.evaluate(HAKARU, UE), '売上').toEqual(ok);
     await page.click('#kamiSoukou');
