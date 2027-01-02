@@ -17680,31 +17680,48 @@
             if (note) note.textContent = '料金表が まだ 取れていません。';
             return;
           }
-          const base = typeof c.base_distance_m === 'number' ? c.base_distance_m : 1000;
-          const add = c.add_distance_m > 0 ? c.add_distance_m : 420;
           const MAX = 22000;
           const now = new Date();
-          const li = [];
-          for (let d = base; d <= MAX; d += add) li.push(d);
-          if (li[li.length - 1] < MAX) li.push(MAX);
-          li.forEach((d, i) => {
-            let en = null;
-            try {
-              /* global FareCalc */
-              en = FareCalc.keisan(d, c, null, new Set(), 0, now);
-            } catch (_) {
-              en = null;
-            }
+          const gyou = (x, y) => {
             const tr = document.createElement('tr');
-            const t1 = document.createElement('td');
-            t1.textContent =
-              (i === 0 ? '最初の ' : '') + (d >= 1000 ? (d / 1000).toFixed(2) + ' km' : d + ' m');
-            const t2 = document.createElement('td');
-            t2.textContent = en == null ? '—' : en.toLocaleString('ja-JP') + '円';
-            tr.appendChild(t1);
-            tr.appendChild(t2);
+            [x, y].forEach((ji) => {
+              const td = document.createElement('td');
+              td.textContent = ji;
+              tr.appendChild(td);
+            });
             tb.appendChild(tr);
-          });
+          };
+          // ★ここで 投げると 後ろの 追加料金・値引きの 欄まで 出なく なる★＝この 表だけ「—」に して 続ける
+          try {
+            /* global FareCalc */
+            // 行の 距離と 額は 部品に 訊く。端末に 古い 部品が 残って いる 時は 前の 並べ方の まま 出す
+            const ima =
+              typeof FareCalc.hyouNoTen === 'function' && typeof FareCalc.madeNoGaku === 'function';
+            let li = [];
+            if (ima) li = FareCalc.hyouNoTen(c, MAX);
+            else {
+              const base = typeof c.base_distance_m === 'number' ? c.base_distance_m : 1000;
+              const add = c.add_distance_m > 0 ? c.add_distance_m : 420;
+              for (let d = base; d <= MAX; d += add) li.push(d);
+              if (li[li.length - 1] < MAX) li.push(MAX);
+            }
+            const gaku = ima ? FareCalc.madeNoGaku : FareCalc.keisan;
+            li.forEach((d, i) => {
+              let en = null;
+              try {
+                en = gaku(d, c, null, new Set(), 0, now);
+              } catch (_) {
+                en = null;
+              }
+              gyou(
+                (i === 0 ? '最初の ' : '') + (d >= 1000 ? (d / 1000).toFixed(2) + ' km' : d + ' m'),
+                en == null ? '—' : en.toLocaleString('ja-JP') + '円'
+              );
+            });
+          } catch (_) {
+            tb.innerHTML = '';
+            gyou('—', '—');
+          }
           if (note) {
             note.textContent =
               '今の 時間で 出した 金額です（深夜・土日・冬の 割増が 効く 時間帯なら その分も 入っています）。' +

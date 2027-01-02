@@ -330,8 +330,53 @@ const FareCalc = (() => {
     return s;
   }
 
+  // ★料金の表の「ここまで」の額★（事務所の表2つとメーターの表＝3つとも これ。自分で 計算しない）
+  //   1mm 手前の 額＝小数の 刻み（333.3m ごと 等）で 割り算の 端数が 1段 上に こぼれない
+  function madeNoGaku(m, config, vehicleId, surchargeIds, waitSec, now, gyomuHajime) {
+    return keisan(m - 0.001, config, vehicleId, surchargeIds, waitSec, now, gyomuHajime);
+  }
+
+  // ★料金の表の 行の 距離★＝額が 上がる 境目（段が 効く 時は 段ごとの 刻み）。行は HYOU_GYOU まで
+  //   切れた 時は 表が そこで 終わる だけ（max の 行も 足さない）
+  const HYOU_GYOU = 2000;
+  function hyouNoTen(config, max) {
+    const base = typeof config.base_distance_m === 'number' ? config.base_distance_m : 1000;
+    if (!(base <= max)) return [base];
+    const ten = new Set([base]);
+    let kireta = false;
+    // kara から ad ごと（base より 先・owari まで）。★回りは 数で 止める★（小さすぎる 刻みでも 終わる）
+    function narabu(kara, ad, owari) {
+      const k0 = Math.max(0, Math.floor((base - kara) / ad));
+      for (let i = 0; i <= HYOU_GYOU + 1; i++) {
+        const d = kara + (k0 + i) * ad;
+        if (!(d <= owari)) return;
+        if (d > base) ten.add(d);
+      }
+      kireta = true;
+    }
+    // 段が 効くか＝keisan と 同じ 式
+    if (config.tiersEnabled !== false && Array.isArray(config.tiers) && config.tiers.length > 0) {
+      for (const t of config.tiers) {
+        if (!t || typeof t.from_m !== 'number') continue;
+        const owari = t.to_m === null || t.to_m === undefined ? max : Math.min(t.to_m, max);
+        narabu(t.from_m, t.add_distance_m > 0 ? t.add_distance_m : 1, owari);
+        if (owari > base) ten.add(owari);
+      }
+    } else {
+      narabu(base, config.add_distance_m > 0 ? config.add_distance_m : 420, max);
+    }
+    const li = Array.from(ten).sort(function (a, b) {
+      return a - b;
+    });
+    if (kireta || li.length >= HYOU_GYOU) return li.slice(0, HYOU_GYOU);
+    if (li[li.length - 1] < max) li.push(max);
+    return li;
+  }
+
   return {
     keisan,
+    madeNoGaku,
+    hyouNoTen,
     setsumeiBun,
     _autoMul,
     tekiyou,

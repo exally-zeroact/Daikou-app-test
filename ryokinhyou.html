@@ -1145,7 +1145,10 @@
           try {
             /* global FareCalc */
             // 事務所なので ★手動割増・待ち時間は 選んでいない★状態で 出します
-            return FareCalc.keisan(m, config, null, new Set(), 0, new Date());
+            // 下の「何キロでいくら」と 同じ 関数（古い 部品が 端末に 残って いる 時は 前の まま）
+            var gaku =
+              typeof FareCalc.madeNoGaku === 'function' ? FareCalc.madeNoGaku : FareCalc.keisan;
+            return gaku(m, config, null, new Set(), 0, new Date());
           } catch (_) {
             return null;
           }
@@ -1523,33 +1526,41 @@
             if (note) note.textContent = '料金表をまだ読めていません';
             return;
           }
-          var base = typeof c.base_distance_m === 'number' ? c.base_distance_m : 1000;
-          var add = c.add_distance_m > 0 ? c.add_distance_m : 420;
-          // ★★どこまで 出すか★★ 2026-09-08（司さん「なんで22kmまでしかないんど」）
-          //   ★前★ 22km で 打ち切っていた（表が 長く なりすぎない ように）
-          //   ★今★ 窓の 中に 入れた ので ★長くても 邪魔に ならない★
-          //   ⇒ ★100km まで★（0.42km ごとなら 約236行）
+          // ★★どこまで 出すか★★ 2026-09-08（司さん「なんで22kmまでしかないんど」）＝窓の 中なので ★100km まで★
           var MAX = 100000;
           var now = new Date();
-          var li = [];
-          for (var d = base; d <= MAX; d += add) li.push(d);
-          if (li[li.length - 1] < MAX) li.push(MAX);
           var h = '';
-          li.forEach(function (m, i) {
-            var en = null;
-            try {
-              en = FareCalc.keisan(m, c, null, new Set(), 0, now);
-            } catch (_) {
-              en = null;
+          try {
+            // 行の 距離と 額は 部品に 訊く。端末に 古い 部品が 残って いる 時は 前の 並べ方の まま 出す
+            var ima =
+              typeof FareCalc.hyouNoTen === 'function' && typeof FareCalc.madeNoGaku === 'function';
+            var li = [];
+            if (ima) li = FareCalc.hyouNoTen(c, MAX);
+            else {
+              var base = typeof c.base_distance_m === 'number' ? c.base_distance_m : 1000;
+              var add = c.add_distance_m > 0 ? c.add_distance_m : 420;
+              for (var d = base; d <= MAX; d += add) li.push(d);
+              if (li[li.length - 1] < MAX) li.push(MAX);
             }
-            h +=
-              '<tr><td>' +
-              (i === 0 ? '最初の ' : '') +
-              (m >= 1000 ? (m / 1000).toFixed(2) + ' km' : m + ' m') +
-              '</td><td>' +
-              (en == null ? '—' : en.toLocaleString('ja-JP') + '円') +
-              '</td></tr>';
-          });
+            var gaku = ima ? FareCalc.madeNoGaku : FareCalc.keisan;
+            li.forEach(function (m, i) {
+              var en = null;
+              try {
+                en = gaku(m, c, null, new Set(), 0, now);
+              } catch (_) {
+                en = null;
+              }
+              h +=
+                '<tr><td>' +
+                (i === 0 ? '最初の ' : '') +
+                (m >= 1000 ? (m / 1000).toFixed(2) + ' km' : m + ' m') +
+                '</td><td>' +
+                (en == null ? '—' : en.toLocaleString('ja-JP') + '円') +
+                '</td></tr>';
+            });
+          } catch (_) {
+            h = '<tr><td>—</td><td>—</td></tr>';
+          }
           tb.innerHTML = h;
           madoAwase();
           if (note) {
